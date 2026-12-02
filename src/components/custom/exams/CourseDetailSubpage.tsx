@@ -40,6 +40,7 @@ import {
   MIN_CURVE_SAMPLE,
 } from "@/lib/gradeBoundaries";
 import { buildAttendanceDayCardsMap, ATTENDANCE_DAYS } from "@/lib/attendanceTimetable";
+import { withRegisteredCourseFallback } from "@/lib/registeredCourses";
 import GradeLadderChart from "./marks-predictor/GradeLadderChart";
 import {
   XCircle,
@@ -466,6 +467,10 @@ export default function CourseDetailSubpage({
     setInnerTab("overview");
   });
 
+  // Before VTOP publishes the first attendance of a semester, the FFCS
+  // registered courses stand in, so the course and its weekly slots still open.
+  const currentAttendance = useMemo(() => withRegisteredCourseFallback(attendanceData?.attendance), [attendanceData]);
+
   const uniqueCourses = useMemo(() => {
     const coursesBySemester = new Map<string, any[]>();
 
@@ -509,8 +514,8 @@ export default function CourseDetailSubpage({
       });
     }
 
-    if (attendanceData?.attendance && Array.isArray(attendanceData.attendance)) {
-      attendanceData.attendance.forEach((c: any) => {
+    if (currentAttendance.length > 0) {
+      currentAttendance.forEach((c: any) => {
         if (!c || typeof c !== "object") return;
         let key = sanitizeCourseCode(c.courseCode || c.code);
         if (key && key.includes(" ")) key = key.split(" ")[0];
@@ -731,7 +736,7 @@ export default function CourseDetailSubpage({
     return flatCourses.filter(
       (c) => !isJunkOrEmpty(c.courseCode) && !isJunkOrEmpty(c.courseTitle) && Boolean(c.theory || c.lab),
     );
-  }, [marksData, attendanceData, pastSemesterData]);
+  }, [marksData, attendanceData, currentAttendance, pastSemesterData]);
 
   const selectedGroup = useMemo(
     () => uniqueCourses.find((c) => c.courseCode === selectedCode),
@@ -866,7 +871,7 @@ export default function CourseDetailSubpage({
   // asks only which day-keys contain a code, never how many entries a day
   // holds or in what order.
   const dayCardsMap = useMemo(() => {
-    let arr = attendanceData?.attendance || [];
+    let arr = currentAttendance;
     if (
       selectedGroup?.semesterSubId &&
       selectedGroup.semesterSubId !== "Current" &&
@@ -888,7 +893,7 @@ export default function CourseDetailSubpage({
       combined[day] = [...theoryMap[day], ...labMap[day]];
     });
     return combined;
-  }, [attendanceData, selectedGroup?.semesterSubId, pastSemesterData]);
+  }, [currentAttendance, selectedGroup?.semesterSubId, pastSemesterData]);
 
   const analyzeCalendars = useMemo(() => {
     if (!calendars) return [];

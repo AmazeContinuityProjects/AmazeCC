@@ -37,6 +37,7 @@ import {
   type AttendanceDayCardsMap,
 } from "@/lib/attendanceTimetable";
 import { summariseAttendance } from "@/lib/attendanceSummary";
+import { withRegisteredCourseFallback } from "@/lib/registeredCourses";
 import {
   activeMonthIndex,
   buildAttendanceByDate,
@@ -258,7 +259,7 @@ export default function CalendarSubpage({
   }, [attendanceData, unifiedAcademics]);
 
   const dayCardsMap: AttendanceDayCardsMap = useMemo(
-    () => buildAttendanceDayCardsMap(attendanceList),
+    () => buildAttendanceDayCardsMap(withRegisteredCourseFallback(attendanceList)),
     [attendanceList],
   );
 

@@ -34,6 +34,7 @@ import {
   parseAttendanceTime,
 } from "@/lib/attendanceTimetable";
 import { summariseAttendance } from "@/lib/attendanceSummary";
+import { withRegisteredCourseFallback } from "@/lib/registeredCourses";
 import { shouldShowGpa, shouldShowProfilePhoto } from "@/lib/settingsVisibility";
 import { analyzeAllCalendars } from "@/lib/analyzeCalendar";
 import { getAssetPath } from "@/lib/utils";
@@ -903,7 +904,7 @@ export default function SimplifiedMobileHome({
 
   // All weekly timetable cards map
   const timetableMap = useMemo(() => {
-    return buildAttendanceDayCardsMap(attendanceList, undefined, satOverride);
+    return buildAttendanceDayCardsMap(withRegisteredCourseFallback(attendanceList), undefined, satOverride);
   }, [attendanceList, satOverride]);
 
   // Integrated Calendar week days with accurate month-matched event detection
@@ -1975,23 +1976,26 @@ export default function SimplifiedMobileHome({
                             )}
                           </div>
 
-                          {/* Right: Attendance Percentage & Ratio */}
-                          <div className="text-right shrink-0 flex flex-col items-end justify-center pl-2">
-                            <span
-                              className={`text-base font-black font-outfit tracking-tight leading-none ${
-                                currentPct >= targetAttendancePct + 5
-                                  ? "text-emerald-600 dark:text-emerald-400"
-                                  : currentPct >= targetAttendancePct
-                                    ? "text-amber-600 dark:text-amber-400"
-                                    : "text-red-600 dark:text-red-400"
-                              }`}
-                            >
-                              {currentPct.toFixed(0)}%
-                            </span>
-                            <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500 mt-0.5">
-                              {attended}/{total}
-                            </span>
-                          </div>
+                          {/* Right: Attendance Percentage & Ratio. A registered course
+                              has no attendance yet, so it shows no figure. */}
+                          {!cls.registeredOnly && (
+                            <div className="text-right shrink-0 flex flex-col items-end justify-center pl-2">
+                              <span
+                                className={`text-base font-black font-outfit tracking-tight leading-none ${
+                                  currentPct >= targetAttendancePct + 5
+                                    ? "text-emerald-600 dark:text-emerald-400"
+                                    : currentPct >= targetAttendancePct
+                                      ? "text-amber-600 dark:text-amber-400"
+                                      : "text-red-600 dark:text-red-400"
+                                }`}
+                              >
+                                {currentPct.toFixed(0)}%
+                              </span>
+                              <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500 mt-0.5">
+                                {attended}/{total}
+                              </span>
+                            </div>
+                          )}
                         </div>
 
                         {/* Progress Bar for Ongoing Class */}
