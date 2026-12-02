@@ -125,7 +125,7 @@ export function withRegisteredCourseFallback(
   attendance: unknown,
   registered: AddedCourse[] = readRegisteredCourses(),
   vtopSemesterId: string = finalSemesterToVtopId(getSelectedFinalSemesterId()),
-): any[] {
+): unknown[] {
   if (Array.isArray(attendance) && attendance.length > 0) return attendance;
   return registeredCoursesToAttendanceRows(registered, vtopSemesterId);
 }
