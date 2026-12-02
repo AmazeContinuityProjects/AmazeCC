@@ -1,5 +1,5 @@
 {
-  "order": ["cache", "hono", "legacy", "unicc"],
+  "order": ["cache", "legacy", "hono", "unicc"],
   "mounts": {
     "cache": {
       "lib": "cache-public",
@@ -10,13 +10,13 @@
     "hono": {
       "lib": "hono",
       "baseUrl": "https://hono.amazecc.com",
-      "name": "AmazeCC",
+      "name": "AmazeCC (Workers)",
       "enabled": true
     },
     "legacy": {
       "lib": "legacy",
       "baseUrl": "https://api.amazecc.com",
-      "name": "AmazeCC (Backup)",
+      "name": "AmazeCC",
       "enabled": true
     },
     "unicc": {

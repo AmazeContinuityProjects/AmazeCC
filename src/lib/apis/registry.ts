@@ -97,6 +97,10 @@ function eligible(mount: MountedApi, op: string, auth: ApiAuth): ApiRoute | null
   if (!route) return null;
   const routeAuth = route.auth ?? "vtop";
   if (!mount.auth.includes(routeAuth)) return null;
+  // The caller's auth gates the mount too: Amaze ID / DPoP ops must never fall
+  // through to a host that only speaks VTOP credentials, even when it is first
+  // in the priority order.
+  if (!mount.auth.includes(auth)) return null;
   return route;
 }
 

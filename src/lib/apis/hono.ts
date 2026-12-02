@@ -13,11 +13,12 @@ import type { ApiDefinition } from "./types";
  *                     (Amaze ID / DPoP auth, shard names and envelopes changed)
  *   - admin:          /api/admin/*             (Amaze ID Bearer, section-gated)
  *   - health:         /api/health, /api/status
- *   - /api/*          reverse-PROXIES anything else to api.amazecc.com
  *
- * The client adapts to THIS shape - the proxy is the server's problem, not the
- * client's. Anything this mount can't prove it serves natively still gets
- * proxied server-side, but the client never depends on that being true.
+ * NOTE: the Worker has no catch-all reverse proxy — anything it does not
+ * mount returns 404, and the sync engine never fails over on 404. That is why
+ * the plain AmazeCC-API host (`legacy`) is the primary mount: it serves the
+ * complete /api/<op> instruction set. This mount stays the failover (and the
+ * only option for Amaze ID / DPoP routes).
  */
 export const honoDefinition: ApiDefinition = {
   id: "hono",
