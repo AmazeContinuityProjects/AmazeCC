@@ -13,25 +13,25 @@ import { getAccessTokenSync } from "./oauth2";
 import { dpopProof } from "./dpop";
 
 /**
- * The AmazeCC API host.
+ * The AmazeCC API host (primary).
  *
- * Default is the canonical production host: the Cloudflare Worker
- * (`amazecc-api-hono`), which natively implements the API surface and
- * reverse-proxies the rest to the legacy host. Overridable per build with
+ * Default is `https://api.amazecc.com` — the AmazeCC-API Next.js server, which
+ * serves the full legacy route surface (buses, events, notifications, ...).
+ * The Cloudflare Worker is the failover host. Overridable per build with
  * `NEXT_PUBLIC_API_URL`, which the GitHub Pages workflow sets so a build is
  * pinned to a known host rather than whatever happens to be in `.env` locally.
  */
-export const PRIMARY_API_URL = process.env.NEXT_PUBLIC_API_URL || "https://hono.amazecc.com";
+export const PRIMARY_API_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.amazecc.com";
 
 /**
  * The global failover host.
  *
- * The traditional `api.amazecc.com` server, kept as a fallback while the
- * Worker implementation parity is proven out. Per-deployment overrides still
- * work via the env var. Leave blank only if you want no distinct global failover (in
- * which case set it equal to the primary explicitly).
+ * The Cloudflare Worker (`amazecc-api-hono`, https://hono.amazecc.com), tried
+ * only when the primary answers 5xx / times out. Per-deployment overrides still
+ * work via the env var. Leave blank only if you want no distinct global failover
+ * (in which case set it equal to the primary explicitly).
  */
-export const BACKUP_API_URL = process.env.NEXT_PUBLIC_BACKUP_API_URL || "https://api.amazecc.com";
+export const BACKUP_API_URL = process.env.NEXT_PUBLIC_BACKUP_API_URL || "https://hono.amazecc.com";
 
 /**
  * The backup host that is actually safe to swap in globally.

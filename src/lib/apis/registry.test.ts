@@ -2,22 +2,28 @@ import { describe, it, expect } from "vitest";
 import { resolveOperation, isFailoverStatus, listMounts } from "./registry";
 
 describe("API registry", () => {
-  it("mounts hono before legacy before unicc for allowlisted ops", () => {
+  it("mounts legacy before hono before unicc for allowlisted ops", () => {
     const chain = resolveOperation("attendance", "vtop");
-    expect(chain.map((r) => r.mount.id)).toEqual(["hono", "legacy", "unicc"]);
-    expect(chain[0].url).toBe("https://hono.amazecc.com/api/attendance");
-    expect(chain[1].url).toBe("https://api.amazecc.com/api/attendance");
+    expect(chain.map((r) => r.mount.id)).toEqual(["legacy", "hono", "unicc"]);
+    expect(chain[0].url).toBe("https://api.amazecc.com/api/attendance");
+    expect(chain[1].url).toBe("https://hono.amazecc.com/api/attendance");
   });
 
   it("drops UniCC from the chain when it does not serve the op", () => {
     const chain = resolveOperation("whoami", "vtop");
-    expect(chain.map((r) => r.mount.id)).toEqual(["hono", "legacy"]);
+    expect(chain.map((r) => r.mount.id)).toEqual(["legacy", "hono"]);
   });
 
   it("maps curves to Hono only because the legacy API has no curves route", () => {
     const chain = resolveOperation("curves", "vtop");
     expect(chain.map((r) => r.mount.id)).toEqual(["hono"]);
     expect(chain[0].route.path).toBe("/api/services/curves");
+  });
+
+  it("maps enroll to Hono only because the legacy API has no enroll route", () => {
+    const chain = resolveOperation("enroll", "vtop");
+    expect(chain.map((r) => r.mount.id)).toEqual(["hono"]);
+    expect(chain[0].route.path).toBe("/api/services/enroll");
   });
 
   it("diverts public GETs to the cache worker, never to legacy first", () => {
@@ -32,9 +38,9 @@ describe("API registry", () => {
     expect(chain[0].mount.id).toBe("cache");
   });
 
-  it("routes login to the hono first mount (forwards creds from caller)", () => {
+  it("routes login to the primary legacy mount (forwards creds from caller)", () => {
     const chain = resolveOperation("login", "none");
-    expect(chain[0].mount.id).toBe("hono");
+    expect(chain[0].mount.id).toBe("legacy");
   });
 
   it("routes first-party Hono cab share and social endpoints under /api/* with Amaze ID auth", () => {
@@ -51,7 +57,7 @@ describe("API registry", () => {
 
   it("never puts UniCC in front of an AmazeCC host; allowlist only", () => {
     const chain = resolveOperation("events", "vtop");
-    expect(chain.map((r) => r.mount.id)).toEqual(["hono", "legacy"]);
+    expect(chain.map((r) => r.mount.id)).toEqual(["legacy", "hono"]);
     expect(chain.find((r) => r.mount.id === "unicc")).toBeUndefined();
   });
 
@@ -67,7 +73,7 @@ describe("API registry", () => {
 
   it("lists mounts in priority order with titles", () => {
     const mounts = listMounts();
-    expect(mounts.map((m) => m.id)).toEqual(["cache", "hono", "legacy", "unicc"]);
+    expect(mounts.map((m) => m.id)).toEqual(["cache", "legacy", "hono", "unicc"]);
     expect(mounts.every((m) => m.baseUrl.startsWith("https://"))).toBe(true);
   });
 });
