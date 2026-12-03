@@ -1,6 +1,6 @@
 import { installLocalStorage } from "./helpers/localStorage";
 installLocalStorage();
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   ABSOLUTE_GRADE_BOUNDARIES,
   buildGradeBoundaries,
