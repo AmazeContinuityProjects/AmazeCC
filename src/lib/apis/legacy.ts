@@ -16,6 +16,8 @@ export const legacyDefinition: ApiDefinition = {
     // Hono-only services: legacy has no /api/enroll (it lives at
     // /api/services/enroll on the Worker) and no curves route at all.
     if (op === "curves" || op === "enroll") return null;
+    // Cohort stats are public on this host too (no VTOP credentials needed).
+    if (op === "marks/stats") return { method: "POST", path: "/api/marks/stats", auth: "none" };
     return { method: "POST", path: `/api/${op}` };
   },
 };

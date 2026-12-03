@@ -187,21 +187,17 @@ describe("syncMarksDiff backfill", () => {
     window.localStorage.clear();
   });
 
-  it("sends unchanged values on the first sync", async () => {
+  it("never calls the retired /api/marks/sync endpoint", async () => {
     (api as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: true,
-      json: async () => ({ tally: { added: 2 }, tokens: {} }),
+      json: async () => ({ success: true, tokens: [] }),
     });
-    // Identical old and new: normal diffing would send nothing.
+    // Identical old and new: no diff to send, and no write endpoint any more.
     await syncMarksDiff(MARKS, MARKS);
     const calls = (api as ReturnType<typeof vi.fn>).mock.calls;
-    // First the sync itself…
-    expect(calls[0][0]).toBe("marks/sync");
-    expect(calls[0][1].body.contributions.length).toBeGreaterThan(0);
-    // …then the bootstrap, because the store started empty and the sync returned
-    // no receipts to file.
-    expect(calls[1][0]).toBe("marks/tokens");
-    expect(window.localStorage.getItem("marksSyncBackfillV2")).toBe("true");
+    expect(calls.some((c) => c[0] === "marks/sync")).toBe(false);
+    // The only network work is the read-only token bootstrap.
+    expect(calls.some((c) => c[0] === "marks/tokens")).toBe(true);
   });
 
   it("skips unchanged values once the backfill is done", async () => {
@@ -238,12 +234,14 @@ describe("syncMarksDiff cohort scores", () => {
     window.localStorage.clear();
     (api as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: true,
-      json: async () => ({ tally: { added: 1 }, tokens: {} }),
+      json: async () => ({ success: true, tokens: [] }),
     });
   });
 
-  it("includes recorded zero marks and excludes pending rows from cohort statistics", async () => {
-    window.localStorage.setItem("marksSyncBackfillV1", "true");
+  // The old cohort-math assertion inspected the `contributions` body posted to
+  // /api/marks/sync. That endpoint is gone — the API ingests marks at
+  // attendance time — so the client no longer computes or posts contributions.
+  it("makes no write call even when marks change", async () => {
     const marks = {
       courses: [
         {
@@ -253,65 +251,23 @@ describe("syncMarksDiff cohort scores", () => {
           slot: "A1",
           credits: 3,
           assessments: [
-            {
-              title: "CAT I",
-              maxMark: "50",
-              scoredMark: "0",
-              weightagePercent: "15",
-              weightageMark: "0",
-            },
-            {
-              title: "CAT II",
-              maxMark: "50",
-              scoredMark: "-",
-              weightagePercent: "15",
-              weightageMark: "",
-            },
-            {
-              title: "CAT III",
-              maxMark: "100",
-              scoredMark: "50",
-              weightagePercent: "40",
-              weightageMark: "20",
-            },
+            { title: "CAT I", maxMark: "50", scoredMark: "0", weightagePercent: "15", weightageMark: "0" },
+            { title: "CAT II", maxMark: "50", scoredMark: "-", weightagePercent: "15", weightageMark: "" },
           ],
         },
       ],
     };
-
     await syncMarksDiff(marks, marks);
-
-    const contributions = (api as ReturnType<typeof vi.fn>).mock.calls[0][1].body.contributions as Array<{
-      scope: string;
-      title: string;
-      mark: number;
-      prevMark: number | null;
-    }>;
-    const overall = contributions.find((contribution) => contribution.scope === "overall");
-    const assessments = contributions.filter((contribution) => contribution.scope === "assessment");
-
-    // CAT II has no mark and must not dilute CAT I's 0% and CAT III's 50%:
-    // (15 × 0 + 40 × 50%) / (15 + 40) = 36.36%, rounded up to 37 the way the
-    // regulations round a total before computing the class mean and σ.
-    expect(overall?.mark).toBe(37);
-    // The old denominator included CAT II, so V2 must identify the old
-    // contribution with its original value for the server to replace it.
-    expect(overall?.prevMark).toBeCloseTo((20 / 70) * 100, 8);
-    expect(window.localStorage.getItem("marksSyncBackfillV2")).toBe("true");
-    expect(assessments.map(({ title, mark }) => [title, mark])).toEqual([
-      ["CAT I", 0],
-      ["CAT III", 50],
-    ]);
+    expect((api as ReturnType<typeof vi.fn>).mock.calls.some((c) => c[0] === "marks/sync")).toBe(false);
   });
 });
 
 /**
- * Token store, continuity receipts, and frozen visibility.
+ * Token store and frozen visibility.
  *
- * The server returns an HMAC receipt for every accepted write and the full token set
- * on bootstrap. The client files them, checks that unchanged resends echo back
- * identical tokens (a difference means server state moved without us), and reports
- * which held keys this sync did not cover — contributions it cannot update.
+ * Writes now happen server-side at attendance time, so there are no receipts to
+ * file and no resends to check. The client only bootstraps the token set from
+ * the read endpoint and reports which held keys it cannot update.
  */
 describe("token receipts and frozen visibility", () => {
   const MARKS2 = {
@@ -332,13 +288,13 @@ describe("token receipts and frozen visibility", () => {
     window.localStorage.clear();
   });
 
-  it("stores returned receipts and reports no mismatch on a clean sync", async () => {
+  it("bootstraps tokens from the read endpoint with no write call", async () => {
     const { getStoredTokens, syncMarksDiff: sync } = await import("@/lib/marksSync");
     (api as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: true,
       json: async () => ({
-        tally: { added: 2 },
-        tokens: { "C1::overall::overall": "tok-overall" },
+        success: true,
+        tokens: [{ classId: "C1", scope: "overall", assessmentKey: "overall", token: "tok-overall" }],
       }),
     });
 
@@ -346,23 +302,20 @@ describe("token receipts and frozen visibility", () => {
 
     expect(result.mismatches).toEqual([]);
     expect(getStoredTokens()["C1::overall::overall"]).toBe("tok-overall");
+    expect((api as ReturnType<typeof vi.fn>).mock.calls.some((c) => c[0] === "marks/sync")).toBe(false);
   });
 
-  it("flags an unchanged resend whose token moved", async () => {
-    // No backfill flag: every scored value is (re)sent, including unchanged ones.
-    // The overall is identical across snapshots, so any token move is suspect.
+  it("never reports a receipt mismatch without a sync write", async () => {
     window.localStorage.setItem("marksTokensV1", JSON.stringify({ "C1::overall::overall": "tok-old" }));
     (api as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: true,
-      json: async () => ({
-        tally: { added: 2 },
-        tokens: { "C1::overall::overall": "tok-unexpected" },
-      }),
+      json: async () => ({ success: true, tokens: [] }),
     });
 
     const { syncMarksDiff: sync } = await import("@/lib/marksSync");
     const result = await sync(MARKS2, MARKS2);
-    expect(result.mismatches).toContain("C1::overall::overall");
+    expect(result.mismatches).toEqual([]);
+    expect((api as ReturnType<typeof vi.fn>).mock.calls.some((c) => c[0] === "marks/sync")).toBe(false);
   });
 
   it("lists held keys the sync did not cover as frozen", async () => {

@@ -1,11 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useAtom, useAtomValue } from "jotai";
-import { settingsAtom, unifiedIdentityAtom } from "@/store";
-import type { UnifiedUserIdentity } from "@/types";
+import { useAtom } from "jotai";
+import { settingsAtom } from "@/store";
 import { Switch } from "@amazecontinuityprojects/amazeui";
-import { api } from "@/lib/sync-engine";
 import {
   Bell,
   Volume2,
@@ -54,9 +52,7 @@ export default function PushNotificationManager() {
   const [subscription, setSubscription] = useState<PushSubscription | null>(null);
   const [fetchStatus, setFetchStatus] = useState<string | null>(null);
   const [isTesting, setIsTesting] = useState(false);
-  const [userID, setUserID] = useState<string | null>(null);
-  const unifiedIdentity: UnifiedUserIdentity = useAtomValue(unifiedIdentityAtom);
-  const activeUserID = unifiedIdentity.regNumber || userID || "STUDENT";
+  const [, setUserID] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -158,16 +154,9 @@ export default function PushNotificationManager() {
         });
       }
 
-      if (activeUserID) {
-        api("notifications/subscribe", {
-          method: "POST",
-          body: {
-            UserID: activeUserID,
-            subscription: JSON.parse(JSON.stringify(sub)),
-            settings,
-          },
-        }).catch((err) => console.warn("Backend push sync warning:", err));
-      }
+      // Backend subscription registration (/api/notifications/subscribe) was
+      // retired with the API alignment; the browser subscription above is the
+      // single source of truth now.
 
       setFetchStatus("Push notifications successfully enabled!");
       setTimeout(() => setFetchStatus(null), 4000);
@@ -181,15 +170,8 @@ export default function PushNotificationManager() {
     if (!subscription) return;
     try {
       await subscription.unsubscribe();
-      if (activeUserID) {
-        api("notifications/unsubscribe", {
-          method: "POST",
-          body: {
-            UserID: activeUserID,
-            endpoint: subscription.endpoint,
-          },
-        }).catch(() => {});
-      }
+      // /api/notifications/unsubscribe was retired; unsubscribing the browser
+      // subscription above is all that is needed.
       setSubscription(null);
       updateSettingField("pushNotificationsEnabled", false);
       setFetchStatus("Unsubscribed from push notifications.");
