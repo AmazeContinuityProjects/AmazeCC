@@ -85,6 +85,9 @@ export function toCdnImageUrl(url: string | null | undefined): string | null {
 const WORKER_ROUTES: ReadonlyMap<string, string> = new Map([
   ["buses", "/transport/buses"],
   ["fresher-resources", "/fresher/resources"],
+  // Public cohort aggregates — 3h freshness at cache.amazecc.com. No VTOP
+  // credentials, so it is safe to divert off the credentialed API host.
+  ["marks/stats", "/marks/stats"],
 ]);
 
 /**

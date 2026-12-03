@@ -2,7 +2,7 @@ import type { ApiDefinition } from "./types";
 
 /**
  * amazecc-api-hono (https://hono.amazecc.com) - the Cloudflare Worker that is
- * the primary API host.
+ * the backup API host (api.amazecc.com is primary; see spec.json).
  *
  * Native shape - NOT compatible with the legacy host for a few operations:
  *   - VTOP scrapers:  POST /api/<op>          (1:1 with legacy)
@@ -29,6 +29,8 @@ export const honoDefinition: ApiDefinition = {
     // Services live under /api/services/* on hono (legacy has them at /api/<op>).
     const services = new Set(["curves", "marks/tokens", "enroll", "faculty/scrape", "faculty/schools"]);
     if (services.has(op)) return { method: "POST", path: `/api/services/${op}` };
+    // Public batch cohort stats: Hono exposes them at services/curves.
+    if (op === "marks/stats") return { method: "POST", path: "/api/services/curves", auth: "none" };
 
     // New first-party routes are mounted directly under /api/* and carry the
     // DPoP/AmazeID auth contract rather than the older VTOP credential flow.

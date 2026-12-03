@@ -31,7 +31,6 @@ import { getAssetPath } from "@/lib/utils";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import { usePwaInstall } from "@/lib/pwaInstall";
 import config from "../../../../config.json";
-import { api } from "@/lib/sync-engine";
 import SimplifiedMobileHome from "../mobile/SimplifiedMobileHome";
 import SelectField from "../shared/primitives/SelectField";
 import OnboardingIntro, { type IntroPhase } from "./OnboardingIntro";
@@ -312,20 +311,11 @@ export default function AmazeOnboardingFlow({
         if (vapidPublicKey && (username || IDs?.VtopUsername) && "serviceWorker" in navigator) {
           const registration = await navigator.serviceWorker.register("/sw.js");
           await navigator.serviceWorker.ready;
-          const sub = await registration.pushManager.subscribe({
+          // The browser subscription is the whole flow now: the backend
+          // /api/notifications/subscribe endpoint was retired to match Hono.
+          await registration.pushManager.subscribe({
             userVisibleOnly: true,
             applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
-          });
-
-          await api("notifications/subscribe", {
-            method: "POST",
-            body: {
-              UserID: username || IDs?.VtopUsername,
-              subscription: JSON.parse(JSON.stringify(sub)),
-              vitol_enabled: false,
-              vitol_reminder_day: 1,
-              vitol_reminder_time: "10:00",
-            },
           });
         }
       } else {

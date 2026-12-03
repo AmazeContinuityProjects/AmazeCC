@@ -40,7 +40,6 @@ import {
   Moon,
   AlertTriangle,
 } from "lucide-react";
-import { api } from "@/lib/sync-engine";
 import { clickable } from "@/lib/a11y";
 
 function renderCommandIcon(icon: React.ReactNode | string) {
@@ -250,20 +249,9 @@ export function CommandPalette({ isOpen, onClose, commands, demoMode = false }: 
       return () => clearTimeout(timer);
     }
 
-    const controller = new AbortController();
-    api("koha/search", { query: { q: searchTerm, count: 10 }, signal: controller.signal })
-      .then((data: any) => {
-        setKohaBooks(data?.success && Array.isArray(data?.books) ? data.books : []);
-        setKohaLoading(false);
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) {
-          setKohaBooks([]);
-          setKohaLoading(false);
-        }
-      });
-
-    return () => controller.abort();
+    // /api/koha/** was retired to match Hono; no live catalog to search.
+    setKohaBooks([]);
+    setKohaLoading(false);
   }, [deferredQuery, isOpen, demoMode]);
 
   // Dynamic Koha command items
