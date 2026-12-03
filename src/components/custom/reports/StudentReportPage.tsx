@@ -1084,7 +1084,9 @@ export default function StudentReportPage() {
                   </div>
                   <p>
                     Generated {snapshot.collectedAt.toLocaleString("en-IN")}
-                    {snapshot.attendance?.semesterId ? ` · ${snapshot.attendance.semesterId}` : ""}
+                    {snapshot.attendance?.semester || snapshot.attendance?.semesterId
+                      ? ` · ${snapshot.attendance.semester || snapshot.attendance.semesterId}`
+                      : ""}
                   </p>
                 </div>
                 {profilePhoto ? (

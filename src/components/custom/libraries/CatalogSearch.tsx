@@ -2,7 +2,6 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Loader2, Search, X } from "lucide-react";
-import { api } from "@/lib/sync-engine";
 import BookCover from "./BookCover";
 import { ListSkeleton } from "../shared/primitives";
 import { DEMO_BOOKS, DEMO_DETAILS } from "@/lib/libraries/demo";
@@ -113,22 +112,11 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
           return;
         }
 
-        const data: any = await api("koha/search", {
-          query: { q: term, idx: index, offset: off, count: PAGE_SIZE },
-          signal: controller.signal,
-        });
-
-        if (controller.signal.aborted) return;
-        if (data?.success === false) {
-          setError(data.error || "Search failed");
-          setBooks([]);
-          setTotal(0);
-          return;
-        }
-        setBooks(Array.isArray(data?.books) ? data.books : []);
-        setTotal(Number(data?.total) || 0);
-        setOffset(off);
-        searchedRef.current?.(Number(data?.total) || 0, term);
+        // /api/koha/** was retired to match Hono; the live catalog is gone.
+        setError("Live catalog search is no longer available.");
+        setBooks([]);
+        setTotal(0);
+        return;
       } catch (e: any) {
         if (controller.signal.aborted) return;
         setError(e?.message || "Could not reach the catalog");
@@ -171,14 +159,8 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
           setDetail(DEMO_DETAILS[String(book.biblionumber)] || (book as BookDetail));
           return;
         }
-        const data: any = await api("koha/detail", {
-          query: { biblionumber: book.biblionumber },
-        });
-        if (data?.success === false) {
-          setDetailError(data.error || "Could not load details");
-          return;
-        }
-        setDetail(data?.book || (book as BookDetail));
+        setDetailError("Live catalog details are no longer available.");
+        return;
       } catch (e: any) {
         setDetailError(e?.message || "Could not load details");
       } finally {

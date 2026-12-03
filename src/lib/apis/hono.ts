@@ -2,7 +2,7 @@ import type { ApiDefinition } from "./types";
 
 /**
  * amazecc-api-hono (https://hono.amazecc.com) - the Cloudflare Worker that is
- * the primary API host.
+ * the backup API host (api.amazecc.com is primary; see spec.json).
  *
  * Native shape - NOT compatible with the legacy host for a few operations:
  *   - VTOP scrapers:  POST /api/<op>          (1:1 with legacy)
@@ -13,11 +13,12 @@ import type { ApiDefinition } from "./types";
  *                     (Amaze ID / DPoP auth, shard names and envelopes changed)
  *   - admin:          /api/admin/*             (Amaze ID Bearer, section-gated)
  *   - health:         /api/health, /api/status
- *   - /api/*          reverse-PROXIES anything else to api.amazecc.com
  *
- * The client adapts to THIS shape - the proxy is the server's problem, not the
- * client's. Anything this mount can't prove it serves natively still gets
- * proxied server-side, but the client never depends on that being true.
+ * NOTE: the Worker has no catch-all reverse proxy — anything it does not
+ * mount returns 404, and the sync engine never fails over on 404. That is why
+ * the plain AmazeCC-API host (`legacy`) is the primary mount: it serves the
+ * complete /api/<op> instruction set. This mount stays the failover (and the
+ * only option for Amaze ID / DPoP routes).
  */
 export const honoDefinition: ApiDefinition = {
   id: "hono",
@@ -28,6 +29,8 @@ export const honoDefinition: ApiDefinition = {
     // Services live under /api/services/* on hono (legacy has them at /api/<op>).
     const services = new Set(["curves", "marks/tokens", "enroll", "faculty/scrape", "faculty/schools"]);
     if (services.has(op)) return { method: "POST", path: `/api/services/${op}` };
+    // Public batch cohort stats: Hono exposes them at services/curves.
+    if (op === "marks/stats") return { method: "POST", path: "/api/services/curves", auth: "none" };
 
     // New first-party routes are mounted directly under /api/* and carry the
     // DPoP/AmazeID auth contract rather than the older VTOP credential flow.

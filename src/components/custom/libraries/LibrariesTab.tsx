@@ -16,9 +16,8 @@ import {
   Search,
   User,
 } from "lucide-react";
-import { api } from "@/lib/sync-engine";
 import { runPageSync } from "@/lib/sync-engine/single-sync";
-import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
+import { getTypedStorageItem } from "@/lib/storage";
 import BottomSheet from "../shared/BottomSheet";
 import {
   IconButton,
@@ -387,25 +386,10 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
         return;
       }
 
-      const res: any = await api("koha/patron", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: { card: card.trim(), password },
-      });
-
-      if (res?.success === false) {
-        setLoginError(res?.error || "Those credentials were not accepted");
-        return;
-      }
-
-      const pages = res?.data?.pages || null;
-      setPatronPages(pages);
-      // Koha returns the name as `info.name`, not `patronName`
-      setPatronInfo(res?.data?.info || null);
-      setLoggedIn(true);
-      try {
-        setTypedStorageItem("koha_patron_pages", pages || {});
-      } catch {}
+      // /api/koha/** was retired to match Hono; there is no server-side Koha
+      // integration to log into any more.
+      setLoginError("Library integration is no longer available.");
+      return;
     } catch (e: any) {
       setLoginError(e?.message || "Could not reach the library system");
     } finally {

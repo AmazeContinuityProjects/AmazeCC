@@ -408,6 +408,25 @@ export const syncMarksDiff = async (oldMarksData: any, newMarksData: any): Promi
   const empty: MarksSyncResult = { tally: {}, mismatches: [], frozen: [] };
   if (!newMarksData?.courses) return empty;
 
+  // `POST /api/marks/sync` was retired to match Hono: the API now ingests marks
+  // automatically when attendance is fetched. Keep the local token store warm
+  // so the UI badge still reflects what is known, but make no write call.
+  try {
+    let stored = getStoredTokens();
+    if (Object.keys(stored).length === 0) {
+      const fresh = await bootstrapTokens();
+      if (Object.keys(fresh).length > 0) {
+        setStoredTokens(fresh);
+        stored = fresh;
+      }
+    }
+    const frozen = Object.keys(stored);
+    setTypedStorageItem(FROZEN_KEY as any, frozen as any);
+    return { ...empty, frozen };
+  } catch {
+    return empty;
+  }
+
   let backfill = false;
   try {
     backfill = getTypedStorageItem(BACKFILL_KEY as any) !== "true";

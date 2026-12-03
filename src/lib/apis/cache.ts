@@ -15,6 +15,8 @@ export const cachePublicDefinition: ApiDefinition = {
         return { method: "GET", path: "/transport/buses", auth: "none" };
       case "fresher-resources":
         return { method: "GET", path: "/fresher/resources", auth: "none" };
+      case "marks/stats":
+        return { method: "GET", path: "/marks/stats", auth: "none" };
       default:
         return null;
     }

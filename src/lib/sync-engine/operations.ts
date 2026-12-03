@@ -1,5 +1,6 @@
 import { storage } from "../storage";
 import { credentialManager } from "./credential-manager";
+import { apiRequest } from "./request-layer";
 import { registerOp, type OpCtx } from "./operation-registry";
 import { dataAtoms } from "./state-bridge";
 import { toEngineError, assertApiSuccess } from "./errors";
@@ -350,7 +351,7 @@ registerOp({
   auth: "vtop",
   meta: {
     label: "Cohort statistics",
-    description: "FFCS-enrollment-gated cohort curves for the caller's classes.",
+    description: "Public cohort curves for the caller's classes, cached at the edge for 3 hours.",
     category: "academics",
     cost: "medium",
   },
@@ -384,11 +385,30 @@ registerOp({
     }
 
     const fetchCurves = () =>
-      trackedRequest(ctx, "marksStats", () =>
-        ctx
-          .request("curves", { classIds, semesterId }, { auth: "vtop" })
-          .then((r: any) => (assertApiSuccess(r, "Cohort statistics"), r)),
-      );
+      trackedRequest(ctx, "marksStats", async () => {
+        // Public aggregates: read through cache.amazecc.com first (3h KV TTL).
+        try {
+          const cached = await apiRequest("marks/stats", {
+            method: "GET",
+            query: { classIds: classIds.join(","), semesterId },
+            auth: "none",
+          });
+          assertApiSuccess(cached, "Cohort statistics");
+          if (
+            !cached ||
+            typeof (cached as { stats?: unknown }).stats !== "object" ||
+            (cached as { stats: unknown }).stats === null
+          ) {
+            // An unreachable cache resolves to `{}` in the request layer; that
+            // is a miss, not an empty cohort. Fail through to the API mounts.
+            throw new Error("Cohort statistics: cache returned no stats");
+          }
+          return cached;
+        } catch {
+          // Edge cache unavailable — both APIs now serve stats without credentials.
+          return ctx.request("curves", { classIds, semesterId }, { auth: "vtop" });
+        }
+      });
 
     let res = await fetchCurves();
     let fresh = (res as { stats?: Record<string, unknown> })?.stats ?? {};
@@ -1376,11 +1396,13 @@ registerOp({
   auth: "none",
   meta: {
     label: "Push subscribe",
-    description: "Register push notification subscription.",
+    description: "Push subscription is browser-local; the retired backend registration endpoint is no longer called.",
     category: "profile",
     cost: "light",
   },
-  async run(ctx, args) {
-    return ctx.request("notifications/subscribe", args || {}, { auth: "none" });
+  async run() {
+    // /api/notifications/subscribe was removed to match Hono. The browser
+    // subscription is already active and is the only state we own now.
+    return { success: true, local: true };
   },
 });

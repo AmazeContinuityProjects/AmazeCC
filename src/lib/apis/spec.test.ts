@@ -9,8 +9,9 @@ describe("mount spec loader", () => {
   it("falls back to the bundled spec when the env var is unset", async () => {
     const { loadMountSpec } = await import("./spec");
     const spec = loadMountSpec();
-    expect(spec.order).toEqual(["cache", "hono", "legacy", "unicc"]);
-    expect(spec.mounts.hono.name).toBe("AmazeCC");
+    expect(spec.order).toEqual(["cache", "legacy", "hono", "unicc"]);
+    expect(spec.mounts.legacy.name).toBe("AmazeCC");
+    expect(spec.mounts.hono.name).toBe("AmazeCC (Workers)");
   });
 
   it("env override replaces the whole spec (order included)", async () => {
@@ -34,7 +35,7 @@ describe("mount spec loader", () => {
   it("invalid JSON falls back to the bundled spec", async () => {
     vi.stubEnv("NEXT_PUBLIC_API_MOUNTS", "{not json");
     const { loadMountSpec } = await import("./spec");
-    expect(loadMountSpec().order).toEqual(["cache", "hono", "legacy", "unicc"]);
+    expect(loadMountSpec().order).toEqual(["cache", "legacy", "hono", "unicc"]);
   });
 
   it("unknown lib entries are dropped, not mounted", async () => {
