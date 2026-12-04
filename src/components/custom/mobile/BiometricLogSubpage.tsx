@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Clock, CalendarDays, CheckCircle2, AlertTriangle } from "lucide-react";
+import { CalendarDays, AlertTriangle } from "lucide-react";
 import { syncEngine } from "@/lib/sync-engine";
 import {
   EmptyPanel,
+  InsightCarousel,
   ListShell,
   PageShell,
   ReloadButton,
@@ -12,7 +13,8 @@ import {
   SegmentedControl,
   StatTile,
   SubpageScreen,
-  ToneBadge,
+  useCarousel,
+  type InsightSlide,
 } from "../shared/primitives";
 import { LIST_ROW, TEXT_BLOCK, TONE_TEXT } from "@/lib/uiTokens";
 
@@ -112,6 +114,38 @@ export default function BiometricLogSubpage({ onBack }: { onBack: () => void }) 
       .filter((day) => day.biometric.length > 0);
   }, [days, filter]);
 
+  const heroSlides = useMemo<InsightSlide[]>(
+    () => [
+      {
+        id: "posted",
+        label: "Posted",
+        value: String(stats.posted),
+        sub: "Synced to VTOP",
+        badge: "Posted",
+        tone: "emerald",
+      },
+      {
+        id: "flagged",
+        label: "Flagged",
+        value: String(stats.issues),
+        sub: "Late / multiple",
+        badge: stats.issues > 0 ? "Review" : "Clear",
+        tone: stats.issues > 0 ? "amber" : "zinc",
+      },
+      {
+        id: "days",
+        label: "Active Days",
+        value: String(stats.activeDays),
+        sub: "Last 7 days",
+        badge: "Window",
+        tone: "indigo",
+      },
+    ],
+    [stats.posted, stats.issues, stats.activeDays],
+  );
+
+  const carousel = useCarousel(heroSlides.length, 4000);
+
   return (
     <SubpageScreen id="biometric-log">
       <PageShell
@@ -122,19 +156,18 @@ export default function BiometricLogSubpage({ onBack }: { onBack: () => void }) 
         syncedOps={["biometric"]}
         actions={<ReloadButton onClick={() => void fetchBiometric()} loading={loading} title="Refresh biometric log" />}
       >
-        <div className="grid grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
           <StatTile
             label="Total Punches"
             value={String(stats.total)}
             sub={`${stats.activeDays} day${stats.activeDays === 1 ? "" : "s"}`}
             tone="indigo"
           />
-          <StatTile label="Posted" value={String(stats.posted)} sub="Synced to VTOP" tone="emerald" />
-          <StatTile
-            label="Flagged"
-            value={String(stats.issues)}
-            sub="Late / multiple"
-            tone={stats.issues > 0 ? "amber" : "zinc"}
+          <InsightCarousel
+            slides={heroSlides}
+            carousel={carousel}
+            interactiveDots
+            ariaLabel="Biometric punch summary"
           />
         </div>
 
@@ -183,14 +216,14 @@ export default function BiometricLogSubpage({ onBack }: { onBack: () => void }) 
                 <SectionHeader icon={CalendarDays} title={day.date} count={day.biometric.length} />
                 <ListShell>
                   {day.biometric.map((punch, idx) => {
-                    const { tone, dot, isPosted } = classifyPunch(punch.status);
+                    const { tone, dot } = classifyPunch(punch.status);
                     return (
                       <div key={`${day.date}-${idx}`} className={LIST_ROW}>
                         <span className={`flex items-center gap-3 ${TEXT_BLOCK}`}>
                           <span className={`w-2 h-2 rounded-full shrink-0 ${dot}`} />
                           <span className="min-w-0">
                             <span className="block font-bold text-sm text-text-heading truncate font-outfit leading-tight">
-                              {punch.venue}
+                              {punch.time}
                             </span>
                             <span className={`block text-xs font-medium mt-0.5 ${TONE_TEXT[tone]}`}>
                               {punch.status}
@@ -198,10 +231,9 @@ export default function BiometricLogSubpage({ onBack }: { onBack: () => void }) 
                           </span>
                         </span>
 
-                        <ToneBadge tone={tone}>
-                          {isPosted ? <CheckCircle2 className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
-                          <span>{punch.time}</span>
-                        </ToneBadge>
+                        <span className="text-xs font-semibold text-text-secondary text-right shrink-0">
+                          {punch.venue}
+                        </span>
                       </div>
                     );
                   })}
