@@ -82,26 +82,25 @@ describe("FeedbackReportPage", () => {
   it("renders overview menu with 3 options following course subpage guidelines", () => {
     renderFeedbackPage();
 
-    expect(screen.getByRole("heading", { name: "Feedback" })).toBeDefined();
-    expect(screen.getByText("Sections")).toBeDefined();
+    expect(screen.getByText("Feedback and Support")).toBeDefined();
+    expect(screen.getByText("Support Sections")).toBeDefined();
     expect(screen.getByText("New Report")).toBeDefined();
     expect(screen.getByText("My Tickets & Support")).toBeDefined();
-    expect(screen.getByText("Diagnostics", { selector: "h3, p, span, div" })).toBeDefined();
-    // The stat tiles were removed (owner: no meaning).
-    expect(screen.queryByText("Support Channel")).toBeNull();
-    expect(screen.queryByText("Telemetry & Replay")).toBeNull();
+    expect(screen.getByText("PostHog Diagnostics")).toBeDefined();
+    expect(screen.getByText("Support Channel")).toBeDefined();
+    expect(screen.getByText("Telemetry & Replay")).toBeDefined();
   });
 
   it("renders categories in guided hero mode and PostHog badge when entering New Report subpage", () => {
     renderFeedbackPage({ initialTab: "report" });
 
-    expect(screen.getAllByText(/New report/i).length).toBeGreaterThan(0);
+    expect(screen.getByText("New Report")).toBeDefined();
     expect(screen.getByText("Bug Report")).toBeDefined();
     expect(screen.getByText("Feature Request")).toBeDefined();
     expect(screen.getByText("UI / UX Polish")).toBeDefined();
     expect(screen.getByText("General Notes")).toBeDefined();
-    expect(screen.getAllByText("Guided").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Form").length).toBeGreaterThan(0);
+    expect(screen.getByText("Guided Hero")).toBeDefined();
+    expect(screen.getByText("Classic Form")).toBeDefined();
   });
 
   it("renders the hero submission flow in full screen with full-screen container classes and controls", () => {
@@ -111,9 +110,8 @@ describe("FeedbackReportPage", () => {
     expect(heroContainer).toBeDefined();
     expect(heroContainer.className).toContain("fixed inset-0 z-50 h-[100dvh] w-full");
     expect(screen.getByTitle(/Fullscreen/i)).toBeDefined();
-    // One back control: the guided header has Back, no separate close.
-    expect(screen.getByRole("button", { name: /Back to Feedback/i })).toBeDefined();
-    expect(screen.getByRole("button", { name: "Form" })).toBeDefined();
+    expect(screen.getByTitle(/Close/i)).toBeDefined();
+    expect(screen.getByRole("button", { name: /Classic Form/i })).toBeDefined();
   });
 
   it("advances to Step 2 in Guided Hero Mode and toggles reactive DOM recording", () => {
@@ -123,12 +121,14 @@ describe("FeedbackReportPage", () => {
     fireEvent.click(screen.getByText("Bug Report"));
 
     // Step 2: Now on concern screen
-    const recordingToggle = screen.getByLabelText(/Record the bug/i);
+    const recordingToggle = screen.getByLabelText(/Toggle reactive DOM session recording/i);
     expect(recordingToggle).toBeDefined();
 
-    expect(screen.getByText(/Records what happens in AmazeCC/i)).toBeDefined();
+    expect(
+      screen.getByText(/The session recording will automatically take place within the reactive DOM of the app/i),
+    ).toBeDefined();
 
-    expect(screen.getByText(/Passwords are always hidden/i)).toBeDefined();
+    expect(screen.getByText(/the recording may include personal data or grades rendered on screen/i)).toBeDefined();
 
     fireEvent.click(recordingToggle);
     expect(posthogModule.startPostHogSessionRecording).toHaveBeenCalled();
@@ -144,7 +144,7 @@ describe("FeedbackReportPage", () => {
     const descInput = screen.getByPlaceholderText(/Explain what went wrong/i);
     fireEvent.change(descInput, { target: { value: "Buttons are unresponsive in Safari 17" } });
 
-    const recordingToggle = screen.getByLabelText(/Record the bug/i);
+    const recordingToggle = screen.getByLabelText(/Toggle reactive DOM session recording/i);
     fireEvent.click(recordingToggle);
 
     // Click "Continue to Contact" to reach Step 3
@@ -176,7 +176,7 @@ describe("FeedbackReportPage", () => {
       );
     });
 
-    expect(screen.getByText("Report sent")).toBeDefined();
+    expect(screen.getByText("Report Dispatched to PostHog")).toBeDefined();
     expect(screen.getByText("Ticket ID: #ticket_999")).toBeDefined();
   });
 
@@ -184,7 +184,7 @@ describe("FeedbackReportPage", () => {
     renderFeedbackPage({ initialTab: "report" });
 
     // Switch to Classic Form mode
-    fireEvent.click(screen.getByRole("button", { name: "Form" }));
+    fireEvent.click(screen.getByText("Classic Form"));
 
     // All form inputs are now visible simultaneously
     const descInput = screen.getByPlaceholderText(/Explain what went wrong/i);
@@ -202,7 +202,7 @@ describe("FeedbackReportPage", () => {
       );
     });
 
-    expect(screen.getByText("Report sent")).toBeDefined();
+    expect(screen.getByText("Report Dispatched to PostHog")).toBeDefined();
   });
 
   it("switches to My Tickets & Support subpage and renders tickets", async () => {
@@ -220,10 +220,10 @@ describe("FeedbackReportPage", () => {
   it("switches to PostHog Diagnostics subpage and shows Distinct ID and Session Replay status", () => {
     renderFeedbackPage();
 
-    const diagRow = screen.getByText("Diagnostics", { selector: "h3, p, span, div" });
+    const diagRow = screen.getByText("PostHog Diagnostics");
     fireEvent.click(diagRow);
 
-    expect(screen.getByText("How reports are delivered")).toBeDefined();
+    expect(screen.getByText("PostHog Telemetry & Integration Engine")).toBeDefined();
     expect(screen.getAllByText("21BCE0001").length).toBeGreaterThan(0);
     expect(screen.getByText("sess_test123")).toBeDefined();
     expect(screen.getByText("Signed Token Identity Verification")).toBeDefined();
@@ -248,16 +248,16 @@ describe("FeedbackReportPage", () => {
     expect(screen.getByText("Bug Report")).toBeDefined();
 
     // Click back button to return to overview
-    fireEvent.click(screen.getAllByRole("button", { name: /Back/i })[0]);
-    expect(screen.getByText("Sections")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: /Support Sections/i }));
+    expect(screen.getByText("Support Sections")).toBeDefined();
     expect(screen.getByText("My Tickets & Support")).toBeDefined();
 
     // 2. Navigate to PostHog Diagnostics subpage
-    fireEvent.click(screen.getByText("Diagnostics", { selector: "h3, p, span, div" }));
-    expect(screen.getByText("How reports are delivered")).toBeDefined();
+    fireEvent.click(screen.getByText("PostHog Diagnostics"));
+    expect(screen.getByText("PostHog Telemetry & Integration Engine")).toBeDefined();
 
     // Click back button to return to overview
-    fireEvent.click(screen.getAllByRole("button", { name: /Back/i })[0]);
-    expect(screen.getByText("Sections")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: /Support Sections/i }));
+    expect(screen.getByText("Support Sections")).toBeDefined();
   });
 });

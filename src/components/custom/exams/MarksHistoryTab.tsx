@@ -21,6 +21,7 @@ import {
   EmptyPanel,
   IconButton,
   InsightCarousel,
+  KeyValue,
   ListRowText,
   ListShell,
   ListSkeleton,
@@ -34,10 +35,11 @@ import {
   useSubpageStack,
   type InsightSlide,
 } from "../shared/primitives";
-import { LIST_ROW, TILE_CARD } from "@/lib/uiTokens";
+import { LIST_ROW, TILE, TILE_CARD, TONE_TEXT, PRIMARY_BUTTON, MICRO_LABEL, TEXT_BLOCK } from "@/lib/uiTokens";
 import {
   averageByType,
   bestTerm,
+  GRADE_BAR,
   componentScore,
   creditWeightedTotal,
   cumulativeGpa,
@@ -75,24 +77,6 @@ import type { GradeItem, GradeResultsMap } from "@/types/data/allgrades";
 
 const SCREENS = ["overview", "insights", "course"] as const;
 type Screen = (typeof SCREENS)[number];
-
-/** A bar's hue, keyed on the same grade tones the pills use. */
-const GRADE_BAR: Record<string, string> = {
-  S: "bg-mint",
-  A: "bg-mint",
-  B: "bg-ochre",
-  C: "bg-ochre",
-  D: "bg-coral",
-  E: "bg-coral",
-  F: "bg-coral",
-  N: "bg-border-muted",
-  P: "bg-secondary",
-};
-
-/** Score bars (out of 100): mint 80+, ochre 65+, coral below. */
-function scoreBarTone(pct: number): string {
-  return pct >= 80 ? "bg-mint" : pct >= 65 ? "bg-ochre" : "bg-coral";
-}
 
 export default function MarksHistoryTab({
   data,
@@ -231,7 +215,6 @@ export default function MarksHistoryTab({
         value: active.gpa > 0 ? active.gpa.toFixed(2) : "—",
         sub: `${active.label} · ${active.courses.length} courses`,
         badge: "GPA",
-        privacyCategory: "cgpa",
         tone: active.gpa >= 9 ? "emerald" : active.gpa >= 8 ? "indigo" : "amber",
       });
     }
@@ -242,7 +225,6 @@ export default function MarksHistoryTab({
         value: best.gpa.toFixed(2),
         sub: best.label,
         badge: "Peak",
-        privacyCategory: "cgpa",
         tone: "emerald",
       });
     }
@@ -250,12 +232,7 @@ export default function MarksHistoryTab({
       id: "terms",
       label: "Terms recorded",
       value: String(rows.filter((r) => r.courses.length > 0).length),
-      // The total graded courses, not the term count again (critique #34:
-      // "3 / across 3 published" said the same thing twice).
-      sub: (() => {
-        const n = rows.reduce((acc, r) => acc + r.courses.length, 0);
-        return `${n} ${n === 1 ? "course" : "courses"} graded`;
-      })(),
+      sub: rows.length > 1 ? `across ${rows.length} published` : "so far",
       badge: "History",
       tone: "neutral",
     });
@@ -295,11 +272,7 @@ export default function MarksHistoryTab({
           description="Pull your grades from VTOP and every term's GPA, letter grades and assessment breakdowns will collect here."
           action={
             onRefresh ? (
-              <button
-                type="button"
-                onClick={onRefresh}
-                className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition-colors hover:brightness-110"
-              >
+              <button type="button" onClick={onRefresh} className={PRIMARY_BUTTON}>
                 <RefreshCcw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
                 Sync grades
               </button>
@@ -312,27 +285,38 @@ export default function MarksHistoryTab({
 
   // ── Hero: cumulative CGPA + a rotating read on where the standing is ──
   const hero = (
-    <div className="summary-row grid grid-cols-2 gap-3 sm:gap-4">
-      <StatTile
-        label="CGPA"
-        value={cumulative.value > 0 ? cumulative.value.toFixed(2) : "—"}
-        badge={
-          cumulative.creditsRequired > 0
-            ? `${cumulative.creditsEarned.toFixed(0)}/${cumulative.creditsRequired.toFixed(0)} cr`
-            : undefined
-        }
-        privacyCategory="cgpa"
-        height="min-h-32 sm:min-h-36"
-        // Only VTOP's own figure may be presented as the CGPA; the other two
-        // are this app's arithmetic, and the reader should know which it is.
-        sub={
-          cumulative.source === "marks" || cumulative.source === "grades"
-            ? "From VTOP, credit-weighted"
+    <div className="grid grid-cols-2 gap-3 sm:gap-4">
+      <div className={cn(TILE, "min-h-32 sm:min-h-36")}>
+        <div className="flex items-center justify-between gap-1">
+          <span className={`${MICRO_LABEL} font-outfit truncate`}>Cumulative</span>
+          {cumulative.creditsRequired > 0 && (
+            <span className="text-xs font-extrabold uppercase px-2 py-0.5 rounded-md shrink-0 border bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20">
+              {cumulative.creditsEarned.toFixed(0)}/{cumulative.creditsRequired.toFixed(0)} cr
+            </span>
+          )}
+        </div>
+        <div className="my-auto min-w-0">
+          <span
+            className={cn(
+              "text-[32px] font-black font-outfit tracking-[-0.025em] leading-[1.15] block truncate tabular-nums",
+              cumulative.value > 0 ? TONE_TEXT.indigo : "text-zinc-900 dark:text-white",
+            )}
+          >
+            {cumulative.value > 0 ? cumulative.value.toFixed(2) : "—"}
+          </span>
+        </div>
+        <p className="text-xs text-text-secondary dark:text-text-muted font-medium truncate">
+          {/* Only VTOP's own figure may be presented as the CGPA. The other two
+              are this app's arithmetic — a reconstruction of VTOP's formula, and
+              an unweighted mean — and a reader deserves to know which one they
+              are looking at. */}
+          {cumulative.source === "marks" || cumulative.source === "grades"
+            ? "Credit-weighted CGPA"
             : cumulative.source === "derived"
-              ? "Worked out from your grades"
-              : "Average of terms (not weighted)"
-        }
-      />
+              ? "Computed from your grades"
+              : "Mean of terms, not weighted"}
+        </p>
+      </div>
 
       <InsightCarousel slides={insightSlides} carousel={carousel} height="min-h-32 sm:min-h-36" />
     </div>
@@ -343,16 +327,28 @@ export default function MarksHistoryTab({
     <div className="space-y-6">
       {hero}
 
+      <p className="px-1 -mt-3 text-sm text-pretty leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
+        GPA is the figure VTOP published for that term. Cumulative is credit-weighted across every term so far, so it
+        moves less than a single term&apos;s average does.
+      </p>
+
       <div className="space-y-3">
-        <SectionHeader icon={BookOpen} title="Courses" count={active?.courses.length} />
-        {rows.length > 1 && (
-          <ChipTabs
-            size="sm"
-            options={rows.map((r) => ({ value: r.id, label: r.label }))}
-            value={active?.id ?? ""}
-            onChange={setActiveId}
-          />
-        )}
+        <SectionHeader
+          icon={BookOpen}
+          title="Courses"
+          count={active?.courses.length}
+          right={
+            rows.length > 1 ? (
+              <ChipTabs
+                size="sm"
+                options={rows.map((r) => ({ value: r.id, label: r.label }))}
+                value={active?.id ?? ""}
+                onChange={setActiveId}
+                className="max-w-[190px]"
+              />
+            ) : null
+          }
+        />
 
         {!active || active.courses.length === 0 ? (
           <EmptyPanel
@@ -388,23 +384,19 @@ export default function MarksHistoryTab({
                 key={r.id}
                 type="button"
                 onClick={() => setActiveId(r.id)}
-                aria-pressed={isActive}
-                className={cn(`${LIST_ROW} cursor-pointer`, isActive && "bg-surface-secondary")}
+                className={`${LIST_ROW} cursor-pointer`}
               >
-                <span
-                  className={cn(
-                    "w-24 shrink-0 text-xs font-bold truncate",
-                    isActive ? "text-text-heading" : "text-text-muted",
-                  )}
-                >
+                <span className="w-24 shrink-0 text-xs font-bold text-zinc-600 dark:text-zinc-300 truncate">
                   {r.label}
                 </span>
-                <span className="min-w-0 flex-1">
+                <span className={TEXT_BLOCK}>
                   <MiniBar pct={(r.gpa / 10) * 100} tone={gpaBarTone(r.gpa)} />
                 </span>
                 <span
-                  data-private="cgpa"
-                  className="shrink-0 font-mono text-sm font-bold tracking-tight leading-none w-12 text-right text-text-heading"
+                  className={cn(
+                    "shrink-0 text-sm tabular-nums font-black font-outfit tracking-tight leading-none w-10 text-right",
+                    isActive ? "text-indigo-600 dark:text-indigo-400" : "text-zinc-800 dark:text-zinc-100",
+                  )}
                 >
                   {r.gpa > 0 ? r.gpa.toFixed(2) : "—"}
                 </span>
@@ -419,16 +411,16 @@ export default function MarksHistoryTab({
         onClick={() => stack.go("insights")}
         className={`${TILE_CARD} w-full flex items-center gap-3 text-left cursor-pointer hover:border-border-strong dark:hover:border-border transition-colors`}
       >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-border-ink bg-secondary text-secondary-foreground">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-violet-500/20 bg-violet-500/10 text-violet-600 dark:text-violet-400">
           <BarChart3 className="h-4.5 w-4.5" />
         </span>
-        <span className="min-w-0 flex-1">
+        <span className={TEXT_BLOCK}>
           <span className="block text-sm font-bold text-text-heading font-outfit tracking-tight">Grade insights</span>
           <span className="block text-xs text-text-secondary dark:text-text-muted font-medium mt-0.5 truncate">
             Grade distribution, theory against lab, and score by term
           </span>
         </span>
-        <ChevronRight className="h-4 w-4 text-text-muted shrink-0" />
+        <ChevronRight className="h-4 w-4 text-zinc-400 shrink-0" />
       </button>
     </div>
   );
@@ -436,31 +428,28 @@ export default function MarksHistoryTab({
   // ── Insights ──────────────────────────────────────────────────────────
   const insights = (
     <div className="space-y-6">
-      <div className="summary-row grid grid-cols-2 gap-3 sm:gap-4">
-        <StatTile
-          label="Best term"
-          value={best ? best.gpa.toFixed(2) : "—"}
-          badge={best?.label}
-          tone="emerald"
-          privacyCategory="cgpa"
-          sub={best ? "highest GPA on record" : "no GPA published yet"}
-        />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <StatTile
           label="Terms recorded"
           value={rows.filter((r) => r.courses.length > 0).length}
           badge="All time"
           tone="indigo"
-          sub={(() => {
-            const n = rows.reduce((acc, r) => acc + r.courses.length, 0);
-            return `${n} ${n === 1 ? "course" : "courses"} graded`;
-          })()}
+          sub={rows.length > 1 ? `${rows.length} terms published` : "so far"}
+        />
+        <StatTile
+          label="Best term"
+          value={best ? best.gpa.toFixed(2) : "—"}
+          badge={best?.label}
+          tone="emerald"
+          sub={best ? "highest GPA on record" : "no GPA published yet"}
         />
       </div>
 
       <div className="space-y-3">
         <SectionHeader icon={Award} title="Grade distribution" count={distribution.reduce((s, r) => s + r.count, 0)} />
-        <p className="px-1 -mt-1 text-xs leading-relaxed text-text-muted font-medium">
-          Every graded course, all terms. Ungraded ones are left out.
+        <p className="px-1 -mt-1 text-sm text-pretty leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
+          Every graded course across all terms. Ungraded results are left out of the share entirely, so a term you have
+          not been assessed on yet cannot distort it.
         </p>
         {distribution.length === 0 ? (
           <EmptyPanel variant="dashed" title="No letter grades published yet" />
@@ -471,13 +460,13 @@ export default function MarksHistoryTab({
                 <span className="w-14 shrink-0">
                   <ToneBadge tone={d.tone}>{d.grade}</ToneBadge>
                 </span>
-                <span className="min-w-0 flex-1">
-                  <MiniBar pct={d.share} tone={GRADE_BAR[d.grade] ?? "bg-border-muted"} />
+                <span className={TEXT_BLOCK}>
+                  <MiniBar pct={d.share} tone={GRADE_BAR[d.grade] ?? "bg-zinc-400"} />
                 </span>
-                <span className="shrink-0 text-sm font-bold font-mono text-text-primary w-10 text-right">
+                <span className="shrink-0 text-sm tabular-nums font-black font-outfit text-zinc-800 dark:text-zinc-100 w-10 text-right">
                   {d.count}
                 </span>
-                <span className="shrink-0 text-xs font-bold text-text-muted w-12 text-right">
+                <span className="shrink-0 text-xs tabular-nums font-bold text-zinc-400 dark:text-zinc-500 w-12 text-right">
                   {d.share.toFixed(0)}%
                 </span>
               </div>
@@ -488,8 +477,9 @@ export default function MarksHistoryTab({
 
       <div className="space-y-3">
         <SectionHeader icon={Gauge} title="Theory against lab" count={byType.length} />
-        <p className="px-1 -mt-1 text-xs leading-relaxed text-text-muted font-medium">
-          Average score of your theory and lab courses, side by side.
+        <p className="px-1 -mt-1 text-sm text-pretty leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
+          An embedded course is published as two entries under one code, so averaging everything together hides whether
+          it is your labs dragging the number.
         </p>
         {byType.length === 0 ? (
           <EmptyPanel variant="dashed" title="No scored courses to compare" />
@@ -499,9 +489,12 @@ export default function MarksHistoryTab({
               <div key={t.type} className={LIST_ROW}>
                 <ListRowText title={t.type} subtitle={`${t.count} course${t.count === 1 ? "" : "s"}`} />
                 <span className="w-20 shrink-0">
-                  <MiniBar pct={t.avg} tone={scoreBarTone(t.avg)} />
+                  <MiniBar
+                    pct={t.avg}
+                    tone={t.avg >= 80 ? "bg-emerald-500" : t.avg >= 65 ? "bg-amber-500" : "bg-red-500"}
+                  />
                 </span>
-                <span className="shrink-0 text-sm font-bold font-mono text-text-primary w-12 text-right">
+                <span className="shrink-0 text-sm tabular-nums font-black font-outfit text-zinc-800 dark:text-zinc-100 w-12 text-right">
                   {t.avg.toFixed(1)}%
                 </span>
               </div>
@@ -515,11 +508,16 @@ export default function MarksHistoryTab({
         <ListShell>
           {rows.map((r) => (
             <div key={r.id} className={LIST_ROW}>
-              <span className="w-24 shrink-0 text-xs font-bold text-text-muted truncate">{r.label}</span>
-              <span className="min-w-0 flex-1">
-                <MiniBar pct={r.avgScore} tone={scoreBarTone(r.avgScore)} />
+              <span className="w-24 shrink-0 text-xs font-bold text-zinc-600 dark:text-zinc-300 truncate">
+                {r.label}
               </span>
-              <span className="shrink-0 text-sm font-bold font-mono text-text-primary w-12 text-right">
+              <span className={TEXT_BLOCK}>
+                <MiniBar
+                  pct={r.avgScore}
+                  tone={r.avgScore >= 80 ? "bg-emerald-500" : r.avgScore >= 65 ? "bg-amber-500" : "bg-red-500"}
+                />
+              </span>
+              <span className="shrink-0 text-sm tabular-nums font-black font-outfit text-zinc-800 dark:text-zinc-100 w-12 text-right">
                 {r.scored.length > 0 ? `${r.avgScore.toFixed(1)}%` : "—"}
               </span>
             </div>
@@ -532,7 +530,7 @@ export default function MarksHistoryTab({
   // ── One course's grade, in full ───────────────────────────────────────
   const courseScreen = !course ? null : (
     <div className="space-y-6">
-      <div className="summary-row grid grid-cols-2 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <StatTile
           label="Overall"
           value={`${numOrDash(course.grandTotal)}%`}
@@ -549,12 +547,18 @@ export default function MarksHistoryTab({
         />
       </div>
 
+      <div className="grid grid-cols-2 gap-2.5">
+        <KeyValue label="Course" value={course.courseCode} />
+        <KeyValue label="Type" value={course.courseType || "—"} />
+      </div>
+
       {/* The halves, when the term's marks are cached. */}
       {isEmbeddedCourse(course) && segments && (
         <div className="space-y-3">
           <SectionHeader icon={Layers} title="Theory and lab" count={segments.length} />
-          <p className="px-1 -mt-1 text-xs leading-relaxed text-text-muted font-medium">
-            VTOP gives one blended grade. These are its two halves, each out of 100.
+          <p className="px-1 -mt-1 text-sm text-pretty leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
+            VTOP records an embedded course as a single blended grade. These are the two halves it blends, each scored
+            out of 100 on its own.
           </p>
           <div className="grid grid-cols-2 gap-2.5">
             {segments.map((s) => (
@@ -570,11 +574,11 @@ export default function MarksHistoryTab({
           </div>
 
           {blend && (
-            <p className="px-1 flex items-start gap-2 text-xs leading-relaxed text-text-muted font-medium">
+            <p className="px-1 flex items-start gap-2 text-sm text-pretty leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
               <Info className="h-3.5 w-3.5 shrink-0 mt-px" />
               Weighted by {blend.theoryCredits} and {blend.labCredits} credits, the halves come to{" "}
-              <span className="font-bold text-text-muted">{blend.blended.toFixed(2)}</span>, against the{" "}
-              {blend.published} VTOP recorded.
+              <span className="font-bold text-zinc-600 dark:text-zinc-300">{blend.blended.toFixed(2)}</span>, against
+              the {blend.published} VTOP recorded.
             </p>
           )}
 
@@ -592,9 +596,11 @@ export default function MarksHistoryTab({
                   {s.assessments.map((a, i) => (
                     <div key={`${a.title}-${i}`} className="flex items-center gap-3 py-2.5 px-4">
                       <ListRowText title={a.title} subtitle={`${a.weightagePercent || "-"}% weightage`} />
-                      <span className="shrink-0 text-sm font-bold font-mono text-text-primary">
+                      <span className="shrink-0 text-sm font-black font-outfit text-zinc-800 dark:text-zinc-100">
                         {a.scoredMark || "-"}
-                        <span className="text-xs font-medium text-text-muted ml-0.5">/{a.maxMark || "-"}</span>
+                        <span className="text-xs font-medium text-zinc-400 dark:text-zinc-500 ml-0.5">
+                          /{a.maxMark || "-"}
+                        </span>
                       </span>
                     </div>
                   ))}
@@ -608,7 +614,7 @@ export default function MarksHistoryTab({
       {/* Embedded with no cached halves: say so rather than show a flat list the
           reader will read as the whole story. */}
       {isEmbeddedCourse(course) && !segments && (
-        <p className="px-1 flex items-start gap-2 text-xs leading-relaxed text-text-muted font-medium">
+        <p className="px-1 flex items-start gap-2 text-sm text-pretty leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
           <Info className="h-3.5 w-3.5 shrink-0 mt-px" />
           VTOP records embedded courses as one blended grade, so the theory and lab halves are not part of the published
           record. Refresh to pull this term&apos;s marks and split them.
@@ -659,7 +665,7 @@ export default function MarksHistoryTab({
             one VTOP recorded. Saying so beats a reader adding up the column and
             concluding the app is wrong. */}
         {showReconciliation && course && (
-          <p className="px-1 flex items-start gap-2 text-xs leading-relaxed text-warning-foreground font-medium">
+          <p className="px-1 flex items-start gap-2 text-sm text-pretty leading-relaxed text-amber-600 dark:text-amber-400 font-medium">
             <Info className="h-3.5 w-3.5 shrink-0 mt-px" />
             {componentBlend != null ? (
               <>
@@ -668,8 +674,8 @@ export default function MarksHistoryTab({
               </>
             ) : (
               <>
-                These marks add up to {weightedTotal(course.details)?.toFixed(0)} of 100. VTOP&apos;s total (
-                {numOrDash(course.grandTotal)}%) also counts marks it does not list, so that is the one shown.
+                The weightage above sums to {weightedTotal(course.details)?.toFixed(2)}, while VTOP records{" "}
+                {numOrDash(course.grandTotal)}%. The recorded total is shown here.
               </>
             )}
           </p>
@@ -685,7 +691,7 @@ export default function MarksHistoryTab({
                 <span className="w-14 shrink-0">
                   <ToneBadge tone={toneForGrade(grade)}>{grade}</ToneBadge>
                 </span>
-                <span className="text-xs font-bold text-text-muted truncate">{String(rangeStr)}</span>
+                <span className="text-xs font-bold text-zinc-600 dark:text-zinc-300 truncate">{String(rangeStr)}</span>
                 {String(grade).toUpperCase() === String(course.grade ?? "").toUpperCase() && (
                   <ToneBadge tone="indigo" className="ml-auto">
                     Yours
@@ -749,12 +755,11 @@ function numOrDash(value: unknown): string {
   return Number.isFinite(n) ? String(Math.round(n * 100) / 100) : "—";
 }
 
-/** Brand fills, same in every theme: mint 9+, ochre 8+, coral below. */
 function gpaBarTone(gpa: number): string {
-  if (gpa <= 0) return "bg-surface-tertiary";
-  if (gpa >= 9) return "bg-mint";
-  if (gpa >= 8) return "bg-ochre";
-  return "bg-coral";
+  if (gpa <= 0) return "bg-zinc-300 dark:bg-zinc-700";
+  if (gpa >= 9) return "bg-emerald-500";
+  if (gpa >= 8) return "bg-indigo-500";
+  return "bg-amber-500";
 }
 
 function pointsLabel(grade: string | undefined): string {
@@ -796,9 +801,9 @@ function AssessmentRow({ item }: { item: NonNullable<GradeItem["details"]>[numbe
   return (
     <div className="flex items-center gap-3 py-2.5 px-4">
       <ListRowText title={item.component} subtitle={`${item.weightagePercent ?? "-"}% weightage`} />
-      <span className="shrink-0 text-sm font-bold font-mono text-text-primary">
+      <span className="shrink-0 text-sm font-black font-outfit text-zinc-800 dark:text-zinc-100">
         {item.scoredMark ?? "-"}
-        <span className="text-xs font-medium text-text-muted ml-0.5">/{item.maxMark ?? "-"}</span>
+        <span className="text-xs font-medium text-zinc-400 dark:text-zinc-500 ml-0.5">/{item.maxMark ?? "-"}</span>
       </span>
     </div>
   );
@@ -809,7 +814,7 @@ function CourseRow({ course, onOpen }: { course: GradeItem; onOpen: () => void }
   const embedded = isEmbeddedCourse(course);
   return (
     <button type="button" onClick={onOpen} className={`${LIST_ROW} cursor-pointer`}>
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-border-muted bg-surface-secondary text-text-muted">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-border-muted bg-surface-secondary text-zinc-500 dark:text-zinc-400">
         {embedded ? <Layers className="h-4.5 w-4.5" /> : <GraduationCap className="h-4.5 w-4.5" />}
       </span>
       <ListRowText title={course.courseCode} subtitle={course.courseTitle} titleTooltip={course.courseTitle} />
@@ -817,15 +822,15 @@ function CourseRow({ course, onOpen }: { course: GradeItem; onOpen: () => void }
         /* The published number blends both halves, so a reader comparing it to
            their own marks needs to know that before they wonder why the
            subpage has two scores in it. */
-        <span className="hidden shrink-0 rounded-[6px] bg-secondary px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-primary sm:inline dark:text-primary">
+        <span className="hidden shrink-0 rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-black uppercase tracking-wider text-indigo-700 sm:inline dark:bg-indigo-900/30 dark:text-indigo-300">
           T+L
         </span>
       )}
-      <span className="shrink-0 text-xs font-bold text-text-muted w-12 text-right">
+      <span className="shrink-0 text-xs tabular-nums font-bold text-zinc-500 dark:text-zinc-400 w-12 text-right">
         {numOrDash(course.grandTotal)}%
       </span>
       <ToneBadge tone={toneForGrade(course.grade)}>{course.grade || "—"}</ToneBadge>
-      <ChevronRight className="h-4 w-4 text-text-muted shrink-0" />
+      <ChevronRight className="h-4 w-4 text-zinc-400 shrink-0" />
     </button>
   );
 }

@@ -1,5 +1,4 @@
 "use client";
-import SelectField from "../shared/primitives/SelectField";
 
 /**
  * The common timetable.
@@ -151,7 +150,7 @@ export default function TimetableView({
         venue: norm.venue || c.venue || c.slotVenue || "",
         credits: String(norm.credits ?? c.credits ?? "0"),
         type: norm.componentType || c.type || c.courseType || "",
-        color: c.color || c.ffcs?.color || "bg-primary",
+        color: c.color || c.ffcs?.color || "bg-blue-600",
       };
     });
   }, [courses]);
@@ -170,9 +169,8 @@ export default function TimetableView({
           className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"
         >
           <div className="min-w-0">
-            {title && <h3 className="font-outfit text-base font-bold text-text-heading">{title}</h3>}
-            {/* Hidden on phones: the View dropdown says it (owner: declutter). */}
-            <p className={cn("text-xs font-medium text-text-muted", isMobile && "sr-only")}>
+            {title && <h3 className="font-outfit text-base font-black text-zinc-900 dark:text-zinc-100">{title}</h3>}
+            <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
               {mode === "auto"
                 ? isMobile
                   ? "Auto · showing the vertical view on this phone"
@@ -184,45 +182,26 @@ export default function TimetableView({
                     : "Pinned to the modern grid"}
             </p>
           </div>
-          {isMobile ? (
-            // Phones: one row, a View dropdown and the density toggle. The
-            // four-way segmented control did not fit 390px ("Classic" cut off).
-            <div className="flex items-center gap-2">
-              <SelectField
-                aria-label="Timetable view"
-                size="xl"
-                searchable={false}
-                className="min-w-0 flex-1"
-                value={mode}
-                options={MODE_OPTIONS.map((o) => ({ value: o.value, label: `View: ${o.label}` }))}
-                onChange={setMode}
+          <div className="flex shrink-0 flex-col gap-1.5 sm:items-end">
+            <SegmentedControl options={MODE_OPTIONS} value={mode} onChange={setMode} grow scroll />
+            {showDensity && (
+              <SegmentedControl
+                options={DENSITY_OPTIONS}
+                value={activeDensity}
+                onChange={setDensity}
+                grow
+                scroll
+                className="max-w-[14rem]"
               />
-              {showDensity && (
-                <SegmentedControl options={DENSITY_OPTIONS} value={activeDensity} onChange={setDensity} />
-              )}
-            </div>
-          ) : (
-            <div className="flex shrink-0 flex-col gap-1.5 sm:items-end">
-              <SegmentedControl options={MODE_OPTIONS} value={mode} onChange={setMode} grow scroll />
-              {showDensity && (
-                <SegmentedControl
-                  options={DENSITY_OPTIONS}
-                  value={activeDensity}
-                  onChange={setDensity}
-                  grow
-                  scroll
-                  className="max-w-[14rem]"
-                />
-              )}
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
 
       {view === null ? (
         // Both inputs to the auto decision land after mount, so hold a stable
         // box rather than painting the wrong grid and flipping.
-        <div className="h-72 animate-pulse rounded-xl bg-surface-secondary" aria-hidden="true" />
+        <div className="h-72 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-900" aria-hidden="true" />
       ) : view === "vertical" ? (
         <VerticalTimetableGrid
           courses={adaptedCourses}
@@ -239,7 +218,7 @@ export default function TimetableView({
       ) : (
         <div>
           {!forceView && isMobile && (
-            <div className="mb-2 flex items-center justify-center gap-1.5 rounded-lg border border-border-ink bg-secondary px-3 py-1.5 text-center text-xs font-bold text-secondary-foreground">
+            <div className="mb-2 flex items-center justify-center gap-1.5 rounded-lg border border-sky-500/20 bg-sky-500/10 px-3 py-1.5 text-center text-xs font-bold text-sky-600 dark:text-sky-400">
               <span>← Swipe horizontally to view the full grid →</span>
             </div>
           )}
@@ -252,6 +231,7 @@ export default function TimetableView({
               blockedSlots={blockedSlots}
               onToggleBlockSlot={onToggleBlockSlot}
               selectedGapDetails={selectedGapDetails}
+              attendanceByCourse={attendanceByCourse}
               title={forceView ? title : ""}
               showLegend={showLegend}
               variant={view === "classic" ? "classic" : "modern"}

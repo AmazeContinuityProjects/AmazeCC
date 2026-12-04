@@ -84,14 +84,12 @@ export type ModuleEntry = {
   pinnable?: boolean;
   pinId?: string;
   pinLabel?: string;
+  /** Short name for the mobile bottom rail — one destination, one name. */
+  railLabel?: string;
   isExpandable?: boolean;
 };
 
 const hostelVisible = (ctx: NavContext) => ctx.isHosteller === true || ctx.residentialStatus === "hosteller";
-/** Bus pages are for day scholars: hidden for hostellers (user). The
- *  student's own residency setting wins; otherwise the VTOP flag decides. */
-const transportVisible = (ctx: NavContext) =>
-  ctx.residentialStatus ? ctx.residentialStatus !== "hosteller" : ctx.isHosteller !== true;
 
 export const moduleRegistry: ModuleEntry[] = [
   // --- Study / main ---
@@ -106,13 +104,11 @@ export const moduleRegistry: ModuleEntry[] = [
     surfaces: { sidebar: true, sidebarGroup: "study", commandPalette: true },
     pinnable: true,
     pinLabel: "Home",
+    railLabel: "Home",
   },
   {
     id: "attendance-calendar",
-    // One name for one place (critique #22): the bottom bar, the page and
-    // Modules all say "Calendar" (was Calendar / Super Calendar / Timetable
-    // Calendar).
-    label: "Calendar",
+    label: "Attendance",
     description: "Academic calendar & timetable events",
     icon: Calendar,
     group: "Study",
@@ -129,22 +125,9 @@ export const moduleRegistry: ModuleEntry[] = [
     },
     pinnable: true,
     pinId: "attendance",
-    pinLabel: "Calendar",
-    keywords: ["calendar", "timetable", "attendance", "timetable calendar", "super calendar"],
-  },
-  {
-    // The skip predictor was only reachable from the Tools hub (critique #23).
-    id: "tools-attendance-predictor",
-    label: "Skip predictor",
-    description: "How many classes you can skip or must attend",
-    icon: CalendarCheck,
-    group: "Study",
-    searchGroup: "Study",
-    paletteCategory: "Attendance",
-    paletteIcon: "📊",
-    target: { kind: "tabSub", tab: "tools", subtabKey: "tools", subtab: "attendance-predictor" },
-    surfaces: { appLibraryPrimary: true, appLibrarySearch: true, commandPalette: true },
-    keywords: ["attendance", "predictor", "bunk", "skip", "75"],
+    pinLabel: "Attendance",
+    railLabel: "Attendance",
+    keywords: ["calendar", "timetable", "attendance"],
   },
   {
     id: "academics",
@@ -159,15 +142,14 @@ export const moduleRegistry: ModuleEntry[] = [
     surfaces: {
       sidebar: true,
       sidebarGroup: "study",
-      // Not a Modules tile: the "academics-panel" group right below it
-      // already lists every Academics page (critique #24: Academics twice).
-      appLibraryPrimary: false,
+      appLibraryPrimary: true,
       appLibrarySearch: true,
       commandPalette: true,
     },
     pinnable: true,
     pinId: "academics",
     pinLabel: "Academics",
+    railLabel: "Academics",
     isExpandable: true,
   },
   {
@@ -251,6 +233,7 @@ export const moduleRegistry: ModuleEntry[] = [
     },
     pinnable: true,
     pinLabel: "Payments",
+    railLabel: "Payments",
   },
   {
     id: "libraries",
@@ -271,10 +254,10 @@ export const moduleRegistry: ModuleEntry[] = [
     },
     pinnable: true,
     pinLabel: "Libraries",
+    railLabel: "Libraries",
   },
   {
     id: "transport",
-    visibleWhen: transportVisible,
     label: "Transport",
     description: "Bus routes, stops & placements",
     icon: Bus,
@@ -292,7 +275,7 @@ export const moduleRegistry: ModuleEntry[] = [
     },
     pinnable: true,
     pinLabel: "Transport",
-    keywords: ["bus", "bus finder", "bus routes", "transport registration", "vehicle placements"],
+    railLabel: "Transport",
   },
   {
     id: "events",
@@ -313,6 +296,7 @@ export const moduleRegistry: ModuleEntry[] = [
     },
     pinnable: true,
     pinLabel: "Event Hub",
+    railLabel: "Events",
   },
   {
     id: "clubs",
@@ -333,6 +317,7 @@ export const moduleRegistry: ModuleEntry[] = [
     },
     pinnable: true,
     pinLabel: "Club Hub",
+    railLabel: "Clubs",
   },
   {
     id: "community",
@@ -345,14 +330,15 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "📣",
     target: { kind: "tab", tab: "community" },
     surfaces: {
-      sidebar: false,
+      sidebar: true,
       sidebarGroup: "campus",
-      appLibraryPrimary: false,
-      appLibrarySearch: false,
-      commandPalette: false,
+      appLibraryPrimary: true,
+      appLibrarySearch: true,
+      commandPalette: true,
     },
     pinnable: true,
     pinLabel: "Announcements",
+    railLabel: "News",
     keywords: ["community feed"],
   },
   {
@@ -374,6 +360,7 @@ export const moduleRegistry: ModuleEntry[] = [
     },
     pinnable: true,
     pinLabel: "Free Classrooms",
+    railLabel: "Free Class",
     keywords: ["free classroom", "search free classrooms"],
   },
   {
@@ -395,6 +382,7 @@ export const moduleRegistry: ModuleEntry[] = [
     },
     pinnable: true,
     pinLabel: "Faculty Schedule",
+    railLabel: "Faculty",
     keywords: ["find faculty schedule"],
   },
   {
@@ -416,6 +404,7 @@ export const moduleRegistry: ModuleEntry[] = [
     },
     pinnable: true,
     pinLabel: "Find Classmates",
+    railLabel: "Classmates",
   },
   {
     id: "hostel",
@@ -546,6 +535,7 @@ export const moduleRegistry: ModuleEntry[] = [
     },
     pinnable: true,
     pinLabel: "Paper Scanner",
+    railLabel: "Scanner",
   },
   {
     id: "student-report",
@@ -566,7 +556,7 @@ export const moduleRegistry: ModuleEntry[] = [
   },
   {
     id: "tools",
-    label: "Tools",
+    label: "Tools & Utilities Hub",
     description: "Question bank, faculty, social & more",
     icon: Layers,
     group: "Tools",
@@ -585,7 +575,7 @@ export const moduleRegistry: ModuleEntry[] = [
     pinnable: true,
     pinId: "tools",
     pinLabel: "Tools",
-    keywords: ["tools hub", "utilities"],
+    railLabel: "Tools",
   },
   {
     id: "tools-overview",
@@ -597,7 +587,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Tools",
     paletteIcon: "🧰",
     target: { kind: "tabSub", tab: "tools", subtabKey: "tools", subtab: "overview" },
-    surfaces: { sidebar: "drill-in", appLibraryPrimary: false, appLibrarySearch: false, commandPalette: false },
+    surfaces: { sidebar: "drill-in", appLibraryPrimary: true, appLibrarySearch: true, commandPalette: true },
   },
   {
     id: "tools-qbank",
@@ -626,7 +616,7 @@ export const moduleRegistry: ModuleEntry[] = [
   },
   {
     id: "tools-social",
-    label: "Timetable Sharing",
+    label: "Social",
     description: "Events, friends & timetables",
     icon: Users,
     group: "Tools",
@@ -651,6 +641,7 @@ export const moduleRegistry: ModuleEntry[] = [
     pinnable: true,
     pinId: "cabshare",
     pinLabel: "Cab Share",
+    railLabel: "Cabs",
   },
   {
     id: "cabshare",
@@ -661,7 +652,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Navigation",
     paletteIcon: "🚕",
     target: { kind: "tab", tab: "cabshare" },
-    surfaces: { commandPalette: false },
+    surfaces: { commandPalette: true },
     pinnable: true,
     pinId: "cabshare",
     pinLabel: "Cab Share",
@@ -702,7 +693,7 @@ export const moduleRegistry: ModuleEntry[] = [
   },
   {
     id: "attendance-circulars",
-    label: "Circulars",
+    label: "Attendance Circulars",
     description: "Circulars related to attendance",
     icon: Calendar,
     group: "Attendance",
@@ -710,7 +701,6 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "📢",
     target: { kind: "tabSub", tab: "attendance", subtabKey: "attendance", subtab: "circulars" },
     surfaces: { commandPalette: true },
-    keywords: ["academic circulars", "attendance circulars"],
   },
   {
     id: "acad-circulars",
@@ -721,7 +711,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Academics",
     paletteIcon: "📢",
     target: { kind: "tabSub", tab: "attendance", subtabKey: "attendance", subtab: "circulars" },
-    surfaces: { commandPalette: false },
+    surfaces: { commandPalette: true },
   },
   {
     id: "acad-timetable",
@@ -732,7 +722,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Academics",
     paletteIcon: "🗓️",
     target: { kind: "tabSub", tab: "academics", subtabKey: "academics", subtab: "course-dashboard" },
-    surfaces: { commandPalette: false },
+    surfaces: { commandPalette: true },
   },
   {
     id: "ds-bus-finder",
@@ -743,11 +733,10 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Transport",
     paletteIcon: "🚍",
     target: { kind: "tab", tab: "transport" },
-    surfaces: { commandPalette: false },
+    surfaces: { commandPalette: true },
   },
   {
     id: "ds-transport-reg",
-    visibleWhen: transportVisible,
     label: "Transport Registration",
     description: "Register for transport services",
     icon: Bus,
@@ -755,11 +744,10 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Transport",
     paletteIcon: "🚏",
     target: { kind: "tab", tab: "transport" },
-    surfaces: { commandPalette: false },
+    surfaces: { commandPalette: true },
   },
   {
     id: "tr-bus-routes",
-    visibleWhen: transportVisible,
     label: "Bus Routes",
     description: "Browse all bus routes, stops & contacts",
     icon: Bus,
@@ -767,11 +755,10 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Transport",
     paletteIcon: "🚌",
     target: { kind: "tab", tab: "transport" },
-    surfaces: { commandPalette: false },
+    surfaces: { commandPalette: true },
   },
   {
     id: "tr-placements",
-    visibleWhen: transportVisible,
     label: "Vehicle Placements",
     description: "5 PM & 6 PM vehicle placement info",
     icon: Bus,
@@ -779,7 +766,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Transport",
     paletteIcon: "🚍",
     target: { kind: "tab", tab: "transport" },
-    surfaces: { commandPalette: false },
+    surfaces: { commandPalette: true },
   },
   {
     id: "help-feedback",
@@ -790,7 +777,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Help & Feedback",
     paletteIcon: "💬",
     target: { kind: "action", onSelect: (ctx) => ctx.setIsFeedbackOpen?.(true) },
-    surfaces: { commandPalette: false },
+    surfaces: { commandPalette: true },
   },
   {
     id: "help-bug",
@@ -801,11 +788,11 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Help & Feedback",
     paletteIcon: "🐞",
     target: { kind: "action", onSelect: (ctx) => ctx.setIsFeedbackOpen?.(true) },
-    surfaces: { commandPalette: false },
+    surfaces: { commandPalette: true },
   },
   {
     id: "tool-grades-modal",
-    label: "Grade details",
+    label: "Grades Details Modal",
     description: "Open detailed grade breakdown",
     icon: GraduationCap,
     group: "Tools",
@@ -823,7 +810,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Tools",
     paletteIcon: "💬",
     target: { kind: "tab", tab: "profile" },
-    surfaces: { commandPalette: false },
+    surfaces: { commandPalette: true },
   },
 
   // Account
@@ -846,6 +833,7 @@ export const moduleRegistry: ModuleEntry[] = [
     },
     pinnable: true,
     pinLabel: "Profile",
+    railLabel: "Profile",
   },
   {
     id: "about",
@@ -874,13 +862,14 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Navigation",
     paletteIcon: "➕",
     target: { kind: "tab", tab: "more" },
-    surfaces: { commandPalette: false },
+    surfaces: { commandPalette: true },
     pinnable: true,
     pinLabel: "More",
+    railLabel: "More",
   },
   {
     id: "feedback",
-    label: "Feedback & bugs",
+    label: "Feedback and Bug Report Page",
     description: "Open dedicated PostHog support page with DOM session replay and ticket history",
     icon: Info,
     group: "Help & Feedback",
@@ -888,7 +877,6 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "⚡",
     target: { kind: "tab", tab: "feedback" },
     surfaces: { commandPalette: true },
-    keywords: ["report a bug", "send feedback", "feedback status", "tickets"],
   },
   {
     id: "logout",
@@ -902,25 +890,50 @@ export const moduleRegistry: ModuleEntry[] = [
 ];
 
 /**
- * What can be pinned to the phone bottom bar (Settings and the Modules
- * sheet both read this). Screens people open often and that work today.
- * Not offered (2026-11-20): Announcements (hidden), Event/Club Hub (the
- * server has no routes yet), More (a hub), Profile and Credentials
- * (settings, not shortcuts). Each id must exist in NavigationTabs tabIcons.
+ * Pin labels are read from the registry, never retyped at a call site. A pin id
+ * is either an entry's `pinId` or its `id`; two ids have no registry entry of
+ * their own (a credential deep-link and the local search action).
  */
+const PIN_LABEL_FALLBACKS: Record<string, string> = { credentials: "Credentials", search: "Search" };
+const RAIL_LABEL_FALLBACKS: Record<string, string> = {
+  credentials: "Login",
+  home: "Home",
+  search: "Search",
+  modules: "Modules",
+};
+
+function entryForPin(pinId: string): ModuleEntry | undefined {
+  return moduleRegistry.find((e) => (e.pinId ?? e.id) === pinId);
+}
+
+export function getPinLabel(pinId: string): string {
+  const entry = entryForPin(pinId);
+  return entry?.pinLabel ?? entry?.label ?? PIN_LABEL_FALLBACKS[pinId] ?? pinId;
+}
+
+/** The short, one-word-where-possible name used under a bottom-rail icon. */
+export function getRailLabel(pinId: string): string {
+  const entry = entryForPin(pinId);
+  return entry?.railLabel ?? entry?.pinLabel ?? entry?.label ?? RAIL_LABEL_FALLBACKS[pinId] ?? pinId;
+}
+
 export const quickPinTabs = [
-  { id: "attendance", label: "Timetable" },
-  { id: "academics", label: "Academics" },
-  { id: "free-class", label: "Free Classrooms" },
-  { id: "hostel", label: "Hostel" },
-  { id: "transport", label: "Bus Routes" },
-  { id: "libraries", label: "Libraries" },
-  { id: "friend-finder", label: "Classmates" },
-  { id: "faculty-schedule", label: "Faculty Schedule" },
-  { id: "tools", label: "Tools" },
-  { id: "payments", label: "Payments" },
-  { id: "cabshare", label: "Cab Share" },
-];
+  "attendance",
+  "academics",
+  "payments",
+  "libraries",
+  "free-class",
+  "faculty-schedule",
+  "paper-scanner",
+  "events",
+  "clubs",
+  "community",
+  "cabshare",
+  "transport",
+  "more",
+  "profile",
+  "credentials",
+].map((id) => ({ id, label: getPinLabel(id) }));
 
 export function getModuleRegistry(ctx: NavContext = {} as NavContext): ModuleEntry[] {
   return moduleRegistry.filter((e) => e.enabled !== false && (!e.visibleWhen || e.visibleWhen(ctx)));

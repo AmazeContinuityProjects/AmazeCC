@@ -49,9 +49,9 @@ import {
 } from "lucide-react";
 
 import SearchInput from "../shared/SearchInput";
-import DebouncedSearchInput from "../shared/DebouncedSearchInput";
 import EmptyState from "../shared/EmptyState";
 import { useTheme } from "next-themes";
+import ThemeToggle from "@/components/custom/ThemeToggle";
 import { AnimatePresence } from "framer-motion";
 import BottomSheet from "../shared/BottomSheet";
 import FFCSDashboardHeader from "./FFCS/components/FFCSDashboardHeader";
@@ -62,7 +62,7 @@ import {
   downloadModernDossierHtml,
 } from "@/lib/exportTimetable";
 import { downloadElementImage } from "@/lib/imageDownload";
-import { getTimetableSchema } from "@/lib/campusSchema";
+import { FFCS_SCHEMA } from "@/lib/ffcsTimetableData";
 
 import { groupSelectedCourses } from "./FFCS/logic/groupSelectedCourses";
 import { sameSlotFacultyAlternatives, expandCourseHalves } from "@/lib/ffcsGenerate";
@@ -75,7 +75,7 @@ import { processParsedCourses } from "@/lib/ffcsCourseGrouping";
 export { processParsedCourses } from "@/lib/ffcsCourseGrouping";
 import { track } from "@/lib/analytics";
 import { useFFCSSettings } from "@/lib/ffcsSettings";
-import { parseFastCSV } from "@/lib/courseCatalog";
+import { parseFastCSV } from "@/lib/fastCsv";
 import { storage } from "@/lib/storage";
 import { useAtomValue, useSetAtom } from "jotai";
 import { isLoggedInAtom } from "@/store";
@@ -90,6 +90,7 @@ import {
   matchesCatalogFilters,
   type CatalogFilterState,
 } from "@/lib/ffcsCatalogFilters";
+import { ICON_WELL, TEXT_BLOCK, TEXT_CAPTION, TONE_ICON_TILE } from "@/lib/uiTokens";
 import { CourseCatalogFilters } from "./FFCS/components/CourseCatalogFilters";
 import { notifyCatalogCurriculumChanged, useCatalogCurriculum } from "./FFCS/hooks/useCatalogCurriculum";
 import { notifyCatalogGradesChanged, useCatalogGrades } from "./FFCS/hooks/useCatalogGrades";
@@ -113,7 +114,7 @@ import type { TourStep } from "./FFCS/features/tour/tourSteps";
 import { useTips } from "./FFCS/features/tour/useTips";
 import { TipDeck } from "./FFCS/features/tour/Tip";
 import Switch from "../shared/primitives/Switch";
-import { ChipTabs, SegmentedControl, ListRowText, ListShell } from "../shared/primitives";
+import { ChipTabs, SegmentedControl, IconButton, ListRowText, ListShell } from "../shared/primitives";
 
 import {
   TimetablePeriod,
@@ -235,6 +236,10 @@ export default function FFCSTimetableTab({
       return !combinedFaculties.has(`${code}|${fac}`) && !combinedFaculties.has(`${base}|${fac}`);
     });
 
+    // The usual case is that the report rows already *are* the master courses:
+    // don't allocate a second full-catalog array just to copy the same items.
+    // (Same contents, same order — only the redundant allocation goes away.)
+    if (filteredRaw.length === 0) return masterCourses;
     return [...masterCourses, ...filteredRaw];
   }, [masterCourses, rawParsedCourses]);
   const [semesterId, setSemesterId] = useState<FFCSSemesterId>(DEFAULT_FFCS_SEMESTER);
@@ -627,7 +632,6 @@ export default function FFCSTimetableTab({
   const [isGuideModalOpen, setIsGuideModalOpen] = useState(false);
   const [isShortcutsModalOpen, setIsShortcutsModalOpen] = useState(false);
   const [isCourseSearchOpen, setIsCourseSearchOpen] = useState(false);
-  const [isPlannerMoreOpen, setIsPlannerMoreOpen] = useState(false);
   const [courseSearchQuery, setCourseSearchQuery] = useState("");
   const [searchLockedOnly, setSearchLockedOnly] = useState<boolean>(true);
 
@@ -993,8 +997,8 @@ export default function FFCSTimetableTab({
     setSlotSearchLabFilter("");
   }, [selectedCourseCode, isGroupingEnabled]);
 
-  const theoryPeriods = (getTimetableSchema().theory as TimetablePeriod[]).filter((p) => !p.lunch);
-  const labPeriods = (getTimetableSchema().lab as TimetablePeriod[]).filter((p) => !p.lunch);
+  const theoryPeriods = (FFCS_SCHEMA.theory as TimetablePeriod[]).filter((p) => !p.lunch);
+  const labPeriods = (FFCS_SCHEMA.lab as TimetablePeriod[]).filter((p) => !p.lunch);
 
   // The one lookup, shared with the module-level copy above and the modal's.
   // The old local version also returned a `pIdx`, which nothing ever read.
@@ -1060,9 +1064,9 @@ export default function FFCSTimetableTab({
       .sort((a, b) => a.code.localeCompare(b.code));
   }, [masterCourses]);
 
-  const uniqueCourseCodes = useMemo(() => {
-    return uniqueCourses;
-  }, [uniqueCourses]);
+  // A view over the one computed list, not a second memo holding the same
+  // reference — the alias used to recompute for no reason on every change.
+  const uniqueCourseCodes = uniqueCourses;
 
   // Slot chips and the curriculum index behind the Search Course sheet.
   const catalogSlotIndex = useMemo(() => buildSlotIndex(masterCourses), [masterCourses]);
@@ -2082,7 +2086,7 @@ export default function FFCSTimetableTab({
     return (
       <div
         data-prevent-swipe="true"
-        className={`w-full space-y-6 transition-all duration-300 ${isFullscreen ? "fixed inset-0 z-[100] bg-background p-4 md:p-8 overflow-y-auto" : ""}`}
+        className={`w-full space-y-6 transition-all duration-300 ${isFullscreen ? "fixed inset-0 z-[100] bg-slate-950 p-4 md:p-8 overflow-y-auto" : ""}`}
       >
         <FFCSGeneratorSubpage
           onClose={closeGenerator}
@@ -2123,7 +2127,7 @@ export default function FFCSTimetableTab({
     <TourProvider offerTour={settings.showTour} onStepChange={handleTourStepChange}>
       <div
         data-prevent-swipe="true"
-        className={`w-full ${layoutMode === "modern" ? "space-y-4" : "space-y-6"} transition-all duration-300 ${isFullscreen ? "fixed inset-0 z-[100] bg-background p-4 md:p-8 overflow-y-auto" : ""}`}
+        className={`w-full ${layoutMode === "modern" ? "space-y-4" : "space-y-6"} transition-all duration-300 ${isFullscreen ? "fixed inset-0 z-[100] bg-slate-950 p-4 md:p-8 overflow-y-auto" : ""}`}
       >
         {/* ── TOP HEADER BLOCK: EYEBROW, TITLE, ACTIONS & CONTROLS (AmazeCC pattern) ── */}
         {!(layoutMode === "guided" && isGuidedFullScreen) && (
@@ -2131,113 +2135,130 @@ export default function FFCSTimetableTab({
             className={`space-y-3 ${layoutMode === "modern" ? "px-2 pt-4 sm:px-1 sm:pt-0" : "px-1"}`}
             data-tour-id="ffcs-banner"
           >
-            <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start justify-between gap-3">
               <div className={`flex items-start min-w-0 text-left ${layoutMode === "modern" ? "flex-col" : ""}`}>
+                {layoutMode === "modern" && (
+                  <Link
+                    href="/"
+                    aria-label="AmazeCC home"
+                    className="mb-2 shrink-0 transition-transform active:scale-95"
+                  >
+                    <img
+                      loading="lazy"
+                      src={getAssetPath("/favicon/favicon.svg")}
+                      alt=""
+                      className="h-9 w-9 sm:h-10 sm:w-10 object-contain"
+                    />
+                  </Link>
+                )}
                 <div className="flex flex-col items-start min-w-0">
-                  <p className="text-xs font-semibold text-text-muted leading-none mb-1">
-                    {layoutMode === "modern" ? null : "Academics · Registration"}
+                  <p className="text-xs font-semibold text-zinc-400 dark:text-zinc-500 leading-none mb-1">
+                    {layoutMode === "modern" ? (
+                      <span className="font-black tracking-tight text-zinc-700 dark:text-zinc-200">
+                        Amaze<span className="text-indigo-600 dark:text-indigo-400">CC</span>
+                      </span>
+                    ) : (
+                      "Academics · Registration"
+                    )}
                   </p>
-                  <h1 className="flex items-center gap-2 truncate font-title text-[26px] font-extrabold leading-tight text-text-heading sm:text-[32px]">
-                    {layoutMode !== "modern" && <MapIcon className="text-primary w-5 h-5 sm:w-6 sm:h-6 shrink-0" />}
+                  <h1 className="text-xl sm:text-2xl font-black text-zinc-900 dark:text-white tracking-tight leading-tight font-outfit truncate flex items-center gap-2">
+                    {layoutMode !== "modern" && (
+                      <MapIcon className="text-indigo-600 dark:text-indigo-400 w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
+                    )}
                     <span>FFCS Planner</span>
                   </h1>
                   {layoutMode === "modern" ? (
                     isLoadingCourses ? (
-                      <span className="mt-1 text-warning-foreground text-xs sm:text-xs font-semibold flex items-center gap-1.5 px-2 py-1 rounded-lg bg-warning-surface border border-border-ink">
-                        <span className="w-2.5 h-2.5 rounded-full border-2 border-border-ink border-t-transparent animate-spin" />
+                      <span className="mt-1 text-amber-600 dark:text-amber-400 text-[12px] font-semibold flex items-center gap-1.5 px-2 py-1 rounded-lg bg-amber-500/10 border border-amber-500/20">
+                        <span className="w-2.5 h-2.5 rounded-full border-2 border-amber-500 border-t-transparent animate-spin" />
                         Loading {activeSemester.shortLabel}...
                       </span>
                     ) : masterCourses.length > 0 ? (
-                      <span className="mt-1.5 inline-flex items-center gap-x-1.5 whitespace-nowrap rounded-[6px] border-2 border-border-ink bg-mint px-2 py-0.5 font-mono text-xs font-bold uppercase text-obsidian">
-                        {`${activeSemester.shortLabel} // ${masterCourses.length.toLocaleString("en-IN")} slots loaded`}
+                      <span className="mt-1 text-emerald-600 dark:text-emerald-400 text-[12px] font-semibold flex items-center gap-1.5 px-2 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse tabular-nums" />
+                        {activeSemester.shortLabel} loaded ({masterCourses.length} slots)
                       </span>
                     ) : (
-                      <span className="mt-1 text-danger-foreground text-xs sm:text-xs font-semibold flex items-center gap-1.5 px-2 py-1 rounded-lg bg-danger-surface border border-border-ink">
+                      <span className="mt-1 text-rose-600 dark:text-rose-400 text-[12px] font-semibold flex items-center gap-1.5 px-2 py-1 rounded-lg bg-rose-500/10 border border-rose-500/20">
                         <AlertTriangle className="w-3 h-3" />
                         No course report loaded
                       </span>
                     )
                   ) : (
-                    <p className="text-xs text-text-muted font-medium mt-1">
+                    <p className={`text-pretty ${TEXT_CAPTION} font-medium mt-1`}>
                       Plan your semester from the {activeSemester.label.toLowerCase()} slot timetable.
                     </p>
                   )}
                 </div>
               </div>
 
-              {/* Action cluster on top-right: two visible actions + a labelled
-                  More menu (was nine unlabelled icon buttons). */}
-              <div className="relative flex items-center gap-2 pt-0.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setIsShareSheetOpen(true)}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-[10px] border-2 border-border-ink bg-surface px-3 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-primary shadow-brutal-sm brutal-press"
-                >
-                  <Share2 className="h-4 w-4" aria-hidden />
-                  Share
-                </button>
-                {/* No theme button here: the FFCS site's top bar and the app
-                    sidebar both have one. */}
-                <button
-                  type="button"
-                  aria-haspopup="menu"
-                  aria-expanded={isPlannerMoreOpen}
-                  onClick={() => setIsPlannerMoreOpen((v) => !v)}
-                  className="inline-flex min-h-10 items-center gap-1.5 rounded-[10px] border-2 border-border-ink bg-surface px-3 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-primary shadow-brutal-sm brutal-press"
-                >
-                  {isPlannerMoreOpen ? "Close" : "More"}
-                </button>
-                {isPlannerMoreOpen ? (
+              {/* Action cluster on top-right */}
+              <div className="flex items-center gap-1.5 sm:gap-2 pt-0.5 shrink-0">
+                {layoutMode === "modern" ? (
                   <>
-                    <button
-                      type="button"
-                      aria-label="Close menu"
-                      className="fixed inset-0 z-[60] cursor-default bg-transparent"
-                      onClick={() => setIsPlannerMoreOpen(false)}
-                    />
-                    <div
-                      role="menu"
-                      aria-label="Planner options"
-                      className="absolute right-0 top-full z-[61] mt-2 w-64 space-y-1 rounded-[14px] border-[3px] border-border-ink bg-surface p-1.5 shadow-brutal-lg"
-                    >
-                      {[
-                        { label: "Planner view", Icon: PanelsTopLeft, run: () => setIsLayoutModalOpen(true) },
-                        { label: "Course list", Icon: ListFilter, run: () => setIsCourseListModalOpen(true) },
-                        { label: "Settings", Icon: Settings2, run: () => setIsSettingsOpen(true) },
-                        ...(isLoggedIn
-                          ? [
-                              {
-                                label: "Curriculum & grades",
-                                Icon: GraduationCap,
-                                run: () => setIsIntegrateSheetOpen(true),
-                              },
-                            ]
-                          : []),
-                        { label: "How it works", Icon: HelpCircle, run: () => setIsGuideModalOpen(true) },
-                        { label: "Keyboard shortcuts", Icon: Keyboard, run: () => setIsShortcutsModalOpen(true) },
-                        {
-                          label: isFullscreen ? "Exit full screen" : "Full screen",
-                          Icon: isFullscreen ? Minimize2 : Maximize2,
-                          run: () => setIsFullscreen(!isFullscreen),
-                        },
-                      ].map(({ label, Icon, run }) => (
-                        <button
-                          key={label}
-                          type="button"
-                          role="menuitem"
-                          onClick={() => {
-                            setIsPlannerMoreOpen(false);
-                            run();
-                          }}
-                          className="flex min-h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-sm font-semibold text-text-primary hover:bg-surface-secondary"
-                        >
-                          <Icon className="h-4 w-4 shrink-0 text-text-muted" aria-hidden />
-                          {label}
-                        </button>
-                      ))}
+                    <div className="hidden xl:flex items-center gap-1.5">
+                      <IconButton
+                        onClick={() => setIsLayoutModalOpen(true)}
+                        title="Switch Planner View"
+                        aria-label="Switch Planner View"
+                      >
+                        <PanelsTopLeft className="w-4 h-4" />
+                      </IconButton>
+                      <IconButton
+                        onClick={() => setIsCourseListModalOpen(true)}
+                        title="Switch Course List"
+                        aria-label="Switch Course List"
+                      >
+                        <ListFilter className="w-4 h-4" />
+                      </IconButton>
+                      <IconButton
+                        onClick={() => setIsSettingsOpen(true)}
+                        title="Planner Settings"
+                        aria-label="Planner Settings"
+                      >
+                        <Settings2 className="w-4 h-4" />
+                      </IconButton>
                     </div>
+                    <ThemeToggle className="h-9 w-9 rounded-xl border-border-strong shadow-2xs" />
                   </>
-                ) : null}
+                ) : (
+                  <IconButton onClick={() => setIsGuideModalOpen(true)} title="How does this work?">
+                    <HelpCircle className="w-4 h-4" />
+                  </IconButton>
+                )}
+                {/* Pointless on touch: the shortcuts are all single desktop keys. */}
+                <IconButton
+                  onClick={() => setIsShortcutsModalOpen(true)}
+                  title="Keyboard Shortcuts"
+                  className="hidden sm:inline-flex"
+                >
+                  <Keyboard className="w-4 h-4" />
+                </IconButton>
+                <IconButton
+                  onClick={() => setIsSettingsOpen(true)}
+                  title="Planner Settings"
+                  className={layoutMode === "guided" ? "" : "hidden"}
+                >
+                  <Settings2 className="w-4 h-4" />
+                </IconButton>
+                <IconButton
+                  onClick={() => setIsIntegrateSheetOpen(true)}
+                  title="Curriculum & grade history"
+                  aria-label="Curriculum and grade history integration"
+                  className={isLoggedIn ? "" : "hidden"}
+                >
+                  <GraduationCap className="w-4 h-4" />
+                </IconButton>
+                <IconButton onClick={() => setIsShareSheetOpen(true)} title="Share this plan">
+                  <Share2 className="w-4 h-4" />
+                </IconButton>
+                <IconButton
+                  onClick={() => setIsFullscreen(!isFullscreen)}
+                  title={isFullscreen ? "Exit Fullscreen" : "Toggle Fullscreen"}
+                  className="hidden sm:inline-flex"
+                >
+                  {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                </IconButton>
               </div>
             </div>
 
@@ -2267,25 +2288,25 @@ export default function FFCSTimetableTab({
                   <div className="shrink-0 sm:ml-auto">
                     {isLoadingCourses ? (
                       <span
-                        className="text-warning-foreground text-xs font-semibold flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-warning-surface border border-border-ink shadow-2xs"
+                        className="text-amber-600 dark:text-amber-400 text-xs font-semibold flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/20 shadow-2xs"
                         title={`Loading ${activeSemester.label}`}
                       >
-                        <span className="w-3.5 h-3.5 rounded-full border-2 border-border-ink border-t-transparent animate-spin" />
+                        <span className="w-3.5 h-3.5 rounded-full border-2 border-amber-500 border-t-transparent animate-spin" />
                         <span className="hidden sm:inline">Loading {activeSemester.shortLabel}…</span>
                       </span>
                     ) : masterCourses.length > 0 ? (
                       <span
-                        className="text-success-foreground text-xs font-semibold flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-success-surface border border-border-ink shadow-2xs whitespace-nowrap"
+                        className="text-emerald-600 dark:text-emerald-400 text-xs font-semibold flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 shadow-2xs whitespace-nowrap"
                         title={`${activeSemester.label} loaded`}
                       >
                         <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                        <span className="sm:hidden">{masterCourses.length.toLocaleString()} slots</span>
-                        <span className="hidden sm:inline">
+                        <span className="sm:hidden tabular-nums">{masterCourses.length.toLocaleString()} slots</span>
+                        <span className="hidden sm:inline tabular-nums">
                           {activeSemester.shortLabel} loaded · {masterCourses.length.toLocaleString()} slots
                         </span>
                       </span>
                     ) : (
-                      <span className="text-danger-foreground text-xs font-semibold flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-danger-surface border border-border-ink shadow-2xs whitespace-nowrap">
+                      <span className="text-rose-600 dark:text-rose-400 text-xs font-semibold flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-rose-500/10 border border-rose-500/20 shadow-2xs whitespace-nowrap">
                         <AlertTriangle className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">No course report loaded</span>
                         <span className="sm:hidden">No report</span>
@@ -2332,7 +2353,7 @@ export default function FFCSTimetableTab({
                       onClick={() => setIsLayoutModalOpen(true)}
                       title="Choose planner layout experience (Guided Hero vs Standard View)"
                       aria-label="Choose layout mode"
-                      className="relative hit-expand h-8 w-8 rounded-xl border border-border-strong/70 bg-surface hover:bg-surface-secondary text-muted-foreground hover:text-primary flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
+                      className="relative hit-expand h-8 w-8 rounded-xl border border-border-strong/70 bg-surface hover:bg-surface-secondary text-muted-foreground hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center justify-center transition-colors shadow-2xs cursor-pointer"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                     </button>
@@ -2343,7 +2364,7 @@ export default function FFCSTimetableTab({
                   dataset is the loaded one so the notice tracks the source. */}
                   {activeSemester.attribution && (
                     <p
-                      className="text-xs text-muted-foreground leading-snug min-w-0 basis-full sm:basis-auto sm:flex-1"
+                      className="text-pretty text-[12px] text-muted-foreground leading-snug min-w-0 basis-full sm:basis-auto sm:flex-1"
                       title="Source of the loaded course list"
                     >
                       {activeSemester.attribution}
@@ -2355,7 +2376,7 @@ export default function FFCSTimetableTab({
 
             {(error || successMsg) && (
               <div
-                className={`p-3 rounded-xl flex items-start gap-2 text-xs font-medium border shadow-2xs ${error ? "bg-danger-surface border-border-ink text-danger-foreground" : "bg-success-surface border-border-ink text-success-foreground"}`}
+                className={`p-3 rounded-xl flex items-start gap-2 text-xs font-medium border shadow-2xs ${error ? "bg-rose-500/10 border-rose-500/20 text-rose-600 dark:text-rose-400" : "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400"}`}
               >
                 {error ? (
                   <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
@@ -2434,14 +2455,14 @@ export default function FFCSTimetableTab({
             // instead of stretching into an empty panel beside the taller one.
             <div className="grid grid-cols-1 md:grid-cols-2 md:items-start gap-6">
               {/* Classic Timetable Manager */}
-              <div className="card-surface border border-border-strong rounded-[14px] p-5 sm:p-6 shadow-sm relative overflow-hidden text-text-primary flex flex-col justify-between gap-5">
+              <div className="card-surface border border-border-strong rounded-[24px] p-5 sm:p-6 shadow-sm relative overflow-hidden text-text-primary backdrop-blur-xs flex flex-col justify-between gap-5">
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-base font-bold text-text-heading flex items-center gap-2">
-                      <LayoutDashboard className="w-4 h-4 text-primary" />
+                    <h2 className="text-balance text-base font-bold text-text-heading flex items-center gap-2">
+                      <LayoutDashboard className="w-4 h-4 text-blue-500" />
                       <span>Timetable Manager</span>
                     </h2>
-                    <span className="text-xs text-muted-foreground bg-surface-secondary/70 border border-border-strong px-2.5 py-1 rounded-[10px] font-medium min-h-9">
+                    <span className="text-xs text-muted-foreground bg-surface-secondary/70 border border-border-strong px-2.5 py-1 rounded-full font-medium tabular-nums">
                       {activeTimetable?.courses.length || 0} courses
                     </span>
                   </div>
@@ -2454,14 +2475,14 @@ export default function FFCSTimetableTab({
                         setSheetEditingId(null);
                         setIsTimetableModalOpen(true);
                       }}
-                      className="flex-1 bg-surface border border-border-strong hover:border-border-ink rounded-2xl pl-4 pr-3.5 py-2.5 text-sm text-text-heading hover:bg-surface-secondary/50 transition-all flex items-center justify-between gap-2 shadow-xs group cursor-pointer"
+                      className="flex-1 bg-surface border border-border-strong hover:border-blue-500/40 rounded-2xl pl-4 pr-3.5 py-2.5 text-sm text-text-heading hover:bg-surface-secondary/50 transition-all flex items-center justify-between gap-2 shadow-xs group cursor-pointer"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <div className="w-2.5 h-2.5 rounded-full bg-primary shrink-0" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-blue-500 shrink-0" />
                         <span className="truncate font-semibold">{activeTimetable?.name || "Select Timetable"}</span>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-xs text-muted-foreground bg-surface-secondary px-2 py-0.5 rounded-md font-medium">
+                        <span className="text-xs text-muted-foreground bg-surface-secondary px-2 py-0.5 rounded-md font-medium tabular-nums">
                           {activeTimetable?.courses.length || 0} courses
                         </span>
                         <ChevronDown className="w-4 h-4 text-muted-foreground group-hover:text-text-heading transition-transform" />
@@ -2471,7 +2492,7 @@ export default function FFCSTimetableTab({
                     <button
                       type="button"
                       onClick={createNewTimetable}
-                      className="bg-primary hover:brightness-110 text-primary-foreground font-semibold px-4 py-2.5 rounded-2xl transition-all duration-200 flex items-center gap-1.5 shadow-brutal-sm border-2 border-border-ink shrink-0 cursor-pointer"
+                      className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2.5 rounded-2xl transition-all duration-200 flex items-center gap-1.5 shadow-md shadow-blue-600/10 shrink-0 cursor-pointer active:scale-95"
                       title="Create New Timetable"
                     >
                       <Plus className="w-4 h-4" />
@@ -2507,7 +2528,7 @@ export default function FFCSTimetableTab({
                     <button
                       type="button"
                       onClick={() => deleteTimetable(activeTimetableId)}
-                      className="flex items-center justify-center gap-1.5 py-1.5 text-xs text-danger-foreground hover:text-danger-foreground hover:bg-danger-surface rounded-lg transition-all font-medium cursor-pointer"
+                      className="flex items-center justify-center gap-1.5 py-1.5 text-xs text-red-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all font-medium cursor-pointer"
                       title="Delete Current Timetable"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -2521,12 +2542,12 @@ export default function FFCSTimetableTab({
                         type="text"
                         value={sheetEditValue}
                         onChange={(e) => setSheetEditValue(e.target.value)}
-                        className="flex-1 bg-surface border border-border-strong rounded-xl px-3 py-1.5 text-base sm:text-sm text-text-heading focus:outline-none focus:border-border-ink"
+                        className="flex-1 bg-surface border border-border-strong rounded-xl px-3 py-1.5 text-base sm:text-sm text-text-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus:border-blue-500/50"
                         placeholder="New name..."
                       />
                       <button
                         onClick={() => submitSheetRename(activeTimetableId)}
-                        className="bg-success-surface text-success-foreground p-2 rounded-xl border border-border-ink hover:bg-green-500/30 relative hit-expand touch-press"
+                        className="bg-green-500/20 text-green-400 p-2 rounded-xl border border-green-500/20 hover:bg-green-500/30 relative hit-expand touch-press active:scale-[0.95]"
                       >
                         <Check className="w-4 h-4" />
                       </button>
@@ -2540,15 +2561,15 @@ export default function FFCSTimetableTab({
                       onClick={() =>
                         exportTimetableIcal(
                           activeTimetable,
-                          getTimetableSchema(),
+                          FFCS_SCHEMA,
                           new Date().toISOString().split("T")[0],
                           new Date(new Date().setMonth(new Date().getMonth() + 4)).toISOString().split("T")[0],
                         )
                       }
-                      className="flex flex-col items-center justify-center gap-1.5 p-2 bg-surface border border-border-strong hover:border-border-ink rounded-xl hover:bg-surface-secondary/40 transition-all text-xs text-text-heading font-medium shadow-2xs group cursor-pointer"
+                      className="flex flex-col items-center justify-center gap-1.5 p-2 bg-surface border border-border-strong hover:border-blue-500/30 rounded-xl hover:bg-surface-secondary/40 transition-all text-[12px] text-text-heading font-medium shadow-2xs group cursor-pointer"
                       title="Export to Apple/Google Calendar"
                     >
-                      <div className="p-1.5 rounded-lg bg-secondary text-secondary-foreground group-hover:scale-110 transition-transform">
+                      <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-500 group-hover:scale-110 transition-transform">
                         <Download className="w-3.5 h-3.5" />
                       </div>
                       <span className="truncate w-full text-center">iCal Export</span>
@@ -2558,7 +2579,7 @@ export default function FFCSTimetableTab({
                       type="button"
                       onClick={() => setIsFriendsManagerOpen(true)}
                       data-tour-id="ffcs-social"
-                      className="flex flex-col items-center justify-center gap-1.5 p-2 bg-surface border border-border-strong hover:border-pink-500/30 rounded-xl hover:bg-surface-secondary/40 transition-all text-xs text-text-heading font-medium shadow-2xs group cursor-pointer"
+                      className="flex flex-col items-center justify-center gap-1.5 p-2 bg-surface border border-border-strong hover:border-pink-500/30 rounded-xl hover:bg-surface-secondary/40 transition-all text-[12px] text-text-heading font-medium shadow-2xs group cursor-pointer"
                       title="Manage friends and compare schedules"
                     >
                       <div className="p-1.5 rounded-lg bg-pink-500/10 text-pink-500 group-hover:scale-110 transition-transform">
@@ -2570,21 +2591,21 @@ export default function FFCSTimetableTab({
                     <button
                       type="button"
                       onClick={exportTimetables}
-                      className="flex flex-col items-center justify-center gap-1.5 p-2 bg-surface border border-border-strong hover:border-border-ink rounded-xl hover:bg-surface-secondary/40 transition-all text-xs text-text-heading font-medium shadow-2xs group cursor-pointer"
+                      className="flex flex-col items-center justify-center gap-1.5 p-2 bg-surface border border-border-strong hover:border-indigo-500/30 rounded-xl hover:bg-surface-secondary/40 transition-all text-[12px] text-text-heading font-medium shadow-2xs group cursor-pointer"
                       title="Export backup data (JSON)"
                     >
-                      <div className="p-1.5 rounded-lg bg-secondary text-secondary-foreground group-hover:scale-110 transition-transform">
+                      <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-500 group-hover:scale-110 transition-transform">
                         <Save className="w-3.5 h-3.5" />
                       </div>
                       <span>Backup</span>
                     </button>
 
                     <label
-                      className="flex flex-col items-center justify-center gap-1.5 p-2 bg-surface border border-border-strong hover:border-border-ink rounded-xl hover:bg-surface-secondary/40 transition-all text-xs text-text-heading font-medium cursor-pointer shadow-2xs group"
+                      className="flex flex-col items-center justify-center gap-1.5 p-2 bg-surface border border-border-strong hover:border-emerald-500/30 rounded-xl hover:bg-surface-secondary/40 transition-all text-[12px] text-text-heading font-medium cursor-pointer shadow-2xs group"
                       title="Import backup data (JSON)"
                     >
                       <input type="file" accept=".json" onChange={importTimetables} className="hidden" />
-                      <div className="p-1.5 rounded-lg bg-success-surface text-success-foreground group-hover:scale-110 transition-transform">
+                      <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-500 group-hover:scale-110 transition-transform">
                         <Upload className="w-3.5 h-3.5" />
                       </div>
                       <span>Restore</span>
@@ -2597,12 +2618,12 @@ export default function FFCSTimetableTab({
                       type="button"
                       onClick={() => setIsCourseLockOpen(true)}
                       data-tour-id="ffcs-add-course"
-                      className="bg-secondary hover:bg-secondary text-secondary-foreground text-sm font-semibold py-2.5 rounded-xl border border-border-ink transition-all flex items-center justify-center gap-2 relative shadow-2xs group cursor-pointer"
+                      className="bg-purple-500/10 hover:bg-purple-500/15 text-purple-600 dark:text-purple-400 text-sm font-semibold py-2.5 rounded-xl border border-purple-500/25 transition-all flex items-center justify-center gap-2 relative shadow-2xs group cursor-pointer"
                     >
                       <Lock className="w-4 h-4 group-hover:scale-110 transition-transform" />
                       <span>Target Courses</span>
                       {courseLocks.length > 0 && (
-                        <span className="absolute -top-1.5 -right-1.5 bg-primary text-primary-foreground text-xs w-5 h-5 rounded-full flex items-center justify-center font-bold border-2 border-background shadow-xs">
+                        <span className="absolute -top-1.5 -right-1.5 bg-purple-500 text-white text-[12px] w-5 h-5 rounded-full flex items-center justify-center font-bold border-2 border-background shadow-xs">
                           {courseLocks.length}
                         </span>
                       )}
@@ -2612,7 +2633,7 @@ export default function FFCSTimetableTab({
                       type="button"
                       onClick={() => setIsGeneratorOpen(true)}
                       data-tour-id="ffcs-generate"
-                      className="bg-warning-surface hover:bg-warning-surface text-warning-foreground text-sm font-semibold py-2.5 rounded-xl border border-border-ink transition-all flex items-center justify-center gap-2 shadow-2xs group cursor-pointer"
+                      className="bg-amber-500/10 hover:bg-amber-500/15 text-amber-600 dark:text-amber-400 text-sm font-semibold py-2.5 rounded-xl border border-amber-500/25 transition-all flex items-center justify-center gap-2 shadow-2xs group cursor-pointer"
                     >
                       <Wand2 className="w-4 h-4 group-hover:scale-110 transition-transform" />
                       <span>Auto-Generate</span>
@@ -2623,7 +2644,7 @@ export default function FFCSTimetableTab({
                   <button
                     type="button"
                     onClick={() => setIsPasteRegisteredModalOpen(true)}
-                    className="w-full bg-secondary hover:bg-secondary text-secondary-foreground text-xs font-semibold py-2.5 rounded-xl border border-border-ink transition-all flex items-center justify-center gap-2 shadow-2xs cursor-pointer"
+                    className="w-full bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 text-xs font-semibold py-2.5 rounded-xl border border-purple-500/20 transition-all flex items-center justify-center gap-2 shadow-2xs cursor-pointer"
                     title="Paste registered courses from VTOP View/Modify page to display on your timetable"
                   >
                     <ClipboardPaste className="w-4 h-4" />
@@ -2653,18 +2674,18 @@ export default function FFCSTimetableTab({
                         href="https://vitfac.pages.dev"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-full bg-success-surface hover:bg-success-surface text-success-foreground text-xs font-semibold py-2 px-3 rounded-xl border border-border-ink transition-all flex items-center justify-between gap-2 shadow-2xs group"
+                        className="w-full bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-semibold py-2 px-3 rounded-xl border border-emerald-500/20 transition-all flex items-center justify-between gap-2 shadow-2xs group"
                         title="Leave faculty reviews on vitfac.pages.dev to help other students"
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="w-5 h-5 rounded-md bg-success-surface text-success-foreground flex items-center justify-center shrink-0 font-bold text-xs">
+                          <span className="w-5 h-5 rounded-md bg-emerald-500/20 text-emerald-500 flex items-center justify-center shrink-0 font-bold text-[12px]">
                             ★
                           </span>
-                          <span className="truncate">Reviewed your profs? Leave a review on vitfac!</span>
+                          <span className="truncate tabular-nums">Reviewed your profs? Leave a review on vitfac!</span>
                         </div>
                         <ExternalLink className="w-3.5 h-3.5 shrink-0 opacity-70 group-hover:opacity-100 transition-opacity" />
                       </a>
-                      <p className="text-xs text-muted-foreground/60 px-1 leading-tight">
+                      <p className="text-[12px] text-muted-foreground/60 px-1 leading-tight">
                         Disclaimer: Ratings are sourced from third-party platform{" "}
                         <a
                           href="https://vitfac.pages.dev"
@@ -2682,17 +2703,17 @@ export default function FFCSTimetableTab({
               </div>
 
               {/* Classic Course Selector */}
-              <div className="card-surface border border-border-strong rounded-[14px] p-5 sm:p-6 shadow-sm relative overflow-hidden text-text-primary flex flex-col justify-between gap-4">
+              <div className="card-surface border border-border-strong rounded-[24px] p-5 sm:p-6 shadow-sm relative overflow-hidden text-text-primary backdrop-blur-xs flex flex-col justify-between gap-4">
                 <div className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-base font-bold text-text-heading flex items-center gap-2 whitespace-nowrap">
-                      <PlusCircle className="text-primary w-5 h-5" /> Course Selector
+                    <h2 className="text-balance text-base font-bold text-text-heading flex items-center gap-2 whitespace-nowrap">
+                      <PlusCircle className="text-blue-500 w-5 h-5" /> Course Selector
                     </h2>
                     <div className="flex items-center gap-1.5 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => setIsPasteRegisteredModalOpen(true)}
-                        className="text-xs px-2.5 py-1 bg-secondary hover:bg-secondary text-secondary-foreground font-semibold rounded-lg transition-colors border border-border-ink flex items-center gap-1.5"
+                        className="text-xs px-2.5 py-1 bg-purple-500/10 hover:bg-purple-500/20 text-purple-600 dark:text-purple-400 font-semibold rounded-lg transition-colors border border-purple-500/20 flex items-center gap-1.5"
                         title="Paste courses directly from VTOP"
                       >
                         <ClipboardPaste className="w-3.5 h-3.5" />
@@ -2735,7 +2756,7 @@ export default function FFCSTimetableTab({
                         <button
                           type="button"
                           onClick={() => setIsCourseSearchOpen(true)}
-                          className="w-full bg-surface border border-border-strong hover:border-border-ink rounded-2xl px-4 py-3 text-left text-text-heading hover:bg-surface-secondary/50 transition-colors flex justify-between items-center group shadow-xs cursor-pointer"
+                          className="w-full bg-surface border border-border-strong hover:border-blue-500/40 rounded-2xl px-4 py-3 text-left text-text-heading hover:bg-surface-secondary/50 transition-colors flex justify-between items-center group shadow-xs cursor-pointer"
                         >
                           <span className="truncate text-sm font-medium">
                             {selectedCourseCode ? (
@@ -2761,7 +2782,7 @@ export default function FFCSTimetableTab({
                               <span className="text-muted-foreground">-- Search & Choose Course --</span>
                             )}
                           </span>
-                          <Search className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0 ml-2" />
+                          <Search className="w-4 h-4 text-muted-foreground group-hover:text-blue-500 transition-colors shrink-0 ml-2" />
                         </button>
                       </div>
 
@@ -2801,7 +2822,7 @@ export default function FFCSTimetableTab({
                             <button
                               type="button"
                               onClick={() => setIsSlotSearchOpen(true)}
-                              className="w-2/3 bg-surface border border-border-strong hover:border-border-ink rounded-2xl px-4 py-2.5 text-left text-text-heading hover:bg-surface-secondary/50 transition-colors flex justify-between items-center group shadow-xs cursor-pointer"
+                              className="w-2/3 bg-surface border border-border-strong hover:border-blue-500/40 rounded-2xl px-4 py-2.5 text-left text-text-heading hover:bg-surface-secondary/50 transition-colors flex justify-between items-center group shadow-xs cursor-pointer"
                             >
                               <span className="truncate text-sm font-medium flex items-center gap-1.5 min-w-0">
                                 {selectedSlotIndex !== "-1" && availableSlots[parseInt(selectedSlotIndex)] ? (
@@ -2858,7 +2879,7 @@ export default function FFCSTimetableTab({
                                           {row.SLOT} - {row.FACULTY}
                                         </span>
                                         <span
-                                          className="inline-flex items-center gap-1 text-xs font-semibold px-1.5 py-0.5 rounded-md bg-surface-secondary/70 border border-border-strong/70 text-muted-foreground shrink-0"
+                                          className="inline-flex items-center gap-1 text-[12px] font-semibold px-1.5 py-0.5 rounded-md bg-surface-secondary/70 border border-border-strong/70 text-muted-foreground shrink-0"
                                           title={facultyCountTitle}
                                         >
                                           <Users className="w-3 h-3 text-muted-foreground/60 shrink-0" />
@@ -2883,10 +2904,10 @@ export default function FFCSTimetableTab({
                                   <span className="text-muted-foreground">-- Search & Choose Slot --</span>
                                 )}
                               </span>
-                              <Search className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0 ml-2" />
+                              <Search className="w-4 h-4 text-muted-foreground group-hover:text-blue-500 transition-colors shrink-0 ml-2" />
                             </button>
                           </div>
-                          <p className="text-xs text-muted-foreground mt-1 ml-1 leading-tight">
+                          <p className="text-pretty text-[12px] text-muted-foreground mt-1 ml-1 leading-tight">
                             * For embedded courses, theory and lab slots taught by the same faculty are automatically
                             linked.
                           </p>
@@ -2896,7 +2917,7 @@ export default function FFCSTimetableTab({
                       <button
                         type="submit"
                         disabled={!selectedCourseCode || selectedSlotIndex === "-1"}
-                        className="w-full disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold py-3 rounded-2xl shadow-md transition-all duration-300 flex items-center justify-center gap-2 mt-2 cursor-pointer"
+                        className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold py-3 rounded-2xl shadow-md transition-all duration-300 flex items-center justify-center gap-2 mt-2 cursor-pointer"
                       >
                         <PlusCircle className="w-4 h-4" /> Add to Timetable
                       </button>
@@ -2925,7 +2946,7 @@ export default function FFCSTimetableTab({
               onExportIcal={() =>
                 exportTimetableIcal(
                   activeTimetable,
-                  getTimetableSchema(),
+                  FFCS_SCHEMA,
                   new Date().toISOString().split("T")[0],
                   new Date(new Date().setMonth(new Date().getMonth() + 4)).toISOString().split("T")[0],
                 )
@@ -3012,7 +3033,7 @@ export default function FFCSTimetableTab({
                         {isCalculatingSocialScore && (
                           <button
                             onClick={() => setIsSocialMatrixOpen(true)}
-                            className="text-xs font-bold text-pink-500 bg-pink-500/10 hover:bg-pink-500/20 px-2 py-0.5 rounded-[6px] border border-pink-500/20 transition-colors cursor-pointer"
+                            className="text-xs font-bold text-pink-500 bg-pink-500/10 hover:bg-pink-500/20 px-2 py-0.5 rounded-full border border-pink-500/20 transition-colors cursor-pointer"
                           >
                             Score: {dynamicSocialScore}%
                           </button>
@@ -3053,7 +3074,7 @@ export default function FFCSTimetableTab({
                     <button
                       onClick={() => downloadDossierHtml()}
                       disabled={isDownloading || courses.length === 0}
-                      className="bg-primary hover:brightness-110 disabled:opacity-50 text-primary-foreground px-4 py-2 rounded-xl text-sm font-medium transition-colors flex items-center gap-2 shadow-brutal-sm border-2 border-border-ink cursor-pointer"
+                      className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white px-4 py-2 rounded-xl text-sm font-medium transition-colors flex items-center gap-2 shadow-lg shadow-indigo-500/20 active:scale-95 cursor-pointer"
                       title="Download a standalone HTML dossier"
                     >
                       <Printer className="w-4 h-4" />
@@ -3063,7 +3084,7 @@ export default function FFCSTimetableTab({
                       <button
                         onClick={() => downloadImage(settings.exportFormat)}
                         disabled={isDownloading || courses.length === 0}
-                        className="bg-primary hover:brightness-110 disabled:opacity-50 text-primary-foreground px-4 py-2 rounded-xl text-sm font-medium transition-colors flex items-center gap-2 shadow-brutal-sm border-2 border-border-ink"
+                        className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-4 py-2 rounded-xl text-sm font-medium transition-colors flex items-center gap-2 shadow-lg shadow-blue-500/20"
                       >
                         <Download className="w-4 h-4" />
                         {isDownloading
@@ -3077,7 +3098,7 @@ export default function FFCSTimetableTab({
                       <button
                         onClick={() => downloadImage(settings.exportFormat === "jpg" ? "png" : "jpg")}
                         disabled={isDownloading || courses.length === 0}
-                        className="hidden items-center bg-primary hover:brightness-110 disabled:opacity-50 text-text-heading px-3 py-2 rounded-xl text-sm font-medium transition-colors [@media(any-hover:none)]:flex shadow-brutal-sm"
+                        className="hidden items-center bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-text-heading px-3 py-2 rounded-xl text-sm font-medium transition-colors [@media(any-hover:none)]:flex shadow-lg shadow-blue-500/20"
                       >
                         {settings.exportFormat === "jpg" ? "PNG" : "JPG"}
                       </button>
@@ -3087,10 +3108,10 @@ export default function FFCSTimetableTab({
                           className="w-full text-left px-4 py-2.5 text-text-heading hover:bg-surface-secondary transition-colors flex items-center justify-between"
                         >
                           <span className="flex items-center gap-2">
-                            <Printer className="w-3.5 h-3.5 text-primary" />
+                            <Printer className="w-3.5 h-3.5 text-indigo-400" />
                             Download HTML (Current Theme)
                           </span>
-                          <span className="text-xs bg-secondary text-secondary-foreground font-bold px-1.5 py-0.5 rounded">
+                          <span className="text-[12px] bg-indigo-500/20 text-indigo-400 font-bold px-1.5 py-0.5 rounded">
                             HTML
                           </span>
                         </button>
@@ -3098,13 +3119,13 @@ export default function FFCSTimetableTab({
                           onClick={() => downloadDossierHtml("light")}
                           className="w-full text-left px-4 py-2 text-text-heading hover:bg-surface-secondary transition-colors border-t border-border-strong/50"
                         >
-                          Download HTML (Ink-Saver Light)
+                          ☀️ Download HTML (Ink-Saver Light)
                         </button>
                         <button
                           onClick={() => downloadDossierHtml("dark")}
                           className="w-full text-left px-4 py-2 text-text-heading hover:bg-surface-secondary transition-colors border-t border-border-strong/50"
                         >
-                          Download HTML (dark)
+                          🌙 Download HTML (Dark Mode)
                         </button>
                         <button
                           onClick={() => downloadImage("jpg")}
@@ -3149,10 +3170,10 @@ export default function FFCSTimetableTab({
                           className="w-full text-left px-4 py-2.5 text-text-heading hover:bg-surface-secondary transition-colors border-t border-border-strong flex items-center justify-between"
                         >
                           <span className="flex items-center gap-2">
-                            <FileText className="w-3.5 h-3.5 text-primary" />
+                            <FileText className="w-3.5 h-3.5 text-indigo-400" />
                             Preview Dossier (In-App)
                           </span>
-                          <span className="text-xs bg-secondary text-secondary-foreground font-bold px-1.5 py-0.5 rounded">
+                          <span className="text-[12px] bg-indigo-500/20 text-indigo-400 font-bold px-1.5 py-0.5 rounded">
                             VIEW
                           </span>
                         </button>
@@ -3177,7 +3198,7 @@ export default function FFCSTimetableTab({
               >
                 {/* Header for the exported image */}
                 <div className="hidden print:block p-4 mb-4 bg-surface-secondary rounded-xl border border-border-strong text-center">
-                  <h1 className="text-2xl font-bold text-text-heading">{activeTimetable.name}</h1>
+                  <h1 className="text-balance text-2xl font-bold text-text-heading">{activeTimetable.name}</h1>
                   <p className="text-muted-foreground text-sm mt-1">Generated by AmazeCC FFCS Planner</p>
                 </div>
 
@@ -3266,13 +3287,13 @@ export default function FFCSTimetableTab({
                       showVerticalTimetableBesideWidgets ? "xl:col-span-full" : ""
                     }`}
                   >
-                    <div className="w-12 h-12 rounded-2xl bg-secondary text-secondary-foreground flex items-center justify-center mx-auto">
+                    <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center mx-auto">
                       <BookOpen className="w-6 h-6" />
                     </div>
-                    <h3 className="font-bold text-base text-text-heading">
+                    <h3 className="text-balance font-bold text-base text-text-heading">
                       No Courses Added to {activeTimetable.name}
                     </h3>
-                    <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                    <p className="text-pretty text-xs text-muted-foreground max-w-sm mx-auto">
                       Your timetable grid is currently empty. Use the course adder to search courses, verify conflicts,
                       and schedule your semester.
                     </p>
@@ -3382,13 +3403,14 @@ export default function FFCSTimetableTab({
               backdropZIndex={395}
               contentClassName="flex flex-col gap-3"
             >
-              <h3 className="font-bold text-lg text-text-heading flex items-center gap-2">
-                <Search className="w-5 h-5 text-primary" /> Search Course
+              <h3 className="text-balance font-bold text-lg text-text-heading flex items-center gap-2">
+                <Search className="w-5 h-5 text-blue-500" /> Search Course
               </h3>
-              <DebouncedSearchInput
-                placeholder="Search by course code or title"
+              <SearchInput
+                placeholder="Search by course code or title..."
                 value={courseSearchQuery}
-                onChange={setCourseSearchQuery}
+                onChange={(e) => setCourseSearchQuery(e.target.value)}
+                className="bg-surface-secondary/50 border-border-strong pl-10 pr-4 py-3 focus:border-blue-500/50 placeholder:text-muted-foreground"
                 autoFocus
               />
               <CourseCatalogFilters
@@ -3404,15 +3426,15 @@ export default function FFCSTimetableTab({
                 curriculumSyncing={isCurriculumSyncing}
               />
               {courseLocks.length > 0 && (
-                <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-secondary border border-border-ink text-xs">
+                <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-xs">
                   <span className="flex items-center gap-1.5 text-text-heading font-medium">
-                    <Lock className="w-3.5 h-3.5 text-primary shrink-0" />
+                    <Lock className="w-3.5 h-3.5 text-purple-500 shrink-0" />
                     <span>
                       {searchLockedOnly ? `Locked Courses Only (${courseLocks.length})` : "Any Courses (All)"}
                     </span>
                   </span>
                   <label className="flex items-center gap-2 cursor-pointer select-none">
-                    <span className="text-xs text-muted-foreground font-semibold">
+                    <span className="text-[12px] text-muted-foreground font-semibold">
                       {searchLockedOnly ? "Locked Only" : "All Courses"}
                     </span>
                     <Switch
@@ -3431,7 +3453,7 @@ export default function FFCSTimetableTab({
               you arrow through results.
             */}
               <div className="p-2 overflow-y-auto max-h-[50vh] custom-scrollbar bg-surface-secondary/5 rounded-xl">
-                {filteredSearchCourses.slice(0, 40).map((c) => {
+                {filteredSearchCourses.slice(0, 100).map((c) => {
                   const fullyAdded = isCourseFullyAdded(c.code, c.types, activeTimetable.courses);
                   // Grade rule: an `S` in this subject makes it unselectable —
                   // nothing to improve, nothing to retake.
@@ -3458,7 +3480,7 @@ export default function FFCSTimetableTab({
                         setIsCourseSearchOpen(false);
                         setCourseSearchQuery("");
                       }}
-                      className={`w-full text-left px-4 py-3 my-0.5 rounded-xl transition-colors flex flex-col gap-1 ${disabled ? "opacity-50 cursor-not-allowed bg-surface-secondary/30 border border-border-strong/50" : selectedCourseCode === c.code ? "bg-secondary border border-border-ink shadow-sm" : "border border-transparent hover:bg-surface-secondary/80"}`}
+                      className={`w-full text-left px-4 py-3 my-0.5 rounded-xl transition-colors flex flex-col gap-1 ${disabled ? "opacity-50 cursor-not-allowed bg-surface-secondary/30 border border-border-strong/50" : selectedCourseCode === c.code ? "bg-blue-500/10 border border-blue-500/20 shadow-sm" : "border border-transparent hover:bg-surface-secondary/80"}`}
                     >
                       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
                         <div className="flex flex-col gap-1 min-w-0">
@@ -3483,8 +3505,8 @@ export default function FFCSTimetableTab({
                                 }
                                 className={
                                   curriculumListed
-                                    ? "text-xs font-bold px-1.5 py-0.5 rounded-md border border-border-ink bg-success-surface text-success-foreground"
-                                    : "text-xs font-bold px-1.5 py-0.5 rounded-md border border-border-ink bg-warning-surface text-warning-foreground"
+                                    ? "text-[12px] font-bold px-1.5 py-0.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+                                    : "text-[12px] font-bold px-1.5 py-0.5 rounded-md border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
                                 }
                               >
                                 {curriculumCategory}
@@ -3504,12 +3526,12 @@ export default function FFCSTimetableTab({
                               </span>
                             ))}
                           {fullyAdded ? (
-                            <span className="text-xs font-bold text-success-foreground bg-success-surface px-2 py-0.5 rounded-md">
+                            <span className="text-xs font-bold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-md">
                               Fully Added
                             </span>
                           ) : (
                             selectedCourseCode === c.code && (
-                              <span className="text-xs font-bold text-secondary-foreground bg-secondary px-2 py-0.5 rounded-md">
+                              <span className="text-xs font-bold text-blue-500 bg-blue-500/10 px-2 py-0.5 rounded-md">
                                 Selected
                               </span>
                             )
@@ -3543,7 +3565,7 @@ export default function FFCSTimetableTab({
                       <button
                         type="button"
                         onClick={() => setSearchLockedOnly(false)}
-                        className="mt-2 text-xs font-semibold text-primary hover:underline cursor-pointer"
+                        className="mt-2 text-xs font-semibold text-indigo-500 hover:text-indigo-400 hover:underline cursor-pointer"
                       >
                         Show all catalogue courses instead
                       </button>
@@ -3556,17 +3578,17 @@ export default function FFCSTimetableTab({
                           setCatalogCurriculumOnly(false);
                           setCatalogCategories([]);
                         }}
-                        className="mt-2 text-xs font-semibold text-primary hover:underline cursor-pointer"
+                        className="mt-2 text-xs font-semibold text-indigo-500 hover:text-indigo-400 hover:underline cursor-pointer"
                       >
                         Clear slot and curriculum filters
                       </button>
                     )}
                   </div>
                 )}
-                {filteredSearchCourses.length > 40 && (
-                  <p className="mt-2 border-t-2 border-border-muted py-3 text-center font-mono text-xs text-text-muted">
-                    Showing 40 of {filteredSearchCourses.length}. Type more of the code or title to narrow it down.
-                  </p>
+                {filteredSearchCourses.length > 100 && (
+                  <div className="text-center py-4 text-xs text-muted-foreground font-medium flex items-center justify-center gap-2 border-t border-border-strong/30 mt-2">
+                    <Info className="w-3 h-3" /> Showing first 100 results. Refine search.
+                  </div>
                 )}
               </div>
             </BottomSheet>
@@ -3584,17 +3606,17 @@ export default function FFCSTimetableTab({
               backdropZIndex={395}
               contentClassName="flex flex-col gap-3"
             >
-              <h3 className="font-bold text-lg text-text-heading flex items-center gap-2">
-                <Search className="w-5 h-5 text-primary" /> Search Slot & Faculty
+              <h3 className="text-balance font-bold text-lg text-text-heading flex items-center gap-2">
+                <Search className="w-5 h-5 text-blue-500" /> Search Slot & Faculty
               </h3>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-pretty text-xs text-muted-foreground">
                 Search every faculty offering. Conflicting options stay visible but cannot be selected.
               </p>
               <SearchInput
                 placeholder="Search by slot, faculty, or room..."
                 value={slotSearchQuery}
                 onChange={(e) => setSlotSearchQuery(e.target.value)}
-                className="bg-surface-secondary/50 border-border-strong pl-10 pr-4 py-3 focus:border-border-ink placeholder:text-muted-foreground"
+                className="bg-surface-secondary/50 border-border-strong pl-10 pr-4 py-3 focus:border-blue-500/50 placeholder:text-muted-foreground"
                 autoFocus
               />
               <ChipTabs
@@ -3613,7 +3635,7 @@ export default function FFCSTimetableTab({
                 ]}
               />
               <div className="grid grid-cols-2 gap-2">
-                <label className="font-label min-w-0 text-xs font-bold text-muted-foreground">
+                <label className="min-w-0 text-[12px] font-bold uppercase tracking-wide text-muted-foreground">
                   Theory slot
                   <select
                     aria-label="Filter by theory slot"
@@ -3632,7 +3654,7 @@ export default function FFCSTimetableTab({
                     ))}
                   </select>
                 </label>
-                <label className="font-label min-w-0 text-xs font-bold text-muted-foreground">
+                <label className="min-w-0 text-[12px] font-bold uppercase tracking-wide text-muted-foreground">
                   Lab slot
                   <select
                     aria-label="Filter by lab slot"
@@ -3664,7 +3686,7 @@ export default function FFCSTimetableTab({
                       setSlotSearchLabFilter("");
                       setSelectedSlotIndex("-1");
                     }}
-                    className="col-span-2 justify-self-start text-xs font-semibold text-primary hover:underline text-primary"
+                    className="col-span-2 justify-self-start text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
                   >
                     Show all slots and faculties
                   </button>
@@ -3727,21 +3749,21 @@ export default function FFCSTimetableTab({
                         }
                       }}
                       className={`w-full text-left px-4 py-3 my-0.5 rounded-xl transition-colors flex flex-col gap-1.5 
-                      ${selectedSlotIndex === idx.toString() ? "bg-secondary border border-border-ink shadow-sm" : "border border-transparent"} 
-                      ${isBlocked ? "opacity-50 cursor-not-allowed bg-danger-surface border-border-ink" : "hover:bg-surface-secondary/80"}`}
+                      ${selectedSlotIndex === idx.toString() ? "bg-blue-500/10 border border-blue-500/20 shadow-sm" : "border border-transparent"} 
+                      ${isBlocked ? "opacity-50 cursor-not-allowed bg-red-500/5 border-red-500/10" : "hover:bg-surface-secondary/80"}`}
                     >
                       <div className="flex flex-col w-full gap-1">
                         <div className="flex items-center justify-between w-full">
                           <span className="font-bold text-text-heading text-sm">{row?.SLOT}</span>
                           {selectedSlotIndex === idx.toString() && (
-                            <span className="text-xs font-bold text-secondary-foreground bg-secondary px-2 py-0.5 rounded-md shrink-0">
+                            <span className="text-xs font-bold text-blue-500 bg-blue-500/10 px-2 py-0.5 rounded-md shrink-0">
                               Selected
                             </span>
                           )}
                         </div>
                         {isBlocked && (
                           <div className="w-full">
-                            <span className="text-xs font-bold text-danger-foreground bg-danger-surface px-2 py-1 rounded uppercase block w-full whitespace-normal break-words leading-tight">
+                            <span className="text-[12px] font-bold text-red-500 bg-red-500/10 px-2 py-1 rounded uppercase block w-full whitespace-normal break-words leading-tight">
                               Clash: {clashError}
                             </span>
                           </div>
@@ -3752,7 +3774,7 @@ export default function FFCSTimetableTab({
                           <FacultyAvatar employeeId={row?.ERP_ID} name={row?.FACULTY} size="xs" tone="blue" />
                           <span className="truncate">{row?.FACULTY}</span>
                           <span
-                            className="inline-flex items-center gap-1 text-xs font-semibold px-1.5 py-0.5 rounded-md bg-surface-secondary/70 border border-border-strong/70 text-muted-foreground shrink-0"
+                            className="inline-flex items-center gap-1 text-[12px] font-semibold px-1.5 py-0.5 rounded-md bg-surface-secondary/70 border border-border-strong/70 text-muted-foreground shrink-0"
                             title={facultyCountTitle}
                           >
                             <Users className="w-3 h-3 text-muted-foreground/60 shrink-0" />
@@ -3799,7 +3821,9 @@ export default function FFCSTimetableTab({
               backdropZIndex={395}
               contentClassName="flex flex-col gap-3"
             >
-              <h3 className="font-bold text-lg text-text-heading flex items-center gap-2">Select Timetable</h3>
+              <h3 className="text-balance font-bold text-lg text-text-heading flex items-center gap-2">
+                Select Timetable
+              </h3>
               <div className="p-2 overflow-y-auto max-h-[50vh] custom-scrollbar bg-surface-secondary/5 rounded-xl">
                 {timetables.map((t) => {
                   const isActive = t.id === activeTimetableId;
@@ -3809,7 +3833,7 @@ export default function FFCSTimetableTab({
                       key={t.id}
                       className={`w-full px-4 py-3 my-0.5 rounded-xl transition-colors flex items-center justify-between gap-2 ${
                         isActive
-                          ? "bg-secondary border border-border-ink shadow-sm"
+                          ? "bg-blue-500/10 border border-blue-500/20 shadow-sm"
                           : "border border-transparent hover:bg-surface-secondary/80"
                       }`}
                     >
@@ -3824,14 +3848,14 @@ export default function FFCSTimetableTab({
                               if (e.key === "Enter") submitSheetRename(t.id);
                               if (e.key === "Escape") setSheetEditingId(null);
                             }}
-                            className="flex-1 min-w-0 bg-surface border border-border-strong rounded-lg px-3 py-1.5 text-base sm:text-sm text-text-heading focus:outline-none focus:border-border-ink"
+                            className="flex-1 min-w-0 bg-surface border border-border-strong rounded-lg px-3 py-1.5 text-base sm:text-sm text-text-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus:border-blue-500/50"
                             placeholder="New name..."
                             aria-label="Timetable name"
                           />
                           <button
                             type="button"
                             onClick={() => submitSheetRename(t.id)}
-                            className="shrink-0 bg-success-surface text-success-foreground p-1.5 rounded-lg border border-border-ink hover:bg-green-500/30 relative hit-expand touch-press"
+                            className="shrink-0 bg-green-500/20 text-green-400 p-1.5 rounded-lg border border-green-500/20 hover:bg-green-500/30 relative hit-expand touch-press active:scale-[0.95]"
                             title="Save name"
                             aria-label="Save name"
                           >
@@ -3840,7 +3864,7 @@ export default function FFCSTimetableTab({
                           <button
                             type="button"
                             onClick={() => setSheetEditingId(null)}
-                            className="shrink-0 w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-text-heading hover:bg-surface-secondary transition-colors relative hit-expand touch-press"
+                            className="shrink-0 w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-text-heading hover:bg-surface-secondary transition-colors relative hit-expand touch-press active:scale-[0.95]"
                             title="Cancel rename"
                             aria-label="Cancel rename"
                           >
@@ -3858,7 +3882,7 @@ export default function FFCSTimetableTab({
                             className="flex-1 min-w-0 flex items-center gap-3 text-left"
                           >
                             <div
-                              className={`w-2 h-2 rounded-full shrink-0 ${isActive ? "bg-primary" : "bg-muted-foreground/30"}`}
+                              className={`w-2 h-2 rounded-full shrink-0 ${isActive ? "bg-blue-500" : "bg-muted-foreground/30"}`}
                             />
                             <div className="min-w-0">
                               <span
@@ -3866,14 +3890,14 @@ export default function FFCSTimetableTab({
                               >
                                 {t.name}
                               </span>
-                              <span className="text-xs text-muted-foreground">
+                              <span className="text-xs text-muted-foreground tabular-nums">
                                 {t.courses.length} course{t.courses.length !== 1 ? "s" : ""}
                               </span>
                             </div>
                           </button>
                           <div className="flex items-center gap-1 shrink-0">
                             {isActive && (
-                              <span className="text-xs font-bold text-secondary-foreground bg-secondary px-2 py-0.5 rounded-md shrink-0">
+                              <span className="text-[12px] font-bold text-blue-500 bg-blue-500/10 px-2 py-0.5 rounded-md shrink-0">
                                 Active
                               </span>
                             )}
@@ -3892,7 +3916,7 @@ export default function FFCSTimetableTab({
                             <button
                               type="button"
                               onClick={() => deleteTimetable(t.id)}
-                              className="relative hit-expand w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-danger-foreground hover:bg-danger-surface transition-colors"
+                              className="relative hit-expand w-8 h-8 flex items-center justify-center rounded-lg text-muted-foreground hover:text-red-500 hover:bg-red-500/10 transition-colors"
                               title={`Delete ${t.name}`}
                               aria-label={`Delete ${t.name}`}
                             >
@@ -3908,15 +3932,15 @@ export default function FFCSTimetableTab({
                   <div className="text-center py-12 text-muted-foreground text-sm">No timetables yet. Create one!</div>
                 )}
               </div>
-              <div className="ffcs-bottom-bar sticky bottom-0 z-10 -mx-4 sm:-mx-5 mt-1 px-4 sm:px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-border-strong bg-surface flex flex-wrap justify-between items-center gap-2">
-                <span className="text-xs text-muted-foreground">
+              <div className="ffcs-bottom-bar sticky bottom-0 z-10 -mx-4 sm:-mx-5 mt-1 px-4 sm:px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-border-strong bg-white/95 dark:bg-zinc-950/95 backdrop-blur flex flex-wrap justify-between items-center gap-2">
+                <span className="text-xs text-muted-foreground tabular-nums">
                   {timetables.length} timetable{timetables.length !== 1 ? "s" : ""}
                 </span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={clearAllTimetables}
-                    className="text-danger-foreground hover:bg-danger-surface text-xs font-bold px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1"
+                    className="text-red-600 dark:text-red-400 hover:bg-red-500/10 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1"
                     title="Delete all saved timetables and keep one blank timetable"
                   >
                     <Trash2 className="w-3 h-3" /> Clear all
@@ -3927,7 +3951,7 @@ export default function FFCSTimetableTab({
                       createNewTimetable();
                       setIsTimetableModalOpen(false);
                     }}
-                    className="bg-primary hover:brightness-110 text-primary-foreground text-xs font-bold px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1"
+                    className="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1"
                   >
                     <Plus className="w-3 h-3" /> New
                   </button>
@@ -3947,15 +3971,15 @@ export default function FFCSTimetableTab({
               backdropZIndex={495}
               contentClassName="flex flex-col gap-3"
             >
-              <h3 className="font-bold text-lg text-text-heading flex items-center gap-2">
-                <Search className="w-5 h-5 text-warning-foreground" /> Select Variant
+              <h3 className="text-balance font-bold text-lg text-text-heading flex items-center gap-2">
+                <Search className="w-5 h-5 text-amber-500" /> Select Variant
               </h3>
               <div>
                 <SearchInput
                   placeholder="Search by faculty name..."
                   value={variantSearchQuery}
                   onChange={(e) => setVariantSearchQuery(e.target.value)}
-                  className="bg-surface-secondary/50 border-border-strong pl-10 pr-4 py-3 focus:border-border-ink placeholder:text-muted-foreground"
+                  className="bg-surface-secondary/50 border-border-strong pl-10 pr-4 py-3 focus:border-amber-500/50 placeholder:text-muted-foreground"
                   autoFocus
                 />
               </div>
@@ -3999,14 +4023,14 @@ export default function FFCSTimetableTab({
                           setIsVariantSearchOpen(false);
                         }}
                         className={`w-full text-left px-4 py-3 my-0.5 rounded-xl transition-colors flex flex-col gap-2 
-                        ${isSelected ? "bg-warning-surface border border-border-ink shadow-sm" : "border border-transparent hover:bg-surface-secondary/80"}`}
+                        ${isSelected ? "bg-amber-500/10 border border-amber-500/20 shadow-sm" : "border border-transparent hover:bg-surface-secondary/80"}`}
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-sm text-text-heading">
                             Variant {generatorPreviewTimetable.variants!.findIndex((x) => x.id === v.id) + 1}
                           </span>
                           {isSelected && (
-                            <span className="text-xs font-bold text-warning-foreground bg-warning-surface px-2 py-0.5 rounded-md">
+                            <span className="text-xs font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-md">
                               Selected
                             </span>
                           )}
@@ -4058,7 +4082,9 @@ export default function FFCSTimetableTab({
               panelZIndex={600}
               backdropZIndex={595}
             >
-              <h3 className="font-bold text-lg text-text-heading flex items-center gap-2">Advanced Course Linker</h3>
+              <h3 className="text-balance font-bold text-lg text-text-heading flex items-center gap-2">
+                Advanced Course Linker
+              </h3>
 
               <div>
                 <p className="text-sm text-muted-foreground mb-4">
@@ -4089,13 +4115,15 @@ export default function FFCSTimetableTab({
                       console.error("Failed to parse manual links CSV", err);
                     }
                   }}
-                  className="w-full h-64 bg-surface-secondary/30 border border-border-strong rounded-xl p-3 text-sm font-mono text-text-heading focus:outline-none focus:border-border-ink transition-colors"
+                  className="w-full h-64 bg-surface-secondary/30 border border-border-strong rounded-xl p-3 text-sm font-mono text-text-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus:border-amber-500/50 transition-colors tabular-nums"
                   placeholder="CODE,TYPE,SLOT,ROOM,FACULTY,LINK_ID&#10;BAMEE201,ETH,D1+TD1,AB2-301,SREEKANTH DONDAPATI,SREEKANTH_LAB_A&#10;BAMEE201,ELA,L5+L6,AB1-006,SREEKANTH DONDAPATI,SREEKANTH_LAB_A"
                 />
 
                 {manualLinks.length > 0 && (
                   <div className="mt-6">
-                    <h4 className="text-sm font-semibold mb-2">Parsed Links Preview ({manualLinks.length})</h4>
+                    <h4 className="text-balance text-sm font-semibold mb-2">
+                      Parsed Links Preview ({manualLinks.length})
+                    </h4>
                     <div className="bg-surface-secondary/30 border border-border-strong rounded-xl overflow-x-auto max-h-48 overflow-y-auto custom-scrollbar">
                       <table className="w-full text-left text-xs">
                         <thead className="bg-surface-secondary/50 border-b border-border-strong sticky top-0">
@@ -4104,7 +4132,7 @@ export default function FFCSTimetableTab({
                             <th className="p-2 font-medium">TYPE</th>
                             <th className="p-2 font-medium">SLOT</th>
                             <th className="p-2 font-medium">FACULTY</th>
-                            <th className="p-2 font-medium text-warning-foreground">LINK_ID</th>
+                            <th className="p-2 font-medium text-amber-500">LINK_ID</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-border/50">
@@ -4116,7 +4144,7 @@ export default function FFCSTimetableTab({
                               <td className="p-2 truncate max-w-[120px]" title={link.FACULTY}>
                                 {link.FACULTY}
                               </td>
-                              <td className="p-2 font-mono text-warning-foreground">{link.LINK_ID}</td>
+                              <td className="p-2 font-mono text-amber-500/90 tabular-nums">{link.LINK_ID}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -4129,7 +4157,7 @@ export default function FFCSTimetableTab({
               <div className="pt-3 border-t border-border-strong flex justify-end gap-3">
                 <button
                   onClick={() => setIsManualLinkerOpen(false)}
-                  className="px-5 py-2.5 bg-primary hover:brightness-110 text-primary-foreground font-medium rounded-xl transition-colors shadow-sm"
+                  className="px-5 py-2.5 bg-blue-500 hover:bg-blue-600 text-white font-medium rounded-xl transition-colors shadow-sm"
                 >
                   Done
                 </button>
@@ -4170,10 +4198,10 @@ export default function FFCSTimetableTab({
             title="FFCS has been updated with the Final Registration course list"
             subtitle="Winter 2026–27 course list updated"
             icon={<Megaphone className="w-5 h-5" />}
-            accent="bg-success-surface text-success-foreground border-border-ink dark:text-success-foreground"
+            accent="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:text-emerald-400"
             maxWidth="max-w-md"
           >
-            <div className="space-y-3 text-sm text-text-muted">
+            <div className="space-y-3 text-sm text-slate-600 dark:text-slate-300">
               <p>
                 The Winter 2026–27 planner now loads the Final Registration list straight from VIT, so every course,
                 faculty and room it offers matches what registration actually gave out.
@@ -4185,7 +4213,7 @@ export default function FFCSTimetableTab({
               <button
                 type="button"
                 onClick={dismissFinalListNotice}
-                className="w-full px-5 py-2.5 bg-primary hover:brightness-110 text-primary-foreground font-medium rounded-xl transition-colors shadow-sm"
+                className="w-full px-5 py-2.5 bg-blue-500 hover:bg-blue-600 text-white font-medium rounded-xl transition-colors shadow-sm"
               >
                 Got it
               </button>
@@ -4200,7 +4228,7 @@ export default function FFCSTimetableTab({
             title="Share AmazeCC FFCS"
             subtitle="Share your timetable or tell a friend about the planner."
             icon={<Share2 className="w-5 h-5" />}
-            accent="bg-secondary text-secondary-foreground border-border-ink text-secondary-foreground"
+            accent="bg-indigo-500/10 text-indigo-600 border-indigo-500/20 dark:text-indigo-400"
             maxWidth="max-w-lg"
           >
             <div className="space-y-3">
@@ -4214,7 +4242,7 @@ export default function FFCSTimetableTab({
                   }}
                   className="w-full flex items-center gap-3 px-3 py-3 text-left hover:bg-surface-secondary/60 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-secondary text-secondary-foreground border-border-ink text-secondary-foreground">
+                  <span className={`${ICON_WELL} ${TONE_ICON_TILE.indigo}`}>
                     <ExternalLink className="w-4 h-4" />
                   </span>
                   <ListRowText
@@ -4232,7 +4260,7 @@ export default function FFCSTimetableTab({
                   }}
                   className="w-full flex items-center gap-3 px-3 py-3 text-left hover:bg-surface-secondary/60 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-secondary text-secondary-foreground border-border-ink text-secondary-foreground">
+                  <span className={`${ICON_WELL} ${TONE_ICON_TILE.violet}`}>
                     <Code2 className="w-4 h-4" />
                   </span>
                   <ListRowText title="Share as JSON" titleTag="span" subtitle="Share the selected timetable data." />
@@ -4246,7 +4274,7 @@ export default function FFCSTimetableTab({
                   }}
                   className="w-full flex items-center gap-3 px-3 py-3 text-left hover:bg-surface-secondary/60 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-warning-surface text-warning-foreground border-border-ink dark:text-warning-foreground">
+                  <span className={`${ICON_WELL} ${TONE_ICON_TILE.amber}`}>
                     <Image className="w-4 h-4" />
                   </span>
                   <ListRowText title="Share as JPG" titleTag="span" subtitle="Download a timetable image to send." />
@@ -4260,7 +4288,7 @@ export default function FFCSTimetableTab({
                   }}
                   className="w-full flex items-center gap-3 px-3 py-3 text-left hover:bg-surface-secondary/60 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-success-surface text-success-foreground border-border-ink dark:text-success-foreground">
+                  <span className={`${ICON_WELL} ${TONE_ICON_TILE.emerald}`}>
                     <Image className="w-4 h-4" />
                   </span>
                   <ListRowText
@@ -4278,7 +4306,7 @@ export default function FFCSTimetableTab({
                   }}
                   className="w-full flex items-center gap-3 px-3 py-3 text-left hover:bg-surface-secondary/60 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-secondary text-secondary-foreground border-border-ink text-secondary-foreground">
+                  <span className={`${ICON_WELL} ${TONE_ICON_TILE.sky}`}>
                     <FileText className="w-4 h-4" />
                   </span>
                   <ListRowText
@@ -4295,7 +4323,9 @@ export default function FFCSTimetableTab({
                   }}
                   className="w-full flex items-center gap-3 px-3 py-3 text-left hover:bg-surface-secondary/60"
                 >
-                  <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-fuchsia-500/10 text-fuchsia-600 border-fuchsia-500/20 dark:text-fuchsia-400">
+                  <span
+                    className={`${ICON_WELL} bg-fuchsia-500/10 text-fuchsia-600 border-fuchsia-500/20 dark:text-fuchsia-400`}
+                  >
                     <Megaphone className="w-4 h-4" />
                   </span>
                   <ListRowText
@@ -4318,11 +4348,11 @@ export default function FFCSTimetableTab({
                         className="w-10 h-10 rounded-2xl object-cover border border-border-strong shrink-0"
                       />
                     ) : (
-                      <span className="w-10 h-10 rounded-2xl border border-border-ink bg-success-surface flex items-center justify-center text-success-foreground shrink-0">
+                      <span className="w-10 h-10 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
                         <BadgeCheck className="w-4 h-4" />
                       </span>
                     )}
-                    <span className="min-w-0 flex-1">
+                    <span className={TEXT_BLOCK}>
                       <span className="block text-sm font-bold text-text-heading truncate">{shareAccount.name}</span>
                       <span className="block text-xs text-muted-foreground mt-0.5 truncate">
                         {shareAccount.username ? `Signed in as ${shareAccount.username}` : "Signed in to AmazeCC"}
@@ -4333,12 +4363,12 @@ export default function FFCSTimetableTab({
                   <Link
                     href="/"
                     onClick={() => setIsShareSheetOpen(false)}
-                    className="flex items-center gap-3 rounded-2xl border border-border-ink p-4 transition-colors "
+                    className="flex items-center gap-3 rounded-2xl border border-indigo-500/25 bg-gradient-to-r from-indigo-500/10 to-fuchsia-500/10 p-4 transition-colors hover:from-indigo-500/15 hover:to-fuchsia-500/15"
                   >
-                    <span className="w-10 h-10 rounded-2xl border border-border-ink bg-surface flex items-center justify-center text-primary shrink-0">
+                    <span className="w-10 h-10 rounded-2xl border border-indigo-500/20 bg-surface flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
                       <LogIn className="w-4 h-4" />
                     </span>
-                    <span className="min-w-0 flex-1">
+                    <span className={TEXT_BLOCK}>
                       <span className="block text-sm font-bold text-text-heading">Sign in to AmazeCC</span>
                       <span className="block text-xs text-muted-foreground mt-0.5">
                         Save your plans and unlock more features.
@@ -4358,12 +4388,12 @@ export default function FFCSTimetableTab({
             title="Curriculum & grade history"
             subtitle="Let the course pickers use your VTOP curriculum and grades."
             icon={<GraduationCap className="w-5 h-5" />}
-            accent="bg-success-surface text-success-foreground border-border-ink dark:text-success-foreground"
+            accent="bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:text-emerald-400"
             maxWidth="max-w-lg"
           >
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-3 rounded-2xl border border-border-strong bg-surface-secondary/50 p-4">
-                <span className="min-w-0 flex-1">
+                <span className={TEXT_BLOCK}>
                   <span className="block text-sm font-bold text-text-heading">Integrate into the planner</span>
                   <span className="block text-xs text-muted-foreground mt-0.5">
                     {settings.integrateCurriculumAndGrades
@@ -4408,7 +4438,7 @@ export default function FFCSTimetableTab({
                     />
                   </div>
                   <div className="flex items-center gap-2.5 px-3 py-2.5">
-                    <span className="text-xs font-bold px-1.5 py-0.5 rounded-md border border-border-ink bg-success-surface text-success-foreground">
+                    <span className="text-[12px] font-bold px-1.5 py-0.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 text-emerald-500">
                       Curriculum
                     </span>
                     <ListRowText
@@ -4424,12 +4454,12 @@ export default function FFCSTimetableTab({
                 type="button"
                 onClick={() => void handleIntegrateNow()}
                 disabled={isIntegrating}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-border-ink bg-success-surface text-success-foreground text-sm font-bold transition-colors hover:bg-success-surface disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-sm font-bold transition-colors hover:bg-emerald-500/15 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 <RefreshCw className={`w-4 h-4 ${isIntegrating ? "animate-spin" : ""}`} />
                 {isIntegrating ? "Integrating…" : "Integrate now"}
               </button>
-              <p className="text-xs text-muted-foreground px-1">
+              <p className="text-pretty text-[12px] text-muted-foreground px-1">
                 Fetches both payloads from VTOP in one go and refreshes every open picker. The planner also fetches them
                 on its own when they are missing — this button is for an explicit refresh.
               </p>
@@ -4444,7 +4474,7 @@ export default function FFCSTimetableTab({
             title="Share timetable link"
             subtitle="Choose how much timetable data to include in the link."
             icon={<ExternalLink className="w-5 h-5" />}
-            accent="bg-secondary text-secondary-foreground border-border-ink text-secondary-foreground"
+            accent="bg-indigo-500/10 text-indigo-600 border-indigo-500/20 dark:text-indigo-400"
             maxWidth="max-w-lg"
           >
             <ListShell>
@@ -4457,7 +4487,7 @@ export default function FFCSTimetableTab({
                 }}
                 className="w-full flex items-center gap-3 px-3 py-3 text-left hover:bg-surface-secondary/60 disabled:opacity-50"
               >
-                <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-secondary text-secondary-foreground border-border-ink text-secondary-foreground">
+                <span className={`${ICON_WELL} ${TONE_ICON_TILE.indigo}`}>
                   <Code2 className="w-4 h-4" />
                 </span>
                 <ListRowText
@@ -4475,7 +4505,7 @@ export default function FFCSTimetableTab({
                 }}
                 className="w-full flex items-center gap-3 px-3 py-3 text-left hover:bg-surface-secondary/60 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-success-surface text-success-foreground border-border-ink dark:text-success-foreground">
+                <span className={`${ICON_WELL} ${TONE_ICON_TILE.emerald}`}>
                   <Share2 className="w-4 h-4" />
                 </span>
                 <ListRowText
@@ -4497,7 +4527,9 @@ export default function FFCSTimetableTab({
                 }}
                 className="w-full flex items-center gap-3 px-3 py-3 text-left hover:bg-surface-secondary/60 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-fuchsia-500/10 text-fuchsia-600 border-fuchsia-500/20 dark:text-fuchsia-400">
+                <span
+                  className={`${ICON_WELL} bg-fuchsia-500/10 text-fuchsia-600 border-fuchsia-500/20 dark:text-fuchsia-400`}
+                >
                   <Share2 className="w-4 h-4" />
                 </span>
                 <ListRowText
@@ -4519,7 +4551,7 @@ export default function FFCSTimetableTab({
                 }}
                 className="w-full flex items-center gap-3 px-3 py-3 text-left hover:bg-surface-secondary/60 disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-warning-surface text-warning-foreground border-border-ink dark:text-warning-foreground">
+                <span className={`${ICON_WELL} ${TONE_ICON_TILE.amber}`}>
                   <Share2 className="w-4 h-4" />
                 </span>
                 <ListRowText
@@ -4565,7 +4597,7 @@ export default function FFCSTimetableTab({
                       }`}
                     >
                       <span
-                        className={`w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 ${
+                        className={`${ICON_WELL} ${
                           isActive
                             ? "bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20"
                             : "bg-surface-secondary text-muted-foreground border-border-strong"
@@ -4587,7 +4619,7 @@ export default function FFCSTimetableTab({
                   onClick={() => setIsCourseImportSheetOpen(true)}
                   className="w-full flex items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-surface-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-500"
                 >
-                  <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-surface-secondary text-muted-foreground border-border-strong">
+                  <span className={`${ICON_WELL} bg-surface-secondary text-muted-foreground border-border-strong`}>
                     <Upload className="w-4 h-4" />
                   </span>
                   <ListRowText

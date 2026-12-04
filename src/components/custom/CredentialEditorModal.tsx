@@ -1,6 +1,6 @@
 "use client";
 
-import { plainErrorMessage } from "@/lib/plainError";
+import { FOCUS_RING } from "@/lib/uiTokens";
 import { useState } from "react";
 import { syncEngine } from "@/lib/sync-engine";
 import { storage } from "@/lib/storage";
@@ -49,7 +49,7 @@ export default function CredentialEditorModal({ open, onClose, onSaved }: Props)
       onClose();
     } catch (err) {
       setStatus("error");
-      setError(plainErrorMessage(err, "Login failed."));
+      setError(err instanceof Error ? err.message : "Login failed");
     }
   };
 
@@ -76,19 +76,30 @@ export default function CredentialEditorModal({ open, onClose, onSaved }: Props)
                   onChange={(e) => setPassword(e.target.value)}
                   style={{ ...inputStyle, flex: 1 }}
                 />
-                <button type="button" onClick={() => setShow((s) => !s)} style={btnStyle}>
+                <button
+                  type="button"
+                  onClick={() => setShow((s) => !s)}
+                  style={btnStyle}
+                  className={`${FOCUS_RING} focus-visible:ring-offset-2`}
+                >
                   {show ? "Hide" : "Show"}
                 </button>
               </div>
               {status === "error" && <p style={{ color: "#dc2626", fontSize: 13, margin: "12px 0 0" }}>{error}</p>}
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 18 }}>
-                <button type="button" onClick={onClose} style={btnStyle}>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  style={btnStyle}
+                  className={`${FOCUS_RING} focus-visible:ring-offset-2`}
+                >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={status === "saving"}
                   style={{ ...btnStyle, background: "#4f46e5", color: "#fff" }}
+                  className={`${FOCUS_RING} focus-visible:ring-offset-2`}
                 >
                   {status === "saving" ? "Verifying…" : "Save & verify"}
                 </button>
@@ -108,7 +119,10 @@ const inputStyle: React.CSSProperties = {
   border: "1px solid rgba(125,125,125,0.4)",
   background: "transparent",
   color: "inherit",
-  fontSize: 14,
+  // 16px on every pointer: inline styles beat the app-wide coarse-pointer
+  // 16px rule in globals.css, so anything smaller here zooms iOS Safari on focus.
+  fontSize: 16,
+  minHeight: 44,
 };
 
 const btnStyle: React.CSSProperties = {
@@ -119,4 +133,5 @@ const btnStyle: React.CSSProperties = {
   color: "inherit",
   fontSize: 14,
   cursor: "pointer",
+  minHeight: 44,
 };

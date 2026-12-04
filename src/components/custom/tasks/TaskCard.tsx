@@ -16,6 +16,7 @@ import {
 import type { Task, TaskKind } from "@/types/tasks";
 import { isTaskOverdue } from "@/types/tasks";
 import { clickable } from "@/lib/a11y";
+import { BADGE_MD, FOCUS_RING, TEXT_CAPTION } from "@/lib/uiTokens";
 
 interface TaskCardProps {
   task: Task;
@@ -28,27 +29,27 @@ interface TaskCardProps {
 export const KIND_CONFIG: Record<TaskKind, { label: string; badgeClass: string; icon: React.ElementType }> = {
   test: {
     label: "Test",
-    badgeClass: "bg-danger-surface text-danger-foreground border-border-ink",
+    badgeClass: "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20",
     icon: AlertCircle,
   },
   "digital-assignment": {
     label: "Digital Assignment",
-    badgeClass: "bg-warning-surface text-warning-foreground border-border-ink",
+    badgeClass: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
     icon: BookOpen,
   },
   homework: {
     label: "Homework",
-    badgeClass: "bg-secondary text-secondary-foreground border-border-ink",
+    badgeClass: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20",
     icon: Layers,
   },
   study: {
     label: "Study",
-    badgeClass: "bg-success-surface text-success-foreground border-border-ink",
+    badgeClass: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
     icon: BookOpen,
   },
   reminder: {
     label: "Reminder",
-    badgeClass: "bg-secondary text-secondary-foreground border-border-ink",
+    badgeClass: "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20",
     icon: Clock,
   },
 };
@@ -56,11 +57,12 @@ export const KIND_CONFIG: Record<TaskKind, { label: string; badgeClass: string; 
 export default function TaskCard({ task, onEdit, onStatusCycle, onDelete, compact = false }: TaskCardProps) {
   const overdue = isTaskOverdue(task);
   const kindMeta = KIND_CONFIG[task.kind] || KIND_CONFIG.homework;
+  const KindIcon = kindMeta.icon;
 
   const formatDueDate = (iso: string) => {
     try {
       const d = new Date(iso);
-      return d.toLocaleDateString("en-GB", {
+      return d.toLocaleDateString(undefined, {
         month: "short",
         day: "numeric",
         hour: "2-digit",
@@ -74,7 +76,7 @@ export default function TaskCard({ task, onEdit, onStatusCycle, onDelete, compac
   return (
     <div
       {...clickable(() => onEdit(task))}
-      className="group relative rounded-2xl card-surface border-2 border-border-ink p-3.5 shadow-2xs hover:shadow-xs hover:border-border-ink transition-all cursor-pointer text-left"
+      className={`group relative rounded-2xl card-surface border border-zinc-200/70 dark:border-zinc-800/80 p-3.5 shadow-2xs hover:shadow-xs hover:border-zinc-300 dark:hover:border-zinc-700 transition-all cursor-pointer text-left ${FOCUS_RING}`}
     >
       <div className="flex items-start justify-between gap-2.5">
         {/* Cycle status checkbox */}
@@ -84,17 +86,17 @@ export default function TaskCard({ task, onEdit, onStatusCycle, onDelete, compac
             e.stopPropagation();
             onStatusCycle?.(task.id);
           }}
-          className="mt-0.5 shrink-0 text-text-muted hover:text-primary transition-colors cursor-pointer"
+          className={`relative hit-expand mt-0.5 shrink-0 rounded-lg text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer ${FOCUS_RING}`}
           title={`Status: ${task.status}. Click to advance.`}
         >
           {task.status === "done" ? (
-            <CheckCircle2 className="w-5 h-5 text-success-foreground" />
+            <CheckCircle2 className="w-5 h-5 text-emerald-500" />
           ) : task.status === "in_progress" ? (
-            <div className="w-5 h-5 rounded-full border-2 border-border-ink border-t-transparent animate-spin-slow flex items-center justify-center">
-              <div className="w-2 h-2 rounded-full bg-primary" />
+            <div className="w-5 h-5 rounded-full border-2 border-indigo-500 border-t-transparent animate-spin-slow flex items-center justify-center">
+              <div className="w-2 h-2 rounded-full bg-indigo-500" />
             </div>
           ) : (
-            <Circle className="w-5 h-5 text-text-muted group-hover:text-text-muted" />
+            <Circle className="w-5 h-5 text-zinc-300 dark:text-zinc-600 group-hover:text-zinc-400" />
           )}
         </button>
 
@@ -102,13 +104,14 @@ export default function TaskCard({ task, onEdit, onStatusCycle, onDelete, compac
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5 flex-wrap mb-1">
             {/* Kind badge */}
-            <span className={`text-xs font-bold uppercase px-2 py-0.5 rounded-md border ${kindMeta.badgeClass}`}>
+            <span className={`${BADGE_MD} flex items-center gap-1 ${kindMeta.badgeClass}`}>
+              <KindIcon className="w-2.5 h-2.5" />
               {kindMeta.label}
             </span>
 
             {/* Course Code chip */}
             {task.courseCode && (
-              <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-surface-secondary text-text-primary border-2 border-border-ink">
+              <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200/60 dark:border-zinc-700/60">
                 {task.courseCode}
                 {task.component !== "both" && (
                   <span className="opacity-70 ml-1 uppercase text-xs">({task.component})</span>
@@ -118,7 +121,7 @@ export default function TaskCard({ task, onEdit, onStatusCycle, onDelete, compac
 
             {/* Overdue chip */}
             {overdue && (
-              <span className="text-xs font-bold uppercase px-1.5 py-0.5 rounded-md border border-border-ink bg-danger-surface text-danger-foreground shrink-0">
+              <span className="text-xs font-black uppercase px-1.5 py-0.5 rounded bg-red-500 text-white shrink-0 animate-pulse">
                 Overdue
               </span>
             )}
@@ -126,7 +129,7 @@ export default function TaskCard({ task, onEdit, onStatusCycle, onDelete, compac
 
           {/* Title */}
           <h4
-            className={`text-sm font-bold leading-tight font-outfit text-text-heading break-words ${
+            className={`text-sm font-bold leading-tight font-outfit text-zinc-900 dark:text-white break-words ${
               task.status === "done" ? "line-through opacity-60" : ""
             }`}
           >
@@ -134,15 +137,15 @@ export default function TaskCard({ task, onEdit, onStatusCycle, onDelete, compac
           </h4>
 
           {/* Notes summary if any */}
-          {task.notes && !compact && (
-            <p className="text-xs text-text-muted line-clamp-1 mt-1 font-medium">{task.notes}</p>
-          )}
+          {task.notes && !compact && <p className={`${TEXT_CAPTION} line-clamp-1 mt-1 font-medium`}>{task.notes}</p>}
 
           {/* Metadata row: due date, chunks, pomodoro */}
-          <div className="flex items-center gap-2.5 mt-2 text-xs text-text-muted flex-wrap">
+          <div className={`flex items-center gap-2.5 mt-2 ${TEXT_CAPTION} flex-wrap`}>
             {task.dueDate && (
               <span
-                className={`flex items-center gap-1 font-medium ${overdue ? "text-danger-foreground font-bold" : ""}`}
+                className={`flex items-center gap-1 font-medium ${
+                  overdue ? "text-red-600 dark:text-red-400 font-bold" : ""
+                }`}
               >
                 <Calendar className="w-3 h-3" />
                 {formatDueDate(task.dueDate)}
@@ -150,14 +153,14 @@ export default function TaskCard({ task, onEdit, onStatusCycle, onDelete, compac
             )}
 
             {task.schedule && task.schedule.length > 0 && (
-              <span className="flex items-center gap-1 font-medium text-primary">
+              <span className="flex items-center gap-1 font-medium text-indigo-600 dark:text-indigo-400">
                 <Clock className="w-3 h-3" />
                 {task.schedule.length} {task.schedule.length === 1 ? "chunk" : "chunks"}
               </span>
             )}
 
             {task.pomodoro && (
-              <span className="flex items-center gap-1 font-medium text-warning-foreground">
+              <span className="flex items-center gap-1 font-medium text-amber-600 dark:text-amber-400">
                 <Timer className="w-3 h-3" />
                 {task.pomodoro.rounds}×{task.pomodoro.focusMin}m
               </span>
@@ -175,7 +178,7 @@ export default function TaskCard({ task, onEdit, onStatusCycle, onDelete, compac
               e.stopPropagation();
               onEdit(task);
             }}
-            className="relative hit-expand p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-surface-hover transition-colors"
+            className="relative hit-expand p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
             title="Edit task"
           >
             <Edit2 className="w-3.5 h-3.5" />
@@ -189,7 +192,7 @@ export default function TaskCard({ task, onEdit, onStatusCycle, onDelete, compac
                   onDelete(task.id);
                 }
               }}
-              className="relative hit-expand p-1.5 rounded-lg text-text-muted hover:text-danger-foreground dark:hover:text-danger-foreground hover:bg-danger-surface dark:hover:bg-red-950/30 transition-colors"
+              className="relative hit-expand p-1.5 rounded-lg text-zinc-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
               title="Delete task"
             >
               <Trash2 className="w-3.5 h-3.5" />

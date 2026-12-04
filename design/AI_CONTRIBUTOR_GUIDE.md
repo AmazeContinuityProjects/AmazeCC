@@ -1,41 +1,28 @@
-# AmazeCC — guide for AI contributors (and humans)
+# AmazeCC AI Contributor Guidelines
 
-Read `design/README.md`, then `docs/redesign/HANDOFF.md` before changing UI.
+---
 
-## Always
+When generating UI:
 
-- Build on `lib/uiTokens.ts` and `shared/primitives/` (see COMPONENTS.md).
-- Use semantic colour tokens only (COLORS.md). Fills with their `-foreground`.
-- Words for status; one loud thing per card; 44px targets; 12px minimum text.
-- Check phone (390), tablet (820) and desktop (1440), light and dark
-  (`scripts/redesign/shot.mjs`, see HANDOFF §6.3).
-- Keep accessible names on icon-only buttons and `aria-current` on nav.
+Always:
 
-## Never
+* Reuse existing components
+* Reuse existing design tokens
+* Reuse existing spacing
+* Reuse existing typography
+* Reuse existing shadows
 
-- New card, button, shadow or radius styles.
-- Raw hex, `zinc/gray/slate/neutral/indigo/blue/sky/violet/purple-*`,
-  gradients, blur, glass, glows, emoji, `text-[9–11px]`.
-- Pill-round text buttons/badges; icon wells in content.
-- Accent-colour pickers or alternative card looks (removed on purpose).
-- Pushing to or opening PRs on `AmazeContinuityProjects/*` while the
-  redesign is fork-only (HANDOFF §0).
+Never:
 
-## Before you commit
+* Create new card styles
+* Create new button styles
+* Create new spacing scales
+* Create new shadow systems
+* Introduce new colors
+* Ignore accessibility requirements
 
-```bash
-cd frontend
-node_modules/.bin/tsc --noEmit -p tsconfig.json          # 0 errors
-node_modules/.bin/vitest run                              # 15 failures = baseline
-node_modules/.bin/eslint <changed files>                  # 0 errors
-python3 scripts/redesign/contrast.py                      # if you touched colours
-git diff --name-only | grep -E '\.(tsx|ts|css)$' | xargs grep -nE \
-  'text-\[(9|10|11)px\]|\b(zinc|gray|slate|neutral|indigo)-[0-9]{2,3}\b|backdrop-blur|bg-gradient|#[0-9a-fA-F]{6}' || echo clean
-```
+When uncertain:
 
-Converting an old screen: `python3 scripts/redesign/brandify.py <files> --status`
-does the mechanical class mapping; then fix layout, remove icon wells and
-noise by hand, look at the screenshots, and update tests that pinned old
-class names (keep their intent).
+Use an existing component.
 
-When unsure about a visual decision, ask the user; do not guess a new style.
+Do not invent a new one.

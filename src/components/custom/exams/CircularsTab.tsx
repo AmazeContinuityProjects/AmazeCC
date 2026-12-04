@@ -1,9 +1,8 @@
 "use client";
-import { plainErrorMessage } from "@/lib/plainError";
 import { useState, useEffect, useCallback } from "react";
 import { api } from "@/lib/sync-engine";
 import { runPageSync } from "@/lib/sync-engine/single-sync";
-import { IconButton, PageShell } from "../shared/primitives";
+import SubpageLayout from "../shared/SubpageLayout";
 import { Skeleton } from "@amazecontinuityprojects/amazeui";
 import BottomSheet from "../shared/BottomSheet";
 import { AnimatePresence } from "framer-motion";
@@ -54,12 +53,14 @@ function flattenIds(items: CircularItem[]): string[] {
 
 function TreeNode({ item, depth = 0, creds }: { item: CircularItem; depth?: number; creds: Creds | null }) {
   const [open, setOpen] = useState(true);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
   const hasChildren = item.children && item.children.length > 0;
 
   const downloadCircular = useCallback(
     async (id: string, title: string) => {
       if (!creds) return;
       try {
+        setDownloadError(null);
         const res = (await api("circulars/download", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -76,6 +77,7 @@ function TreeNode({ item, depth = 0, creds }: { item: CircularItem; depth?: numb
         URL.revokeObjectURL(url);
       } catch (err: any) {
         console.error("Circular download error:", err.message);
+        setDownloadError("Couldn't download this circular. Check your connection and try again.");
       }
     },
     [creds],
@@ -83,19 +85,32 @@ function TreeNode({ item, depth = 0, creds }: { item: CircularItem; depth?: numb
 
   if (item.id != null && item.title) {
     return (
-      <div
-        className="flex items-center gap-3 px-5 py-3 hover:bg-surface-hover transition-colors group"
-        style={{ paddingLeft: `${16 + depth * 20}px` }}
-      >
-        <File className="w-3.5 h-3.5 shrink-0 text-text-muted" />
-        <p className="text-sm text-text-primary flex-1 min-w-0">{item.title}</p>
-        <button
-          onClick={() => downloadCircular(item.id!, item.title!)}
-          className="p-1.5 rounded-lg relative hit-expand opacity-0 group-hover:opacity-100 [@media(any-hover:none)]:opacity-100 hover:bg-surface-hover text-text-muted text-primary transition-all"
-          title="Download"
+      <div>
+        <div
+          className="flex items-center gap-3 px-5 py-3 hover:bg-gray-50/50 dark:hover:bg-slate-800/30 dark:hover:bg-gray-800/30 transition-colors group"
+          style={{ paddingLeft: `${16 + depth * 20}px` }}
         >
-          <Download className="w-3.5 h-3.5" />
-        </button>
+          <File className="w-3.5 h-3.5 shrink-0 text-gray-400" />
+          <p className="text-sm text-gray-700  dark:text-gray-300 flex-1 min-w-0 truncate" title={item.title}>
+            {item.title}
+          </p>
+          <button
+            onClick={() => downloadCircular(item.id!, item.title!)}
+            className="p-1.5 rounded-lg relative hit-expand opacity-0 group-hover:opacity-100 [@media(any-hover:none)]:opacity-100 hover:bg-gray-100 dark:hover:bg-slate-700 dark:hover:bg-gray-800 text-gray-400 hover:text-blue-500 transition-all"
+            title="Download"
+          >
+            <Download className="w-3.5 h-3.5" />
+          </button>
+        </div>
+        {downloadError ? (
+          <p
+            role="alert"
+            className="px-5 pb-3 text-xs font-medium text-danger"
+            style={{ paddingLeft: `${16 + depth * 20}px` }}
+          >
+            {downloadError}
+          </p>
+        ) : null}
       </div>
     );
   }
@@ -104,16 +119,18 @@ function TreeNode({ item, depth = 0, creds }: { item: CircularItem; depth?: numb
     <div>
       <button
         onClick={() => setOpen(!open)}
-        className="w-full flex items-center gap-3 px-5 py-3 hover:bg-surface-hover transition-colors text-left"
+        className="w-full flex items-center gap-3 px-5 py-3 hover:bg-gray-50/50 dark:hover:bg-slate-800/30 dark:hover:bg-gray-800/30 transition-colors text-left"
         style={{ paddingLeft: `${16 + depth * 20}px` }}
       >
         {open ? (
-          <ChevronDown className="w-3.5 h-3.5 shrink-0 text-text-muted" />
+          <ChevronDown className="w-3.5 h-3.5 shrink-0 text-gray-400" />
         ) : (
-          <ChevronRight className="w-3.5 h-3.5 shrink-0 text-text-muted" />
+          <ChevronRight className="w-3.5 h-3.5 shrink-0 text-gray-400" />
         )}
-        <FolderOpen className="w-3.5 h-3.5 shrink-0 text-warning-foreground" />
-        <span className="text-sm font-medium text-text-primary">{item.name}</span>
+        <FolderOpen className="w-3.5 h-3.5 shrink-0 text-amber-500" />
+        <span className="text-sm font-medium text-gray-800  dark:text-gray-200 min-w-0 truncate" title={item.name}>
+          {item.name}
+        </span>
       </button>
       {open && hasChildren && (
         <div>
@@ -135,7 +152,7 @@ function NewCircularsModal({ circulars, onClose }: { circulars: CircularItem[]; 
       title="New Circulars"
       subtitle={`${circulars.length} new circular${circulars.length !== 1 ? "s" : ""} published`}
       icon={<Bell className="w-5 h-5" />}
-      accent="bg-secondary border-border-ink text-secondary-foreground"
+      accent="bg-blue-500/10 border-blue-500/20 text-blue-600 dark:text-blue-400"
       closeLabel="Close circulars"
     >
       <div className="flex flex-col min-h-0 space-y-4">
@@ -143,17 +160,17 @@ function NewCircularsModal({ circulars, onClose }: { circulars: CircularItem[]; 
           {circulars.map((c, i) => (
             <div
               key={i}
-              className="flex items-center gap-3 p-3.5 rounded-2xl bg-surface-secondary border-2 border-border-ink"
+              className="flex items-center gap-3 p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/60 dark:border-zinc-800/60"
             >
-              <FileText className="w-4 h-4 shrink-0 text-primary" />
-              <span className="text-[13px] font-semibold text-text-primary">{c.title}</span>
+              <FileText className="w-4 h-4 shrink-0 text-blue-500" />
+              <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{c.title}</span>
             </div>
           ))}
         </div>
         <div className="flex justify-end pt-1">
           <button
             onClick={onClose}
-            className="px-6 py-3 rounded-xl bg-primary hover:brightness-110 text-primary-foreground text-xs font-bold transition-all cursor-pointer"
+            className="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black transition-all cursor-pointer active:scale-95"
           >
             Got it
           </button>
@@ -211,7 +228,7 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
       });
       if (!res) return;
     } catch (e: any) {
-      setError(plainErrorMessage(e, "Could not reach VTOP."));
+      setError(e?.message ?? "Could not reach VTOP.");
     } finally {
       setLoading(false);
     }
@@ -242,7 +259,7 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
       if (result.success === false) setError(result.error || "Failed to load");
       else ingestCirculars(result);
     } catch (err: any) {
-      setError(plainErrorMessage(err));
+      setError(err.message);
     } finally {
       setLoading(false);
     }
@@ -265,25 +282,27 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
       });
   }, []);
 
-  // Every branch supplies a real back action (to Attendance when there is no
-  // onBack), so the Back button never does nothing.
+  // `SubpageLayout` from amazeui renders its back button unconditionally — unlike
+  // this repo's `PageShell`, it does not hide the control when `onBack` is
+  // absent. So every branch below has to supply a real one; an empty arrow
+  // function renders a button that swallows the tap and does nothing.
   const leave = onBack ?? (() => setActiveTab?.("attendance"));
 
   // Engine refreshes carry their own session, so data on screen is enough to
   // render even before the credentialed mount fetch resolves.
   if ((!creds && !data) || loading) {
     return (
-      <PageShell eyebrow="VTOP · Notices" title="Circulars" subtitle="Notices and circulars from VIT" onBack={leave}>
+      <SubpageLayout title="Circulars" onBack={leave}>
         {error ? (
           <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
-            <AlertTriangle className="h-9 w-9 text-warning-foreground" />
-            <p className="text-sm font-semibold text-text-primary">Could not load circulars</p>
-            <p className="text-xs text-text-muted max-w-xs">{error}</p>
+            <AlertTriangle className="h-9 w-9 text-amber-500" />
+            <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">Could not load circulars</p>
+            <p className="text-xs text-gray-500 dark:text-gray-400 max-w-xs">{error}</p>
             <button
               onClick={() => {
                 void refreshCirculars();
               }}
-              className="mt-1 px-4 py-2 rounded-xl bg-primary hover:brightness-110 text-primary-foreground text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+              className="mt-1 px-4 py-2 min-h-11 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs font-extrabold uppercase tracking-wider transition-colors cursor-pointer"
             >
               Try again
             </button>
@@ -294,46 +313,49 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
             <Skeleton className="h-64 w-full rounded-2xl" />
           </div>
         )}
-      </PageShell>
+      </SubpageLayout>
     );
   }
 
   const circulars: CircularItem[] = data?.circulars || [];
 
   return (
-    <PageShell
-      eyebrow="VTOP · Notices"
+    <SubpageLayout
       title="Circulars"
-      subtitle="Notices and circulars from VIT"
       onBack={leave}
-      actions={
-        <IconButton
+      action={
+        <button
           onClick={() => {
             void refreshCirculars();
           }}
-          title="Reload circulars"
+          className="relative hit-expand p-2.5 rounded-full bg-blue-50  dark:bg-slate-800 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-slate-700 active:bg-blue-200 dark:active:bg-slate-600 transition-colors"
+          title="Reload"
         >
-          <RefreshCcw className="w-4 h-4" />
-        </IconButton>
+          <RefreshCcw className="w-5 h-5" />
+        </button>
       }
     >
       <AnimatePresence>
         {newCirculars.length > 0 && <NewCircularsModal circulars={newCirculars} onClose={() => setNewCirculars([])} />}
       </AnimatePresence>
 
-      {error && <div className="p-4 text-sm text-danger-foreground bg-danger-surface rounded-2xl mb-4">{error}</div>}
+      {error && (
+        <div className="p-4 text-sm text-red-600  dark:text-red-500 bg-red-50  dark:bg-red-900/20 rounded-2xl mb-4">
+          {error}
+        </div>
+      )}
       {circulars.length === 0 && !error && (
-        <div className="flex flex-col items-center justify-center py-16 text-text-muted">
+        <div className="flex flex-col items-center justify-center py-16 text-gray-400  dark:text-gray-500">
           <FileText className="w-12 h-12 mb-3" />
           <p className="text-sm font-medium">No circulars found</p>
         </div>
       )}
-      <div className="solid-card divide-y divide-border-ink ">
+      <div className="solid-card divide-y divide-gray-100/50  dark:divide-gray-800/50">
         {circulars.map((item, i) => (
           <TreeNode key={i} item={item} creds={creds} />
         ))}
       </div>
-    </PageShell>
+    </SubpageLayout>
   );
 }
 

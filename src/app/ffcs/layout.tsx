@@ -5,8 +5,8 @@ import PreloadReportCsv from "./PreloadReportCsv";
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F7F1E6" },
-    { media: "(prefers-color-scheme: dark)", color: "#001E1D" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#03060F" },
   ],
   width: "device-width",
   // This route exports its own viewport (it doesn't inherit the root one), so
@@ -24,16 +24,13 @@ export const metadata: Metadata = {
     default: "AmazeCC FFCS - Timetable Planner & Auto-Generator",
     template: "%s | AmazeCC FFCS",
   },
-  description: "Plan your VIT FFCS timetable: pick courses and slots, spot clashes, compare faculty, works offline.",
+  description:
+    "Offline-first conflict-free timetable planner, smart slot generator, faculty ratings, and class clash resolver for VIT.",
   manifest: "/ffcs-manifest.json",
   icons: {
-    icon: [
-      { url: "/favicon/favicon.ico" },
-      { url: "/favicon/favicon-96x96.png", sizes: "96x96", type: "image/png" },
-      { url: "/favicon/favicon.svg", type: "image/svg+xml" },
-    ],
-    shortcut: "/favicon/favicon.ico",
-    apple: "/favicon/apple-touch-icon.png",
+    icon: [{ url: "/favicon/FFCS.png", type: "image/png" }],
+    shortcut: "/favicon/FFCS.png",
+    apple: "/favicon/FFCS.png",
   },
   appleWebApp: {
     capable: true,
@@ -42,13 +39,14 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "AmazeCC FFCS - Timetable Planner & Auto-Generator",
-    description: "Plan your VIT FFCS timetable: pick courses and slots, spot clashes, compare faculty, works offline.",
+    description:
+      "Offline-first conflict-free timetable planner, smart slot generator, faculty ratings, and class clash resolver for VIT.",
     url: "/ffcs/",
     siteName: "AmazeCC FFCS",
     type: "website",
     images: [
       {
-        url: "/brand/icon-primary-512.png",
+        url: "/favicon/FFCS.png",
         width: 512,
         height: 512,
         alt: "AmazeCC FFCS Icon",

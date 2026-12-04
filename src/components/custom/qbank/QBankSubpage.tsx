@@ -1,4 +1,3 @@
-import { plainErrorMessage } from "@/lib/plainError";
 import { useMemo, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { AlertCircle, BookOpen, ChevronRight, FileText, GraduationCap, RefreshCcw, UploadCloud } from "lucide-react";
@@ -14,7 +13,7 @@ import {
   ToneBadge,
   useSubpageStack,
 } from "../shared/primitives";
-import { SEARCH_FIELD, TILE_CARD, TILE_INTERACTIVE } from "@/lib/uiTokens";
+import { SEARCH_FIELD, TILE_CARD, TILE_INTERACTIVE, TEXT_CAPTION, SEARCH_ICON } from "@/lib/uiTokens";
 import UploadPaperModal from "./UploadPaperModal";
 import ExamQuestion from "./ExamQuestion";
 import { getQBankPapers, getQBankQuestions } from "@/lib/qbankApi";
@@ -98,7 +97,7 @@ export default function QBankSubpage({
       setQuestions(questionsJson.success ? questionsJson.data : []);
     } catch (err: unknown) {
       console.error(err);
-      setError(plainErrorMessage(err, "Couldn't load QBank data."));
+      setError(err instanceof Error ? err.message : "Failed to load QBank data");
       setPapers([]);
       setQuestions([]);
     }
@@ -188,7 +187,7 @@ export default function QBankSubpage({
         />
 
         <div className="relative">
-          <GraduationCap className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
+          <GraduationCap className={SEARCH_ICON} />
           <input
             type="search"
             value={searchQuery}
@@ -199,7 +198,7 @@ export default function QBankSubpage({
           />
         </div>
 
-        {globalCoursesLoading && <p className="text-xs text-text-muted">Loading community courses…</p>}
+        {globalCoursesLoading && <p className={TEXT_CAPTION}>Loading community courses…</p>}
 
         <SectionHeader title="Courses" count={filteredCourses.length} />
 
@@ -225,10 +224,12 @@ export default function QBankSubpage({
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-text-heading">{c.code}</p>
-                      <p className="mt-1 line-clamp-2 text-sm font-medium text-text-muted">{c.title}</p>
+                      <p className="text-sm font-black text-zinc-900 dark:text-white">{c.code}</p>
+                      <p className="mt-1 line-clamp-2 text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                        {c.title}
+                      </p>
                     </div>
-                    <ChevronRight className="w-4 h-4 shrink-0 text-text-muted" />
+                    <ChevronRight className="w-4 h-4 shrink-0 text-zinc-400" />
                   </div>
                   <div className="mt-4 flex flex-wrap gap-1.5">
                     <ToneBadge tone="zinc">Papers</ToneBadge>
@@ -269,7 +270,7 @@ export default function QBankSubpage({
       />
 
       {error && (
-        <div className="p-4 rounded-2xl border border-border-ink bg-danger-surface text-danger-foreground flex items-start gap-3">
+        <div className="p-4 rounded-2xl border border-red-500/20 bg-red-500/10 text-red-700 dark:text-red-300 flex items-start gap-3">
           <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
           <div className="min-w-0">
             <h3 className="font-semibold text-sm">Failed to load QBank data</h3>
@@ -277,7 +278,7 @@ export default function QBankSubpage({
             <button
               type="button"
               onClick={() => selectedCourse && void handleSelectCourse(selectedCourse)}
-              className="mt-3 text-xs font-bold flex items-center gap-1 hover:underline cursor-pointer"
+              className="mt-3 text-xs font-bold flex items-center gap-1 min-h-11 hover:underline active:underline cursor-pointer"
             >
               <RefreshCcw className="w-3 h-3" /> Retry
             </button>
@@ -305,15 +306,15 @@ export default function QBankSubpage({
                   href={p.file_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`${TILE_CARD} p-4 hover:border-border-ink transition-colors`}
+                  className={`${TILE_CARD} p-4 hover:border-sky-500/30 transition-colors`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-secondary border border-border-ink text-secondary-foreground flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-2xl bg-sky-500/10 border border-sky-500/20 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
                       <FileText className="w-5 h-5" />
                     </div>
                     <div className="min-w-0">
-                      <h4 className="font-bold text-sm text-text-heading truncate">{p.title}</h4>
-                      <p className="text-xs text-text-muted">
+                      <h4 className="font-bold text-sm text-zinc-900 dark:text-white truncate">{p.title}</h4>
+                      <p className={TEXT_CAPTION}>
                         {p.source_type} • {p.exam_semester} {p.exam_year}
                       </p>
                     </div>

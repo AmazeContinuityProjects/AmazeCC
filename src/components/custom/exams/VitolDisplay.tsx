@@ -9,7 +9,7 @@ import { normalizeCourse } from "@/lib/courseNormalizer";
 export default function vitolDisplay({ vitolData, handleFetchVitol, setVitolData }) {
   if (!vitolData || vitolData.length === 0) {
     return (
-      <div className="text-xl mb-4 text-center text-text-heading">
+      <div className="text-xl mb-4 text-center text-gray-900  dark:text-gray-100">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-4">
           {/* Mobile View: Inline Center */}
           <h1 className="md:hidden font-bold">
@@ -44,7 +44,7 @@ export default function vitolDisplay({ vitolData, handleFetchVitol, setVitolData
     <div className="mt-6 p-4">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-4">
         {/* Mobile View: Inline Center */}
-        <h1 className="md:hidden text-xl font-bold text-center text-text-heading">
+        <h1 className="md:hidden text-xl font-bold text-center text-gray-900  dark:text-gray-100">
           Vitol Upcoming Exams / Assignments
           <FetchButton
             onClick={() => handleFetchVitol()}
@@ -55,7 +55,7 @@ export default function vitolDisplay({ vitolData, handleFetchVitol, setVitolData
         </h1>
 
         {/* Desktop View: Left Aligned Heading + Right Aligned Button */}
-        <h1 className="hidden md:block text-2xl lg:text-3xl font-bold text-left text-text-heading">
+        <h1 className="hidden md:block text-2xl lg:text-3xl font-bold text-left text-gray-900  dark:text-gray-100">
           Vitol Upcoming Exams / Assignments
         </h1>
         <div className="hidden md:flex items-center justify-end">
@@ -75,38 +75,38 @@ export default function vitolDisplay({ vitolData, handleFetchVitol, setVitolData
           return (
             <div
               key={idx}
-              className="p-4 rounded-lg shadow bg-white dark:bg-black
-                                       dark:outline dark:outline-1 
+              className="p-4 rounded-lg shadow bg-white  dark:bg-black
+                                       dark:outline dark:outline-1 dark:outline-gray-800
                                        hover:shadow-md transition cursor-pointer"
             >
               <a href={item.url} target="_blank" rel="noopener noreferrer">
                 <div className="flex items-center justify-between">
-                  <h2 className="font-semibold text-text-heading">
+                  <h2 className="font-semibold text-gray-900  dark:text-gray-200">
                     {displayCourse} - {assignmentName}
                   </h2>
 
                   {item.done ? (
-                    <CheckCircle className="w-5 h-5 text-success-foreground flex-shrink-0" />
+                    <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
                   ) : isOverdue ? (
-                    <AlertCircle className="w-5 h-5 text-danger-foreground flex-shrink-0" />
+                    <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0" />
                   ) : (
-                    <Clock className="w-5 h-5 text-warning-foreground flex-shrink-0" />
+                    <Clock className="w-5 h-5 text-yellow-500 flex-shrink-0" />
                   )}
                 </div>
-                <p className="mt-2 text-sm text-text-primary">
+                <p className="mt-2 text-sm text-gray-700  dark:text-gray-300">
                   <strong>Start(ed):</strong> {item.opens}
                 </p>
               </a>
 
               <div className="mt-3 flex items-center justify-between">
                 <span
-                  className={`px-3 py-1 rounded-[10px] text-xs ${
+                  className={`px-3 py-1 rounded-full text-xs ${
                     item.done
                       ? "bg-green-200 text-green-800"
                       : isOverdue
                         ? "bg-red-200 text-red-800"
                         : "bg-yellow-200 text-yellow-800"
-                  } min-h-9`}
+                  }`}
                 >
                   {item.done ? "Completed" : isOverdue ? "Overdue" : "Pending"}
                 </span>
@@ -136,11 +136,11 @@ export function VitolUserPassForm({ handleFetchVitol }) {
 
   return (
     <div className="flex flex-col items-center justify-center gap-6 p-6 text-center">
-      <h2 className="text-xl font-semibold text-text-primary">Enter Vitol Credentials</h2>
+      <h2 className="text-xl font-semibold text-gray-800  dark:text-gray-100">Enter Vitol Credentials</h2>
 
       <form onSubmit={handleSubmit} className="flex flex-col w-full max-w-sm gap-4">
         <div className="flex flex-col text-left">
-          <label className="text-sm font-medium text-text-primary mb-1">Vitol Site</label>
+          <label className="text-sm font-medium text-gray-700  dark:text-gray-200 mb-1">Vitol Site</label>
           <SelectField
             value={vitolSite}
             onChange={(val) => setVitolSite(val)}
@@ -156,11 +156,13 @@ export function VitolUserPassForm({ handleFetchVitol }) {
         </div>
 
         <div className="flex flex-col text-left">
-          <label className="text-sm font-medium text-text-primary mb-1">Username (Registration No.)</label>
+          <label className="text-sm font-medium text-gray-700  dark:text-gray-200 mb-1">
+            Username (Registration No.)
+          </label>
           <input
-            className="px-4 py-2 rounded-lg border border-border-ink bg-white text-text-heading 
-                          
-                        focus:outline-none focus:ring-2 focus-visible:ring-ring transition"
+            className="px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-900 
+                        dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100
+                        focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
             placeholder="Enter Vitol username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
@@ -168,12 +170,12 @@ export function VitolUserPassForm({ handleFetchVitol }) {
         </div>
 
         <div className="flex flex-col text-left">
-          <label className="text-sm font-medium text-text-primary mb-1">Password</label>
+          <label className="text-sm font-medium text-gray-700  dark:text-gray-200 mb-1">Password</label>
           <input
             type="password"
-            className="px-4 py-2 rounded-lg border border-border-ink bg-white text-text-heading 
-                          
-                        focus:outline-none focus:ring-2 focus-visible:ring-ring transition"
+            className="px-4 py-2 rounded-lg border border-gray-300 bg-white text-gray-900 
+                        dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100
+                        focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
             placeholder="Enter Vitol password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -182,7 +184,9 @@ export function VitolUserPassForm({ handleFetchVitol }) {
 
         <button
           type="submit"
-          className="min-h-11 rounded-[10px] border-2 border-border-ink bg-primary px-6 font-mono text-sm font-bold uppercase tracking-[0.06em] text-primary-foreground shadow-brutal-sm brutal-press"
+          className="px-6 py-2 rounded-md font-medium text-white bg-blue-600 hover:bg-blue-700 
+                        dark:bg-blue-500 dark:hover:bg-blue-600
+                        transition-colors duration-150"
         >
           Continue
         </button>

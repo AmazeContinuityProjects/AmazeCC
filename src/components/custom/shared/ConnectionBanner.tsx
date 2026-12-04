@@ -1,8 +1,7 @@
 "use client";
 
-import { isGameOpenAtom } from "@/store/uiAtoms";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { useAtomValue, useSetAtom } from "jotai";
+import { useAtomValue } from "jotai";
 import { CloudOff, Loader2, ServerCrash, X } from "lucide-react";
 import { isOfflineAtom } from "@/store/uiAtoms";
 import { checkVtopNow, getVtopState, subscribeVtopState, watchVtopState } from "@/lib/vtopStatus";
@@ -13,7 +12,6 @@ import { checkVtopNow, getVtopState, subscribeVtopState, watchVtopState } from "
  * keeps showing saved data, and the banner says so. Dismissible per problem.
  */
 export default function ConnectionBanner({ enabled }: { enabled: boolean }) {
-  const setGameOpen = useSetAtom(isGameOpenAtom);
   const isOffline = useAtomValue(isOfflineAtom);
   const vtop = useSyncExternalStore(subscribeVtopState, getVtopState, () => "unknown" as const);
   const [dismissed, setDismissed] = useState<"offline" | "vtop" | null>(null);
@@ -40,10 +38,10 @@ export default function ConnectionBanner({ enabled }: { enabled: boolean }) {
       className={`fixed inset-x-0 top-0 z-[60] flex justify-center px-3 pt-[calc(env(safe-area-inset-top,0px)+0.5rem)] pointer-events-none`}
     >
       <div
-        className={`pointer-events-auto flex max-w-xl items-start gap-2.5 rounded-[12px] border-2 px-3 py-2 text-xs font-medium shadow-brutal-sm ${
+        className={`pointer-events-auto flex max-w-xl items-start gap-2.5 rounded-xl border px-3 py-2 text-sm font-medium shadow-lg backdrop-blur ${
           offline
-            ? "border-border-ink bg-warning-surface text-warning-foreground"
-            : "border-border-ink bg-danger-surface text-danger-foreground"
+            ? "border-amber-500/40 bg-amber-50/95 text-amber-900 dark:bg-amber-950/90 dark:text-amber-100"
+            : "border-rose-500/40 bg-rose-50/95 text-rose-900 dark:bg-rose-950/90 dark:text-rose-100"
         }`}
       >
         {offline ? (
@@ -54,14 +52,7 @@ export default function ConnectionBanner({ enabled }: { enabled: boolean }) {
         <p className="min-w-0 flex-1 leading-snug">
           {offline ? (
             <>
-              <strong>You&apos;re offline.</strong> Showing your saved data. It refreshes when you&apos;re back online.{" "}
-              <button
-                type="button"
-                onClick={() => setGameOpen(true)}
-                className="ml-1 font-bold underline underline-offset-2 cursor-pointer"
-              >
-                Play while you wait
-              </button>
+              <strong>You&apos;re offline.</strong> Showing your saved data. It refreshes when you&apos;re back online.
             </>
           ) : (
             <>
@@ -79,7 +70,7 @@ export default function ConnectionBanner({ enabled }: { enabled: boolean }) {
               await checkVtopNow();
               setChecking(false);
             }}
-            className="shrink-0 rounded-md border border-current/30 px-2 py-0.5 font-bold hover:bg-current/10 disabled:opacity-60 cursor-pointer"
+            className="shrink-0 rounded-md border border-current/30 px-2 py-0.5 font-bold hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-60 cursor-pointer"
           >
             {checking ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-label="Checking" /> : "Check now"}
           </button>

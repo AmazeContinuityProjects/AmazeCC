@@ -17,8 +17,8 @@
  * `social/CommonFreeTimetableGrid.tsx`.
  */
 
+import { TEXT_BLOCK } from "@/lib/uiTokens";
 import { useMemo } from "react";
-import { courseColorClass } from "@/lib/courseColors";
 import { BookOpen, Clock, Coins, EyeOff, MapPin, User } from "lucide-react";
 import { cn, type AddedCourse } from "@amazecontinuityprojects/amazeui";
 import type { NormalizedCourse } from "@/types/course";
@@ -53,8 +53,8 @@ const CLS_TONE: Record<AttendanceTone["cls"], string> = {
 function Section({ icon: Icon, label, children }: { icon: typeof User; label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-2">
-      <p className="font-label flex items-center gap-1.5 text-xs font-bold text-text-primary">
-        <Icon className="h-3.5 w-3.5 text-text-muted" />
+      <p className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
+        <Icon className="h-3.5 w-3.5 text-zinc-400" />
         {label}
       </p>
       {children}
@@ -87,7 +87,7 @@ export default function SlotDetailSheet({
   const rawType = course?.type || (course as any)?.componentType;
   const type = rawType ? (typeColors[rawType] ?? defaultColor) : null;
   const typeLabel = rawType ? (typeLabels[rawType] ?? rawType) : "";
-  const courseColor = course?.color || (course as any)?.ffcs?.color || "bg-primary";
+  const courseColor = course?.color || (course as any)?.ffcs?.color || "bg-blue-600";
 
   const facultyVal = course?.faculty;
   const facultyDisplay = facultyVal
@@ -140,7 +140,7 @@ export default function SlotDetailSheet({
       icon={<Clock className="h-4.5 w-4.5" />}
       accent={
         course
-          ? cn(courseColorClass(courseColor), "border-obsidian")
+          ? cn(courseColor, "border-transparent text-gray-900 dark:text-gray-100")
           : TONE_BADGE[cell.kind === "gap" ? "amber" : cell.blocked ? "red" : "zinc"]
       }
       closeLabel="Close slot detail"
@@ -153,8 +153,8 @@ export default function SlotDetailSheet({
               className={cn(
                 CHIP,
                 blockedSlots && hasSlot(blockedSlots, slot)
-                  ? "border-border-ink text-danger-foreground line-through"
-                  : "border-border-ink",
+                  ? "border-red-500/30 text-red-600 dark:text-red-400 line-through"
+                  : "border-zinc-200/60",
               )}
             >
               {slot}
@@ -163,8 +163,8 @@ export default function SlotDetailSheet({
         </div>
 
         {!course && (
-          <div className="rounded-2xl border border-dashed border-border-ink p-4 text-center">
-            <p className="text-xs font-bold text-text-muted">
+          <div className="rounded-2xl border border-dashed border-zinc-300 p-4 text-center dark:border-zinc-800">
+            <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
               {cell.blocked
                 ? "You have ruled this slot out, so nothing is scheduled here."
                 : "Nothing scheduled here — this is a free slot."}
@@ -174,17 +174,14 @@ export default function SlotDetailSheet({
 
         {course && (
           <>
-            <div className="rounded-2xl border border-border-ink p-3.5">
+            <div className="rounded-2xl border border-zinc-200/70 p-3.5 dark:border-zinc-800">
               <div className="flex items-start gap-2">
-                <span
-                  className={cn(
-                    "shrink-0 rounded-[6px] border-2 border-obsidian px-1.5 py-0.5 font-mono text-xs font-bold",
-                    courseColorClass(courseColor),
-                  )}
-                >
+                <span className={cn("shrink-0 rounded-md px-1.5 py-0.5 text-xs font-black text-white", courseColor)}>
                   {course.code}
                 </span>
-                <p className="min-w-0 flex-1 font-outfit text-sm font-bold leading-tight text-text-heading">
+                <p
+                  className={`${TEXT_BLOCK} font-outfit text-sm font-black leading-tight text-zinc-900 dark:text-white`}
+                >
                   {course.title}
                 </p>
               </div>
@@ -192,25 +189,25 @@ export default function SlotDetailSheet({
               <div className="mt-3 space-y-1.5">
                 {typeLabel && (
                   <p className="flex items-center gap-1.5 text-xs font-bold">
-                    <BookOpen className="h-3 w-3 shrink-0 text-text-muted" />
+                    <BookOpen className="h-3 w-3 shrink-0 text-zinc-400" />
                     <span className={cn("rounded-md border px-1.5 py-0.5 text-xs", type?.bg, type?.text, type?.border)}>
                       {typeLabel}
                     </span>
                   </p>
                 )}
                 {Boolean(facultyDisplay) && (
-                  <p className="flex items-center gap-1.5 truncate text-xs font-medium text-text-muted">
-                    <User className="h-3 w-3 shrink-0 text-text-muted" />
+                  <p className="flex items-center gap-1.5 truncate text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                    <User className="h-3 w-3 shrink-0 text-zinc-400" />
                     {facultyDisplay}
                   </p>
                 )}
-                <p className="flex items-center gap-1.5 truncate text-xs font-medium text-text-muted">
-                  <MapPin className="h-3 w-3 shrink-0 text-text-muted" />
+                <p className="flex items-center gap-1.5 truncate text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                  <MapPin className="h-3 w-3 shrink-0 text-zinc-400" />
                   {course.venue || "Venue not published"}
                 </p>
                 {course.credits && course.credits !== "0" && (
-                  <p className="flex items-center gap-1.5 text-xs font-medium text-text-muted">
-                    <Coins className="h-3 w-3 shrink-0 text-text-muted" />
+                  <p className="flex items-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+                    <Coins className="h-3 w-3 shrink-0 text-zinc-400" />
                     {course.credits} credits
                   </p>
                 )}
@@ -220,10 +217,10 @@ export default function SlotDetailSheet({
             {attendance && (
               <Section icon={EyeOff} label="Attendance">
                 <div className="flex items-center gap-2">
-                  <p className={cn("font-outfit text-2xl font-bold leading-none", CLS_TONE[attendance.cls])}>
+                  <p className={cn("font-outfit text-2xl font-black leading-none", CLS_TONE[attendance.cls])}>
                     {attendance.percentage}%
                   </p>
-                  <p className="text-xs font-medium text-text-muted">overall for this course</p>
+                  <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">overall for this course</p>
                 </div>
               </Section>
             )}
@@ -232,23 +229,25 @@ export default function SlotDetailSheet({
 
         {cell.shadowed.length > 0 && (
           <Section icon={EyeOff} label="Also at this time">
-            <p className="text-xs font-medium leading-relaxed text-text-muted">
+            <p className="text-sm text-pretty font-medium leading-relaxed text-zinc-500 dark:text-zinc-400">
               A lab runs at this hour, so the cell shows the lab. The theory slot below is here so nothing goes missing.
             </p>
             {cell.shadowed.map((s, i) => (
-              <div key={`${s.course.id}-${i}`} className="rounded-2xl border border-border-ink p-3">
+              <div
+                key={`${s.course.id}-${i}`}
+                className="rounded-2xl border border-zinc-200/70 p-3 dark:border-zinc-800"
+              >
                 <div className="flex items-start gap-2">
                   <span
-                    className={cn(
-                      "shrink-0 rounded-[6px] border-2 border-obsidian px-1.5 py-0.5 font-mono text-xs font-bold",
-                      courseColorClass(s.course.color),
-                    )}
+                    className={cn("shrink-0 rounded-md px-1.5 py-0.5 text-xs font-black text-white", s.course.color)}
                   >
                     {s.course.code}
                   </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-outfit text-xs font-bold text-text-primary">{s.course.title}</p>
-                    <p className="mt-0.5 text-xs font-medium text-text-muted">
+                  <div className={TEXT_BLOCK}>
+                    <p className="truncate font-outfit text-xs font-black text-zinc-800 dark:text-zinc-200">
+                      {s.course.title}
+                    </p>
+                    <p className="mt-0.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
                       {s.label}
                       {s.course.venue ? ` · ${s.course.venue}` : ""}
                     </p>
@@ -270,10 +269,10 @@ export default function SlotDetailSheet({
                     type="button"
                     onClick={() => onToggleBlockSlot(slot)}
                     className={cn(
-                      "rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors cursor-pointer",
+                      "rounded-lg border px-2.5 py-1.5 min-h-11 text-xs font-bold transition-colors cursor-pointer active:scale-95",
                       isBlocked
-                        ? "border-border-ink bg-danger-surface text-danger-foreground"
-                        : "border-border-ink bg-surface text-text-muted hover:bg-surface-secondary",
+                        ? "border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-400"
+                        : "border-zinc-200/70 bg-white text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800",
                     )}
                   >
                     {isBlocked ? `Unblock ${slot}` : `Block ${slot}`}

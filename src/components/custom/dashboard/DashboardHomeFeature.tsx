@@ -49,10 +49,5 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
         : props.attendanceData),
   };
 
-  // Privacy mode hides values only on Home and the sidebar (globals.css).
-  return (
-    <div data-privacy-zone="home" className="contents">
-      <SimplifiedHome {...enhancedProps} />
-    </div>
-  );
+  return <SimplifiedHome {...enhancedProps} />;
 }

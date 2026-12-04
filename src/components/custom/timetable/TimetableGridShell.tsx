@@ -106,14 +106,17 @@ export default function TimetableGridShell({
   return (
     <div className={cn("space-y-2.5", className)}>
       <div className={cn("-mx-1 px-1 pb-1", !compact && "overflow-x-auto")}>
+        {/* Type exception: in compact mode seven day columns share a 360px
+            viewport (~36px each), so header/cell micro-labels stay at 9px
+            rather than the 12px label step; the surrounding UI uses named steps. */}
         <table className={cn("w-full border-separate border-spacing-1 text-center", compact && "table-fixed")}>
           <thead>
             <tr>
               <th
                 scope="col"
                 className={cn(
-                  "sticky left-0 top-0 z-30 rounded-lg bg-surface px-1 py-1 font-bold uppercase tracking-wider text-text-muted",
-                  compact ? "w-12 min-w-12 text-xs" : "w-14 min-w-14 text-xs",
+                  "sticky left-0 top-0 z-30 rounded-lg bg-white px-1 py-1 font-black uppercase tracking-wider text-zinc-400 dark:bg-zinc-950 dark:text-zinc-500",
+                  compact ? "w-12 min-w-12 text-[9px]" : "w-14 min-w-14 text-[9px]",
                 )}
               >
                 Time
@@ -126,11 +129,11 @@ export default function TimetableGridShell({
                     key={day.id}
                     scope="col"
                     className={cn(
-                      "rounded-lg px-0.5 py-1 font-bold uppercase tracking-wider",
-                      compact ? "text-xs" : "text-xs",
+                      "rounded-lg px-0.5 py-1 font-black uppercase tracking-wider",
+                      compact ? "text-[9px]" : "text-[10px]",
                       isToday
-                        ? "bg-warning-surface text-warning-foreground ring-2 ring-ochre"
-                        : "bg-surface text-text-muted",
+                        ? "bg-amber-100 text-amber-900 ring-2 ring-amber-400 dark:bg-amber-950/60 dark:text-amber-200 dark:ring-amber-500/70"
+                        : "bg-white text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400",
                     )}
                   >
                     <span className="block leading-none">{day.name.substring(0, 3)}</span>
@@ -138,7 +141,7 @@ export default function TimetableGridShell({
                       <span
                         className={cn(
                           "mt-0.5 block font-bold leading-none opacity-70",
-                          compact ? "text-xs" : "text-xs",
+                          compact ? "text-[9px]" : "text-[9px]",
                         )}
                       >
                         {date.getDate()}
@@ -157,12 +160,12 @@ export default function TimetableGridShell({
                   <tr key={band.index}>
                     <th
                       scope="row"
-                      className="sticky left-0 z-10 rounded-lg bg-surface px-1 py-0.5 text-xs font-bold uppercase tracking-wider text-text-muted"
+                      className="sticky left-0 z-10 rounded-lg bg-white px-1 py-0.5 text-[9px] font-bold uppercase tracking-wider text-zinc-400 dark:bg-zinc-950 dark:text-zinc-600"
                     >
                       {band.label}
                     </th>
                     <td colSpan={days.length} className="p-0 align-middle">
-                      <div className="h-1 rounded-full bg-surface-tertiary" />
+                      <div className="h-1 rounded-full bg-zinc-200 dark:bg-zinc-800" />
                     </td>
                   </tr>
                 );
@@ -184,20 +187,26 @@ export default function TimetableGridShell({
                   <th
                     scope="row"
                     className={cn(
-                      "sticky left-0 z-10 rounded-lg bg-surface",
+                      "sticky left-0 z-10 rounded-lg bg-white dark:bg-zinc-950",
                       compact ? "w-12 min-w-12 px-0.5 py-0.5" : "w-14 min-w-14 px-1 py-1",
                     )}
                   >
                     {fullyCovered ? (
-                      <span className="block text-xs leading-tight text-text-muted">&middot;&middot;&middot;</span>
+                      <span className="block text-[9px] leading-tight text-zinc-300 dark:text-zinc-700">
+                        &middot;&middot;&middot;
+                      </span>
                     ) : compact ? (
-                      <span className="block text-xs font-bold leading-tight text-text-muted">{band.shortLabel}</span>
+                      <span className="block text-[9px] font-bold leading-tight text-zinc-600 dark:text-zinc-300">
+                        {band.shortLabel}
+                      </span>
                     ) : (
                       <>
-                        <span className="block text-xs font-bold leading-tight text-text-muted">
+                        <span className="block text-[9px] font-bold leading-tight text-zinc-600 dark:text-zinc-300">
                           {band.startLabel || "—"}
                         </span>
-                        <span className="block text-xs font-medium leading-tight text-text-muted">{band.endLabel}</span>
+                        <span className="block text-[9px] font-medium leading-tight text-zinc-400 dark:text-zinc-500">
+                          {band.endLabel}
+                        </span>
                       </>
                     )}
                   </th>
@@ -229,7 +238,7 @@ export default function TimetableGridShell({
                           title={cell.title}
                           aria-label={cell.ariaLabel}
                           className={cn(
-                            "flex w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border-2 transition-all duration-200",
+                            "flex w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-lg border-2 transition-all duration-200 active:scale-95",
                             spans ? "absolute inset-0 h-full" : "relative",
                             compact ? "min-h-[38px] overflow-hidden px-0.5 py-1" : "min-h-[52px] px-1 py-1.5",
                             cell.tileClassName,

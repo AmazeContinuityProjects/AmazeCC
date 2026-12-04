@@ -15,7 +15,7 @@ import {
   StatTile,
   ToneBadge,
 } from "../shared/primitives";
-import { LIST_ROW } from "@/lib/uiTokens";
+import { LIST_ROW, MICRO_LABEL } from "@/lib/uiTokens";
 import { toneForGrade } from "@/lib/gradeHistory";
 import { predictGpa } from "@/lib/predictorGpa";
 import { manualClassStats } from "@/lib/gradeBoundaries";
@@ -354,14 +354,14 @@ export default function MarksPredictorTab({
                   </GhostButton>
                 }
               />
-              <p className="px-1 -mt-1 text-xs leading-relaxed text-text-muted font-medium">
-                Sorted by how much is left to lose. Tap one to simulate it.
+              <p className="px-1 -mt-1 text-sm text-pretty leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
+                Sorted by where you have the most room to improve. Tap one to simulate it.
               </p>
 
               {enrolledCourses.length === 0 ? (
-                <div className="p-6 rounded-2xl border border-dashed border-border-ink text-center">
-                  <p className="text-sm font-bold text-text-muted">No courses found</p>
-                  <p className="text-xs text-text-muted mt-1">
+                <div className="p-6 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 text-center">
+                  <p className="text-sm font-bold text-zinc-500 dark:text-zinc-400">No courses found</p>
+                  <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-1">
                     Pull your marks from VTOP, or add a custom subject to simulate.
                   </p>
                 </div>
@@ -384,10 +384,10 @@ export default function MarksPredictorTab({
                           />
                           <span className="flex items-center gap-3 shrink-0">
                             <span className="w-20 text-right">
-                              <span className="block text-sm font-bold font-outfit text-text-heading">
+                              <span className="block text-sm font-black font-outfit text-zinc-900 dark:text-white">
                                 {deficit > 0 ? `-${deficit.toFixed(1)}` : "0.0"}
                               </span>
-                              <span className="font-label block text-xs font-bold text-text-muted">pts lost</span>
+                              <span className={`block ${MICRO_LABEL}`}>pts lost</span>
                             </span>
                             {isIgnored ? (
                               // The pair no longer counts this course, so the
@@ -401,7 +401,7 @@ export default function MarksPredictorTab({
                                 {prediction.optimalGrade?.letter ?? "—"}
                               </ToneBadge>
                             )}
-                            <ChevronRight className="w-4 h-4 text-text-muted" />
+                            <ChevronRight className="w-4 h-4 text-zinc-400" />
                           </span>
                         </button>
                         {/* The row's own control sits outside the row button —
@@ -452,15 +452,18 @@ export default function MarksPredictorTab({
                 actionsSlotRef={courseActionsRef}
               />
             ) : (
-              <div key="empty" className="p-6 rounded-2xl border border-dashed border-border-ink text-center">
-                <p className="text-sm font-bold text-text-muted">No course selected</p>
+              <div
+                key="empty"
+                className="p-6 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 text-center"
+              >
+                <p className="text-sm font-bold text-zinc-500 dark:text-zinc-400">No course selected</p>
                 <button
                   type="button"
                   onClick={() => {
                     setViewMode("list");
                     setRefreshTrigger((r) => r + 1);
                   }}
-                  className="mt-3 text-xs font-bold text-primary hover:underline"
+                  className="mt-3 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
                 >
                   Back to the list
                 </button>
@@ -536,8 +539,10 @@ function ConfirmSheet({
     <BottomSheet onClose={onClose} overlayId={overlayId} maxWidth="max-w-md">
       <div className="space-y-3.5 pb-2">
         <div className="space-y-1.5">
-          <h3 className="text-base font-bold text-danger-foreground font-outfit tracking-tight">{title}</h3>
-          <p className="text-xs font-medium leading-relaxed text-text-secondary dark:text-text-muted">{body}</p>
+          <h3 className="text-base font-black text-red-600 dark:text-red-400 font-outfit tracking-tight">{title}</h3>
+          <p className="text-sm text-pretty font-medium leading-relaxed text-text-secondary dark:text-text-muted">
+            {body}
+          </p>
         </div>
         <div className="flex gap-2.5">
           <GhostButton onClick={onClose} title="Keep things as they are" className="flex-1 justify-center">
@@ -546,7 +551,7 @@ function ConfirmSheet({
           <button
             type="button"
             onClick={onConfirm}
-            className="flex-1 flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-xs cursor-pointer"
+            className="flex-1 flex items-center justify-center gap-1.5 px-5 py-2.5 min-h-11 rounded-xl bg-red-600 hover:bg-red-700 active:bg-red-800 text-white text-xs font-black shadow-xs cursor-pointer active:scale-95"
           >
             {confirmIcon}
             {confirmLabel}

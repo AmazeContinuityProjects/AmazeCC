@@ -12,35 +12,23 @@ export type Settings = {
   targetAttendance?: number;
   showGpa?: boolean;
   showProfilePhoto?: boolean;
-  /** Display size: scales text, spacing and controls (root font-size). */
-  uiSize?: "compact" | "default" | "large";
-  /** Set once the student flips the photo switch; until then the logo shows. */
-  profilePhotoChosen?: boolean;
   blurGrades?: boolean;
   /** Blur grades, attendance, marks and fees app-wide (screen sharing, showing your phone). */
   privacyMode?: boolean;
-  /** Individually chosen values to cover in Privacy mode. */
-  privacyCategories?: string[];
-  /** With CGPA hidden in Privacy Mode, drop the CGPA card from Home (default on). */
-  privacyRemoveCgpaCard?: boolean;
-  /** Comic is text grawlix; marker is the optional blackout cover. */
-  privacyCoverStyle?: "comic" | "marker";
-  /**
-   * @deprecated Removed with the brand redesign (one look, light/dark only).
-   * Kept in the type so settings and backups saved before it still parse;
-   * nothing reads them.
-   */
   colorPalette?: string;
-  /** @deprecated See `colorPalette`. */
   customPalette?: {
     accent: string;
     background: string;
     surface: string;
   };
-  /** @deprecated See `colorPalette`. The glass card look is gone. */
+  /**
+   * The card interior the surfaces carry: `false` (default) paints every card
+   * with the grade-insights gray (the surface at full strength, via the
+   * `.card-surface` class), `true` restores the classic translucent zinc glass
+   * with its backdrop blur. Purely a "look" pref, so it defaults to the new
+   * gray.
+   */
   cardSurfaceZinc?: boolean;
-  /** Open Modules by swiping up on the mobile navigation bar. */
-  swipeUpModules?: boolean;
   hideHomeSearchBar?: boolean;
   reloadAllData?: boolean;
   isSidebarCollapsed?: boolean;
@@ -83,8 +71,6 @@ export type Settings = {
   pushNotificationsEnabled?: boolean;
   notifyLowAttendance?: boolean;
   notifyClassReminders?: boolean;
-  /** Local alert when a sync drops a course below the target (ReminderScheduler). */
-  notifyAttendanceDrop?: boolean;
   notifyExamAlerts?: boolean;
   notifyMessServing?: boolean;
   notifyAssignments?: boolean;
@@ -120,13 +106,16 @@ export const defaultSettings: Settings = {
   isDayscholarWithBus: false,
   targetAttendance: 75,
   showGpa: false,
-  // Logo by default (user, 2026-11-20: students dislike their VTOP photo).
-  showProfilePhoto: false,
+  showProfilePhoto: true,
   blurGrades: false,
   privacyMode: false,
-  privacyCategories: [],
-  privacyCoverStyle: "comic",
-  swipeUpModules: true,
+  colorPalette: "default",
+  cardSurfaceZinc: false,
+  customPalette: {
+    accent: "#0ea5e9",
+    background: "#f8fafc",
+    surface: "#ffffff",
+  },
   hideHomeSearchBar: false,
   reloadAllData: false,
   isSidebarCollapsed: false,
@@ -183,24 +172,12 @@ export const defaultSettings: Settings = {
  * `setSettings({ ...defaultSettings, ...raw })` gave, now applied on every
  * read instead of only at boot. A corrupt or absent blob degrades to defaults.
  */
-export const settingsStorage = {
+const settingsStorage = {
   getItem(_key: string, initialValue: Settings): Settings {
     try {
       const raw = localStorage.getItem("settings");
       if (!raw) return initialValue;
-      const saved = JSON.parse(raw);
-      const merged = { ...initialValue, ...saved } as Settings;
-      if (!("privacyCategories" in saved)) {
-        if (saved.privacyMode) {
-          merged.privacyCategories = ["cgpa"]; // user: CGPA is the thing to hide by default
-        } else if (saved.CGPAHidden || saved.blurGrades) {
-          merged.privacyMode = true;
-          merged.privacyCategories = ["cgpa"];
-        }
-      }
-      // The photo used to be on by default, so a saved `true` usually means
-      // "never chose". Only an explicit choice keeps it.
-      if (!saved.profilePhotoChosen) merged.showProfilePhoto = false;
+      const merged = { ...initialValue, ...JSON.parse(raw) } as Settings;
       merged.defaultSyncMode = normalizeDefaultSyncMode(merged.defaultSyncMode) as Settings["defaultSyncMode"];
       // Legacy pickers stored "manual" for what is now "off".
       if ((merged.autoSyncInterval as string) === "manual") {

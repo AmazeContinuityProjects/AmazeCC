@@ -55,7 +55,7 @@ export default function AddCustomCourseModal({ isOpen, onClose, onAddCourse }: A
       <div className="space-y-5">
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="font-label text-xs font-bold text-text-muted">Course Code</label>
+            <label className="text-xs font-black uppercase tracking-wider text-zinc-400">Course Code</label>
             <input
               type="text"
               required
@@ -67,7 +67,7 @@ export default function AddCustomCourseModal({ isOpen, onClose, onAddCourse }: A
           </div>
 
           <div>
-            <label className="font-label text-xs font-bold text-text-muted">Course Title</label>
+            <label className="text-xs font-black uppercase tracking-wider text-zinc-400">Course Title</label>
             <input
               type="text"
               placeholder="e.g. Database Systems"
@@ -78,7 +78,7 @@ export default function AddCustomCourseModal({ isOpen, onClose, onAddCourse }: A
           </div>
 
           <div>
-            <label className="font-label text-xs font-bold text-text-muted">Course Structure</label>
+            <label className="text-xs font-black uppercase tracking-wider text-zinc-400">Course Structure</label>
             <SelectField
               value={courseType as string}
               onChange={(val) => setCourseType(val as any)}
@@ -97,9 +97,9 @@ export default function AddCustomCourseModal({ isOpen, onClose, onAddCourse }: A
           </div>
 
           {courseType === "Embedded Theory" && (
-            <div className="grid grid-cols-2 gap-3 p-3 rounded-2xl bg-surface-secondary border-2 border-border-ink">
+            <div className="grid grid-cols-2 gap-3 p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/50 border border-zinc-200/60 dark:border-zinc-700/60">
               <div>
-                <label className="text-xs font-bold text-text-muted">Theory Credits</label>
+                <label className="text-xs font-bold text-zinc-400">Theory Credits</label>
                 <input
                   type="number"
                   min="1"
@@ -110,7 +110,7 @@ export default function AddCustomCourseModal({ isOpen, onClose, onAddCourse }: A
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-text-muted">Lab Credits</label>
+                <label className="text-xs font-bold text-zinc-400">Lab Credits</label>
                 <input
                   type="number"
                   min="1"
@@ -129,7 +129,7 @@ export default function AddCustomCourseModal({ isOpen, onClose, onAddCourse }: A
             </GhostButton>
             <button
               type="submit"
-              className="px-5 py-3 rounded-xl bg-primary hover:brightness-110 text-primary-foreground text-xs font-bold transition-all shadow-xs cursor-pointer"
+              className="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black transition-all shadow-xs cursor-pointer active:scale-95"
             >
               Add Subject
             </button>
