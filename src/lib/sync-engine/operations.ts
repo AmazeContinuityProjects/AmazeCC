@@ -1406,3 +1406,24 @@ registerOp({
     return { success: true, local: true };
   },
 });
+
+registerOp({
+  name: "biometric",
+  auth: "vtop",
+  meta: {
+    label: "Biometric attendance",
+    description: "Daily biometric punch log from VTOP (last 7 days).",
+    category: "academics",
+    cost: "medium",
+  },
+  async run(ctx, args) {
+    const days = Math.min(30, Math.max(1, Number(args?.days) || 7));
+    const res = await ctx.request("biometric", { days }, { auth: "vtop" });
+    assertApiSuccess(res, "Biometric");
+    const list = Array.isArray(res?.BioMetricData) ? res.BioMetricData : [];
+    try {
+      localStorage.setItem("amazecc_biometric_log", JSON.stringify({ fetchedAt: Date.now(), data: list }));
+    } catch {}
+    return list;
+  },
+});

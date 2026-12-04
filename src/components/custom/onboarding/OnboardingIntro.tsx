@@ -114,8 +114,8 @@ const ctaClass =
 /** Mount ids are internal; students see plain names plus any consequence. */
 function serverLabel(id: string, name: string): string {
   if (id === "unicc") return "UniCC — sends your VTOP password to api.uni-cc.site";
-  if (id === "legacy") return "AmazeCC (backup)";
-  if (id === "hono") return "AmazeCC (recommended)";
+  if (id === "legacy") return "AmazeCC (recommended)";
+  if (id === "hono") return "AmazeCC (backup)";
   return name || "AmazeCC";
 }
 
@@ -137,8 +137,8 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
     : uniccTarget === "unicc"
       ? "unicc"
       : activeApi === BACKUP_API_URL
-        ? (mountOptions.find((m) => m.id === "legacy")?.id ?? mountOptions[0]?.id ?? "hono")
-        : (mountOptions.find((m) => m.id === "hono")?.id ?? mountOptions[0]?.id ?? "hono");
+        ? (mountOptions.find((m) => m.id === "hono")?.id ?? mountOptions[0]?.id ?? "legacy")
+        : (mountOptions.find((m) => m.id === "legacy")?.id ?? mountOptions[0]?.id ?? "legacy");
   const usingUnicc = uniccTarget === "unicc" || targetValue === "unicc";
   const [amazeIdUser, setAmazeIdUser] = useState<StoredUser | null>(null);
 
