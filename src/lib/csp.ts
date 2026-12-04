@@ -28,6 +28,8 @@ const SCRIPT_HOSTS = [
   "https://*.posthog.com",
   // tesseract.js loads its worker, wasm core and language data from jsDelivr
   "https://cdn.jsdelivr.net",
+  // Cloudflare Web Analytics beacon injected by Cloudflare proxy
+  "https://static.cloudflareinsights.com",
 ];
 
 const FORM_TARGETS = [
@@ -40,7 +42,7 @@ export function buildContentSecurityPolicy(): string {
     "default-src": ["'self'"],
     "script-src": ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'", ...SCRIPT_HOSTS],
     "worker-src": ["'self'", "blob:", "https://cdn.jsdelivr.net"],
-    "style-src": ["'self'", "'unsafe-inline'"],
+    "style-src": ["'self'", "'unsafe-inline'", "https://shoot.amazecc.com", "https://*.posthog.com"],
     "font-src": ["'self'", "data:"],
     "img-src": ["'self'", "data:", "blob:", "https:"],
     "media-src": ["'self'", "data:", "blob:", "https:"],
