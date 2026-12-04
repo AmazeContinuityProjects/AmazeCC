@@ -24,6 +24,7 @@ import {
   WifiOff,
   X,
   ChevronDown,
+  Fingerprint,
 } from "lucide-react";
 
 import { AnimatePresence, m } from "framer-motion";
@@ -44,6 +45,7 @@ import { TEXT_CAPTION, TEXT_BLOCK } from "@/lib/uiTokens";
 import { cn } from "@amazecontinuityprojects/amazeui";
 import TimetableGrid from "../attendance/TimetableGrid";
 import DesktopCourseDetail from "../attendance/DesktopCourseDetail";
+import BiometricLogSubpage from "./BiometricLogSubpage";
 import BottomSheet from "../shared/BottomSheet";
 import { useSyncTrigger } from "../shared/useSyncTrigger";
 import { useCarouselAutoplayPolicy } from "../tasks/useCarouselAutoplayPolicy";
@@ -347,6 +349,7 @@ export default function SimplifiedMobileHome({
    */
   const [weekSlideDir, setWeekSlideDir] = useState<1 | -1>(1);
   const [showTimetableModal, setShowTimetableModal] = useState(false);
+  const [showBiometricLog, setShowBiometricLog] = useState(false);
 
   // Timetable sheet registers itself for system back via BottomSheet.
 
@@ -582,7 +585,9 @@ export default function SimplifiedMobileHome({
     cachedProfile?.image || cachedProfile?.photo || cachedProfile?.photoBase64 || unifiedIdentity?.photo;
   const shouldDisplayProfilePhoto = shouldShowProfilePhoto(settings);
   const shouldDisplayGpa = shouldShowGpa(settings);
-  const targetAttendancePct = Number(settings?.targetAttendance || 75);
+  const rawTargetAttendance = Number(settings?.targetAttendance);
+  const targetAttendancePct =
+    Number.isFinite(rawTargetAttendance) && rawTargetAttendance > 0 ? rawTargetAttendance : 75;
 
   // Attendance records from props or unifiedAcademics atom fallback
   const attendanceList = useMemo(() => {
@@ -613,7 +618,7 @@ export default function SimplifiedMobileHome({
   // Approved OD Hours
   const totalODHours = useMemo(() => {
     if (!ODhoursData || ODhoursData.length === 0 || !ODhoursData[0]?.courses) return 0;
-    return ODhoursData.reduce((sum: number, day: any) => sum + (day.total || 0), 0);
+    return ODhoursData.reduce((sum: number, day: any) => sum + (Number(day?.total) || 0), 0);
   }, [ODhoursData]);
 
   // Critical Courses count (< target attendance)
@@ -694,10 +699,14 @@ export default function SimplifiedMobileHome({
     // Slide 1: CGPA
     if (shouldDisplayGpa) {
       const cgpaVal = marksData?.cgpa?.cgpa ?? unifiedAcademics?.cgpa;
+      const cgpaNum = Number(cgpaVal);
       slides.push({
         id: "cgpa",
         title: "CGPA",
-        headline: cgpaVal ? `${Number(cgpaVal).toFixed(2)}` : "—",
+        headline:
+          cgpaVal !== undefined && cgpaVal !== null && cgpaVal !== "" && Number.isFinite(cgpaNum)
+            ? cgpaNum.toFixed(2)
+            : "—",
         subline: "VTOP Verified Grade",
         badge: "Academic",
         onClick: () => {
@@ -712,10 +721,14 @@ export default function SimplifiedMobileHome({
 
     // Slide 2: Credits
     const creditsVal = marksData?.cgpa?.creditsEarned ?? (unifiedAcademics?.grades as any)?.cgpa?.creditsEarned;
+    const creditsNum = Number(creditsVal);
     slides.push({
       id: "credits",
       title: "Credits",
-      headline: creditsVal ? `${Number(creditsVal)} cr` : "—",
+      headline:
+        creditsVal !== undefined && creditsVal !== null && creditsVal !== "" && Number.isFinite(creditsNum)
+          ? `${creditsNum} cr`
+          : "—",
       subline: "Degree Curriculum Earned",
       badge: "Degree",
       onClick: () => {
@@ -1223,7 +1236,8 @@ export default function SimplifiedMobileHome({
     // Bunk / Margin calculation
     const attended = Number(cls.attendedClasses) || 0;
     const total = Number(cls.totalClasses) || 0;
-    const currentPct = total > 0 ? (attended / total) * 100 : parseFloat(cls.attendancePercentage || "0");
+    const parsedPct = parseFloat(String(cls.attendancePercentage ?? ""));
+    const currentPct = total > 0 ? (attended / total) * 100 : Number.isFinite(parsedPct) ? parsedPct : 0;
     const isLab = String(cls.slotName || "")
       .trim()
       .toUpperCase()
@@ -1291,6 +1305,10 @@ export default function SimplifiedMobileHome({
   const isHolidayOrOff = selectedDayMeta && selectedDayMeta.holidayInfo && !isExamDay && !isLabFatDay;
   // Sessions still running: the slot list minus the labs that became exams.
   const stillOnCount = dayRows.filter((row) => row.kind === "class").length;
+
+  if (showBiometricLog) {
+    return <BiometricLogSubpage onBack={() => setShowBiometricLog(false)} />;
+  }
 
   return (
     <div className="w-full max-w-4xl lg:max-w-none mx-auto lg:mx-0 pt-3 sm:pt-5 md:pb-8 animate-in fade-in duration-300">
@@ -2246,6 +2264,14 @@ export default function SimplifiedMobileHome({
               >
                 <UsersRound className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                 <span>Find Classmates</span>
+              </button>
+
+              <button
+                onClick={() => setShowBiometricLog(true)}
+                className="sm:col-span-2 w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-violet-50/80 hover:bg-violet-100/80 dark:bg-violet-950/30 dark:hover:bg-violet-900/40 border border-violet-200/70 dark:border-violet-800/50 text-xs font-bold text-violet-700 dark:text-violet-300 hover:border-violet-300 dark:hover:border-violet-700 shadow-2xs active:scale-[0.98] transition-all cursor-pointer"
+              >
+                <Fingerprint className="w-4 h-4 text-violet-600 dark:text-violet-400" />
+                <span>Biometric Attendance Log</span>
               </button>
 
               {/* Bug Report Button below Faculty Schedule */}
