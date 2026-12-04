@@ -634,7 +634,9 @@ export default function SimplifiedMobileHome({
     cachedProfile?.image || cachedProfile?.photo || cachedProfile?.photoBase64 || unifiedIdentity?.photo;
   const shouldDisplayProfilePhoto = shouldShowProfilePhoto(settings);
   const shouldDisplayGpa = shouldShowGpa(settings);
-  const targetAttendancePct = Number(settings?.targetAttendance || 75);
+  const rawTargetAttendance = Number(settings?.targetAttendance);
+  const targetAttendancePct =
+    Number.isFinite(rawTargetAttendance) && rawTargetAttendance > 0 ? rawTargetAttendance : 75;
 
   // Attendance records from props or unifiedAcademics atom fallback
   const attendanceList = useMemo(() => {
@@ -665,7 +667,7 @@ export default function SimplifiedMobileHome({
   // Approved OD Hours
   const totalODHours = useMemo(() => {
     if (!ODhoursData || ODhoursData.length === 0 || !ODhoursData[0]?.courses) return 0;
-    return ODhoursData.reduce((sum: number, day: any) => sum + (day.total || 0), 0);
+    return ODhoursData.reduce((sum: number, day: any) => sum + (Number(day?.total) || 0), 0);
   }, [ODhoursData]);
 
   // Critical Courses count (< target attendance)
@@ -775,10 +777,14 @@ export default function SimplifiedMobileHome({
     // Slide 1: CGPA
     if (shouldDisplayGpa) {
       const cgpaVal = marksData?.cgpa?.cgpa ?? unifiedAcademics?.cgpa;
+      const cgpaNum = Number(cgpaVal);
       slides.push({
         id: "cgpa",
         title: "CGPA",
-        headline: cgpaVal ? `${Number(cgpaVal).toFixed(2)}` : "—",
+        headline:
+          cgpaVal !== undefined && cgpaVal !== null && cgpaVal !== "" && Number.isFinite(cgpaNum)
+            ? cgpaNum.toFixed(2)
+            : "—",
         subline: "VTOP Verified Grade",
         badge: "Academic",
         onClick: () => {
@@ -1377,7 +1383,8 @@ export default function SimplifiedMobileHome({
     // Bunk / Margin calculation
     const attended = Number(cls.attendedClasses) || 0;
     const total = Number(cls.totalClasses) || 0;
-    const currentPct = total > 0 ? (attended / total) * 100 : parseFloat(cls.attendancePercentage || "0");
+    const parsedPct = parseFloat(String(cls.attendancePercentage ?? ""));
+    const currentPct = total > 0 ? (attended / total) * 100 : Number.isFinite(parsedPct) ? parsedPct : 0;
     const isLab = String(cls.slotName || "")
       .trim()
       .toUpperCase()
