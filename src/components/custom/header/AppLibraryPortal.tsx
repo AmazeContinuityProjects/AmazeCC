@@ -11,7 +11,7 @@ import { createPortal } from "react-dom";
 import SelectField from "../shared/primitives/SelectField";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import { ChevronRight, ExternalLink, Home, Lightbulb, Pin, Sun } from "lucide-react";
-import { AppLibrary } from "@amazecontinuityprojects/amazeui";
+import { BrandSheet as AppLibrary } from "../shared/primitives/BrandSheet";
 import { acquireBodyScrollLock } from "@/lib/bodyScrollLock";
 import { useOverlayBack } from "@/lib/overlayStack";
 import config from "../../../../config.json";
@@ -227,7 +227,6 @@ const AppLibraryPortal = memo(
         showBack={false}
         searchQuery={librarySearchQuery}
         onSearchChange={setLibrarySearchQuery}
-        className="!backdrop-blur-none !h-[86vh] [&>div:last-child]:touch-pan-y [&>div:last-child]:overscroll-contain"
       >
         {!librarySearchQuery && (
           <div className="flex items-center gap-1.5 pb-1">
