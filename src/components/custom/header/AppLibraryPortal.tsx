@@ -7,10 +7,13 @@
  */
 
 import { memo, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import SelectField from "../shared/primitives/SelectField";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import { ChevronRight, ExternalLink, Home, Lightbulb, Pin, Sun } from "lucide-react";
 import { AppLibrary } from "@amazecontinuityprojects/amazeui";
+import { acquireBodyScrollLock } from "@/lib/bodyScrollLock";
+import { useOverlayBack } from "@/lib/overlayStack";
 import config from "../../../../config.json";
 import {
   activateEntry,
@@ -52,13 +55,22 @@ const AppLibraryPortal = memo(
 
     const [librarySearchQuery, setLibrarySearchQuery] = useState("");
     const [editingPins, setEditingPins] = useState(false);
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+      setMounted(true);
+    }, []);
 
     useEffect(() => {
       if (!open) {
         setLibrarySearchQuery("");
         setEditingPins(false);
+        return;
       }
+      return acquireBodyScrollLock();
     }, [open]);
+
+    useOverlayBack("app-library", open, onClose);
 
     const ctx = useMemo<NavContext>(
       () => ({
@@ -204,7 +216,9 @@ const AppLibraryPortal = memo(
       );
     };
 
-    return (
+    if (!mounted) return null;
+
+    return createPortal(
       <AppLibrary
         open={open}
         onClose={onClose}
@@ -412,7 +426,8 @@ const AppLibraryPortal = memo(
             ))}
           </div>
         </div>
-      </AppLibrary>
+      </AppLibrary>,
+      document.body,
     );
   },
 );
