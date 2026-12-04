@@ -18,6 +18,7 @@ if (typeof window !== "undefined") {
       api_host: posthogHost,
       ui_host: posthogUiHost,
       defaults: "2026-05-30",
+      persistence: "localStorage+cookie",
       capture_pageview: true,
       capture_pageleave: true,
       autocapture: true,
