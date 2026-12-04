@@ -34,7 +34,7 @@ export function FacultyScoreBadge({
 
   if (loading) {
     return (
-      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-[12px] text-zinc-400 animate-pulse">
+      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-surface border border-border-ink text-xs text-text-muted animate-pulse">
         <span>★</span>
         <span>Score...</span>
       </span>
@@ -47,9 +47,9 @@ export function FacultyScoreBadge({
         type="button"
         onClick={onOpenReview}
         title={`Faculty: ${name || "Unknown"}\nNo community reviews logged yet on Vitfac`}
-        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-zinc-900/80 border border-zinc-800 text-[12px] font-bold text-zinc-400 hover:text-zinc-200 hover:border-zinc-700 transition-colors cursor-pointer shrink-0 ${className}`.trim()}
+        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-surface border border-border-ink text-xs font-bold text-text-muted hover:text-text-muted hover:border-border-ink transition-colors cursor-pointer shrink-0 ${className}`.trim()}
       >
-        <span className="text-[12px] opacity-70">★</span>
+        <span className="text-xs opacity-70">★</span>
         <span>Unrated</span>
       </button>
     );
@@ -60,10 +60,10 @@ export function FacultyScoreBadge({
   const isMid = wPct >= 50 && wPct < 75;
 
   const toneClass = isHigh
-    ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25"
+    ? "bg-success-surface text-success-foreground border-border-ink hover:bg-emerald-500/25"
     : isMid
-      ? "bg-amber-500/15 text-amber-300 border-amber-500/30 hover:bg-amber-500/25"
-      : "bg-rose-500/15 text-rose-300 border-rose-500/30 hover:bg-rose-500/25";
+      ? "bg-warning-surface text-warning-foreground border-border-ink hover:bg-amber-500/25"
+      : "bg-danger-surface text-danger-foreground border-border-ink hover:bg-rose-500/25";
 
   const metricsTitle = review.metrics
     ? `\nTeaching: ${typeof review.metrics.lecture === "number" ? review.metrics.lecture.toFixed(1) : "-"}/5 • DA: ${typeof review.metrics.da === "number" ? review.metrics.da.toFixed(1) : "-"}/5 • Vibe: ${typeof review.metrics.vibe === "number" ? review.metrics.vibe.toFixed(1) : "-"}/5`
@@ -74,11 +74,11 @@ export function FacultyScoreBadge({
       type="button"
       onClick={onOpenReview}
       title={`Faculty Rating: ${wPct}% Score based on ${review.reviews} reviews${metricsTitle}\nClick to view full review.`}
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[12px] font-black transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95 shrink-0 ${toneClass} ${className}`.trim()}
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-xs font-bold transition-all cursor-pointer shadow-2xs shrink-0 ${toneClass} ${className}`.trim()}
     >
-      <span className="text-[12px]">★</span>
+      <span className="text-xs">★</span>
       <span>{wPct}% Score</span>
-      <span className="text-[12px] font-normal opacity-75 font-mono tabular-nums">({review.reviews})</span>
+      <span className="text-xs font-normal opacity-75 font-mono">({review.reviews})</span>
     </button>
   );
 }
@@ -155,35 +155,35 @@ export function FacultySingleReviewStat({
 
   if (loading) {
     return (
-      <div className="p-3 sm:p-4 rounded-2xl bg-zinc-950/60 border border-zinc-800 animate-pulse flex items-center justify-between">
+      <div className="p-3 sm:p-4 rounded-2xl bg-background border border-border-ink animate-pulse flex items-center justify-between">
         <div className="space-y-2">
-          <div className="h-4 w-32 bg-zinc-800 rounded" />
-          <div className="h-3 w-20 bg-zinc-800/60 rounded" />
+          <div className="h-4 w-32 bg-surface-secondary rounded" />
+          <div className="h-3 w-20 bg-surface-secondary rounded" />
         </div>
-        <div className="h-8 w-16 bg-zinc-800 rounded-xl" />
+        <div className="h-8 w-16 bg-surface-secondary rounded-xl" />
       </div>
     );
   }
 
   if (!review || review.reviews === 0) {
     return (
-      <div className="p-3 sm:p-4 rounded-2xl bg-zinc-950/60 border border-zinc-800/80 flex flex-wrap items-center justify-between gap-3 shadow-xs">
-        <div className="flex items-center gap-2.5 text-xs text-zinc-400 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-xs shrink-0 font-bold text-zinc-400">
+      <div className="p-3 sm:p-4 rounded-2xl bg-background border border-border-ink flex flex-wrap items-center justify-between gap-3 shadow-xs">
+        <div className="flex items-center gap-2.5 text-xs text-text-muted min-w-0">
+          <div className="w-8 h-8 rounded-xl bg-surface border border-border-ink flex items-center justify-center text-xs shrink-0 font-bold text-text-muted">
             ★
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-bold text-white truncate">
-              {role && <span className="text-zinc-400 mr-1.5 font-normal">[{role}]</span>}
+            <p className="text-xs font-bold text-text-heading truncate">
+              {role && <span className="text-text-muted mr-1.5 font-normal">[{role}]</span>}
               {name}
             </p>
-            <p className="text-[12px] text-zinc-500">No community reviews logged yet on Vitfac</p>
+            <p className="text-xs text-text-muted">No community reviews logged yet on Vitfac</p>
           </div>
         </div>
         <button
           type="button"
           onClick={onOpenReviewModal}
-          className="text-xs font-bold text-indigo-400 hover:text-indigo-300 transition-colors cursor-pointer"
+          className="text-xs font-bold text-primary hover:text-primary transition-colors cursor-pointer"
         >
           Check Directory →
         </button>
@@ -196,37 +196,37 @@ export function FacultySingleReviewStat({
   const isMidRating = winPct >= 60 && winPct < 80;
 
   return (
-    <div className="p-3.5 sm:p-4 rounded-2xl bg-zinc-950/70 border border-zinc-800 shadow-sm space-y-3">
+    <div className="p-3.5 sm:p-4 rounded-2xl bg-background border border-border-ink shadow-sm space-y-3">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <FacultyAvatar employeeId={employeeId} name={name} size="md" tone={isHighRating ? "indigo" : "zinc"} />
           <div className="min-w-0">
-            <p className="text-xs sm:text-sm font-extrabold text-white truncate font-outfit">
-              {role && <span className="text-zinc-400 mr-1.5 font-normal text-xs">[{role}]</span>}
+            <p className="text-xs sm:text-sm font-bold text-text-heading truncate font-outfit">
+              {role && <span className="text-text-muted mr-1.5 font-normal text-xs">[{role}]</span>}
               {name}
             </p>
-            <p className="text-[12px] text-zinc-400 mt-0.5">
-              Based on <strong className="text-zinc-200">{review.reviews}</strong> verified student reviews
+            <p className="text-xs text-text-muted mt-0.5">
+              Based on <strong className="text-text-muted">{review.reviews}</strong> verified student reviews
             </p>
           </div>
         </div>
 
         <div className="flex flex-col items-end shrink-0">
           <div
-            className={`px-2.5 py-1 rounded-xl flex items-center gap-1.5 text-xs font-black shadow-xs ${
+            className={`px-2.5 py-1 rounded-xl flex items-center gap-1.5 text-xs font-bold shadow-xs ${
               isHighRating
-                ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                ? "bg-success-surface text-success-foreground border border-border-ink"
                 : isMidRating
-                  ? "bg-amber-500/20 text-amber-400 border border-amber-500/30"
-                  : "bg-rose-500/20 text-rose-400 border border-rose-500/30"
+                  ? "bg-warning-surface text-warning-foreground border border-border-ink"
+                  : "bg-danger-surface text-danger-foreground border border-border-ink"
             }`}
           >
             <span>★</span>
             <span>{winPct}%</span>
-            <span className="text-[12px] font-normal opacity-70">W</span>
+            <span className="text-xs font-normal opacity-70">W</span>
           </div>
           {isHighRating && (
-            <span className="text-[12px] font-bold text-emerald-400 mt-1 flex items-center gap-1">
+            <span className="text-xs font-bold text-success-foreground mt-1 flex items-center gap-1">
               <Award className="w-2.5 h-2.5" /> High Recommended
             </span>
           )}
@@ -234,62 +234,62 @@ export function FacultySingleReviewStat({
       </div>
 
       {review.metrics && (
-        <div className="grid grid-cols-3 gap-2 text-center pt-1 border-t border-zinc-800/60">
-          <div className="p-2 sm:p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800/60">
-            <div className="flex items-center justify-center gap-1 text-[12px] font-bold text-zinc-400 mb-0.5">
-              <Flame className="w-3 h-3 text-rose-400" />
+        <div className="grid grid-cols-3 gap-2 text-center pt-1 border-t border-border-ink">
+          <div className="p-2 sm:p-2.5 rounded-xl bg-surface border border-border-ink">
+            <div className="flex items-center justify-center gap-1 text-xs font-bold text-text-muted mb-0.5">
+              <Flame className="w-3 h-3 text-danger-foreground" />
               <span>Teaching</span>
             </div>
-            <div className="text-xs sm:text-sm font-black text-white font-outfit">
+            <div className="text-xs sm:text-sm font-bold text-text-heading font-outfit">
               {typeof review.metrics.lecture === "number" ? review.metrics.lecture.toFixed(1) : "—"}
-              <span className="text-[12px] font-normal text-zinc-500 tabular-nums"> / 5</span>
+              <span className="text-xs font-normal text-text-muted"> / 5</span>
             </div>
           </div>
 
-          <div className="p-2 sm:p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800/60">
-            <div className="flex items-center justify-center gap-1 text-[12px] font-bold text-zinc-400 mb-0.5">
-              <Award className="w-3 h-3 text-indigo-400" />
+          <div className="p-2 sm:p-2.5 rounded-xl bg-surface border border-border-ink">
+            <div className="flex items-center justify-center gap-1 text-xs font-bold text-text-muted mb-0.5">
+              <Award className="w-3 h-3 text-primary" />
               <span>DA / Assign</span>
             </div>
-            <div className="text-xs sm:text-sm font-black text-white font-outfit">
+            <div className="text-xs sm:text-sm font-bold text-text-heading font-outfit">
               {typeof review.metrics.da === "number" ? review.metrics.da.toFixed(1) : "—"}
-              <span className="text-[12px] font-normal text-zinc-500 tabular-nums"> / 5</span>
+              <span className="text-xs font-normal text-text-muted"> / 5</span>
             </div>
           </div>
 
-          <div className="p-2 sm:p-2.5 rounded-xl bg-zinc-900/80 border border-zinc-800/60">
-            <div className="flex items-center justify-center gap-1 text-[12px] font-bold text-zinc-400 mb-0.5">
-              <Sparkles className="w-3 h-3 text-amber-400" />
+          <div className="p-2 sm:p-2.5 rounded-xl bg-surface border border-border-ink">
+            <div className="flex items-center justify-center gap-1 text-xs font-bold text-text-muted mb-0.5">
+              <Sparkles className="w-3 h-3 text-warning-foreground" />
               <span>Class Vibe</span>
             </div>
-            <div className="text-xs sm:text-sm font-black text-white font-outfit">
+            <div className="text-xs sm:text-sm font-bold text-text-heading font-outfit">
               {typeof review.metrics.vibe === "number" ? review.metrics.vibe.toFixed(1) : "—"}
-              <span className="text-[12px] font-normal text-zinc-500 tabular-nums"> / 5</span>
+              <span className="text-xs font-normal text-text-muted"> / 5</span>
             </div>
           </div>
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-2 pt-1 border-t border-zinc-800/60 flex-wrap">
+      <div className="flex items-center justify-between gap-2 pt-1 border-t border-border-ink flex-wrap">
         <div className="flex items-center gap-1.5 flex-wrap flex-1 min-w-0">
-          <span className="text-[12px] font-bold text-zinc-400 uppercase tracking-wider">Top Lore:</span>
+          <span className="font-label text-xs font-bold text-text-muted">Top Lore:</span>
           {review.lore?.green && review.lore.green.length > 0 ? (
             review.lore.green.slice(0, 3).map((item, idx) => (
               <span
                 key={idx}
-                className="text-[12px] font-semibold bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-lg border border-emerald-500/20 truncate max-w-[170px]"
+                className="text-xs font-semibold bg-success-surface text-success-foreground px-2 py-0.5 rounded-lg border border-border-ink truncate max-w-[170px]"
               >
                 ✓ {item.text}
               </span>
             ))
           ) : (
-            <span className="text-[12px] text-zinc-500">No tags recorded</span>
+            <span className="text-xs text-text-muted">No tags recorded</span>
           )}
         </div>
         <button
           type="button"
           onClick={onOpenReviewModal}
-          className="text-xs font-bold text-indigo-400 hover:text-indigo-300 transition-colors flex items-center gap-1 shrink-0 ml-auto cursor-pointer"
+          className="text-xs font-bold text-primary hover:text-primary transition-colors flex items-center gap-1 shrink-0 ml-auto cursor-pointer"
         >
           <span>Full Lore</span>
           <ChevronRight className="w-3.5 h-3.5" />

@@ -1,9 +1,15 @@
 "use client";
 
+import { getAssetPath } from "@/lib/utils";
+
+import Switch from "../shared/primitives/Switch";
+
 import { useState, useEffect } from "react";
-import { useAtom } from "jotai";
-import { settingsAtom } from "@/store";
-import { Switch } from "@amazecontinuityprojects/amazeui";
+import { useAtom, useAtomValue } from "jotai";
+import { settingsAtom, unifiedIdentityAtom } from "@/store";
+import type { UnifiedUserIdentity } from "@/types";
+
+import { api } from "@/lib/sync-engine";
 import {
   Bell,
   Volume2,
@@ -52,7 +58,9 @@ export default function PushNotificationManager() {
   const [subscription, setSubscription] = useState<PushSubscription | null>(null);
   const [fetchStatus, setFetchStatus] = useState<string | null>(null);
   const [isTesting, setIsTesting] = useState(false);
-  const [, setUserID] = useState<string | null>(null);
+  const [userID, setUserID] = useState<string | null>(null);
+  const unifiedIdentity: UnifiedUserIdentity = useAtomValue(unifiedIdentityAtom);
+  const activeUserID = unifiedIdentity.regNumber || userID || "STUDENT";
 
   useEffect(() => {
     try {
@@ -75,7 +83,7 @@ export default function PushNotificationManager() {
 
   async function registerServiceWorker() {
     try {
-      const registration = await navigator.serviceWorker.register("/sw.js");
+      const registration = await navigator.serviceWorker.register(getAssetPath("/sw.js"));
       await navigator.serviceWorker.ready;
       const sub = await registration.pushManager.getSubscription();
       setSubscription(sub);
@@ -141,22 +149,29 @@ export default function PushNotificationManager() {
       const notificationData = { url: window.location.origin };
       if ("serviceWorker" in navigator) {
         const reg = await navigator.serviceWorker.ready;
-        await reg.showNotification("🔔 AmazeCC Push Notifications Active!", {
-          body: "Push alerts & VAPID keys are configured. Click to open AmazeCC.",
+        await reg.showNotification("AmazeCC notifications are on", {
+          body: "Notifications are ready. Tap to open AmazeCC.",
           icon: "/favicon.ico",
           data: notificationData,
         });
       } else {
-        new Notification("🔔 AmazeCC Push Notifications Active!", {
-          body: "Push alerts & VAPID keys are configured. Click to open AmazeCC.",
+        new Notification("AmazeCC notifications are on", {
+          body: "Notifications are ready. Tap to open AmazeCC.",
           icon: "/favicon.ico",
           data: notificationData,
         });
       }
 
-      // Backend subscription registration (/api/notifications/subscribe) was
-      // retired with the API alignment; the browser subscription above is the
-      // single source of truth now.
+      if (activeUserID) {
+        api("notifications/subscribe", {
+          method: "POST",
+          body: {
+            UserID: activeUserID,
+            subscription: JSON.parse(JSON.stringify(sub)),
+            settings,
+          },
+        }).catch((err) => console.warn("Backend push sync warning:", err));
+      }
 
       setFetchStatus("Push notifications successfully enabled!");
       setTimeout(() => setFetchStatus(null), 4000);
@@ -170,8 +185,15 @@ export default function PushNotificationManager() {
     if (!subscription) return;
     try {
       await subscription.unsubscribe();
-      // /api/notifications/unsubscribe was retired; unsubscribing the browser
-      // subscription above is all that is needed.
+      if (activeUserID) {
+        api("notifications/unsubscribe", {
+          method: "POST",
+          body: {
+            UserID: activeUserID,
+            endpoint: subscription.endpoint,
+          },
+        }).catch(() => {});
+      }
       setSubscription(null);
       updateSettingField("pushNotificationsEnabled", false);
       setFetchStatus("Unsubscribed from push notifications.");
@@ -197,7 +219,7 @@ export default function PushNotificationManager() {
       }
 
       const options = {
-        body: "Test Alert: VAPID Key & Service Worker push notifications are functioning! Click to focus AmazeCC.",
+        body: "Your test notification works. Tap to open AmazeCC.",
         icon: "/favicon.ico",
         badge: "/favicon.ico",
         vibrate: settings?.pushVibrationEnabled !== false ? [100, 50, 100] : undefined,
@@ -206,9 +228,9 @@ export default function PushNotificationManager() {
 
       if ("serviceWorker" in navigator) {
         const reg = await navigator.serviceWorker.ready;
-        await reg.showNotification("✨ AmazeCC Push Test Passed!", options);
+        await reg.showNotification("AmazeCC push test passed", options);
       } else {
-        new Notification("✨ AmazeCC Push Test Passed!", options);
+        new Notification("AmazeCC push test passed", options);
       }
 
       setFetchStatus("Test notification sent successfully!");
@@ -223,7 +245,7 @@ export default function PushNotificationManager() {
 
   if (!isSupported) {
     return (
-      <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 border border-amber-200/50 text-xs font-medium">
+      <div className="p-4 rounded-xl bg-warning-surface text-warning-foreground border border-border-ink text-xs font-medium">
         Push notifications are not supported in this browser. Please use Chrome, Edge, Safari or Firefox.
       </div>
     );
@@ -235,30 +257,24 @@ export default function PushNotificationManager() {
   return (
     <div className="space-y-5">
       {/* Master Push Switch Header */}
-      <div className="flex items-center justify-between p-4 rounded-2xl bg-white/60 dark:bg-slate-900/60 border border-gray-200/80 dark:border-gray-800 shadow-xs">
+      <div className="flex items-center justify-between p-4 rounded-2xl bg-surface border-2 border-border-ink shadow-xs">
         <div className="flex items-center gap-3">
-          <div
-            className={`w-10 h-10 rounded-xl flex items-center justify-center ${isEnabled ? "bg-info-surface text-info" : "bg-gray-100 dark:bg-slate-800 text-gray-400"}`}
-          >
-            <Bell size={20} />
-          </div>
           <div>
-            <h4 className="text-sm font-bold text-gray-900 dark:text-white">Push Notifications (VAPID)</h4>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              Receive real-time campus reminders on this device
-            </p>
+            <h4 className="text-sm font-bold text-text-heading">Push notifications</h4>
+            <p className="text-xs text-text-muted">Receive real-time campus reminders on this device</p>
           </div>
         </div>
 
         <Switch
           checked={isEnabled}
+          label="Push notifications"
           onCheckedChange={(checked) => (checked ? subscribeToPush() : unsubscribeFromPush())}
         />
       </div>
 
       {fetchStatus && (
         <div
-          className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${isErrorStatus ? "bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200/40" : "bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 border border-emerald-200/40"}`}
+          className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${isErrorStatus ? "bg-danger-surface text-danger-foreground border border-border-ink" : "bg-success-surface text-success-foreground border border-border-ink"}`}
         >
           {isErrorStatus ? <AlertTriangle size={14} /> : <CheckCircle size={14} />}
           <span>{fetchStatus}</span>
@@ -268,19 +284,17 @@ export default function PushNotificationManager() {
       {isEnabled && (
         <div className="space-y-4 animate-fadeIn">
           {/* Test Push Button */}
-          <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="p-4 rounded-2xl border border-border-ink flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-bold text-gray-900 dark:text-white flex items-center gap-1.5">
-                <Sparkles size={13} className="text-info" /> Test Notification System
+              <p className="text-xs font-bold text-text-heading flex items-center gap-1.5">
+                <Sparkles size={13} className="text-primary" /> Test Notification System
               </p>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                Send an instant VAPID push notification to verify permissions
-              </p>
+              <p className="text-xs text-text-muted mt-0.5">Send a test notification to check your settings</p>
             </div>
             <button
               onClick={sendTestNotification}
               disabled={isTesting}
-              className="px-3.5 py-2 rounded-xl bg-primary hover:bg-primary/90 active:scale-95 text-primary-foreground text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
+              className="px-3.5 py-2 rounded-xl bg-primary hover:brightness-110 text-primary-foreground text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
             >
               <Send size={13} />
               {isTesting ? "Sending..." : "Test Push"}
@@ -288,16 +302,14 @@ export default function PushNotificationManager() {
           </div>
 
           {/* Trigger Categories */}
-          <div className="p-4 rounded-2xl bg-white/60 dark:bg-slate-900/60 border border-gray-200/80 dark:border-gray-800 space-y-3">
+          <div className="p-4 rounded-2xl bg-surface border-2 border-border-ink space-y-3">
             <div className="flex items-center justify-between">
-              <h5 className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 font-outfit">
-                Notification Triggers
-              </h5>
+              <h5 className="font-label text-xs font-bold text-text-muted">Notification Triggers</h5>
 
               {/* Class Reminder Lead Time Selector */}
-              <div className="flex items-center gap-1.5 bg-gray-100 dark:bg-black/50 px-2.5 py-1 rounded-xl border border-gray-200/60 dark:border-gray-800">
-                <Clock size={12} className="text-info" />
-                <span className="text-xs font-bold text-gray-500">Class Alert:</span>
+              <div className="flex items-center gap-1.5 bg-surface-secondary px-2.5 py-1 rounded-xl border-2 border-border-ink">
+                <Clock size={12} className="text-primary" />
+                <span className="text-xs font-bold text-text-muted">Class Alert:</span>
                 <SelectField
                   value={String(settings?.classReminderLeadMinutes || 15)}
                   onChange={(val) => updateSettingField("classReminderLeadMinutes", Number(val))}
@@ -310,7 +322,7 @@ export default function PushNotificationManager() {
                   size="xs"
                   role="group"
                   aria-label="Class alert lead time"
-                  className="w-auto shrink-0 [&>button:first-child]:border-none [&>button:first-child]:bg-transparent [&>button:first-child]:px-0 [&>button:first-child]:text-xs [&>button:first-child]:text-info"
+                  className="w-auto shrink-0 [&>button:first-child]:border-none [&>button:first-child]:bg-transparent [&>button:first-child]:px-0 [&>button:first-child]:text-xs [&>button:first-child]:text-primary dark:[&>button:first-child]:text-primary"
                 />
               </div>
             </div>
@@ -319,73 +331,87 @@ export default function PushNotificationManager() {
               {[
                 {
                   key: "notifyLowAttendance",
-                  label: "Low attendance",
+                  label: "Low Attendance Alerts",
                   desc: "Notify immediately when course attendance drops below target",
                   icon: AlertTriangle,
-                  color: "text-info",
+                  color: "text-danger-foreground",
                 },
                 {
                   key: "notifyClassReminders",
                   label: "Class Timetable Reminders",
                   desc: "Remind before next scheduled lecture starts",
                   icon: Calendar,
-                  color: "text-info",
+                  color: "text-primary",
+                },
+                {
+                  key: "notifyAttendanceDrop",
+                  label: "Below-target attendance alert",
+                  desc: "When a sync drops a course under your attendance goal",
+                  icon: Calendar,
+                  color: "text-danger-foreground",
                 },
                 {
                   key: "notifyExamAlerts",
                   label: "Exam Schedule & Timetable Alerts",
                   desc: "Alerts for upcoming CAT/FAT exam dates & venues",
                   icon: FileText,
-                  color: "text-info",
+                  color: "text-warning-foreground",
                 },
                 {
                   key: "notifyMarksRelease",
+                  soon: true,
                   label: "Marks & Grade Release Alerts",
                   desc: "Push notification when new CAT/FAT/Lab marks are published",
                   icon: Award,
-                  color: "text-info",
+                  color: "text-success-foreground",
                 },
                 {
                   key: "notifyMessServing",
+                  soon: true,
                   label: "Hostel Mess Serving Alerts",
                   desc: "Notifications when Breakfast, Lunch, Snacks or Dinner serving starts",
                   icon: Utensils,
-                  color: "text-info",
+                  color: "text-teal-500",
                 },
                 {
                   key: "notifyHostelLeave",
+                  soon: true,
                   label: "Hostel Leave & Outpass Approvals",
                   desc: "Instant alert when warden approves or updates leave status",
                   icon: Plane,
-                  color: "text-info",
+                  color: "text-danger-foreground",
                 },
                 {
                   key: "notifyBusUpdates",
+                  soon: true,
                   label: "Day Scholar Bus Schedule Alerts",
                   desc: "Updates on bus routes, timings and delay alerts",
                   icon: Bus,
-                  color: "text-info",
+                  color: "text-warning-foreground",
                 },
                 {
                   key: "notifyLibraryBooks",
+                  soon: true,
                   label: "Library Due Date Reminders",
                   desc: "Reminders before Koha library book return deadlines",
                   icon: BookMarked,
-                  color: "text-info",
+                  color: "text-primary",
                 },
                 {
                   key: "notifyAssignments",
+                  soon: true,
                   label: "LMS & Assignment Reminders",
                   desc: "Remind about pending VITOL / Moodle assignment deadlines",
                   icon: BookOpen,
-                  color: "text-info",
+                  color: "text-primary",
                 },
                 {
                   key: "notifyCirculars",
+                  soon: true,
                   label: "Academic Circulars & Notices",
                   desc: "Instant alert on new university circulars and announcements",
                   icon: Bell,
-                  color: "text-info",
+                  color: "text-primary",
                 },
               ].map((item) => {
                 const ItemIcon = item.icon;
@@ -393,13 +419,20 @@ export default function PushNotificationManager() {
                 return (
                   <div
                     key={item.key}
-                    className="flex items-center justify-between p-2.5 rounded-xl bg-gray-50/70 dark:bg-black/40 border border-gray-100 dark:border-gray-800/60"
+                    className="flex items-center justify-between p-2.5 rounded-xl bg-surface-secondary border-2 border-border-ink"
                   >
                     <div className="flex items-center gap-2.5">
                       <ItemIcon size={15} className={item.color} />
                       <div>
-                        <p className="text-xs font-semibold text-gray-800 dark:text-gray-200">{item.label}</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">{item.desc}</p>
+                        <p className="text-xs font-semibold text-text-primary">
+                          {item.label}
+                          {(item as { soon?: boolean }).soon ? (
+                            <span className="ml-1.5 rounded-[6px] border-2 border-border-ink bg-highlight px-1 font-mono text-xs font-bold uppercase text-highlight-foreground">
+                              Soon
+                            </span>
+                          ) : null}
+                        </p>
+                        <p className="text-xs text-text-muted">{item.desc}</p>
                       </div>
                     </div>
                     <Switch checked={active} onCheckedChange={(val) => updateSettingField(item.key as any, val)} />
@@ -410,18 +443,16 @@ export default function PushNotificationManager() {
           </div>
 
           {/* Sound & Quiet Hours */}
-          <div className="p-4 rounded-2xl bg-white/60 dark:bg-slate-900/60 border border-gray-200/80 dark:border-gray-800 space-y-3">
-            <h5 className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 font-outfit">
-              Sound & Quiet Hours
-            </h5>
+          <div className="p-4 rounded-2xl bg-surface border-2 border-border-ink space-y-3">
+            <h5 className="font-label text-xs font-bold text-text-muted">Sound & Quiet Hours</h5>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="flex items-center justify-between p-3 rounded-xl bg-gray-50/70 dark:bg-black/40 border border-gray-100 dark:border-gray-800/60">
+              <div className="flex items-center justify-between p-3 rounded-xl bg-surface-secondary border-2 border-border-ink">
                 <div className="flex items-center gap-2">
-                  <Volume2 size={15} className="text-info" />
+                  <Volume2 size={15} className="text-primary" />
                   <div>
-                    <p className="text-xs font-semibold text-gray-800 dark:text-gray-200">Alert Sound</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">Play notification sound</p>
+                    <p className="text-xs font-semibold text-text-primary">Alert Sound</p>
+                    <p className="text-xs text-text-muted">Play notification sound</p>
                   </div>
                 </div>
                 <Switch
@@ -430,12 +461,12 @@ export default function PushNotificationManager() {
                 />
               </div>
 
-              <div className="flex items-center justify-between p-3 rounded-xl bg-gray-50/70 dark:bg-black/40 border border-gray-100 dark:border-gray-800/60">
+              <div className="flex items-center justify-between p-3 rounded-xl bg-surface-secondary border-2 border-border-ink">
                 <div className="flex items-center gap-2">
-                  <Moon size={15} className="text-info" />
+                  <Moon size={15} className="text-primary" />
                   <div>
-                    <p className="text-xs font-semibold text-gray-800 dark:text-gray-200">Quiet Hours Mode</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">Mute alerts during night</p>
+                    <p className="text-xs font-semibold text-text-primary">Quiet Hours Mode</p>
+                    <p className="text-xs text-text-muted">Mute alerts during night</p>
                   </div>
                 </div>
                 <Switch
@@ -446,21 +477,21 @@ export default function PushNotificationManager() {
             </div>
 
             {settings?.pushQuietHoursEnabled && (
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-100 dark:bg-black/60 border border-gray-200 dark:border-gray-800">
-                <span className="text-xs font-bold text-gray-700 dark:text-gray-300">Quiet Hours Range:</span>
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-surface-secondary border-2 border-border-ink">
+                <span className="text-xs font-bold text-text-primary">Quiet Hours Range:</span>
                 <div className="flex items-center gap-2">
                   <input
                     type="time"
                     value={settings?.pushQuietHoursStart || "22:00"}
                     onChange={(e) => updateSettingField("pushQuietHoursStart", e.target.value)}
-                    className="px-2 py-1 rounded bg-white dark:bg-slate-800 border border-gray-300 dark:border-gray-700 text-xs font-medium text-gray-900 dark:text-white"
+                    className="px-2 py-1 rounded bg-surface border-2 border-border-ink text-xs font-medium text-text-heading"
                   />
-                  <span className="text-xs font-bold text-gray-400">to</span>
+                  <span className="text-xs font-bold text-text-muted">to</span>
                   <input
                     type="time"
                     value={settings?.pushQuietHoursEnd || "07:00"}
                     onChange={(e) => updateSettingField("pushQuietHoursEnd", e.target.value)}
-                    className="px-2 py-1 rounded bg-white dark:bg-slate-800 border border-gray-300 dark:border-gray-700 text-xs font-medium text-gray-900 dark:text-white"
+                    className="px-2 py-1 rounded bg-surface border-2 border-border-ink text-xs font-medium text-text-heading"
                   />
                 </div>
               </div>
@@ -468,15 +499,15 @@ export default function PushNotificationManager() {
           </div>
 
           {/* Optional VAPID Key Customization */}
-          <div className="p-4 rounded-2xl bg-white/60 dark:bg-slate-900/60 border border-gray-200/80 dark:border-gray-800 space-y-2">
+          <div className="p-4 rounded-2xl bg-surface border-2 border-border-ink space-y-2">
             <div className="flex items-center justify-between">
-              <h5 className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 font-outfit flex items-center gap-1.5">
-                <Key size={13} className="text-info" /> VAPID Server Public Key
+              <h5 className="font-label text-xs font-bold text-text-muted flex items-center gap-1.5">
+                <Key size={13} className="text-warning-foreground" /> Custom notification key
               </h5>
               {settings?.customVapidKey && (
                 <button
                   onClick={() => updateSettingField("customVapidKey", "")}
-                  className="text-xs text-info hover:underline font-semibold cursor-pointer"
+                  className="text-xs text-primary hover:underline font-semibold cursor-pointer"
                 >
                   Reset Default
                 </button>
@@ -484,10 +515,10 @@ export default function PushNotificationManager() {
             </div>
             <input
               type="text"
-              placeholder="System Default Key active (Paste custom VAPID public key if self-hosting)"
+              placeholder="Default key active; enter a custom key for self-hosting"
               value={settings?.customVapidKey || ""}
               onChange={(e) => updateSettingField("customVapidKey", e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-gray-50 dark:bg-black/50 border border-gray-200 dark:border-gray-800 text-xs font-mono text-gray-900 dark:text-white placeholder-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className="w-full px-3 py-2 rounded-xl bg-surface-secondary border-2 border-border-ink text-xs font-mono text-text-heading placeholder:text-text-muted focus:outline-none"
             />
           </div>
         </div>

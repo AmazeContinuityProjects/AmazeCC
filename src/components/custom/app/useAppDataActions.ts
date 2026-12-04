@@ -1,5 +1,8 @@
 "use client";
 
+import { getAssetPath } from "@/lib/utils";
+import { rebaseDemoDates } from "@/lib/demoDates";
+
 import { useCallback } from "react";
 import config from "../../../../config.json";
 import { syncEngine, cancelAllRequests } from "@/lib/sync-engine";
@@ -79,7 +82,7 @@ export function useAppDataActions({
   const handleLogin = useCallback(
     async (currSemesterID = config.semesterIDs[config.semesterIDs.length - 2], loginIds?: Ids) => {
       if (demoMode || IDs.VtopUsername === "demo") {
-        const demoData = await (await fetch("/data/demoData.json")).json();
+        const demoData = rebaseDemoDates(await (await fetch(getAssetPath("/data/demoData.json"))).json());
         setDemoMode(true);
         storage.demoMode.set(true);
         setIsReloading(true);
@@ -153,6 +156,15 @@ export function useAppDataActions({
         }
 
         const isHosteller = (profileRes as any)?.isHosteller ?? false;
+        // Fill in residency from VTOP when the student has not chosen one, so
+        // hosteller-only (mess) and day-scholar-only (transport) parts show
+        // for the right people without asking.
+        const vtopFlag = (profileRes as any)?.isHosteller;
+        if (typeof vtopFlag === "boolean" && !settings.residentialStatus) {
+          setSettings((prev: any) =>
+            prev.residentialStatus ? prev : { ...prev, residentialStatus: vtopFlag ? "hosteller" : "dayscholar" },
+          );
+        }
 
         const coreData = await syncEngine.sync<any>("core", {
           semesterId: currSemesterID,
@@ -314,7 +326,7 @@ export function useAppDataActions({
         ) ?? BUILT_IN_MODES.find((m) => m.id === "quarterly")!;
 
       if (demoMode) {
-        const demoData = await (await fetch("/data/demoData.json")).json();
+        const demoData = await (await fetch(getAssetPath("/data/demoData.json"))).json();
         setIsReloading(true);
         openSyncSession("Demo environment");
 

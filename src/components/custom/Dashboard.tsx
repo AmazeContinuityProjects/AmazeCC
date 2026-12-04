@@ -1,6 +1,7 @@
 "use client";
 import NavigationTabs from "./header/NavigationTabs";
-import { useState, useEffect, useCallback, memo } from "react";
+import { useEdgeSwipeBack } from "@/lib/useEdgeSwipeBack";
+import { useState, useEffect, memo } from "react";
 import { useAtom } from "jotai";
 import {
   attendanceDataAtom,
@@ -139,53 +140,15 @@ function DashboardContent({
     fresherResources,
     showInterfaceOnboarding,
     setShowInterfaceOnboarding,
-  } = useDashboardWelcomeState({ demoMode, interfaceChosen: settings?.interfaceChosen });
+  } = useDashboardWelcomeState({
+    demoMode,
+    interfaceChosen: settings?.interfaceChosen,
+    regNumber: unifiedIdentity.regNumber || IDs?.VtopUsername || "",
+  });
 
   const [isSubpageOpen, setIsSubpageOpen] = useState(false);
   const [showFeedbackStatus, setShowFeedbackStatus] = useState(false);
   const [ffcsFeedback, setFfcsFeedback] = useState<any>(null);
-
-  // Stable identities for the callbacks handed to the memoized shell and the
-  // lazy feature screens. Inline arrows here were recreated on every render,
-  // which defeated memo even when nothing the student sees had changed.
-  const dismissFresherWelcome = useCallback(() => {
-    localStorage.setItem("fresherWelcomeDismissed", "true");
-    setShowFresherWelcome(false);
-  }, [setShowFresherWelcome]);
-
-  const completeInterfaceOnboarding = useCallback(() => {
-    setShowInterfaceOnboarding(false);
-  }, [setShowInterfaceOnboarding]);
-
-  const changeCurrSemester = useCallback(
-    (val: string) => {
-      setSettings((prev) => ({ ...prev, currSemesterID: val }));
-      const mapped = mapToFinalSemesterId(val);
-      if (mapped) broadcastGlobalSemesterChange(mapped);
-    },
-    [setSettings],
-  );
-
-  const changePassword = useCallback(
-    (val: string[]) => {
-      setIDs((prev) => ({ ...prev, VtopUsername: val[0], VtopPassword: val[1] }));
-      localStorage.setItem("IDs", JSON.stringify({ ...IDs, VtopUsername: val[0], VtopPassword: val[1] }));
-    },
-    [IDs, setIDs],
-  );
-
-  const openFeedbackStatus = useCallback(() => setShowFeedbackStatus(true), []);
-
-  const openCourse = useCallback(
-    (courseCode: string) => {
-      setCourseDashboardTarget({ courseCode, targetTab: "overview" });
-      setActiveTab("academics");
-      setActiveSubTab("course-dashboard");
-    },
-    [setCourseDashboardTarget, setActiveTab, setActiveSubTab],
-  );
-
-  const clearCourseTarget = useCallback(() => setCourseDashboardTarget(null), [setCourseDashboardTarget]);
 
   // Grades + feedback dialogs register themselves for system back via
   // BottomSheet; nothing to do here.
@@ -207,10 +170,15 @@ function DashboardContent({
   // runs cached into `cache_ffcs_feedback` — fetching on mount costs a VTOP
   // round trip (or a captcha login) per app start just to paint a stat.
 
+  useEdgeSwipeBack();
+
   if (showFresherWelcome) {
     return (
       <FresherWelcomePage
-        onDismiss={dismissFresherWelcome}
+        onDismiss={() => {
+          localStorage.setItem("fresherWelcomeDismissed", "true");
+          setShowFresherWelcome(false);
+        }}
         username={unifiedIdentity.regNumber || IDs?.VtopUsername || ""}
         friendlyName={unifiedIdentity.friendlyName || settings?.friendlyName || ""}
         eptData={fresherEptData}
@@ -228,7 +196,9 @@ function DashboardContent({
         settings={settings}
         setSettings={setSettings}
         username={unifiedIdentity.regNumber || IDs?.VtopUsername}
-        onComplete={completeInterfaceOnboarding}
+        onComplete={() => {
+          setShowInterfaceOnboarding(false);
+        }}
         attendanceData={attendanceData}
         marksData={marksData}
         hostelData={hostelData}
@@ -248,7 +218,15 @@ function DashboardContent({
   }
 
   return (
-    <div className="dashboard-shell w-full max-w-md md:max-w-full mx-auto overflow-visible">
+    <div className="dashboard-shell w-full max-w-[448px] md:max-w-full mx-auto overflow-visible">
+      {/* Keyboard users: jump past the sidebar's ~10 controls to the page.
+          Hidden until focused (R11). */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-[10px] focus:border-2 focus:border-border-ink focus:bg-ochre focus:px-4 focus:py-2 focus:font-mono focus:text-sm focus:font-bold focus:uppercase focus:text-obsidian focus:shadow-brutal-sm"
+      >
+        Skip to content
+      </a>
       <NavigationTabs
         activeTab={activeTab}
         onCollapseScreenChange={onCollapseScreenChange}
@@ -256,12 +234,22 @@ function DashboardContent({
         handleLogOutRequest={handleLogOutRequest}
         handleReloadRequest={handleReloadRequest}
         currSemesterID={settings.currSemesterID}
-        setCurrSemesterID={changeCurrSemester}
+        setCurrSemesterID={(val: string) => {
+          setSettings((prev) => {
+            const next = { ...prev, currSemesterID: val };
+            return next;
+          });
+          const mapped = mapToFinalSemesterId(val);
+          if (mapped) broadcastGlobalSemesterChange(mapped);
+        }}
         handleLogin={handleLogin}
         setIsReloading={setIsReloading}
         username={unifiedIdentity.regNumber || IDs.VtopUsername}
         password={IDs.VtopPassword}
-        setPassword={changePassword}
+        setPassword={(val: string[]) => {
+          setIDs((prev) => ({ ...prev, VtopUsername: val[0], VtopPassword: val[1] }));
+          localStorage.setItem("IDs", JSON.stringify({ ...IDs, VtopUsername: val[0], VtopPassword: val[1] }));
+        }}
         settings={settings}
         setSettings={setSettings}
         attendancePercentage={attendancePercentage}
@@ -284,12 +272,14 @@ function DashboardContent({
         setActiveMoreSubTab={setActiveMoreSubTab}
         activeProfileSubTab={activeProfileSubTab}
         setActiveProfileSubTab={setActiveProfileSubTab}
-        onOpenFeedbackStatus={openFeedbackStatus}
+        onOpenFeedbackStatus={() => setShowFeedbackStatus(true)}
         onOpenCommandPalette={onOpenCommandPalette}
       />
 
       <div
-        className={`dashboard-content relative bg-gray-50/50  dark:bg-black min-h-[100dvh] text-gray-900  dark:text-gray-100 transition-all duration-300 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-0 ${settings.isSidebarCollapsed ? "md:pl-24" : "md:pl-80"} w-full overflow-x-clip`}
+        id="main-content"
+        tabIndex={-1}
+        className={`dashboard-content relative bg-background min-h-[100dvh] text-text-primary transition-[padding] duration-300 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-0 ${settings.isSidebarCollapsed ? "md:pl-[72px]" : "md:pl-[72px] lg:pl-[280px]"} w-full overflow-x-clip`}
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
         <AnimatePresence>
@@ -313,7 +303,7 @@ function DashboardContent({
           onClose={() => setShowFeedbackStatus(false)}
           loginToVTOP={loginToVTOP}
         />
-        <div className="px-6 py-4 md:p-6 lg:p-10 max-w-7xl mx-auto w-full">
+        <div className="px-4 py-4 sm:px-6 md:p-6 lg:p-10 max-w-7xl 2xl:max-w-[1440px] mx-auto w-full">
           <DashboardRoute route="home">
             <DashboardHomeFeature
               attendanceData={attendanceData}
@@ -362,7 +352,11 @@ function DashboardContent({
               handleCalendarFetch={handleCalendarFetch}
               handleFetchMoodle={handleFetchMoodle}
               setActiveTab={setActiveTab}
-              onOpenCourse={openCourse}
+              onOpenCourse={(courseCode) => {
+                setCourseDashboardTarget({ courseCode, targetTab: "overview" });
+                setActiveTab("academics");
+                setActiveSubTab("course-dashboard");
+              }}
               onSystemBack={onSystemBack}
               loginToVTOP={loginToVTOP}
               resetKey={activePageResetKey}
@@ -386,7 +380,7 @@ function DashboardContent({
               handleFetchGrades={handleAllGradesFetch}
               handleScheduleFetch={handleFetchSchedule}
               courseDashboardTarget={courseDashboardTarget}
-              onClearCourseTarget={clearCourseTarget}
+              onClearCourseTarget={() => setCourseDashboardTarget(null)}
               resetKey={activePageResetKey}
             />
           </DashboardRoute>

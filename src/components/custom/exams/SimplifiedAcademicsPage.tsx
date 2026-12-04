@@ -1,6 +1,7 @@
+import { courseAccent } from "@/lib/courseColors";
 import { useState, useMemo, useCallback } from "react";
 import { ChipTabs, EmptyPanel, PageShell, SelectField } from "../shared/primitives";
-import { SEARCH_FIELD, TILE_INTERACTIVE_ROW, TEXT_CAPTION, SEARCH_ICON, TEXT_BLOCK } from "@/lib/uiTokens";
+import { LIST_ROW, LIST_SHELL, SEARCH_FIELD, TILE_INTERACTIVE_ROW } from "@/lib/uiTokens";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import { loadFrozenPastSemesters } from "@/lib/pastDataSync";
 import { BookOpen, Search, ChevronRight, GraduationCap, History, Sparkles } from "lucide-react";
@@ -572,104 +573,91 @@ export default function SimplifiedAcademicsPage({
     const norm = normalizeCourse(main || course);
     const displayCode = norm.baseCode || norm.code || course.courseCode;
     const displayTitle = norm.title || course.courseTitle;
-    const courseTypeLabel = isEmbedded
-      ? "Embedded Theory + Lab"
-      : norm.componentType === "Lab Only" || course.lab
-        ? "Lab Only"
-        : "Theory Only";
 
     const grandWeightage = calculateGrandWeightage(course, decimalValues);
-
-    // Stat styling based on performance percentage
-    let statColor = "text-zinc-400";
-    if (course.grade) {
-      statColor = "text-indigo-500 dark:text-indigo-400";
-    } else if (grandWeightage.percentage !== null) {
-      if (grandWeightage.percentage >= 80) statColor = "text-emerald-600 dark:text-emerald-400";
-      else if (grandWeightage.percentage >= 65) statColor = "text-amber-600 dark:text-amber-400";
-      else statColor = "text-red-600 dark:text-red-400";
-    }
 
     return (
       <div
         key={course.courseCode}
         {...clickable(() => handleCourseClick(course.courseCode))}
-        className={`${TILE_INTERACTIVE_ROW} hover:border-indigo-500/40 dark:hover:border-indigo-500/40 duration-200 group select-none`}
+        className={`${LIST_ROW} relative group cursor-pointer select-none border-b-2 last:border-b-0`}
+        // Divider in the course's own colour, muted (owner: use the side
+        // stripe's colour for the bottom border instead of one grey line).
+        style={{ borderBottomColor: `color-mix(in oklab, ${courseAccent(course.courseCode)} 55%, transparent)` }}
       >
-        {/* Left Column: Clean Icon + Course Code, Title & Subtitle */}
-        <div className={`flex items-center gap-3 ${TEXT_BLOCK}`}>
-          {/* Clean minimal icon */}
-          <div
-            className={`w-10 h-10 sm:w-11 sm:h-11 rounded-2xl flex items-center justify-center shrink-0 border ${
-              isEmbedded
-                ? "bg-purple-500/10 border-purple-500/20 text-purple-600 dark:text-purple-400"
-                : course.lab
-                  ? "bg-teal-500/10 border-teal-500/20 text-teal-600 dark:text-teal-400"
-                  : "bg-blue-500/10 border-blue-500/20 text-blue-600 dark:text-blue-400"
-            }`}
-          >
-            <BookOpen className="w-5 h-5" />
-          </div>
-
-          {/* Course Details */}
-          <div className={TEXT_BLOCK}>
-            <div className="flex items-center gap-2">
-              <span className="text-xs sm:text-sm font-black text-zinc-900 dark:text-white font-outfit tracking-tight">
-                {displayCode}
-              </span>
+        {/* Course colour stripe, same colour as on Home (courseAccent). */}
+        <span
+          aria-hidden
+          className="absolute inset-y-0 left-0 w-1.5"
+          style={{ backgroundColor: courseAccent(course.courseCode) }}
+        />
+        {/* Calm row (owner: rows were cluttered; StudentCC-style): the name,
+            one quiet line (code · type · credits), the score with its
+            percentage, and a thin progress bar. No badge boxes. */}
+        <div className="min-w-0 flex-1 pl-1.5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="line-clamp-2 font-outfit text-base font-bold leading-snug text-text-heading">
+                {displayTitle}
+              </p>
+              <p className="mt-0.5 truncate text-xs text-text-muted">
+                {[
+                  displayCode,
+                  isEmbedded ? "Embedded" : course.lab ? "Lab" : "Theory",
+                  (norm.credits ?? course.credits) > 0
+                    ? `${norm.credits ?? course.credits} ${Number(norm.credits ?? course.credits) === 1 ? "credit" : "credits"}`
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
             </div>
-
-            {/* Course Title */}
-            <p className="text-xs text-zinc-700 dark:text-zinc-200 font-bold truncate mt-0.5 font-outfit">
-              {displayTitle}
-            </p>
-
-            {/* Subtitle containing course type, credits and slot */}
-            <p className="text-xs text-zinc-400 dark:text-zinc-500 font-medium truncate mt-0.5">
-              {courseTypeLabel}
-              {(norm.credits ?? course.credits) > 0 ? ` • ${norm.credits ?? course.credits} Credits` : ""}
-              {norm.slotDisplay || main?.slotName || main?.slot
-                ? ` • ${norm.slotDisplay || main.slotName || main.slot}`
-                : ""}
-            </p>
+            <div className="flex shrink-0 items-start gap-1 text-right">
+              {course.grade ? (
+                <div>
+                  <p data-private="marks" className="font-display text-xl font-bold leading-none text-text-heading">
+                    {course.grade}
+                  </p>
+                  <p className="mt-1 text-xs text-text-muted">Final grade</p>
+                </div>
+              ) : grandWeightage.hasAssessments ? (
+                <div>
+                  <p
+                    data-private="marks"
+                    className="whitespace-nowrap font-display text-lg font-bold leading-none tabular-nums text-text-heading"
+                  >
+                    {grandWeightage.maxWeight > 0
+                      ? `${grandWeightage.displayScore} / ${grandWeightage.displayMax}`
+                      : `${grandWeightage.displayScore}`}
+                  </p>
+                  {grandWeightage.percentage !== null && grandWeightage.maxWeight !== 100 ? (
+                    <p data-private="marks" className="mt-1 text-xs text-text-muted tabular-nums">
+                      {formatUpToTwoDecimals(grandWeightage.percentage, decimalValues)}%
+                    </p>
+                  ) : null}
+                </div>
+              ) : (
+                <p className="pt-0.5 text-xs text-text-muted">No marks yet</p>
+              )}
+              <ChevronRight className="mt-0.5 h-4 w-4 text-text-muted" aria-hidden />
+            </div>
           </div>
-        </div>
-
-        {/* Right Column: Overall Grand Weightage Points Scored & Forward Arrow */}
-        <div className="flex items-center gap-2.5 shrink-0 text-right">
-          <div>
-            {course.grade ? (
-              <div className="flex flex-col items-end">
-                <span className="text-xl font-black font-outfit leading-[1.3] tabular-nums text-indigo-500 dark:text-indigo-400">
-                  Grade {course.grade}
-                </span>
-                <span className="text-xs text-zinc-400 font-medium">Final Grade</span>
-              </div>
-            ) : grandWeightage.hasAssessments ? (
-              <div className="flex flex-col items-end">
-                <span data-private className={`text-xl font-black font-outfit leading-[1.3] tabular-nums ${statColor}`}>
-                  {grandWeightage.maxWeight > 0
-                    ? `${grandWeightage.displayScore} / ${grandWeightage.displayMax}`
-                    : `${grandWeightage.displayScore}`}
-                </span>
-                <span className="text-xs font-bold text-zinc-400 mt-0.5">
-                  {grandWeightage.percentage !== null
-                    ? `${formatUpToTwoDecimals(grandWeightage.percentage, decimalValues)}% Score`
-                    : "Weightage"}
-                </span>
-              </div>
-            ) : (
-              <div className="flex flex-col items-end">
-                <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500">Pending</span>
-                <span className="text-xs text-zinc-500">No marks yet</span>
-              </div>
-            )}
-          </div>
-
-          {/* Navigation indicator */}
-          <div className="p-1 rounded-lg text-zinc-400 group-hover:text-indigo-500 dark:group-hover:text-indigo-400 group-hover:translate-x-0.5 transition-all">
-            <ChevronRight className="w-4 h-4" />
-          </div>
+          {!course.grade && grandWeightage.hasAssessments && grandWeightage.percentage !== null ? (
+            // Thicker bar with a visible track, filled in the course colour
+            // (teammate review: the track was barely visible).
+            <div
+              className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full border border-border-muted bg-surface-tertiary"
+              aria-hidden
+            >
+              <div
+                className="h-full rounded-full"
+                style={{
+                  width: `${Math.max(0, Math.min(100, grandWeightage.percentage))}%`,
+                  backgroundColor: courseAccent(course.courseCode),
+                }}
+              />
+            </div>
+          ) : null}
         </div>
       </div>
     );
@@ -702,13 +690,13 @@ export default function SimplifiedAcademicsPage({
       >
         {/* Search */}
         <div className="relative w-full">
-          <Search className={SEARCH_ICON} />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search past course code or name..."
-            className={`${SEARCH_FIELD} pl-9 pr-4 text-xs sm:text-sm shadow-2xs focus:ring-2 focus:ring-indigo-500`}
+            className={`${SEARCH_FIELD} pl-9 pr-4 text-xs sm:text-sm shadow-2xs focus:ring-2 focus:ring-border-ink`}
           />
         </div>
 
@@ -724,35 +712,29 @@ export default function SimplifiedAcademicsPage({
                   {/* Semester Header Strip */}
                   <div className="flex items-center justify-between px-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs sm:text-sm font-black text-zinc-900 dark:text-white font-outfit">
+                      <span className="text-xs sm:text-sm font-bold text-text-heading font-outfit">
                         {sem.semesterName}
                       </span>
-                      <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500">
-                        ({filteredSemCourses.length} courses)
-                      </span>
+                      <span className="text-xs font-bold text-text-muted">({filteredSemCourses.length} courses)</span>
                     </div>
-                    {sem.gpa && (
-                      <span className="text-xs font-black text-indigo-600 dark:text-indigo-400 font-outfit">
-                        GPA: {sem.gpa}
-                      </span>
-                    )}
+                    {sem.gpa && <span className="text-xs font-bold text-primary font-outfit">GPA: {sem.gpa}</span>}
                   </div>
 
                   {/* Course Pills */}
-                  <div className="space-y-2">{filteredSemCourses.map(renderCoursePill)}</div>
+                  <div className={`${LIST_SHELL} divide-y-0`}>{filteredSemCourses.map(renderCoursePill)}</div>
                 </div>
               );
             })
           ) : (
             <EmptyPanel
               variant="dashed"
-              icon={<History className="w-8 h-8 text-zinc-400 mx-auto" />}
+              icon={<History className="w-8 h-8 text-text-muted mx-auto" />}
               title="No archived course records found for earlier semesters."
               action={
                 setActiveSubTab ? (
                   <button
                     onClick={() => setActiveSubTab("grades")}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-11 rounded-xl bg-purple-600 hover:bg-purple-700 active:bg-purple-800 text-white text-xs font-bold transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:brightness-110 text-primary-foreground text-xs font-bold transition-colors cursor-pointer"
                   >
                     <GraduationCap className="w-4 h-4" />
                     <span>View Grade History</span>
@@ -782,13 +764,14 @@ export default function SimplifiedAcademicsPage({
       <div className="space-y-3">
         {/* Search Input */}
         <div className="relative">
-          <Search className={SEARCH_ICON} />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search course code or name..."
-            className={`${SEARCH_FIELD} pl-9 pr-4 text-xs sm:text-sm shadow-2xs focus:ring-2 focus:ring-indigo-500`}
+            aria-label="Search your courses"
+            className={`${SEARCH_FIELD} pl-9 pr-4 text-xs sm:text-sm shadow-2xs focus:ring-2 focus:ring-border-ink`}
           />
         </div>
 
@@ -808,40 +791,41 @@ export default function SimplifiedAcademicsPage({
       {/* ── CURRENT SEMESTER COURSES PILLS LIST ── */}
       <div className="space-y-2">
         {filteredCurrentCourses.length > 0 ? (
-          filteredCurrentCourses.map(renderCoursePill)
+          <div className={`${LIST_SHELL} divide-y-0`}>{filteredCurrentCourses.map(renderCoursePill)}</div>
         ) : (
           <EmptyPanel
             variant="dashed"
-            icon={<BookOpen className="w-8 h-8 text-zinc-400 mx-auto" />}
+            icon={<BookOpen className="w-8 h-8 text-text-muted mx-auto" />}
             title="No courses found matching your search."
           />
         )}
       </div>
 
       {/* ── ACADEMIC EXPLORER NAVIGATION CARDS (CURRICULUM & GRADE HISTORY & MARKS PREDICTOR) ── */}
-      <div className="pt-3 border-t border-zinc-200/80 dark:border-zinc-800/80 space-y-2.5">
+      <div className="pt-3 border-t border-border-ink space-y-2.5">
         {/* Marks Predictor Featured Hero Card */}
         <button
           onClick={() => setActiveSubTab?.("marks-predictor")}
-          className="w-full p-4 rounded-[24px] border border-indigo-500/30 bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/10 hover:from-indigo-500/15 hover:to-pink-500/15 shadow-2xs hover:shadow-xs flex items-center justify-between gap-3 group transition-all duration-200 cursor-pointer text-left"
+          className="w-full p-4 rounded-[14px] border border-border-ink shadow-2xs hover:shadow-xs flex items-center justify-between gap-3 group transition-all duration-200 cursor-pointer text-left"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-10 h-10 rounded-2xl bg-primary text-primary-foreground flex items-center justify-center shrink-0 shadow-xs">
               <Sparkles className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs sm:text-sm font-black font-outfit text-zinc-900 dark:text-white truncate flex items-center gap-2">
+              {/* Wraps instead of truncating: the NEW badge was clipped to "NEI". */}
+              <p className="text-xs sm:text-sm font-bold font-outfit text-text-heading flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span>Marks Predictor & Simulator</span>
-                <span className="px-1.5 py-0.2 rounded-md bg-indigo-600 text-white text-xs font-black uppercase">
+                <span className="shrink-0 px-1.5 rounded-md bg-primary text-primary-foreground text-xs font-bold uppercase">
                   New
                 </span>
               </p>
-              <p className={`${TEXT_CAPTION} truncate`}>
+              <p className="text-xs text-text-muted line-clamp-2">
                 Simulate what-if scores, calculate points lost & solve FAT targets
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-1 text-xs font-black text-indigo-600 dark:text-indigo-400 font-outfit group-hover:translate-x-0.5 transition-transform shrink-0">
+          <div className="flex items-center gap-1 text-xs font-bold text-primary font-outfit group-hover:translate-x-0.5 transition-transform shrink-0">
             <span>Predictor</span>
             <ChevronRight className="w-4 h-4" />
           </div>
@@ -851,20 +835,18 @@ export default function SimplifiedAcademicsPage({
           {/* Degree Curriculum Card */}
           <button
             onClick={() => setActiveSubTab?.("curriculum")}
-            className={`${TILE_INTERACTIVE_ROW} w-full p-4 hover:border-indigo-500/40 dark:hover:border-indigo-500/40 group duration-200`}
+            className={`${TILE_INTERACTIVE_ROW} w-full p-4 hover:border-border-ink dark:hover:border-border-ink group duration-200`}
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-2xl bg-secondary border border-border-ink text-secondary-foreground flex items-center justify-center shrink-0">
                 <BookOpen className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-black font-outfit text-zinc-900 dark:text-white truncate">
-                  Degree Curriculum
-                </p>
-                <p className={`${TEXT_CAPTION} truncate`}>Program credits, baskets & distribution</p>
+                <p className="text-xs sm:text-sm font-bold font-outfit text-text-heading truncate">Degree Curriculum</p>
+                <p className="text-xs text-text-muted truncate">Program credits, baskets & distribution</p>
               </div>
             </div>
-            <div className="flex items-center gap-1 text-xs font-black text-indigo-600 dark:text-indigo-400 font-outfit group-hover:translate-x-0.5 transition-transform shrink-0">
+            <div className="flex items-center gap-1 text-xs font-bold text-primary font-outfit group-hover:translate-x-0.5 transition-transform shrink-0">
               <span>Curriculum</span>
               <ChevronRight className="w-4 h-4" />
             </div>
@@ -873,20 +855,18 @@ export default function SimplifiedAcademicsPage({
           {/* Grade History Card */}
           <button
             onClick={() => setActiveSubTab?.("grades")}
-            className={`${TILE_INTERACTIVE_ROW} w-full p-4 hover:border-purple-500/40 dark:hover:border-purple-500/40 group duration-200`}
+            className={`${TILE_INTERACTIVE_ROW} w-full p-4 hover:border-border-ink dark:hover:border-border-ink group duration-200`}
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-2xl bg-purple-500/10 border border-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-2xl bg-secondary border border-border-ink text-secondary-foreground flex items-center justify-center shrink-0">
                 <GraduationCap className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-black font-outfit text-zinc-900 dark:text-white truncate">
-                  Grade History
-                </p>
-                <p className={`${TEXT_CAPTION} truncate`}>Cumulative GPA & past semesters</p>
+                <p className="text-xs sm:text-sm font-bold font-outfit text-text-heading truncate">Grade History</p>
+                <p className="text-xs text-text-muted truncate">Cumulative GPA & past semesters</p>
               </div>
             </div>
-            <div className="flex items-center gap-1 text-xs font-black text-purple-600 dark:text-purple-400 font-outfit group-hover:translate-x-0.5 transition-transform shrink-0">
+            <div className="flex items-center gap-1 text-xs font-bold text-primary font-outfit group-hover:translate-x-0.5 transition-transform shrink-0">
               <span>Grades</span>
               <ChevronRight className="w-4 h-4" />
             </div>
@@ -904,17 +884,15 @@ export default function SimplifiedAcademicsPage({
               setShowPastSemestersView(true);
             }
           }}
-          className={`${TILE_INTERACTIVE_ROW} w-full p-3.5 sm:p-4 hover:border-blue-500/40 dark:hover:border-blue-500/40 group duration-200`}
+          className={`${TILE_INTERACTIVE_ROW} w-full p-3.5 sm:p-4 hover:border-border-ink dark:hover:border-border-ink group duration-200`}
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-500 dark:text-blue-400 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-secondary border border-border-ink text-secondary-foreground flex items-center justify-center shrink-0">
               <History className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs sm:text-sm font-black font-outfit text-zinc-900 dark:text-white truncate">
-                Looking for previous semesters?
-              </p>
-              <p className={`${TEXT_CAPTION} truncate`}>
+              <p className="text-xs sm:text-sm font-bold font-outfit text-text-heading truncate">Previous semesters</p>
+              <p className="text-xs text-text-muted line-clamp-2">
                 {pastSemesters.length > 0
                   ? `View archived courses and grades from ${pastSemesters.length} earlier semesters`
                   : "View archived courses, GPA & grades from previous semesters"}
@@ -922,7 +900,7 @@ export default function SimplifiedAcademicsPage({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs font-black text-blue-600 dark:text-blue-400 font-outfit group-hover:translate-x-0.5 transition-transform shrink-0">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-primary font-outfit group-hover:translate-x-0.5 transition-transform shrink-0">
             <span>{pastSemesters.length > 0 ? "View History" : "Grade History"}</span>
             <ChevronRight className="w-4 h-4" />
           </div>

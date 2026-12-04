@@ -1,136 +1,18 @@
 "use client";
 
 /**
- * The marketing/feature sections that sit under the guest hero.
+ * The sections under the guest hero (brand redesign, ROADMAP R1).
  *
- * Split out of `LoginForm` when the landing moved into `GuestExperience`, and
- * kept behind a dynamic import so the guest route paints its hero without
- * paying for ~480 lines of below-the-fold markup (and framer-motion's
- * `whileInView` work).
+ * Loud on purpose (user: "a masterpiece… dynamic… tons of colours"), but
+ * still the brand: solid fills with ink edges and hard shadows, Space Mono,
+ * no gradients/glass/emoji. Motion is CSS (brand.css "Landing page motion")
+ * via LandingMotion helpers and stops under prefers-reduced-motion.
+ * Kept behind a dynamic import (see GuestExperience) so the hero paints first.
  */
 
-import { useState } from "react";
-import { LazyMotion, domAnimation, m, useMotionValue, useTransform, useSpring } from "framer-motion";
-import {
-  Activity,
-  BookOpen,
-  Calendar,
-  CheckCircle2,
-  ChevronDown,
-  CreditCard,
-  FileText,
-  GraduationCap,
-  Heart,
-  Home,
-  Lock,
-  MessageSquareWarning,
-  Minus,
-  Plus,
-  RotateCcw,
-  ShieldAlert,
-  Sparkles,
-  TrendingUp,
-  UserCheck,
-} from "lucide-react";
-
-function Tilt3DCard({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  const mx = useMotionValue(0);
-  const my = useMotionValue(0);
-  const rotateX = useSpring(useTransform(my, [-0.5, 0.5], [6, -6]), { stiffness: 180, damping: 22 });
-  const rotateY = useSpring(useTransform(mx, [-0.5, 0.5], [-6, 6]), { stiffness: 180, damping: 22 });
-
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (
-      typeof window === "undefined" ||
-      window.innerWidth < 1024 ||
-      !window.matchMedia("(hover: hover) and (pointer: fine)").matches
-    ) {
-      return;
-    }
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - rect.left - rect.width / 2) / rect.width;
-    const y = (e.clientY - rect.top - rect.height / 2) / rect.height;
-    mx.set(x);
-    my.set(y);
-  };
-
-  const handleMouseLeave = () => {
-    mx.set(0);
-    my.set(0);
-  };
-
-  return (
-    <m.div
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      style={{ rotateX, rotateY, transformStyle: "preserve-3d", perspective: 1000 }}
-      className={className}
-    >
-      {children}
-    </m.div>
-  );
-}
-// One accent recipe for every module icon; the tiles themselves stay neutral.
-// Per-feature hues made the grid read as a rainbow instead of one product.
-const FEATURE_ICON_RECIPE = "text-indigo-500 dark:text-indigo-400";
-
-const features = [
-  {
-    icon: Activity,
-    title: "Attendance Tracker",
-    desc: "Predict safety margins and skip lists instantly with an offline-first calculator.",
-  },
-  {
-    icon: GraduationCap,
-    title: "Academics Hub",
-    desc: "Access courses, grade lists, schedules, and active curriculum structures.",
-  },
-  {
-    icon: TrendingUp,
-    title: "CGPA Predictor",
-    desc: "Set target grades, calculate SGPA distributions, and monitor credit levels.",
-  },
-  {
-    icon: UserCheck,
-    title: "Faculty Explorer",
-    desc: "Search professor cabinets, designations, emails, and student feedback.",
-  },
-  {
-    icon: Home,
-    title: "Hostel & Logistics",
-    desc: "Check daily mess menus, visual room details, counseling slots, and leaves.",
-  },
-  {
-    icon: FileText,
-    title: "Question Bank",
-    desc: "Search and download previous years' exam question papers offline.",
-  },
-  {
-    icon: Heart,
-    title: "FFCS Wishlist",
-    desc: "Draft mock wishlist classes to prepare for upcoming registration sessions.",
-  },
-  {
-    icon: CreditCard,
-    title: "Payments Ledger",
-    desc: "Track tuition transactions, invoice records, and pending fee structures.",
-  },
-  {
-    icon: BookOpen,
-    title: "Libraries search",
-    desc: "Search the OPAC catalog books and view checkouts from Koha accounts.",
-  },
-  {
-    icon: Calendar,
-    title: "FFCS Planner",
-    desc: "Design draft schedules and check slot collisions before registration.",
-  },
-  {
-    icon: Sparkles,
-    title: "Event Hub",
-    desc: "View upcoming club events, register profiles, and secure ticket passes.",
-  },
-];
+import { useState, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
+import { CountUp, Marquee, Reveal, useInView } from "./LandingMotion";
 
 const companionTimeline = [
   {
@@ -140,7 +22,7 @@ const companionTimeline = [
   },
   {
     time: "11:00 AM",
-    title: "Interactive Skip",
+    title: "Can I skip?",
     desc: "Want to skip a slot? Check the simulator to see if you stay above the 75% limit.",
   },
   {
@@ -168,21 +50,21 @@ const companionTimeline = [
 const benefits = [
   { title: "Everything in one place", desc: "No more loading VTOP, Koha, EventHub, and Mess PDFs separately." },
   {
-    title: "Privacy First",
-    desc: "Your VTOP data is cached on your device. A few features use a server — see our privacy policy.",
+    title: "Privacy first",
+    desc: "Your records live on your phone. Your VTOP password is stored encrypted on this device and is only sent to sign you in to VTOP.",
   },
   {
     title: "Offline Support",
-    desc: "Your schedule, marks, and attendance details are cached for instant offline lookup.",
+    desc: "Your timetable, marks and attendance are saved on your phone, so they open without internet.",
   },
-  { title: "Lightning Fast", desc: "Optimized bundle sizes and lightweight state loads make queries instant." },
+  { title: "Fast", desc: "Pages open from what is already on your phone; syncing only fetches what changed." },
 ];
 
 const roadmap = [
   {
     status: "In Progress",
     title: "AI Assistant",
-    desc: "Intelligent chatbot to answer questions about slots and exams.",
+    desc: "Ask questions about your slots and exams in plain words.",
   },
   {
     status: "Planned",
@@ -191,7 +73,7 @@ const roadmap = [
   },
   {
     status: "Planned",
-    title: "Smart Notifications",
+    title: "Reminders",
     desc: "Reminders for class timings and pending library checkouts.",
   },
   { status: "Backlog", title: "Expense Manager", desc: "Log pocket money and food purchases inside hostel tabs." },
@@ -208,7 +90,7 @@ const faqs = [
   },
   {
     q: "Does it store passwords?",
-    a: "We cache your VTOP user ID and password on this device for a faster next sign-in. If you choose the UniCC sign-in server, your password is sent to api.uni-cc.site to complete sign-in — the picker says so before you select it. See our privacy policy for the full picture.",
+    a: "It keeps them on your device, encrypted. To fetch your data, your user ID and password are sent to the AmazeCC server to sign you in to VTOP, and the records it fetches are saved on your device.",
   },
   {
     q: "Can alumni use it?",
@@ -216,610 +98,526 @@ const faqs = [
   },
 ];
 
-/**
- * The predictor is a live toy with its own counters. Keeping that state here
- * means a "Skip" click only re-renders this section, not the ~20 whileInView
- * elements that make up the rest of the landing page.
- */
-function PredictorSandbox() {
+const INK = "text-obsidian";
+const CARD = "rounded-[14px] border-[3px] border-border-ink shadow-brutal-md";
+const BADGE =
+  "inline-flex rounded-[6px] border-2 border-border-ink px-1.5 py-0.5 font-mono text-xs font-bold uppercase tracking-[0.06em]";
+
+function Heading({ label, title, sub, tone = "" }: { label: string; title: ReactNode; sub?: string; tone?: string }) {
+  return (
+    <Reveal className={`max-w-2xl space-y-3 ${tone}`}>
+      <span className={`${BADGE} bg-surface text-text-primary`}>{label}</span>
+      <h2 className="font-title text-[26px] font-extrabold leading-[1.05] text-balance sm:text-[38px]">{title}</h2>
+      {/* Full ink: at 80% it was 4.1:1 on coral (audit); size keeps it secondary. */}
+      {sub ? <p className="text-sm sm:text-base">{sub}</p> : null}
+    </Reveal>
+  );
+}
+
+/** Attendance tile: the bar fills to 79% with the 75% line drawn. */
+function AttendanceMini() {
+  const { ref, inView } = useInView<HTMLDivElement>(0.4);
+  return (
+    <div ref={ref} className="space-y-2">
+      <div className="flex items-end justify-between">
+        <span className="font-display text-[44px] font-bold leading-none">
+          <CountUp to={79.1} decimals={1} suffix="%" />
+        </span>
+        <span className="pb-2 font-mono text-sm font-bold">53 of 67</span>
+      </div>
+      <div className="relative h-5 overflow-hidden rounded-[6px] border-[3px] border-obsidian bg-cream">
+        {inView ? <div className="landing-fill h-full bg-teal" style={{ width: "79%" }} /> : null}
+        <div className="absolute inset-y-0 left-[75%] w-1 bg-obsidian" />
+      </div>
+      <div className="flex flex-wrap gap-2 pt-1">
+        <span className={`${BADGE} bg-mint ${INK}`}>Can skip 2</span>
+        <span className={`${BADGE} bg-cream ${INK}`}>Line = 75%</span>
+      </div>
+    </div>
+  );
+}
+
+function TimetableMini() {
+  return (
+    <ul className="space-y-2">
+      {[
+        ["08:00", "DBMS Lab", "AB1-209", "bg-mint"],
+        ["09:50", "Sustainability", "AB3-403", "bg-ochre"],
+        ["14:55", "Data Science", "AB3-107", "bg-coral"],
+      ].map(([t, c, r, col], i) => (
+        <li key={t} className="flex items-center gap-2 rounded-[10px] border-2 border-cream/60 bg-cream/10 px-2 py-1.5">
+          <span className={`rounded-[6px] border-2 border-obsidian px-1.5 font-mono text-xs font-bold ${col} ${INK}`}>
+            {t}
+          </span>
+          <span className="min-w-0 flex-1 truncate font-display text-sm font-bold uppercase">{c}</span>
+          <span className="font-mono text-xs opacity-80">{r}</span>
+          {i === 0 ? <span className="landing-blink font-mono text-xs font-bold text-ochre">NOW</span> : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function SlotGridMini() {
+  const filled = new Set([1, 4, 6, 9, 11, 14, 17, 18]);
+  const clash = 12;
+  return (
+    <div className="grid grid-cols-6 gap-1.5" aria-hidden>
+      {Array.from({ length: 24 }, (_, i) => (
+        <span
+          key={i}
+          className={`h-5 rounded-[4px] border-2 border-obsidian ${
+            i === clash ? "bg-coral landing-blink" : filled.has(i) ? "bg-teal" : "bg-cream"
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** Marks tile: CGPA and three assessments against the class average. */
+function MarksMini() {
+  return (
+    <div className="space-y-3 text-obsidian">
+      <div className="flex items-end justify-between">
+        <span className="font-display text-[44px] font-bold leading-none">
+          <CountUp to={8.42} decimals={2} />
+        </span>
+        <span className="pb-2 font-label text-xs font-bold">CGPA // target 8.6</span>
+      </div>
+      {[
+        ["CAT 1", 41, 33],
+        ["CAT 2", 44, 35],
+        ["FAT", 78, 64],
+      ].map(([name, you, avg]) => {
+        const max = name === "FAT" ? 100 : 50;
+        return (
+          <div key={name as string} className="grid grid-cols-[3.5rem_1fr_auto] items-center gap-2">
+            <span className="font-label text-xs font-bold">{name}</span>
+            <div className="relative h-4 overflow-hidden rounded-[5px] border-2 border-obsidian bg-cream">
+              <div className="h-full bg-teal" style={{ width: `${((you as number) / max) * 100}%` }} />
+              <div
+                className="absolute inset-y-0 w-1 bg-coral"
+                style={{ left: `${((avg as number) / max) * 100}%` }}
+                title="Class average"
+              />
+            </div>
+            <span className="font-mono text-xs font-bold tabular-nums">
+              {you}/{max}
+            </span>
+          </div>
+        );
+      })}
+      <p className="font-label text-xs font-bold">
+        <span className="mr-1 inline-block h-2.5 w-2.5 bg-coral align-middle" /> class average
+      </p>
+    </div>
+  );
+}
+
+/** Campus tile: mess, OD hours and the next bus. */
+function CampusMini() {
+  return (
+    <ul className="grid gap-2 text-obsidian">
+      {[
+        ["Mess", "Breakfast till 09:00", "Idli, vada, sambar", "bg-ochre"],
+        ["On duty", "39 of 40 hours", "One hour left this semester", "bg-sage"],
+        ["Bus", "Route 12 at 5:10 PM", "From the main gate", "bg-mint"],
+      ].map(([tag, head, sub, bg]) => (
+        <li key={tag} className="flex items-center gap-3 rounded-[10px] border-2 border-obsidian bg-cream px-3 py-2">
+          <span className={`${BADGE} ${bg} shrink-0`}>{tag}</span>
+          <span className="min-w-0">
+            <span className="block truncate font-display text-sm font-bold uppercase">{head}</span>
+            <span className="block truncate text-xs">{sub}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** The stacked feature cards (sec-features). */
+const STACK: Array<{
+  label: string;
+  title: string;
+  desc: string;
+  bg: string;
+  badge: string;
+  panel: string;
+  visual: ReactNode;
+}> = [
+  {
+    label: "Attendance",
+    title: "Know before you skip",
+    desc: "Every course with the 75% line drawn, and exactly how many classes you can skip or must attend.",
+    bg: "bg-ochre text-obsidian",
+    badge: "bg-obsidian text-cream",
+    panel: "border-obsidian bg-cream text-obsidian",
+    visual: <AttendanceMini />,
+  },
+  {
+    label: "Timetable",
+    title: "Today, at a glance",
+    desc: "Your classes, rooms and faculty for the day, with the one happening now marked. Works offline.",
+    bg: "bg-teal text-cream",
+    badge: "bg-ochre text-obsidian",
+    panel: "border-cream/70 bg-obsidian/30 text-cream",
+    visual: <TimetableMini />,
+  },
+  {
+    label: "Marks",
+    title: "Marks with the class average",
+    desc: "Every assessment next to how the class did, and the grades you need to hit your target CGPA.",
+    bg: "bg-sage text-obsidian",
+    badge: "bg-obsidian text-cream",
+    panel: "border-obsidian bg-cream",
+    visual: <MarksMini />,
+  },
+  {
+    label: "FFCS",
+    title: "Spot the clash before registration",
+    desc: "Plan next semester's slots, see clashes the moment they happen, and share the plan with friends.",
+    bg: "bg-mint text-obsidian",
+    badge: "bg-obsidian text-cream",
+    panel: "border-obsidian bg-cream",
+    visual: <SlotGridMini />,
+  },
+  {
+    label: "Campus",
+    title: "The rest of your day",
+    desc: "Mess menu, OD hours, buses, libraries and events, without five more portals.",
+    bg: "bg-coral text-obsidian",
+    badge: "bg-obsidian text-cream",
+    panel: "border-obsidian bg-obsidian/10",
+    visual: <CampusMini />,
+  },
+];
+
+const MODULE_TAGS = [
+  "Attendance",
+  "Marks",
+  "Timetable",
+  "Exams",
+  "FFCS planner",
+  "Mess menu",
+  "Buses",
+  "OD hours",
+  "Libraries",
+  "Events",
+  "Free rooms",
+  "Faculty finder",
+  "Payments",
+  "Question bank",
+];
+
+export default function LandingSections() {
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
+
+  // Attendance simulator: a live toy, so it owns its own counts.
   const [mockAttended, setMockAttended] = useState(17);
   const [mockTotal, setMockTotal] = useState(20);
   const mockPercent = mockTotal > 0 ? (mockAttended / mockTotal) * 100 : 0;
+  const below = mockPercent < 75;
+  const canSkip = Math.max(0, Math.floor(mockAttended / 0.75) - mockTotal);
+  const mustAttend = below ? Math.ceil((0.75 * mockTotal - mockAttended) / 0.25) : 0;
+  const verdict = below
+    ? `Attend the next ${mustAttend} class${mustAttend === 1 ? "" : "es"} to get back to 75%.`
+    : canSkip > 0
+      ? `You can skip ${canSkip} class${canSkip === 1 ? "" : "es"} and stay above 75%.`
+      : "Exactly at the line. Do not skip the next one.";
+  const simBtn =
+    "inline-flex min-h-12 flex-1 items-center justify-center rounded-[10px] border-[3px] border-obsidian px-3 font-mono text-sm font-bold uppercase tracking-[0.06em] shadow-brutal-sm brutal-press";
 
-  const handleSimulateAttend = () => {
-    setMockAttended((prev) => prev + 1);
-    setMockTotal((prev) => prev + 1);
-  };
-
-  const handleSimulateSkip = () => {
-    setMockTotal((prev) => prev + 1);
-  };
-
-  const handleSimulateReset = () => {
-    setMockAttended(17);
-    setMockTotal(20);
-  };
-
-  const getSkipStatus = () => {
-    if (mockPercent < 75) {
-      return {
-        text: "Critical: Attendance below 75% limit!",
-        color: "text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20",
-      };
-    }
-    const maxTotal = Math.floor(mockAttended / 0.75);
-    const skipCount = maxTotal - mockTotal;
-    if (skipCount > 0) {
-      return {
-        text: `Safe to skip: Yes (${skipCount} class${skipCount > 1 ? "es" : ""})`,
-        color: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20",
-      };
-    }
-    return {
-      text: "Borderline: Exactly 75%. Do not skip.",
-      color: "text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20",
-    };
-  };
-
-  const skipStatus = getSkipStatus();
-  const radius = 24;
-  const circumference = 2 * Math.PI * radius;
-  const strokeDashoffset = circumference - (Math.min(mockPercent, 100) / 100) * circumference;
+  const dayColours = ["bg-ochre", "bg-mint", "bg-coral", "bg-sage", "bg-orange", "bg-teal text-cream"];
 
   return (
-    <section className="bg-slate-100/50 border-y border-slate-200 dark:bg-background/40 dark:border-neutral-900 py-24 px-6 relative">
-      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-        <m.div
-          initial={{ opacity: 0, x: -30 }}
-          whileInView={{ opacity: 1, x: 0 }}
-          viewport={{ once: true, amount: 0.05 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-          className="lg:col-span-7 space-y-4 text-left"
-        >
-          <span className="text-xs font-semibold tracking-wide text-text-secondary block">Predictive Calculator</span>
-          <h2 className="text-2xl font-black tracking-tight text-balance text-slate-900 dark:text-white font-[family-name:var(--font-outfit)]">
-            Simulate attendance margins live
-          </h2>
-          <p className="text-sm text-slate-600 dark:text-gray-400 leading-relaxed font-medium max-w-xl">
-            Calculate safe margins before skip classes. Adjust the simulator below to check the real-time safety limits,
-            percentage ratios, and skip counts immediately.
-          </p>
-          <div className="flex items-center gap-6 pt-2 text-xs font-semibold text-slate-500 dark:text-gray-300">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-              <span>75% safety guard</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 dark:bg-indigo-400" />
-              <span>Dynamic percentage</span>
-            </div>
-          </div>
-        </m.div>
-
-        {/* Simulator Card Box */}
-        <m.div
-          initial={{ opacity: 0, x: 30 }}
-          whileInView={{ opacity: 1, x: 0 }}
-          viewport={{ once: true, amount: 0.05 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-          className="lg:col-span-5 bg-white border border-slate-200 dark:bg-neutral-950 dark:border-white/[0.08] p-6 rounded-[24px] space-y-4 shadow-xs"
-        >
-          <div className="flex items-center justify-between border-b border-slate-100 dark:border-neutral-900 pb-3">
-            <div>
-              <span className="text-xs font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 block">
-                Attendance Preview
-              </span>
-              <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                Predictor Sandbox
-              </h3>
-            </div>
-            <button
-              onClick={handleSimulateReset}
-              className="relative hit-expand p-1.5 rounded-lg text-gray-400 hover:text-slate-900 dark:text-gray-500 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
-              title="Reset Demo"
-            >
-              <RotateCcw size={12} />
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between gap-4">
-            <div className="space-y-1">
-              <span className="text-xs font-bold text-slate-500 dark:text-gray-400">CSE3002 - COMPILER DESIGN</span>
-              <div className="text-xs font-semibold text-slate-600 dark:text-gray-300">
-                Attended: <span className="text-slate-900 dark:text-white font-black">{mockAttended}</span> /{" "}
-                {mockTotal}
-              </div>
-            </div>
-
-            {/* Circle chart */}
-            <div className="relative h-14 w-14 flex items-center justify-center shrink-0">
-              <svg className="w-14 h-14 transform -rotate-90">
-                <circle
-                  cx="28"
-                  cy="28"
-                  r={radius}
-                  className="stroke-slate-100 dark:stroke-slate-800"
-                  strokeWidth="4.5"
-                  fill="transparent"
-                />
-                <circle
-                  cx="28"
-                  cy="28"
-                  r={radius}
-                  className="stroke-indigo-600 dark:stroke-indigo-500 transition-all duration-300"
-                  strokeWidth="4.5"
-                  fill="transparent"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={strokeDashoffset}
-                  strokeLinecap="round"
-                />
-              </svg>
-              <span className="absolute text-xs font-black text-slate-900 dark:text-white font-mono tabular-nums">
-                {Math.round(mockPercent)}%
-              </span>
-            </div>
-          </div>
-
-          <div
-            className={`p-3 rounded-xl text-xs font-bold text-center transition-all duration-300 ${skipStatus.color}`}
-          >
-            {skipStatus.text}
-          </div>
-
-          <div className="flex gap-2">
-            <button
-              onClick={handleSimulateAttend}
-              className="min-h-11 flex-1 py-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 dark:bg-neutral-950 dark:border-slate-800 dark:hover:border-emerald-500/30 rounded-xl text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center justify-center gap-1 transition-all cursor-pointer"
-            >
-              <Plus size={11} /> Attend
-            </button>
-            <button
-              onClick={handleSimulateSkip}
-              className="min-h-11 flex-1 py-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 dark:bg-neutral-950 dark:border-slate-800 dark:hover:border-rose-500/30 rounded-xl text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 flex items-center justify-center gap-1 transition-all cursor-pointer"
-            >
-              <Minus size={11} /> Skip
-            </button>
-          </div>
-        </m.div>
+    <div>
+      {/* Ticker */}
+      <div className="border-y-[3px] border-border-ink bg-ochre py-3 text-obsidian">
+        <Marquee items={MODULE_TAGS} itemClassName="font-display text-base font-bold uppercase sm:text-lg" />
       </div>
-    </section>
-  );
-}
 
-/** FAQ owns its open-item state so toggling a row leaves the rest of the page untouched. */
-function FaqAccordion() {
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
-
-  return (
-    <section id="sec-faq" className="scroll-mt-20 max-w-4xl mx-auto px-6 py-24 space-y-16">
-      <m.div
-        initial={{ opacity: 0, y: 25 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.5 }}
-        className="text-center space-y-3"
-      >
-        <span className="text-xs font-semibold tracking-wide text-text-secondary block">Support & FAQs</span>
-        <h2 className="text-2xl font-black tracking-tight text-balance text-slate-900 dark:text-white font-[family-name:var(--font-outfit)]">
-          Frequently Asked Questions
-        </h2>
-        <p className="text-sm text-slate-600 dark:text-gray-400 max-w-xl mx-auto font-medium">
-          Answers to common questions regarding credentials and connections.
-        </p>
-      </m.div>
-
-      <div className="space-y-4">
-        {faqs.map((faq, idx) => {
-          const isOpen = openFaq === idx;
-          return (
-            <m.div
-              key={idx}
-              initial={{ opacity: 0, y: 15 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.05 }}
-              transition={{ duration: 0.4, delay: idx * 0.06, ease: "easeOut" }}
-              className="border border-slate-200 bg-white dark:border-white/[0.08] dark:bg-neutral-950/40 rounded-2xl overflow-hidden shadow-xs dark:shadow-none"
-            >
-              <button
-                onClick={() => setOpenFaq(isOpen ? null : idx)}
-                className="w-full flex items-center justify-between p-5 text-left text-xs font-bold text-slate-900 hover:bg-slate-50 dark:text-white dark:hover:bg-neutral-900/30 uppercase tracking-wider transition-colors cursor-pointer"
-              >
-                <span>{faq.q}</span>
-                <ChevronDown
-                  size={14}
-                  className={`text-slate-400 transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`}
-                />
-              </button>
-              {isOpen && (
-                <div className="p-5 border-t border-slate-200 bg-slate-50/50 text-slate-600 dark:border-neutral-900 dark:bg-neutral-950/20 dark:text-gray-400 text-sm leading-relaxed font-medium animate-fadeIn">
-                  {faq.a}
+      {/* Why: the portals students juggle today */}
+      <section id="sec-problem" className="bg-coral px-4 py-16 text-obsidian sm:px-8 sm:py-20">
+        <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-2 lg:items-center">
+          <Heading
+            label="Why AmazeCC"
+            title="Five portals for one day of college"
+            sub="VTOP for attendance, another site for the mess menu, a PDF for the bus, Koha for books, a group chat for events. AmazeCC puts them on one screen."
+          />
+          <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            {[
+              ["VTOP", "Session expired. Log in again.", "bg-cream", "-rotate-2"],
+              ["Mess", "Menu is page 4 of a PDF.", "bg-ochre", "rotate-2"],
+              ["Hostel", "Outing pass OTP pending.", "bg-mint", "rotate-1"],
+              ["Library", "Catalogue search failed.", "bg-sage", "-rotate-1"],
+            ].map(([where, pain, bg, rot], i) => (
+              <Reveal as="li" key={where} delay={i * 90}>
+                <div className={`${CARD} ${bg} ${rot} p-5 transition-transform duration-200 hover:rotate-0`}>
+                  <span className={`${BADGE} bg-obsidian text-cream`}>{where}</span>
+                  <p className="mt-3 font-hand text-2xl font-bold leading-tight">{pain}</p>
                 </div>
-              )}
-            </m.div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-export default function LandingSections() {
-  return (
-    <LazyMotion features={domAnimation}>
-      {/* Problem Section (Emojis Replaced with Lucide Icons) */}
-      <section
-        id="sec-problem"
-        className="scroll-mt-20 bg-slate-100/50 border-y border-slate-200 dark:bg-background/40 dark:border-neutral-900 py-20 px-6"
-      >
-        <m.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.05 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-          className="max-w-4xl mx-auto text-center space-y-8"
-        >
-          <div className="space-y-3">
-            <span className="text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest block">
-              The Portal Challenge
-            </span>
-            <h2 className="text-2xl font-black tracking-tight text-balance text-slate-900 dark:text-white font-[family-name:var(--font-outfit)]">
-              Tired of hopping between disconnected links?
-            </h2>
-            <p className="text-sm text-slate-600 dark:text-gray-400 max-w-xl mx-auto leading-relaxed font-medium">
-              Most students waste hours daily logging into multiple outdated gateways just to check attendance, look up
-              room validation OTPs, or retrieve mess menus.
-            </p>
-          </div>
-
-          {/* Floating tags */}
-          <div className="flex flex-wrap gap-4 justify-center items-center py-6">
-            <m.div
-              initial={{ opacity: 0, scale: 0.9, y: 10 }}
-              whileInView={{ opacity: 1, scale: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: 0, ease: "easeOut" }}
-              className="bg-white border border-slate-200/80 dark:bg-neutral-900/60 dark:border-white/[0.08] rounded-2xl px-4 py-3 text-xs text-rose-600 dark:text-rose-400/90 rotate-[-2deg] shadow-sm select-none flex items-center gap-2 font-semibold"
-            >
-              <ShieldAlert size={14} className="text-rose-500 shrink-0" />
-              VTOP Session Expired (Re-login)
-            </m.div>
-            <m.div
-              initial={{ opacity: 0, scale: 0.9, y: 10 }}
-              whileInView={{ opacity: 1, scale: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: 0.08, ease: "easeOut" }}
-              className="bg-white border border-slate-200/80 dark:bg-neutral-900/60 dark:border-white/[0.08] rounded-2xl px-4 py-3 text-xs text-amber-600 dark:text-amber-400/90 rotate-[1.5deg] shadow-sm select-none flex items-center gap-2 font-semibold"
-            >
-              <MessageSquareWarning size={14} className="text-amber-500 shrink-0" />
-              Outing Pass OTP Pending
-            </m.div>
-            <m.div
-              initial={{ opacity: 0, scale: 0.9, y: 10 }}
-              whileInView={{ opacity: 1, scale: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: 0.16, ease: "easeOut" }}
-              className="bg-white border border-slate-200/80 dark:bg-neutral-900/60 dark:border-white/[0.08] rounded-2xl px-4 py-3 text-xs text-purple-600 dark:text-purple-400/90 rotate-[-1deg] shadow-sm select-none flex items-center gap-2 font-semibold"
-            >
-              <Lock size={14} className="text-purple-500 shrink-0" />
-              Laundry Booking Slot Locked
-            </m.div>
-            <m.div
-              initial={{ opacity: 0, scale: 0.9, y: 10 }}
-              whileInView={{ opacity: 1, scale: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: 0.24, ease: "easeOut" }}
-              className="bg-white border border-slate-200/80 dark:bg-neutral-900/60 dark:border-white/[0.08] rounded-2xl px-4 py-3 text-xs text-sky-600 dark:text-sky-400/90 rotate-[2deg] shadow-sm select-none flex items-center gap-2 font-semibold"
-            >
-              <BookOpen size={14} className="text-sky-500 shrink-0" />
-              Mess Menu PDF (Page 4)
-            </m.div>
-            <m.div
-              initial={{ opacity: 0, scale: 0.9, y: 10 }}
-              whileInView={{ opacity: 1, scale: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: 0.32, ease: "easeOut" }}
-              className="bg-white border border-slate-200/80 dark:bg-neutral-900/60 dark:border-white/[0.08] rounded-2xl px-4 py-3 text-xs text-emerald-600 dark:text-emerald-400/90 rotate-[-1.5deg] shadow-sm select-none flex items-center gap-2 font-semibold"
-            >
-              <CreditCard size={14} className="text-emerald-500 shrink-0" />
-              Koha Book Catalog Error
-            </m.div>
-          </div>
-
-          <div className="flex flex-col items-center justify-center space-y-2">
-            <div className="h-10 w-[1px] bg-gradient-to-b from-indigo-500 to-transparent" />
-            <span className="text-xs font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-4 py-1.5 rounded-full select-none">
-              AmazeCC Unifies Everything
-            </span>
-            <div className="h-10 w-[1px] bg-gradient-to-t from-indigo-500 to-transparent" />
-          </div>
-        </m.div>
-      </section>
-
-      {/* Features Module Grid Section (Emojis Replaced with elegant Lucide icons) */}
-      <section id="sec-features" className="scroll-mt-20 max-w-7xl mx-auto px-6 py-24 space-y-16">
-        <m.div
-          initial={{ opacity: 0, y: 25 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5, ease: "easeOut" }}
-          className="text-center space-y-3"
-        >
-          <span className="text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest block">
-            Comprehensive Modules
-          </span>
-          <h2 className="text-2xl font-black tracking-tight text-balance text-slate-900 dark:text-white font-[family-name:var(--font-outfit)]">
-            Everything inside one application
-          </h2>
-          <p className="text-sm text-slate-600 dark:text-gray-400 max-w-xl mx-auto font-medium">
-            A unified layout that groups core widgets, predictive calculators, and offline catalogs under cohesive
-            interfaces.
-          </p>
-        </m.div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 items-stretch">
-          {features.map((feat, idx) => (
-            <Tilt3DCard key={idx} className="h-full">
-              <m.div
-                initial={{ opacity: 0, y: 30, scale: 0.95 }}
-                whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                viewport={{ once: true, amount: 0.05 }}
-                transition={{ duration: 0.45, delay: (idx % 3) * 0.07, ease: "easeOut" }}
-                className="bg-white border border-slate-200/80 hover:border-indigo-500/40 dark:bg-background/70 dark:border-white/[0.08] p-6 rounded-[24px] flex flex-col justify-between transition-colors duration-300 h-full group"
-              >
-                <div className="space-y-3">
-                  <div
-                    className={`p-2.5 w-fit rounded-2xl ${FEATURE_ICON_RECIPE} bg-surface-secondary dark:bg-neutral-900`}
-                  >
-                    <feat.icon className="h-6 w-6 stroke-[1.8]" />
-                  </div>
-                  <h3 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider font-[family-name:var(--font-outfit)]">
-                    {feat.title}
-                  </h3>
-                  <p className="text-sm text-slate-600 dark:text-gray-400 leading-relaxed font-medium">{feat.desc}</p>
-                </div>
-              </m.div>
-            </Tilt3DCard>
-          ))}
-        </div>
-      </section>
-
-      {/* Attendance Predictor Sandbox Section */}
-      <PredictorSandbox />
-
-      {/* UI Showcase Layout */}
-      <section className="max-w-7xl mx-auto px-6 py-24 space-y-16">
-        <m.div
-          initial={{ opacity: 0, y: 25 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="text-center space-y-3"
-        >
-          <span className="text-xs font-semibold tracking-wide text-text-secondary block">User Interface</span>
-          <h2 className="text-2xl font-black tracking-tight text-balance text-slate-900 dark:text-white font-[family-name:var(--font-outfit)]">
-            Designed for clarity
-          </h2>
-          <p className="text-sm text-slate-600 dark:text-gray-400 max-w-xl mx-auto font-medium">
-            A high-fidelity layout optimized for fast reading, dark preferences, and desktop-first tracking.
-          </p>
-        </m.div>
-
-        {/* Showcase Skeletons (Emojis replaced with Lucide Icons) */}
-        <div className="relative max-w-4xl mx-auto h-[450px] overflow-hidden rounded-[24px] border border-slate-200 bg-slate-100/40 dark:border-neutral-900 dark:bg-background/50 p-6 md:p-8 flex items-center justify-center shadow-xs">
-          {/* Desktop layout skeleton card */}
-          <m.div
-            initial={{ opacity: 0, x: -40 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.7, ease: "easeOut" }}
-            className="hidden md:flex absolute top-10 left-10 right-28 bottom-10 bg-white border border-slate-200/80 dark:bg-neutral-950 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden -rotate-2 origin-top-left transition-transform duration-500 hover:rotate-0"
-          >
-            <div className="w-1/4 border-r border-slate-100 dark:border-neutral-900 p-4 space-y-4 bg-white dark:bg-neutral-950 select-none">
-              <div className="flex items-center gap-2 pb-3 border-b border-slate-100 dark:border-neutral-900">
-                <div className="w-4 h-4 rounded bg-indigo-500 shrink-0" />
-                <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                  AmazeCC
-                </span>
-              </div>
-              <div className="space-y-2">
-                <div className="h-6 rounded bg-slate-50 dark:bg-neutral-900 flex items-center px-2 text-xs text-slate-700 dark:text-gray-400 font-bold gap-1">
-                  <Calendar size={11} className="text-indigo-500 dark:text-indigo-400 shrink-0" /> Calendar
-                </div>
-                <div className="h-6 rounded flex items-center px-2 text-xs text-slate-500 dark:text-gray-500 font-bold gap-1">
-                  <Activity size={11} className="text-slate-400 shrink-0" /> Attendance
-                </div>
-                <div className="h-6 rounded flex items-center px-2 text-xs text-slate-500 dark:text-gray-500 font-bold gap-1">
-                  <Home size={11} className="text-slate-400 shrink-0" /> Hostel Hub
-                </div>
-              </div>
-            </div>
-
-            <div className="flex-1 p-6 space-y-4 bg-slate-50/50 dark:bg-neutral-900/20 select-none">
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-neutral-900 pb-3">
-                <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
-                  Semester Course List
-                </span>
-                <span className="text-xs bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded-full font-bold">
-                  Active
-                </span>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="bg-white border border-slate-100 dark:bg-neutral-950 dark:border-slate-800 p-3 rounded-xl space-y-2">
-                  <span className="text-xs font-bold text-slate-400 dark:text-gray-400 uppercase tracking-widest block font-mono">
-                    BMAT201L
-                  </span>
-                  <div className="h-1.5 w-3/4 rounded bg-indigo-500" />
-                  <span className="text-xs text-slate-500 dark:text-gray-500 font-bold block">Complex Variables</span>
-                </div>
-                <div className="bg-white border border-slate-100 dark:bg-neutral-950 dark:border-slate-800 p-3 rounded-xl space-y-2">
-                  <span className="text-xs font-bold text-slate-400 dark:text-gray-400 uppercase tracking-widest block font-mono">
-                    CSE3002
-                  </span>
-                  <div className="h-1.5 w-1/2 rounded bg-indigo-500" />
-                  <span className="text-xs text-slate-500 dark:text-gray-500 font-bold block">Compiler Design</span>
-                </div>
-              </div>
-            </div>
-          </m.div>
-
-          {/* Mobile layout skeleton card */}
-          <m.div
-            initial={{ opacity: 0, x: 40 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.7, ease: "easeOut", delay: 0.15 }}
-            className="absolute md:right-6 md:bottom-6 left-1/2 md:left-auto top-1/2 md:top-auto -translate-x-1/2 -translate-y-1/2 md:translate-x-0 md:translate-y-0 w-52 h-80 bg-white border-4 border-slate-200 dark:bg-neutral-950 dark:border-neutral-800 rounded-[24px] shadow-xs p-4 overflow-hidden md:rotate-3 transition-transform duration-500 hover:rotate-0"
-          >
-            <div className="w-12 h-4 bg-slate-100 dark:bg-slate-800 rounded-full mx-auto mb-4" />
-            <div className="space-y-4 select-none">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-900 dark:text-white uppercase">Today's Hub</span>
-                <span className="text-xs text-indigo-600 dark:text-indigo-400 font-bold font-mono">22BCE1234</span>
-              </div>
-              <div className="bg-slate-50 dark:bg-neutral-900 p-2.5 rounded-xl space-y-2">
-                <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
-                  <CheckCircle2 size={10} className="text-emerald-500 shrink-0" /> Attendance Safe
-                </span>
-                <div className="h-1 bg-indigo-500 rounded w-full" />
-              </div>
-              <div className="bg-slate-50/50 border border-slate-100 dark:bg-background dark:border-neutral-900 p-2.5 rounded-xl space-y-2">
-                <span className="text-xs text-slate-500 dark:text-gray-400 font-bold block">Hostel Laundry</span>
-                <span className="text-xs text-slate-400 dark:text-gray-500 block">D-Block Slot #03 locked</span>
-              </div>
-            </div>
-          </m.div>
-        </div>
-      </section>
-
-      {/* Benefits Section */}
-      <section className="bg-slate-100/50 border-y border-slate-200 dark:bg-background/40 dark:border-neutral-900 py-24 px-6">
-        <div className="max-w-7xl mx-auto space-y-16">
-          <m.div
-            initial={{ opacity: 0, y: 25 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="text-center space-y-3"
-          >
-            <span className="text-xs font-semibold tracking-wide text-text-secondary block">Why AmazeCC?</span>
-            <h2 className="text-2xl font-black tracking-tight text-balance text-slate-900 dark:text-white font-[family-name:var(--font-outfit)]">
-              Built for speed and complete trust
-            </h2>
-            <p className="text-sm text-slate-600 dark:text-gray-400 max-w-xl mx-auto font-medium">
-              Design choices aligned to speed, local privacy, and simplicity.
-            </p>
-          </m.div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
-            {benefits.map((benefit, idx) => (
-              <m.div
-                key={idx}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: (idx % 4) * 0.08, ease: "easeOut" }}
-                className="bg-white border border-slate-200 dark:bg-neutral-950/40 dark:border-white/[0.08] p-6 rounded-2xl space-y-2 shadow-xs dark:shadow-none"
-              >
-                <h3 className="text-xs font-extrabold text-slate-900 dark:text-white uppercase tracking-wider font-[family-name:var(--font-outfit)]">
-                  {benefit.title}
-                </h3>
-                <p className="text-sm text-slate-600 dark:text-gray-400 leading-relaxed font-medium">{benefit.desc}</p>
-              </m.div>
+              </Reveal>
             ))}
-          </div>
+          </ul>
         </div>
       </section>
 
-      {/* Timeline walkthrough */}
-      <section id="sec-timeline" className="scroll-mt-20 max-w-7xl mx-auto px-6 py-24 space-y-16">
-        <m.div
-          initial={{ opacity: 0, y: 25 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="text-center space-y-3"
-        >
-          <span className="text-xs font-semibold tracking-wide text-text-secondary block">Daily Walkthrough</span>
-          <h2 className="text-2xl font-black tracking-tight text-balance text-slate-900 dark:text-white font-[family-name:var(--font-outfit)]">
-            A typical day with AmazeCC
-          </h2>
-          <p className="text-sm text-slate-600 dark:text-gray-400 max-w-xl mx-auto font-medium">
-            See how AmazeCC supports your schedule checks and mess menu updates throughout college hours.
-          </p>
-        </m.div>
-
-        <div className="max-w-3xl mx-auto space-y-8 relative before:absolute before:left-4 before:top-2 before:bottom-2 before:w-[1px] before:bg-slate-200 dark:before:bg-neutral-900">
-          {companionTimeline.map((item, idx) => (
-            <m.div
-              key={idx}
-              initial={{ opacity: 0, x: -20 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, amount: 0.05 }}
-              transition={{ duration: 0.5, delay: idx * 0.06, ease: "easeOut" }}
-              className="flex gap-6 relative pl-8 text-left"
+      {/* Modules bento */}
+      <section id="sec-features" className="mx-auto max-w-7xl space-y-12 px-4 py-16 sm:px-8 sm:py-20">
+        <Heading
+          label="Modules"
+          title={
+            <>
+              Everything you open <span className="text-hero">VTOP</span> for
+            </>
+          }
+          sub="And a few things VTOP never had. All of it works offline once synced."
+        />
+        {/* Stacked cards: each sticks under the header while the next one
+            slides up over it (user: "like the overlapping cards" on
+            clay.com). Plain CSS position:sticky, a little lower per card so
+            the edges of the earlier ones stay visible. */}
+        <ol className="relative space-y-6 pb-8">
+          {STACK.map((card, i) => (
+            <li
+              key={card.label}
+              className="sticky"
+              style={{ top: `calc(5rem + env(safe-area-inset-top, 0px) + ${i * 14}px)` }}
             >
-              <div className="absolute left-2.5 top-1.5 w-3.5 h-3.5 rounded-full bg-indigo-600 border-4 border-slate-50 dark:border-neutral-950 shrink-0" />
-              <div className="space-y-1">
-                <span className="text-xs font-black text-indigo-600 dark:text-indigo-400 font-mono">{item.time}</span>
-                <h3 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider font-[family-name:var(--font-outfit)]">
-                  {item.title}
-                </h3>
-                <p className="text-sm text-slate-600 dark:text-gray-400 leading-relaxed font-medium">{item.desc}</p>
-              </div>
-            </m.div>
+              <article
+                className={`${CARD} ${card.bg} grid min-h-[380px] gap-6 p-6 sm:p-8 lg:min-h-[400px] lg:grid-cols-[1fr_1fr] lg:items-center lg:gap-12 lg:p-12`}
+              >
+                <div>
+                  <span className={`${BADGE} ${card.badge}`}>{card.label}</span>
+                  <h3 className="mt-4 font-title text-[26px] font-extrabold leading-[1.05] sm:text-[34px] lg:text-[40px]">
+                    {card.title}
+                  </h3>
+                  <p className="mt-3 max-w-md text-base opacity-90">{card.desc}</p>
+                </div>
+                <div className={`rounded-[12px] border-[3px] p-4 sm:p-5 ${card.panel}`}>{card.visual}</div>
+              </article>
+            </li>
           ))}
+        </ol>
+
+        <div className="space-y-4">
+          <p className={`${BADGE} bg-surface text-text-primary`}>And the rest</p>
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              ["Exams", "Seat, venue and reporting time for every CAT and FAT."],
+              ["Faculty finder", "Where a teacher is right now, and their free slots."],
+              ["Free classrooms", "Empty rooms by block and hour."],
+              ["Payments", "Dues, receipts and wallet without digging in VTOP."],
+              ["Libraries", "Search the catalogue, see what is due back."],
+              ["Events", "Club events and hackathons, registrations in one place."],
+            ].map(([t, d], idx) => (
+              <Reveal
+                as="li"
+                key={t}
+                delay={(idx % 3) * 70}
+                className="rounded-[12px] border-[3px] border-border-ink bg-surface p-4 shadow-brutal-sm"
+              >
+                <h4 className="font-title text-lg font-extrabold leading-tight text-text-heading">{t}</h4>
+                <p className="mt-1 text-sm text-text-muted">{d}</p>
+              </Reveal>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* Live simulator */}
+      <section className="border-y-[3px] border-border-ink bg-sage px-4 py-16 text-obsidian sm:px-8 sm:py-20">
+        <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-2 lg:items-center">
+          <Heading
+            label="Try it"
+            title="Tap. Watch the line."
+            sub="Attend or skip and see the number move. The real app does this for every course, every day."
+          />
+          <Reveal className={`${CARD} space-y-5 bg-cream p-6 mr-2`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-label text-xs font-bold">{"BCSE302L // Database Systems"}</span>
+              <span className={`${BADGE} ${below ? "bg-coral" : "bg-mint"} ${INK}`}>
+                {below ? "Below 75%" : "Safe"}
+              </span>
+            </div>
+            <div className="flex items-end justify-between gap-3">
+              <span className="font-display text-[48px] font-bold leading-none tabular-nums text-teal">
+                {mockPercent.toFixed(1)}%
+              </span>
+              <span className="pb-2 font-mono text-sm font-bold">
+                {mockAttended} of {mockTotal}
+              </span>
+            </div>
+            <div className="relative h-5 w-full overflow-hidden rounded-[6px] border-[3px] border-obsidian bg-white/60">
+              <div
+                className={`h-full transition-[width] duration-300 ${below ? "bg-coral" : "bg-teal"}`}
+                style={{ width: `${Math.min(100, mockPercent)}%` }}
+              />
+              <div aria-hidden className="absolute inset-y-0 left-[75%] w-1 bg-obsidian" />
+            </div>
+            <p className="font-display text-lg font-bold leading-snug" aria-live="polite">
+              {verdict}
+            </p>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                className={`${simBtn} bg-mint ${INK}`}
+                onClick={() => {
+                  setMockAttended((v) => v + 1);
+                  setMockTotal((v) => v + 1);
+                }}
+              >
+                Attend
+              </button>
+              <button type="button" className={`${simBtn} bg-coral ${INK}`} onClick={() => setMockTotal((v) => v + 1)}>
+                Skip
+              </button>
+              <button
+                type="button"
+                className={`${simBtn} flex-none bg-cream ${INK}`}
+                onClick={() => {
+                  setMockAttended(17);
+                  setMockTotal(20);
+                }}
+              >
+                Reset
+              </button>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* Facts band (real product facts, not invented user numbers) */}
+      <section className="bg-teal px-4 py-16 text-cream sm:px-8">
+        <ul className="mx-auto grid max-w-7xl grid-cols-2 gap-6 lg:grid-cols-4">
+          {[
+            [<CountUp key="m" to={14} />, "modules in one app"],
+            [<CountUp key="l" to={75} suffix="%" />, "line drawn on every bar"],
+            [<CountUp key="a" to={0} />, "ads, ever"],
+            [<CountUp key="t" to={3} />, "themes: light, dark, night"],
+          ].map(([n, label], i) => (
+            <Reveal as="li" key={i} delay={i * 80} className="border-l-[3px] border-ochre pl-4">
+              <p className="font-display text-[40px] font-bold leading-none text-ochre sm:text-[48px]">{n}</p>
+              <p className="mt-2 font-label text-xs font-bold">{label}</p>
+            </Reveal>
+          ))}
+        </ul>
+      </section>
+
+      {/* Trust */}
+      <section className="mx-auto max-w-7xl space-y-12 px-4 py-16 sm:px-8 sm:py-20">
+        <Heading label="Trust" title="Built by students, kept on your phone" />
+        <ul className="grid grid-cols-1 gap-5 pb-2 pr-2 sm:grid-cols-2 lg:grid-cols-4">
+          {benefits.map((b, i) => (
+            <Reveal
+              as="li"
+              key={b.title}
+              delay={i * 80}
+              className={`${CARD} p-6 ${["bg-mint text-obsidian", "bg-teal text-cream", "bg-ochre text-obsidian", "bg-surface text-text-primary"][i % 4]}`}
+            >
+              <h3 className="font-title text-xl font-extrabold leading-tight">{b.title}</h3>
+              <p className="mt-2 text-sm opacity-85">{b.desc}</p>
+            </Reveal>
+          ))}
+        </ul>
+      </section>
+
+      {/* A day */}
+      <section
+        id="sec-timeline"
+        className="border-y-[3px] border-border-ink bg-surface-secondary px-4 py-16 sm:px-8 sm:py-20"
+      >
+        <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_1.3fr]">
+          <Heading label="A day" title="One app from 8 am to 9 pm" />
+          {/* Phones: a sideways timeline (owner: the stacked cards wasted the
+              screen); cards snap, the next one peeks in. lg+: the list. */}
+          <ol className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-4 pr-6 [scrollbar-width:none] lg:mx-0 lg:block lg:space-y-3 lg:overflow-visible lg:px-0 lg:pb-0 lg:pr-2">
+            {companionTimeline.map((t, i) => (
+              <Reveal as="li" key={t.time} delay={i * 70} className="w-[78%] shrink-0 snap-start sm:w-[46%] lg:w-auto">
+                <div
+                  className={`${CARD} flex h-full flex-col gap-3 bg-surface p-4 lg:grid lg:grid-cols-[auto_1fr] lg:items-center lg:gap-4`}
+                >
+                  <span
+                    className={`self-start rounded-[8px] border-[3px] border-border-ink px-2 py-1 font-mono text-sm font-bold lg:self-auto ${dayColours[i % dayColours.length]} ${i % dayColours.length === 5 ? "" : INK}`}
+                  >
+                    {t.time}
+                  </span>
+                  <div>
+                    <p className="font-title text-lg font-extrabold text-text-heading">{t.title}</p>
+                    <p className="text-sm text-text-muted">{t.desc}</p>
+                  </div>
+                </div>
+              </Reveal>
+            ))}
+          </ol>
         </div>
       </section>
 
       {/* Roadmap */}
-      <section
-        id="sec-roadmap"
-        className="scroll-mt-20 bg-slate-100/50 border-t border-slate-200 dark:bg-background/40 dark:border-neutral-900 py-24 px-6"
-      >
-        <div className="max-w-7xl mx-auto space-y-16">
-          <m.div
-            initial={{ opacity: 0, y: 25 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
-            className="text-center space-y-3"
-          >
-            <span className="text-xs font-semibold tracking-wide text-text-secondary block">Project Roadmap</span>
-            <h2 className="text-2xl font-black tracking-tight text-balance text-slate-900 dark:text-white font-[family-name:var(--font-outfit)]">
-              What is coming next
-            </h2>
-            <p className="text-sm text-slate-600 dark:text-gray-400 max-w-xl mx-auto font-medium">
-              Continuous upgrades to extend scheduling assistance.
-            </p>
-          </m.div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
-            {roadmap.map((item, idx) => (
-              <m.div
-                key={idx}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: (idx % 4) * 0.08, ease: "easeOut" }}
-                className="bg-white border border-slate-200 dark:bg-neutral-950/60 dark:border-white/[0.08] p-6 rounded-2xl flex flex-col justify-between space-y-4 shadow-xs dark:shadow-none"
+      <section id="sec-roadmap" className="mx-auto max-w-7xl space-y-12 px-4 py-16 sm:px-8 sm:py-20">
+        <Heading label="Roadmap" title="What is coming next" />
+        <ul className="grid grid-cols-1 gap-5 pb-2 pr-2 sm:grid-cols-2 lg:grid-cols-4">
+          {roadmap.map((r, i) => (
+            <Reveal as="li" key={r.title} delay={i * 80} className={`${CARD} bg-surface p-6`}>
+              <span
+                className={`${BADGE} ${
+                  r.status === "In Progress"
+                    ? `bg-ochre ${INK}`
+                    : r.status === "Planned"
+                      ? `bg-mint ${INK}`
+                      : "bg-surface-secondary text-text-muted"
+                }`}
               >
-                <div className="space-y-2">
-                  <span className="text-xs font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded-full w-fit block">
-                    {item.status}
-                  </span>
-                  <h3 className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider pt-2 font-[family-name:var(--font-outfit)]">
-                    {item.title}
-                  </h3>
-                  <p className="text-sm text-slate-600 dark:text-gray-400 leading-relaxed font-medium">{item.desc}</p>
+                {r.status}
+              </span>
+              <h3 className="mt-3 font-title text-xl font-extrabold leading-tight text-text-heading">{r.title}</h3>
+              <p className="mt-2 text-sm text-text-muted">{r.desc}</p>
+            </Reveal>
+          ))}
+        </ul>
+      </section>
+
+      {/* FAQ */}
+      <section
+        id="sec-faq"
+        className="border-t-[3px] border-border-ink bg-mint px-4 py-16 text-obsidian sm:px-8 sm:py-20"
+      >
+        <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_1.4fr]">
+          <Heading label="FAQ" title="Questions students ask" />
+          <Reveal className={`${CARD} divide-y-[3px] divide-obsidian overflow-hidden bg-cream mr-2`}>
+            {faqs.map((f, i) => {
+              const open = openFaq === i;
+              return (
+                <div key={f.q}>
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setOpenFaq(open ? null : i)}
+                    className="flex min-h-16 w-full items-center justify-between gap-3 px-5 text-left font-display text-base font-bold uppercase hover:bg-ochre/40"
+                  >
+                    {f.q}
+                    <ChevronDown
+                      aria-hidden
+                      className={`h-5 w-5 shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+                    />
+                  </button>
+                  {open ? <p className="px-5 pb-5 text-base">{f.a}</p> : null}
                 </div>
-              </m.div>
-            ))}
-          </div>
+              );
+            })}
+          </Reveal>
         </div>
       </section>
 
-      {/* FAQ Accordion */}
-      <FaqAccordion />
-    </LazyMotion>
+      {/* Second ticker, reversed */}
+      <div className="border-y-[3px] border-border-ink bg-obsidian py-3 text-ochre">
+        <Marquee
+          reverse
+          items={["Free", "Made by students", "Works offline", "Light, dark and night", "No ads", "For VIT Chennai"]}
+          itemClassName="font-display text-base font-bold uppercase sm:text-lg"
+        />
+      </div>
+    </div>
   );
 }

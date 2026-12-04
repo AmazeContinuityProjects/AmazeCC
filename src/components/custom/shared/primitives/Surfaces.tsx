@@ -1,7 +1,9 @@
 "use client";
 
+import { valueFitClass } from "@/lib/valueFit";
 import type { ElementType, ReactNode } from "react";
 import { TILE, LIST_SHELL, SECTION_CHIP, TONE_BADGE, TONE_TEXT } from "@/lib/uiTokens";
+import type { PrivacyCategory } from "@/lib/privacyMode";
 
 /**
  * Section header: an indigo icon, a heavy title, an optional count chip and an
@@ -27,8 +29,8 @@ export function SectionHeader({
   return (
     <div className={`flex items-center justify-between gap-2 px-1 ${className}`.trim()}>
       <div className="flex items-center gap-2 min-w-0">
-        {leading ?? (Icon ? <Icon className="w-4 h-4 text-indigo-500 shrink-0" /> : null)}
-        <h2 className="text-sm font-black text-text-heading font-outfit tracking-tight truncate">{title}</h2>
+        {leading ?? (Icon ? <Icon className="w-4 h-4 text-primary shrink-0" aria-hidden /> : null)}
+        <h2 className="font-title text-[15px] font-bold text-text-heading truncate">{title}</h2>
         {typeof count === "number" ? <span className={`${SECTION_CHIP} shrink-0`}>{count}</span> : null}
       </div>
       {right ? <div className="flex items-center gap-2 shrink-0">{right}</div> : null}
@@ -48,6 +50,12 @@ export function SectionHeader({
  * something that navigates belongs in a section header as an action, not here.
  * The calendar page tried all three in one row and none of them read.
  */
+/** A value that is a name, not a measurement ("Complex Variables…", "All done"):
+ *  set in the title face, which is narrower than mono and reads as words. */
+function isWordValue(value: ReactNode): boolean {
+  return typeof value === "string" && /^[A-Za-z]/.test(value.trim());
+}
+
 export function StatTile({
   label,
   value,
@@ -55,9 +63,19 @@ export function StatTile({
   badge,
   icon,
   tone = "emerald",
-  height = "h-32 sm:h-36",
+  variant = "default",
+  // 144px on phones too (owner: tiles felt cramped once the status badge
+  // wraps under the label at phone width).
+  height = "h-36",
   className = "",
+  privacyCategory,
 }: {
+  /**
+   * Brand stat-card variants: `default` = surface card; `highlight` = solid
+   * ochre card with ink text (the one loud card in a row); `primary` = teal
+   * card with paper text and an ochre number.
+   */
+  variant?: "default" | "highlight" | "primary";
   label: ReactNode;
   value: ReactNode;
   sub?: ReactNode;
@@ -74,24 +92,39 @@ export function StatTile({
   tone?: string;
   height?: string;
   className?: string;
+  /** Makes this number eligible for one of the category privacy switches. */
+  privacyCategory?: PrivacyCategory;
 }) {
   // "neutral"/"default" means "no tint" — plain heading ink rather than a
   // toned-down grey, so an uncoloured tile does not look disabled.
+  const loud = variant !== "default";
   const valueTone =
-    !tone || tone === "neutral" || tone === "default"
-      ? "text-zinc-900 dark:text-white"
-      : (TONE_TEXT[tone] ?? "text-zinc-900 dark:text-white");
+    variant === "highlight"
+      ? "text-highlight-foreground"
+      : variant === "primary"
+        ? "text-highlight"
+        : !tone || tone === "neutral" || tone === "default"
+          ? "text-hero"
+          : (TONE_TEXT[tone] ?? "text-hero");
+  const surface =
+    variant === "highlight"
+      ? "!bg-highlight text-highlight-foreground"
+      : variant === "primary"
+        ? "!bg-teal text-cream dark:!bg-surface-tertiary dark:text-text-primary"
+        : "";
+  const labelTone = loud ? "opacity-80" : "text-text-muted";
+  const subTone = loud ? "opacity-80" : "text-text-muted";
 
   return (
-    <div className={`${TILE} ${height} ${className}`.trim()}>
-      <div className="flex items-center justify-between gap-1">
-        <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 font-outfit truncate">
-          {label}
-        </span>
+    <div className={`${TILE} ${surface} ${height} ${className}`.trim()}>
+      <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-1.5">
+        <span className={`font-label text-xs font-semibold ${labelTone} min-w-0 break-words`}>{label}</span>
         {badge ? (
           <span
-            className={`text-xs font-extrabold uppercase px-2 py-0.5 rounded-md border shrink-0 ${
-              TONE_BADGE[tone] ?? TONE_BADGE.zinc
+            // Shown on phones too, tighter (critique: hiding it left "79%"
+            // with no Safe/Warning word); the row wraps if it cannot fit.
+            className={`font-mono text-xs font-semibold uppercase tracking-[0.06em] px-1 py-0 sm:px-1.5 sm:py-0.5 rounded-[6px] border-2 shrink-0 ${
+              loud ? "bg-text-primary text-background border-border-ink" : (TONE_BADGE[tone] ?? TONE_BADGE.zinc)
             }`}
           >
             {badge}
@@ -103,16 +136,19 @@ export function StatTile({
 
       <div className="my-auto min-w-0">
         <p
-          data-private
-          className={`text-[32px] font-black font-outfit tracking-tight leading-[1.15] tabular-nums truncate block ${valueTone}`}
+          data-private={privacyCategory ?? "all"}
+          className={`${isWordValue(value) ? "font-title font-extrabold" : "font-display font-bold"} tracking-tight block truncate ${valueFitClass(value)} ${valueTone}`}
         >
           {value}
         </p>
       </div>
 
       {sub ? (
-        <div className="flex items-center justify-between gap-2 min-w-0">
-          <div className="text-xs text-text-secondary dark:text-text-muted font-medium truncate">{sub}</div>
+        <div
+          className="flex items-center justify-between gap-2 min-w-0"
+          title={typeof sub === "string" ? sub : undefined}
+        >
+          <div className={`font-mono text-xs ${subTone} min-w-0 truncate`}>{sub}</div>
         </div>
       ) : null}
     </div>
@@ -194,7 +230,7 @@ export function MiniBar({
 }) {
   return (
     <div
-      className={`w-full h-1.5 rounded-full bg-surface-tertiary dark:bg-surface-secondary overflow-hidden ${className}`.trim()}
+      className={`w-full h-2.5 rounded-full border-2 border-border-ink bg-surface-secondary overflow-hidden ${className}`.trim()}
     >
       <div
         className={`h-full rounded-full transition-all ${tone}`}
@@ -223,11 +259,9 @@ export function KeyValue({
   className?: string;
 }) {
   return (
-    <div
-      className={`p-3 rounded-2xl bg-surface-secondary dark:bg-background/50 border border-border-muted dark:border-border ${className}`.trim()}
-    >
-      <span className="text-xs font-bold uppercase tracking-wider text-text-muted block mb-0.5">{label}</span>
-      <span className={`font-extrabold text-text-heading ${valueClassName}`.trim()}>{value}</span>
+    <div className={`p-3 rounded-[10px] bg-surface-secondary border-2 border-border-ink ${className}`.trim()}>
+      <span className="font-label text-xs font-semibold text-text-muted block mb-0.5">{label}</span>
+      <span className={`font-bold text-text-heading ${valueClassName}`.trim()}>{value}</span>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { plainErrorMessage } from "@/lib/plainError";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { downloadCourseMaterialProxy } from "@/lib/courseMaterials";
 import { api } from "@/lib/sync-engine";
@@ -21,16 +22,7 @@ import {
   useCarousel,
   type InsightSlide,
 } from "../shared/primitives";
-import {
-  LIST_ROW,
-  TILE_CARD,
-  TONE_BADGE,
-  TONE_ICON_TILE,
-  TONE_TEXT,
-  ICON_WELL,
-  TEXT_BLOCK,
-  SPINNER_ICON,
-} from "@/lib/uiTokens";
+import { LIST_ROW, TILE_CARD, TONE_BADGE, TONE_ICON_TILE, TONE_TEXT } from "@/lib/uiTokens";
 import { toneForGrade, gradePoints } from "@/lib/gradeHistory";
 import {
   buildGradeBoundaries,
@@ -263,7 +255,7 @@ export default function CourseDetailSubpage({
       setTimeout(() => setDownloadSuccess(null), 3500);
     } catch (err: any) {
       console.error("Syllabus download error:", err);
-      setDownloadError(err.message || "Failed to download course syllabus.");
+      setDownloadError(plainErrorMessage(err, "Couldn't download course syllabus."));
     } finally {
       setDownloadingSyllabus(false);
     }
@@ -319,7 +311,7 @@ export default function CourseDetailSubpage({
       setTimeout(() => setDownloadSuccess(null), 3500);
     } catch (err: any) {
       console.error("Course materials download error:", err);
-      setDownloadError(err?.message || "Failed to download course materials.");
+      setDownloadError(plainErrorMessage(err, "Couldn't download course materials."));
     } finally {
       setDownloadingMaterial(null);
     }
@@ -359,7 +351,7 @@ export default function CourseDetailSubpage({
       setTimeout(() => setDownloadSuccess(null), 3500);
     } catch (err: any) {
       console.error("Reference material download error:", err);
-      setDownloadError(err?.message || "Failed to download the reference material.");
+      setDownloadError(plainErrorMessage(err, "Couldn't download the reference material."));
     } finally {
       setDownloadingRef(null);
     }
@@ -411,7 +403,7 @@ export default function CourseDetailSubpage({
       setTimeout(() => setDownloadSuccess(null), 3500);
     } catch (err: any) {
       console.error("Curriculum download error:", err);
-      setDownloadError(err.message || "Failed to download programme curriculum.");
+      setDownloadError(plainErrorMessage(err, "Couldn't download programme curriculum."));
     } finally {
       setDownloadingCurriculum(false);
     }
@@ -1003,7 +995,7 @@ export default function CourseDetailSubpage({
       if (Object.keys(merged).length > 0) writeCoursePageViewCache(semSubId, merged);
       setViewDetail(detailData.length > 0 ? detailData : null);
     } catch (err: any) {
-      setError(err.message);
+      setError(plainErrorMessage(err));
     } finally {
       setViewLoading(false);
     }
@@ -1076,7 +1068,7 @@ export default function CourseDetailSubpage({
           setQcmError(d?.error || "No QCM recorded yet for this semester");
         }
       } catch (e: any) {
-        setQcmError(e.message);
+        setQcmError(plainErrorMessage(e));
       } finally {
         setQcmLoading(false);
       }
@@ -1542,6 +1534,9 @@ export default function CourseDetailSubpage({
         sub: s.subline,
         // The tile's pill showed the attendance status, not Theory/Lab.
         badge: s.status,
+        privacyCategory: "attendance",
+        subPrivacyCategory: "attendance",
+        badgePrivacyCategory: "attendance",
         dotLabel: `${s.badge} attendance`,
         valueClassName: TONE_TEXT[ATT_TONE[s.status] ?? "red"],
         tone: ATT_TONE[s.status],
@@ -1563,6 +1558,8 @@ export default function CourseDetailSubpage({
         label: s.title,
         value: s.headline,
         sub: s.subline,
+        privacyCategory: "marks",
+        subPrivacyCategory: "marks",
         badge: s.badge,
         dotLabel: typeof s.title === "string" ? s.title : s.id,
         badgeClassName: s.badgeColor,
@@ -1757,11 +1754,11 @@ export default function CourseDetailSubpage({
               type="button"
               onClick={() => handleDownloadMaterial("course-plan", scope)}
               disabled={disabled}
-              className={`${iconBtn} bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-500/20`}
+              className={`${iconBtn} bg-warning-surface hover:bg-warning-surface text-warning-foreground border-border-ink`}
               title={`Download ${tag ? `${tag} ` : ""}course plan Excel`}
               aria-label={`Download ${tag ? `${tag} ` : ""}course plan Excel`}
             >
-              {busy("course-plan") ? <RefreshCw className={SPINNER_ICON} /> : <Download className="w-4 h-4" />}
+              {busy("course-plan") ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
             </button>
           </div>
 
@@ -1779,11 +1776,15 @@ export default function CourseDetailSubpage({
               type="button"
               onClick={() => handleDownloadMaterial("all-materials", scope)}
               disabled={disabled}
-              className={`${iconBtn} bg-violet-500/10 hover:bg-violet-500/20 text-violet-600 dark:text-violet-400 border-violet-500/20`}
+              className={`${iconBtn} bg-secondary hover:bg-secondary text-secondary-foreground border-border-ink`}
               title={`Download ${tag ? `${tag} ` : ""}all course materials ZIP`}
               aria-label={`Download ${tag ? `${tag} ` : ""}all course materials ZIP`}
             >
-              {busy("all-materials") ? <RefreshCw className={SPINNER_ICON} /> : <Download className="w-4 h-4" />}
+              {busy("all-materials") ? (
+                <RefreshCw className="w-4 h-4 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4" />
+              )}
             </button>
           </div>
 
@@ -1801,11 +1802,15 @@ export default function CourseDetailSubpage({
               type="button"
               onClick={() => handleDownloadMaterial("general-materials", scope)}
               disabled={disabled}
-              className={`${iconBtn} bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/20`}
+              className={`${iconBtn} bg-success-surface hover:bg-success-surface text-success-foreground border-border-ink`}
               title={`Download ${tag ? `${tag} ` : ""}general materials ZIP`}
               aria-label={`Download ${tag ? `${tag} ` : ""}general materials ZIP`}
             >
-              {busy("general-materials") ? <RefreshCw className={SPINNER_ICON} /> : <Download className="w-4 h-4" />}
+              {busy("general-materials") ? (
+                <RefreshCw className="w-4 h-4 animate-spin" />
+              ) : (
+                <Download className="w-4 h-4" />
+              )}
             </button>
           </div>
         </ListShell>
@@ -1824,7 +1829,8 @@ export default function CourseDetailSubpage({
   // of these used to be four hand-rolled maps declared inside the component,
   // which is exactly what `TONE_TEXT` / `TONE_BADGE` in `@/lib/uiTokens` exist
   // to stop — `ATT_TONE` above is the only lookup this file owns now.
-  const scopeAccent = (badge: "Theory" | "Lab") => `${ICON_WELL} ${TONE_ICON_TILE[SCOPE_TONE[badge]]}`;
+  const scopeAccent = (badge: "Theory" | "Lab") =>
+    `w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border ${TONE_ICON_TILE[SCOPE_TONE[badge]]}`;
 
   const renderLogRow = (item: any, d: any, badge: "Theory" | "Lab") => (
     <button onClick={() => setInnerTab(`${badge.toLowerCase()}-log`)} className={LIST_ROW}>
@@ -1834,18 +1840,21 @@ export default function CourseDetailSubpage({
       <ListRowText
         title={`${badge} Log`}
         subtitle={
-          d.total > 0
-            ? `${d.attended}/${d.total}${item?.slotVenue ? ` · ${item.slotVenue}` : ""}`
-            : "No attendance data"
+          d.total > 0 ? (
+            <span data-private="attendance">{`${d.attended}/${d.total}${item?.slotVenue ? ` · ${item.slotVenue}` : ""}`}</span>
+          ) : (
+            "No attendance data"
+          )
         }
       />
       <div className="flex items-center gap-2 shrink-0">
         <span
-          className={`text-base font-black font-outfit tracking-tight leading-none ${TONE_TEXT[ATT_TONE[d.status] ?? "zinc"]}`}
+          data-private="attendance"
+          className={`text-base font-bold font-outfit tracking-tight leading-none ${TONE_TEXT[ATT_TONE[d.status] ?? "zinc"]}`}
         >
           {d.total > 0 ? `${Number(d.pct.toFixed(1))}%` : "—"}
         </span>
-        <ChevronRight className="w-4 h-4 text-zinc-400" />
+        <ChevronRight className="w-4 h-4 text-text-muted" />
       </div>
     </button>
   );
@@ -1855,12 +1864,12 @@ export default function CourseDetailSubpage({
       <div className={scopeAccent(badge)}>
         <Target className="w-5 h-5" />
       </div>
-      <ListRowText title={`${badge} Predictor`} subtitle={d.marginSubline} />
+      <ListRowText title={`${badge} Predictor`} subtitle={<span data-private="attendance">{d.marginSubline}</span>} />
       <div className="flex items-center gap-2 shrink-0">
-        <span className={`text-base font-black font-outfit tracking-tight leading-none ${TONE_TEXT[d.marginTone]}`}>
+        <span className={`text-base font-bold font-outfit tracking-tight leading-none ${TONE_TEXT[d.marginTone]}`}>
           {d.upcomingTotal > 0 ? `${d.upcomingTotal}` : "—"}
         </span>
-        <ChevronRight className="w-4 h-4 text-zinc-400" />
+        <ChevronRight className="w-4 h-4 text-text-muted" />
       </div>
     </button>
   );
@@ -1870,11 +1879,25 @@ export default function CourseDetailSubpage({
       <StatTile
         label="Attendance"
         value={d.total > 0 ? `${Number(d.pct.toFixed(1))}%` : "—"}
-        badge={d.status}
+        badge={<span data-private="attendance">{d.status}</span>}
         tone={ATT_TONE[d.status] ?? "zinc"}
-        sub={d.total > 0 ? `${d.attended}/${d.total} attended` : "No attendance data"}
+        privacyCategory="attendance"
+        sub={
+          d.total > 0 ? (
+            <span data-private="attendance">{`${d.attended}/${d.total} attended`}</span>
+          ) : (
+            "No attendance data"
+          )
+        }
       />
-      <StatTile label="Margin" value={d.marginHeadline} badge={d.status} tone={d.marginTone} sub={d.marginSubline} />
+      <StatTile
+        label="Margin"
+        value={d.marginHeadline}
+        badge={<span data-private="attendance">{d.status}</span>}
+        tone={d.marginTone}
+        privacyCategory="attendance"
+        sub={<span data-private="attendance">{d.marginSubline}</span>}
+      />
     </div>
   );
 
@@ -1998,7 +2021,7 @@ export default function CourseDetailSubpage({
                 const hasNotes = notesTracker[item?.courseCode || ""]?.[h.date] === true;
                 return (
                   <div key={i} className={LIST_ROW}>
-                    <span className={`flex items-center gap-3 ${TEXT_BLOCK}`}>
+                    <span className="flex items-center gap-3 min-w-0 flex-1">
                       <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${ATT_DOT[st] ?? "bg-amber-500"}`} />
                       <span className="min-w-0">
                         <span className="block font-bold text-sm text-text-heading truncate font-outfit leading-tight">
@@ -2047,8 +2070,8 @@ export default function CourseDetailSubpage({
               {blocks.map(({ key, label, data }) => (
                 <div key={key} className={TILE_CARD}>
                   <div className="flex items-center justify-between gap-2 mb-3">
-                    <h3 className="text-xs font-black uppercase tracking-widest text-text-heading flex items-center gap-2">
-                      <CalendarIcon size={16} className="text-blue-500 dark:text-blue-400" />
+                    <h3 className="font-label text-xs font-bold text-text-heading flex items-center gap-2">
+                      <CalendarIcon size={16} className="text-primary" />
                       <span>{label}</span>
                     </h3>
                     <ToneBadge tone="blue">{data.length} left</ToneBadge>
@@ -2184,7 +2207,7 @@ export default function CourseDetailSubpage({
       </div>
 
       {error && (
-        <div className="p-4 text-sm text-red-600  dark:text-red-500 bg-red-50  dark:bg-red-900/20 rounded-2xl mb-4 flex items-center gap-2">
+        <div className="p-4 text-sm text-danger-foreground bg-danger-surface rounded-2xl mb-4 flex items-center gap-2">
           <XCircle className="w-4 h-4 shrink-0" /> {error}
         </div>
       )}
@@ -2244,65 +2267,83 @@ export default function CourseDetailSubpage({
                   )}
                 </>
               )}
-              {/* Marks */}
-              <button onClick={() => ovGo("marks")} className={LIST_ROW}>
-                <span
-                  className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.indigo}`}
-                >
-                  <Target className="w-5 h-5" />
-                </span>
-                <ListRowText
-                  title="Marks"
-                  subtitle={
-                    isEmbedded
-                      ? `Theory ${formatNumber(ovTheoryTotals.weighted)}/${formatNumber(ovTheoryTotals.weightPercent)} · Lab ${formatNumber(ovLabTotals.weighted)}/${formatNumber(ovLabTotals.weightPercent)}`
-                      : String(courseTotalString)
-                  }
-                />
-                <span className="flex items-center gap-2 shrink-0">
-                  <span className="text-base font-black font-outfit tracking-tight leading-none text-indigo-600 dark:text-indigo-400">
-                    {isSelectedPastSemester && selectedPastGrade
-                      ? `Grade ${selectedPastGrade}`
-                      : `${courseStats.projected}%`}
+              {/* Grades out: the grade row; until then: marks and the predictor
+                  (owner: grade entry once released, else this term's marks). */}
+              {!selectedPastGrade && (
+                <>
+                  {/* Marks */}
+                  <button onClick={() => ovGo("marks")} className={LIST_ROW}>
+                    <span
+                      className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.indigo}`}
+                    >
+                      <Target className="w-5 h-5" />
+                    </span>
+                    <ListRowText
+                      title="Marks"
+                      subtitle={
+                        <span data-private="marks">
+                          {isEmbedded
+                            ? `Theory ${formatNumber(ovTheoryTotals.weighted)}/${formatNumber(ovTheoryTotals.weightPercent)} · Lab ${formatNumber(ovLabTotals.weighted)}/${formatNumber(ovLabTotals.weightPercent)}`
+                            : String(courseTotalString)}
+                        </span>
+                      }
+                    />
+                    <span className="flex items-center gap-2 shrink-0">
+                      <span
+                        data-private="marks"
+                        className="text-base font-bold font-outfit tracking-tight leading-none text-primary"
+                      >
+                        {isSelectedPastSemester && selectedPastGrade
+                          ? `Grade ${selectedPastGrade}`
+                          : `${courseStats.projected}%`}
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-text-muted" />
+                    </span>
+                  </button>
+                  {/* Grade Predictor */}
+                  <button onClick={() => ovGo("grade-predictor")} className={LIST_ROW}>
+                    <span
+                      className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.violet}`}
+                    >
+                      <Sparkles className="w-5 h-5" />
+                    </span>
+                    <ListRowText
+                      title="Grade Predictor"
+                      subtitle="Simulate what-if scores and see what the FAT needs"
+                    />
+                    <span className="flex items-center gap-2 shrink-0">
+                      <span className="text-base font-bold font-outfit tracking-tight leading-none text-primary">
+                        {selectedGroup?.theory?.assessments?.length || selectedGroup?.lab?.assessments?.length
+                          ? `${(selectedGroup?.theory?.assessments?.length || 0) + (selectedGroup?.lab?.assessments?.length || 0)} tests`
+                          : "—"}
+                      </span>
+                      <ChevronRight className="w-4 h-4 text-text-muted" />
+                    </span>
+                  </button>
+                </>
+              )}
+              {selectedPastGrade ? (
+                <button onClick={() => ovGo("grades")} className={LIST_ROW}>
+                  <span
+                    className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.emerald}`}
+                  >
+                    <CheckCircle2 className="w-5 h-5" />
                   </span>
-                  <ChevronRight className="w-4 h-4 text-zinc-400" />
-                </span>
-              </button>
-              {/* Grade Predictor */}
-              <button onClick={() => ovGo("grade-predictor")} className={LIST_ROW}>
-                <span
-                  className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.violet}`}
-                >
-                  <Sparkles className="w-5 h-5" />
-                </span>
-                <ListRowText title="Grade Predictor" subtitle="Simulate what-if scores and see what the FAT needs" />
-                <span className="flex items-center gap-2 shrink-0">
-                  <span className="text-base font-black font-outfit tracking-tight leading-none text-violet-600 dark:text-violet-400">
-                    {selectedGroup?.theory?.assessments?.length || selectedGroup?.lab?.assessments?.length
-                      ? `${(selectedGroup?.theory?.assessments?.length || 0) + (selectedGroup?.lab?.assessments?.length || 0)} tests`
-                      : "—"}
+                  <ListRowText
+                    title="Grades"
+                    subtitle={`${isRelative ? "Relative grading" : "Absolute grading"}${courseGradeHistory.length > 0 ? ` · ${courseGradeHistory.length} record${courseGradeHistory.length === 1 ? "" : "s"}` : ""}`}
+                  />
+                  <span className="flex items-center gap-2 shrink-0">
+                    <span
+                      data-private="marks"
+                      className="text-base font-bold font-outfit tracking-tight leading-none text-text-heading"
+                    >
+                      {selectedPastGrade ? `Grade ${selectedPastGrade}` : `${courseStats.projected}%`}
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-text-muted" />
                   </span>
-                  <ChevronRight className="w-4 h-4 text-zinc-400" />
-                </span>
-              </button>
-              {/* Grade History */}
-              <button onClick={() => ovGo("grades")} className={LIST_ROW}>
-                <span
-                  className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.emerald}`}
-                >
-                  <CheckCircle2 className="w-5 h-5" />
-                </span>
-                <ListRowText
-                  title="Grades"
-                  subtitle={`${isRelative ? "Relative grading" : "Absolute grading"}${courseGradeHistory.length > 0 ? ` · ${courseGradeHistory.length} record${courseGradeHistory.length === 1 ? "" : "s"}` : ""}`}
-                />
-                <span className="flex items-center gap-2 shrink-0">
-                  <span className="text-base font-black font-outfit tracking-tight leading-none text-text-heading">
-                    {selectedPastGrade ? `Grade ${selectedPastGrade}` : `${courseStats.projected}%`}
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-zinc-400" />
-                </span>
-              </button>
+                </button>
+              ) : null}
               {/* Course Plan */}
               <button onClick={() => ovGo("plan")} className={LIST_ROW}>
                 <span
@@ -2311,36 +2352,14 @@ export default function CourseDetailSubpage({
                   <FileText className="w-5 h-5" />
                 </span>
                 <ListRowText
-                  title="Review Course Details"
-                  subtitle={`${mainCourse?.faculty || "Faculty N/A"}${mainCourse?.courseType ? ` · ${isEmbedded ? "Embedded" : mainCourse.courseType}` : ""}`}
+                  title="Course page"
+                  subtitle={`Details and VTOP materials${totalUploaded > 0 ? ` · ${totalUploaded} file${totalUploaded === 1 ? "" : "s"}` : ""}`}
                 />
                 <span className="flex items-center gap-2 shrink-0">
-                  <span className="text-sm font-black font-outfit tracking-tight leading-none text-text-heading truncate max-w-24">
+                  <span className="text-sm font-bold font-outfit tracking-tight leading-none text-text-heading truncate max-w-24">
                     {mainCourse?.slot || "—"}
                   </span>
-                  <ChevronRight className="w-4 h-4 text-zinc-400" />
-                </span>
-              </button>
-              {/* VTOP Course Page — teacher-uploaded files */}
-              <button onClick={() => ovGo("vtop")} className={LIST_ROW}>
-                <span
-                  className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.sky}`}
-                >
-                  <Paperclip className="w-5 h-5" />
-                </span>
-                <ListRowText
-                  title="VTOP Course Page"
-                  subtitle={
-                    totalUploaded > 0
-                      ? `${totalUploaded} file${totalUploaded === 1 ? "" : "s"} uploaded by faculty on VTOP`
-                      : "Files uploaded by faculty on VTOP"
-                  }
-                />
-                <span className="flex items-center gap-2 shrink-0">
-                  <span className="text-base font-black font-outfit tracking-tight leading-none text-sky-600 dark:text-sky-400">
-                    {viewLoading ? "…" : totalUploaded > 0 ? String(totalUploaded) : "—"}
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-zinc-400" />
+                  <ChevronRight className="w-4 h-4 text-text-muted" />
                 </span>
               </button>
               {/* QBank */}
@@ -2352,11 +2371,11 @@ export default function CourseDetailSubpage({
                 </span>
                 <ListRowText title="QBank" subtitle="Papers & extracted questions" />
                 <span className="flex items-center gap-2 shrink-0">
-                  <span className="text-base font-black font-outfit tracking-tight leading-none text-text-heading">
+                  <span className="text-base font-bold font-outfit tracking-tight leading-none text-text-heading">
                     {(selectedGroup?.theory?.assessments?.length || 0) + (selectedGroup?.lab?.assessments?.length || 0)}{" "}
                     tests
                   </span>
-                  <ChevronRight className="w-4 h-4 text-zinc-400" />
+                  <ChevronRight className="w-4 h-4 text-text-muted" />
                 </span>
               </button>
               {/* Tasks & Homework */}
@@ -2401,7 +2420,6 @@ export default function CourseDetailSubpage({
                 <StatTile
                   label="Grading"
                   value={isRelative ? "Relative" : "Absolute"}
-                  badge="System"
                   tone="indigo"
                   sub={
                     courseGradeHistory.length > 0
@@ -2412,17 +2430,10 @@ export default function CourseDetailSubpage({
               </>
             ) : (
               <>
-                <StatTile
-                  label="Total Score"
-                  value={String(courseTotalString)}
-                  badge="Marks"
-                  tone="neutral"
-                  sub={courseTypeLabel}
-                />
+                <StatTile label="Total Score" value={String(courseTotalString)} tone="neutral" sub={courseTypeLabel} />
                 <StatTile
                   label="Projected"
                   value={`${courseStats.projected}%`}
-                  badge="Forecast"
                   tone="blue"
                   sub={`Max potential ${formatNumber(courseStats.maxPossible)}%`}
                 />
@@ -2441,7 +2452,7 @@ export default function CourseDetailSubpage({
               >
                 <Sparkles className="h-4.5 w-4.5" />
               </span>
-              <span className={TEXT_BLOCK}>
+              <span className="min-w-0 flex-1">
                 <span className="block text-sm font-bold text-text-heading font-outfit tracking-tight">
                   Simulate marks &amp; regimen
                 </span>
@@ -2449,7 +2460,7 @@ export default function CourseDetailSubpage({
                   What-if scores, points lost and the exact FAT target
                 </span>
               </span>
-              <ChevronRight className="h-4 w-4 text-zinc-400 shrink-0" />
+              <ChevronRight className="h-4 w-4 text-text-muted shrink-0" />
             </button>
           )}
 
@@ -2672,6 +2683,18 @@ export default function CourseDetailSubpage({
       {effectiveTab === "lab-predictor" && renderPredictorPage(labAttItem, labData, "Lab")}
 
       {/* COURSE DETAILS — hero, official documents, faculty, weekly timetable, QCM */}
+      {/* One course page, two parts (owner: the two rows were the same place). */}
+      {(innerTab === "plan" || innerTab === "vtop") && (
+        <SegmentedControl
+          grow
+          options={[
+            { value: "plan", label: "Details" },
+            { value: "vtop", label: totalUploaded > 0 ? `Materials (${totalUploaded})` : "Materials" },
+          ]}
+          value={innerTab}
+          onChange={(v) => setInnerTab(v)}
+        />
+      )}
       {innerTab === "plan" && (
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-6 mt-4">
           {/* 1 ── HERO STATS (2-up StatTile + InsightCarousel) */}
@@ -2710,7 +2733,7 @@ export default function CourseDetailSubpage({
                   type="button"
                   onClick={handleDownloadSyllabus}
                   disabled={downloadingSyllabus}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-secondary hover:bg-secondary text-secondary-foreground border border-border-ink transition-all cursor-pointer disabled:opacity-50 shrink-0"
                   title={`Download syllabus PDF for ${selectedCode}`}
                 >
                   {downloadingSyllabus ? (
@@ -2737,7 +2760,7 @@ export default function CourseDetailSubpage({
                   type="button"
                   onClick={handleDownloadCurriculum}
                   disabled={downloadingCurriculum}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-success-surface hover:bg-success-surface text-success-foreground border border-border-ink transition-all cursor-pointer disabled:opacity-50 shrink-0"
                   title="Download full programme curriculum PDF"
                 >
                   {downloadingCurriculum ? (
@@ -2751,14 +2774,14 @@ export default function CourseDetailSubpage({
             </ListShell>
 
             {downloadError && (
-              <div className="p-3 text-xs text-red-600 dark:text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl flex items-center gap-2">
+              <div className="p-3 text-xs text-danger-foreground bg-danger-surface border border-border-ink rounded-xl flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{downloadError}</span>
               </div>
             )}
 
             {downloadSuccess && (
-              <div className="p-3 text-xs text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-xl flex items-center gap-2">
+              <div className="p-3 text-xs text-success-foreground bg-success-surface border border-border-ink rounded-xl flex items-center gap-2">
                 <Check className="w-4 h-4 shrink-0" />
                 <span>{downloadSuccess}</span>
               </div>
@@ -2842,13 +2865,11 @@ export default function CourseDetailSubpage({
               title="Quality Circle Meeting (QCM)"
               count={qcmTotalRows || undefined}
               right={
-                qcmLoading ? (
-                  <span className="text-xs font-bold text-indigo-500 animate-pulse">Syncing QCM…</span>
-                ) : null
+                qcmLoading ? <span className="text-xs font-bold text-primary animate-pulse">Syncing QCM…</span> : null
               }
             />
 
-            {qcmError && !qcmData && <p className="px-1 text-sm text-red-500">{qcmError}</p>}
+            {qcmError && !qcmData && <p className="px-1 text-sm text-danger-foreground">{qcmError}</p>}
 
             {qcmLoading && (!qcmData || qcmTotalRows === 0) ? (
               <ListSkeleton rows={3} />
@@ -2897,7 +2918,7 @@ export default function CourseDetailSubpage({
                           <div className="flex items-center gap-2 shrink-0">
                             {action && <ToneBadge tone="violet">{action}</ToneBadge>}
                             <ChevronRight
-                              className={`h-4 w-4 text-zinc-400 transition-transform duration-200 ${
+                              className={`h-4 w-4 text-text-muted transition-transform duration-200 ${
                                 isExpanded ? "rotate-90" : ""
                               }`}
                             />
@@ -2913,10 +2934,10 @@ export default function CourseDetailSubpage({
                               transition={{ duration: 0.22, ease: "easeInOut" }}
                               className="overflow-hidden"
                             >
-                              <div className="p-4 bg-surface-secondary/40 dark:bg-zinc-900/40 border-t border-border-muted dark:border-border/70 space-y-3">
+                              <div className="p-4 bg-surface-secondary/40 border-t border-border-muted dark:border-border/70 space-y-3">
                                 {suggestions && (
-                                  <div className="p-3 rounded-xl bg-surface dark:bg-zinc-800/60 border border-border-muted dark:border-zinc-700/60 space-y-1">
-                                    <span className="text-xs font-bold uppercase tracking-wider text-text-muted block">
+                                  <div className="p-3 rounded-xl bg-surface border border-border-muted space-y-1">
+                                    <span className="font-label text-xs font-bold text-text-muted block">
                                       Student Suggestions & Committee Feedback
                                     </span>
                                     <p className="text-xs sm:text-sm font-medium text-text-heading leading-relaxed">
@@ -2926,8 +2947,8 @@ export default function CourseDetailSubpage({
                                 )}
 
                                 {facultyReply && (
-                                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-950 dark:text-emerald-200 space-y-1">
-                                    <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 block">
+                                  <div className="p-3 rounded-xl bg-success-surface border border-border-ink text-emerald-950 dark:text-emerald-200 space-y-1">
+                                    <span className="font-label text-xs font-bold text-success-foreground block">
                                       Faculty Response / Action Taken
                                     </span>
                                     <p className="text-xs sm:text-sm font-medium leading-relaxed">{facultyReply}</p>
@@ -2935,10 +2956,8 @@ export default function CourseDetailSubpage({
                                 )}
 
                                 {hodComments && (
-                                  <div className="p-3 rounded-xl bg-violet-500/10 border border-violet-500/20 text-violet-950 dark:text-violet-200 space-y-1">
-                                    <span className="text-xs font-bold uppercase tracking-wider text-violet-600 dark:text-violet-400 block">
-                                      HOD Remarks
-                                    </span>
+                                  <div className="p-3 rounded-xl bg-secondary border border-border-ink text-primary space-y-1">
+                                    <span className="font-label text-xs font-bold text-primary block">HOD Remarks</span>
                                     <p className="text-xs sm:text-sm font-medium leading-relaxed">{hodComments}</p>
                                   </div>
                                 )}
@@ -2988,7 +3007,7 @@ export default function CourseDetailSubpage({
                   type="button"
                   onClick={() => fetchViewDetail()}
                   disabled={viewLoading}
-                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-extrabold uppercase tracking-wider text-text-secondary dark:text-text-muted border border-border-muted dark:border-border bg-surface-secondary dark:bg-zinc-800 hover:bg-border-muted dark:hover:bg-zinc-700 transition-colors disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold uppercase tracking-wider text-text-secondary dark:text-text-muted border border-border-muted dark:border-border bg-surface-secondary hover:bg-border-muted transition-colors disabled:opacity-50 cursor-pointer"
                   title="Re-fetch this course's VTOP page (slow; 4-6 requests)"
                 >
                   <RefreshCw className={`w-3 h-3 ${viewLoading ? "animate-spin" : ""}`} />
@@ -3039,12 +3058,12 @@ export default function CourseDetailSubpage({
                                       type="button"
                                       onClick={() => handleDownloadReferenceMaterial(key, entry, row, mat)}
                                       disabled={downloadingRef !== null}
-                                      className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/20 transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 shrink-0"
+                                      className="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-secondary hover:bg-secondary text-secondary-foreground border border-border-ink transition-all cursor-pointer disabled:opacity-50 shrink-0"
                                       title={`Download ${mat.label} (${row.date})`}
                                       aria-label={`Download ${mat.label} for session on ${row.date}`}
                                     >
                                       {downloadingRef === key ? (
-                                        <RefreshCw className={SPINNER_ICON} />
+                                        <RefreshCw className="w-4 h-4 animate-spin" />
                                       ) : (
                                         <Download className="w-4 h-4" />
                                       )}
@@ -3056,7 +3075,7 @@ export default function CourseDetailSubpage({
                                   type="button"
                                   onClick={() => setMaterialSheet({ entry, row, scope })}
                                   disabled={downloadingRef !== null}
-                                  className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-blue-600 dark:text-blue-400 border border-blue-500/20 bg-blue-500/10 hover:bg-blue-500/20 transition-all active:scale-[0.98] cursor-pointer disabled:opacity-50 shrink-0"
+                                  className="inline-flex items-center justify-center w-9 h-9 rounded-xl text-secondary-foreground border border-border-ink bg-secondary hover:bg-secondary transition-all cursor-pointer disabled:opacity-50 shrink-0"
                                   title={`${row.materials.length} reference files for this session`}
                                   aria-label={`Show ${row.materials.length} reference files for session on ${row.date}`}
                                 >
@@ -3078,9 +3097,7 @@ export default function CourseDetailSubpage({
             {/* Bulk downloads — per component when embedded */}
             <div className="space-y-4">
               <div className="px-1 flex items-center justify-between gap-2">
-                <span className="text-xs font-extrabold uppercase tracking-[0.14em] text-text-muted">
-                  Course Materials
-                </span>
+                <span className="text-xs font-bold uppercase tracking-[0.14em] text-text-muted">Course Materials</span>
                 {isEmbedded && (
                   <span className="text-xs font-semibold text-text-muted">Separate files for theory &amp; lab</span>
                 )}
@@ -3155,16 +3172,16 @@ export default function CourseDetailSubpage({
                         onClick={() => setActiveHistoryTerm(gh.semester)}
                         className={`${LIST_ROW} cursor-pointer`}
                       >
-                        <span className="w-28 shrink-0 text-xs font-bold text-zinc-600 dark:text-zinc-300 truncate">
+                        <span className="w-28 shrink-0 text-xs font-bold text-text-muted truncate">
                           {historyTermLabel(gh.semester)}
                         </span>
-                        <span className={TEXT_BLOCK}>
+                        <span className="min-w-0 flex-1">
                           <MiniBar pct={score ?? 0} tone={scoreBarTone(score)} />
                         </span>
                         <span
                           className={cn(
                             "shrink-0 text-sm font-black font-outfit tracking-tight leading-none w-16 text-right",
-                            isActive ? "text-indigo-600 dark:text-indigo-400" : "text-zinc-800 dark:text-zinc-100",
+                            isActive ? "text-primary " : "text-text-heading ",
                           )}
                         >
                           {score != null ? `${score.toFixed(1)}%` : "—"}
@@ -3213,9 +3230,9 @@ export default function CourseDetailSubpage({
                                         : d.type || "Theory"
                                     }
                                   />
-                                  <span className="shrink-0 text-sm font-black font-outfit text-zinc-800 dark:text-zinc-100">
+                                  <span className="shrink-0 text-sm font-bold font-outfit text-text-primary">
                                     {d.scoredMark ?? "-"}
-                                    <span className="text-xs font-medium text-zinc-400 dark:text-zinc-500 ml-0.5">
+                                    <span className="text-xs font-medium text-text-muted ml-0.5">
                                       /{d.maxMark ?? "-"}
                                     </span>
                                   </span>
@@ -3234,9 +3251,7 @@ export default function CourseDetailSubpage({
                                   <span className="w-14 shrink-0">
                                     <ToneBadge tone={toneForGrade(grade)}>{grade}</ToneBadge>
                                   </span>
-                                  <span className="text-xs font-bold text-zinc-600 dark:text-zinc-300 truncate">
-                                    {String(rangeStr)}
-                                  </span>
+                                  <span className="text-xs font-bold text-text-muted truncate">{String(rangeStr)}</span>
                                   {String(grade).toUpperCase() === String(letter ?? "").toUpperCase() && (
                                     <ToneBadge tone="indigo" className="ml-auto">
                                       Yours
@@ -3266,7 +3281,7 @@ export default function CourseDetailSubpage({
             maxWidth="max-w-md"
             placement="bottom-center"
             icon={<Paperclip className="w-5 h-5" />}
-            accent="bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400"
+            accent="bg-secondary border border-border-ink text-primary "
             title="Reference materials"
             subtitle={`${materialSheet.row?.date ?? ""}${materialSheet.row?.slot ? ` · ${materialSheet.row.slot}` : ""}${
               materialSheet.row?.topic ? ` · ${materialSheet.row.topic}` : ""
@@ -3289,7 +3304,7 @@ export default function CourseDetailSubpage({
                     className={`${LIST_ROW} py-3.5 disabled:opacity-60`}
                     title={`Download ${mat.label} (${mat.materialDate})`}
                   >
-                    <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-blue-500/10 border-blue-500/20 text-blue-600 dark:text-blue-400">
+                    <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-secondary border-border-ink text-secondary-foreground">
                       <FileText className="w-5 h-5" />
                     </span>
                     <ListRowText
@@ -3297,7 +3312,7 @@ export default function CourseDetailSubpage({
                       subtitle={`${materialSheet.row?.date ?? ""} · Ref ${mat.materialId}`}
                     />
                     {isDownloading ? (
-                      <RefreshCw className={`${SPINNER_ICON} text-blue-500 shrink-0`} />
+                      <RefreshCw className="w-4 h-4 animate-spin text-primary shrink-0" />
                     ) : (
                       <Download className="w-4 h-4 text-text-muted shrink-0" />
                     )}

@@ -6,19 +6,16 @@
  * with other surfaces (sidebar, command palette).
  */
 
+import { moduleTone, type ToneName } from "@/lib/uiTokens";
 import { memo, useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
 import SelectField from "../shared/primitives/SelectField";
 import { formatSemesterName } from "@/lib/formatSemesterName";
-import { ChevronRight, ExternalLink, Home, Lightbulb, Pin, Sun } from "lucide-react";
-import { AppLibrary } from "@amazecontinuityprojects/amazeui";
-import { acquireBodyScrollLock } from "@/lib/bodyScrollLock";
-import { useOverlayBack } from "@/lib/overlayStack";
+import { ChevronRight, ExternalLink, Home, Moon, MoonStar, Sun } from "lucide-react";
+import { BrandSheet as AppLibrary } from "../shared/primitives/BrandSheet";
 import config from "../../../../config.json";
 import {
   activateEntry,
   getModuleRegistry,
-  getPinId,
   quickPinTabs,
   type ModuleEntry,
   type NavContext,
@@ -54,23 +51,13 @@ const AppLibraryPortal = memo(
     void tabIcons;
 
     const [librarySearchQuery, setLibrarySearchQuery] = useState("");
-    const [editingPins, setEditingPins] = useState(false);
-    const [mounted, setMounted] = useState(false);
-
-    useEffect(() => {
-      setMounted(true);
-    }, []);
+    const [pendingSemester, setPendingSemester] = useState<string | null>(null);
 
     useEffect(() => {
       if (!open) {
         setLibrarySearchQuery("");
-        setEditingPins(false);
-        return;
       }
-      return acquireBodyScrollLock();
     }, [open]);
-
-    useOverlayBack("app-library", open, onClose);
 
     const ctx = useMemo<NavContext>(
       () => ({
@@ -149,124 +136,197 @@ const AppLibraryPortal = memo(
       });
     }, [librarySearchQuery, searchItems]);
 
-    // One neutral well for every destination; colour is reserved for the accent
-    // and for attendance/sync status, never for a category.
-    const NEUTRAL_TINT = "bg-zinc-500/10 text-info";
-
-    const pinnedIds: string[] = settings?.pinnedNavTabs ?? [];
-    const pinSlotsLeft = Math.max(0, 4 - pinnedIds.length);
-    const pinLimitText =
-      pinSlotsLeft === 0
-        ? "4 of 4 pins used — unpin one first"
-        : `${pinSlotsLeft} slot${pinSlotsLeft === 1 ? "" : "s"} left`;
-
+    // Launcher tile (phone home-screen style): colour icon + short label.
+    // Colours come from MODULE_TONE so a module looks the same everywhere.
+    // Pinning lives in the "Bottom bar shortcuts" section below, not on
+    // every tile (it used to be a pin button per card).
+    // Panel tint per group (Modules sheet redesign, 2026-11-28).
+    const GROUP_TINT: Record<string, string> = {
+      Study: "#f9bc60",
+      Campus: "#f4a259",
+      Tools: "#7ec8c0",
+      Account: "#abd1c6",
+    };
+    const GROUP_FALLBACK: Record<string, ToneName> = {
+      Study: "ochre",
+      Campus: "apricot",
+      Tools: "sea",
+      Account: "neutral",
+    };
     const renderItemCard = (item: ModuleEntry, opts?: { cleanPrefix?: string; subtitle?: string; tint?: string }) => {
       const Icon = item.icon || Home;
-      const pinId = getPinId(item);
-      const isPinned = pinId ? pinnedIds.includes(pinId) : false;
-      const atLimit = !isPinned && pinnedIds.length >= 4;
       const label = opts?.cleanPrefix ? item.label.replace(opts.cleanPrefix, "") : item.label;
+      const tone = moduleTone(item.pinId ?? item.id, GROUP_FALLBACK[item.group as string] ?? "teal");
       const external = item.target.kind === "external";
-
       return (
-        <div key={item.id} className="group/tile relative flex min-w-0 flex-col items-center">
-          <button
-            type="button"
-            onClick={() => runEntry(item)}
-            aria-label={external ? `${label} (opens in a new tab)` : label}
-            className="flex w-full min-w-0 flex-col items-center gap-1.5 rounded-xl px-0.5 py-1 text-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        <button
+          key={item.id}
+          type="button"
+          onClick={() => runEntry(item)}
+          className="group/tile flex min-w-0 flex-col items-center gap-1.5 rounded-[12px] px-0.5 py-1 text-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2"
+          aria-label={external ? `${label} (opens in a new tab)` : label}
+        >
+          <span
+            className={`relative flex h-14 w-14 items-center justify-center rounded-[16px] border-2 !border-border-ink shadow-brutal-sm transition-transform duration-150 group-hover/tile:-translate-y-0.5 group-active/tile:translate-y-0.5 ${tone}`}
           >
-            <span
-              className={`relative flex h-13 w-13 items-center justify-center rounded-2xl border border-zinc-200/70 bg-white shadow-2xs transition-transform duration-150 group-hover/tile:-translate-y-0.5 group-active/tile:scale-95 dark:border-zinc-800/80 dark:bg-zinc-900/80 ${opts?.tint ?? NEUTRAL_TINT}`}
-            >
-              <Icon className="h-5.5 w-5.5 stroke-[2.1]" aria-hidden />
-              {external ? (
-                <ExternalLink
-                  className="absolute -right-1 -top-1 h-4 w-4 rounded-full border border-zinc-200 bg-white p-0.5 text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400"
-                  aria-hidden
-                />
-              ) : null}
-            </span>
-            <span className="line-clamp-2 w-full text-xs font-semibold leading-tight text-zinc-800 dark:text-zinc-200">
-              {label}
-            </span>
-          </button>
-
-          {editingPins && pinId ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                togglePin(pinId);
-              }}
-              className={`absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full border shadow-xs transition-all cursor-pointer ${
-                isPinned
-                  ? "bg-primary border-primary text-primary-foreground"
-                  : atLimit
-                    ? "border-zinc-200 bg-white/90 text-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-600"
-                    : "border-zinc-200 bg-white text-zinc-400 hover:text-info dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400"
-              }`}
-              title={isPinned ? "Unpin from bottom bar" : atLimit ? pinLimitText : "Pin to bottom bar"}
-              aria-label={isPinned ? `Unpin ${label}` : atLimit ? pinLimitText : `Pin ${label} to bottom bar`}
-            >
-              <Pin className={`h-2.5 w-2.5 ${isPinned ? "fill-current" : ""}`} />
-            </button>
-          ) : null}
-        </div>
+            <Icon className="h-6 w-6 stroke-[2.2]" aria-hidden />
+            {external ? (
+              <ExternalLink
+                className="absolute -right-1 -top-1 h-4 w-4 rounded-full border-2 border-border-ink bg-surface p-0.5 text-text-muted"
+                aria-hidden
+              />
+            ) : null}
+          </span>
+          <span className="line-clamp-2 w-full text-xs font-semibold leading-tight text-text-heading">{label}</span>
+        </button>
       );
     };
 
-    if (!mounted) return null;
-
-    return createPortal(
+    return (
       <AppLibrary
         open={open}
         onClose={onClose}
-        title="App Library"
-        subtitle="Select a module to open"
+        className="modules-sheet"
+        title="Modules"
+        subtitle="Open any part of AmazeCC"
         showBack={false}
         searchQuery={librarySearchQuery}
         onSearchChange={setLibrarySearchQuery}
-        className="!backdrop-blur-none !h-[86vh] [&>div:last-child]:touch-pan-y [&>div:last-child]:overscroll-contain"
+        headerRight={
+          // Theme at the top of the sheet (user: it was at the very bottom,
+          // under every module). Icon-only to fit beside the title.
+          <div
+            role="group"
+            aria-label="Theme"
+            className="flex shrink-0 gap-0.5 rounded-[10px] border-2 border-border-ink bg-surface p-0.5"
+          >
+            {(["light", "dark", "night"] as const).map((t) => {
+              const Icon = t === "light" ? Sun : t === "dark" ? Moon : MoonStar;
+              const on = theme === t;
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={(e) => handleThemeChange(t, e)}
+                  aria-pressed={on}
+                  aria-label={`${t[0].toUpperCase()}${t.slice(1)} theme`}
+                  title={`${t[0].toUpperCase()}${t.slice(1)} theme`}
+                  className={`inline-flex h-9 w-9 items-center justify-center rounded-[7px] border-2 transition-colors cursor-pointer ${
+                    on
+                      ? "border-border-ink bg-secondary text-secondary-foreground"
+                      : "border-transparent text-text-muted hover:text-text-primary"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" aria-hidden />
+                </button>
+              );
+            })}
+          </div>
+        }
       >
         {!librarySearchQuery && (
-          <div className="flex items-center gap-1.5 pb-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 shrink-0">
-              Active Sem:
-            </span>
-            <div className="relative flex items-center">
-              <SelectField
-                value={settings.currSemesterID || config.semesterIDs[config.semesterIDs.length - 2]}
-                onChange={(val) => {
-                  handleReloadRequest(val);
-                }}
-                options={config.semesterIDs.map((semId: string) => ({
-                  value: semId,
-                  label: formatSemesterName(semId),
-                }))}
-                searchable={false}
-                role="group"
-                aria-label="Current semester"
-                size="auto"
-                className="w-auto sm:w-auto [&>button:first-child]:!border-0 [&>button:first-child]:!bg-transparent [&>button:first-child]:!shadow-none [&>button:first-child]:!ring-0 [&>button:first-child]:!outline-none [&>button:first-child]:!px-0 [&>button:first-child]:!gap-1 [&>button:first-child_span]:!text-info [&>button:first-child]:hover:underline"
-              />
-            </div>
+          // Full-width field with its label above (user: the selector was "too
+          // short", a size="auto" text pill squeezed into the row).
+          // No separate "Semester" label: the field shows the semester itself
+          // (owner: the sheet was too cluttered).
+          <div className="mb-3">
+            <SelectField
+              value={settings.currSemesterID || config.semesterIDs[config.semesterIDs.length - 2]}
+              // Switching reloads everything, so ask first (critique #26).
+              onChange={(val) => {
+                if (val !== (settings.currSemesterID || "")) setPendingSemester(val);
+              }}
+              options={config.semesterIDs.map((semId: string) => ({
+                value: semId,
+                label: formatSemesterName(semId),
+              }))}
+              searchable={false}
+              role="group"
+              aria-label="Current semester"
+              size="md"
+              className="w-full sm:w-full [&>button:first-child]:w-full [&>button:first-child_span]:font-bold [&>button:first-child_span]:text-text-heading"
+            />
+            {pendingSemester ? (
+              <div
+                role="alertdialog"
+                aria-label="Switch semester"
+                className="mt-2 rounded-[12px] border-2 border-border-ink bg-highlight p-3 text-highlight-foreground"
+              >
+                <p className="text-sm font-bold">
+                  Switch to {formatSemesterName(pendingSemester)}? This reloads your data.
+                </p>
+                <div className="mt-2 flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = pendingSemester;
+                      setPendingSemester(null);
+                      handleReloadRequest(next);
+                    }}
+                    className="inline-flex min-h-10 items-center rounded-[8px] border-2 border-obsidian bg-teal px-4 font-mono text-xs font-bold uppercase tracking-[0.06em] text-cream cursor-pointer"
+                  >
+                    Switch
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPendingSemester(null)}
+                    className="inline-flex min-h-10 items-center rounded-[8px] border-2 border-obsidian bg-cream px-4 font-mono text-xs font-bold uppercase tracking-[0.06em] text-obsidian cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : null}
           </div>
+        )}
+
+        {/* Moved up from the very bottom of the sheet (critique #25). */}
+        {!librarySearchQuery && (
+          <details className="group/pins mb-4 rounded-[12px] border-2 border-border-muted bg-surface-secondary px-4 py-1">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden">
+              <span className="font-label text-xs font-bold text-text-heading">Bottom bar shortcuts</span>
+              <span className="flex items-center gap-2 font-label text-xs font-bold text-text-muted">
+                {(settings?.pinnedNavTabs ?? []).length}/4
+                <ChevronRight className="h-4 w-4 transition-transform group-open/pins:rotate-90" aria-hidden />
+              </span>
+            </summary>
+            <div className="flex flex-wrap gap-1.5 pt-2 pb-1">
+              {quickPinTabs.map((tab) => {
+                const pinned = settings?.pinnedNavTabs ?? [];
+                const isPinned = pinned.includes(tab.id);
+                const atLimit = !isPinned && pinned.length >= 4;
+                return (
+                  <button
+                    key={tab.id}
+                    disabled={atLimit}
+                    onClick={() => togglePin(tab.id)}
+                    aria-pressed={isPinned}
+                    className={`inline-flex min-h-9 items-center gap-1 px-3 py-1.5 rounded-[10px] border-2 font-mono text-xs font-semibold uppercase tracking-[0.06em] transition-colors cursor-pointer select-none ${
+                      isPinned
+                        ? "bg-secondary border-border-ink text-secondary-foreground shadow-brutal-sm"
+                        : atLimit
+                          ? "bg-surface-secondary border-border-muted text-text-disabled cursor-not-allowed"
+                          : "bg-surface border-border-ink text-text-primary hover:bg-surface-secondary"
+                    }`}
+                  >
+                    {isPinned ? "✓ " : "+ "}
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </details>
         )}
 
         {librarySearchQuery ? (
           filteredSearchItems.length === 0 ? (
             <div className="py-12 text-center">
-              <p className="text-sm font-semibold text-zinc-400 dark:text-zinc-500">
-                No modules found matching "{librarySearchQuery}"
-              </p>
+              <p className="text-sm font-semibold text-text-muted">No modules found matching "{librarySearchQuery}"</p>
             </div>
           ) : (
             <div className="space-y-2">
-              <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-                Search Results
-              </h3>
-              <div className="grid grid-cols-4 gap-x-1.5 gap-y-4 sm:grid-cols-6">
+              <h3 className="px-1 font-title text-base font-extrabold text-text-heading">Results</h3>
+              <div className="grid grid-cols-4 gap-x-1 gap-y-4 sm:grid-cols-6">
                 {filteredSearchItems.map((item) => renderItemCard(item))}
               </div>
             </div>
@@ -298,8 +358,20 @@ const AppLibraryPortal = memo(
               flush();
 
               return (
-                <div key={group.name} className="space-y-3">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                // Each group is its own tinted panel with a strong edge, so the
+                // Modules sheet reads differently from ordinary list pages
+                // (owner: "more different, better visibility, more diverse").
+                <div
+                  key={group.name}
+                  className="modules-group space-y-2.5 rounded-[16px] border-[1.5px] p-3"
+                  style={{ "--g": GROUP_TINT[group.name] ?? "var(--secondary)" } as React.CSSProperties}
+                >
+                  <h3 className="modules-group-title flex items-center gap-2 px-0.5 font-title text-[15px] font-extrabold text-text-heading">
+                    <span
+                      aria-hidden
+                      className="h-3.5 w-3.5 rounded-full border-2 border-border-ink"
+                      style={{ backgroundColor: GROUP_TINT[group.name] ?? "var(--surface-secondary)" }}
+                    />
                     {group.name}
                   </h3>
                   <div className="space-y-3">
@@ -307,13 +379,12 @@ const AppLibraryPortal = memo(
                       if (seg.type === "academics") {
                         return (
                           <div key={`${group.name}-academics-${idx}`} className="space-y-2">
-                            <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                              Academics
-                            </h4>
+                            <h4 className="px-1 font-label text-xs font-semibold text-text-muted">Academics</h4>
                             <div className="grid grid-cols-4 gap-x-1 gap-y-4 sm:grid-cols-6">
                               {academicsItems.map((sub) =>
                                 renderItemCard(sub, {
-                                  tint: NEUTRAL_TINT,
+                                  tint: "bg-secondary text-secondary-foreground",
+                                  subtitle: "Academics Tracker",
                                 }),
                               )}
                             </div>
@@ -323,14 +394,13 @@ const AppLibraryPortal = memo(
                       if (seg.type === "hostel") {
                         return (
                           <div key={`${group.name}-hostel-${idx}`} className="space-y-2">
-                            <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                              Hostel Hub
-                            </h4>
+                            <h4 className="px-1 font-label text-xs font-semibold text-text-muted">Hostel</h4>
                             <div className="grid grid-cols-4 gap-x-1 gap-y-4 sm:grid-cols-6">
                               {hostelItems.map((sub) =>
                                 renderItemCard(sub, {
                                   cleanPrefix: "Hostel ",
-                                  tint: NEUTRAL_TINT,
+                                  tint: "bg-warning-surface text-warning-foreground dark:text-warning-foreground",
+                                  subtitle: "Hostel Hub",
                                 }),
                               )}
                             </div>
@@ -344,7 +414,20 @@ const AppLibraryPortal = memo(
                         >
                           {seg.items.map((item) =>
                             renderItemCard(item, {
-                              tint: NEUTRAL_TINT,
+                              tint:
+                                group.name === "Study"
+                                  ? "bg-secondary text-secondary-foreground"
+                                  : group.name === "Campus"
+                                    ? "bg-warning-surface text-warning-foreground dark:text-warning-foreground"
+                                    : group.name === "Tools"
+                                      ? "bg-success-surface text-success-foreground dark:text-success-foreground"
+                                      : "bg-info-surface text-info",
+                              subtitle:
+                                group.name === "Study"
+                                  ? "Academic trackers & schedule"
+                                  : group.name === "Campus"
+                                    ? "Campus services"
+                                    : "Social & utilities",
                             }),
                           )}
                         </div>
@@ -356,78 +439,7 @@ const AppLibraryPortal = memo(
             })}
           </div>
         )}
-
-        <div className="shrink-0 space-y-3 border-t border-zinc-200/50 bg-zinc-50/80 px-5 py-4 dark:border-zinc-800/50 dark:bg-black/60 rounded-t-[20px] mt-4">
-          <div className="flex items-center justify-between gap-2">
-            <h4 className="px-0.5 text-xs font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500 font-outfit">
-              Quick pins
-            </h4>
-            <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">{pinLimitText}</span>
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {(editingPins ? quickPinTabs : quickPinTabs.filter((tab) => pinnedIds.includes(tab.id))).map((tab) => {
-              const isPinned = pinnedIds.includes(tab.id);
-              const atLimit = !isPinned && pinnedIds.length >= 4;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => togglePin(tab.id)}
-                  className={`hit-expand flex items-center gap-1 px-3 py-1.5 rounded-xl text-sm font-semibold border transition-all cursor-pointer select-none ${
-                    isPinned
-                      ? "bg-primary border-primary text-primary-foreground shadow-xs"
-                      : atLimit
-                        ? "border-zinc-200 dark:border-zinc-800 text-zinc-400 dark:text-zinc-500"
-                        : "bg-white dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 hover:border-info"
-                  }`}
-                  title={isPinned ? "Unpin from bottom bar" : atLimit ? pinLimitText : "Pin to bottom bar"}
-                >
-                  {isPinned ? "✓ " : "+ "}
-                  {tab.label}
-                </button>
-              );
-            })}
-            {pinnedIds.length === 0 && !editingPins && (
-              <span className="text-sm font-medium text-zinc-400 dark:text-zinc-500">No pins yet</span>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => setEditingPins((value) => !value)}
-            aria-expanded={editingPins}
-            className="hit-expand flex items-center gap-1 py-1 text-sm font-bold text-info hover:underline cursor-pointer"
-          >
-            {editingPins ? "Done editing pins" : "Edit pins"}
-            <ChevronRight className={`h-3.5 w-3.5 transition-transform ${editingPins ? "rotate-90" : ""}`} />
-          </button>
-        </div>
-
-        <div
-          className="shrink-0 space-y-2 border-t border-gray-200/50 bg-gray-50/80 px-5 py-4 dark:border-gray-800/50 dark:bg-black/60"
-          style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 1rem)" }}
-        >
-          <h4 className="px-0.5 text-xs font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500 font-outfit">
-            Interface Theme
-          </h4>
-          <div className="flex w-full gap-1.5 rounded-xl border border-gray-200/20 bg-gray-200/50 p-1 dark:border-gray-800/50 dark:bg-gray-900/50">
-            {["light", "dark"].map((t) => (
-              <button
-                key={t}
-                onClick={(e) => handleThemeChange(t, e)}
-                className={`hit-expand flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold capitalize transition-all cursor-pointer ${
-                  theme === t
-                    ? "bg-white text-info shadow-xs dark:bg-black dark:text-info"
-                    : "text-gray-500 hover:text-gray-950 dark:text-gray-400 dark:hover:text-white"
-                }`}
-              >
-                {t === "light" && <Sun className="h-3.5 w-3.5 text-info" />}
-                {t === "dark" && <Lightbulb className="h-3.5 w-3.5 text-info" />}
-                <span>{t}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </AppLibrary>,
-      document.body,
+      </AppLibrary>
     );
   },
 );

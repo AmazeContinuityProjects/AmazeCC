@@ -22,7 +22,7 @@ import BottomSheet from "../shared/BottomSheet";
 import { AnimatePresence } from "framer-motion";
 import ClubDetailsModal from "../clubs/ClubDetailsModal";
 import { KeyValue, PageShell, ToneBadge } from "../shared/primitives";
-import { FOCUS_RING, SECTION_TITLE, TEXT_CAPTION, TILE_CARD } from "@/lib/uiTokens";
+import { TILE_CARD } from "@/lib/uiTokens";
 import { getSimilarity } from "@/lib/string-similarity";
 
 interface EventHubSubpageProps {
@@ -37,13 +37,16 @@ interface EventHubSubpageProps {
 }
 
 /** Primary / secondary action surfaces, in the app's zinc + indigo dialect. */
-const ACTION_PRIMARY = `inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-xs active:scale-[0.98] transition-all cursor-pointer disabled:bg-indigo-400 disabled:cursor-not-allowed whitespace-nowrap ${FOCUS_RING}`;
+const ACTION_PRIMARY =
+  "inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-primary hover:brightness-110 text-primary-foreground font-bold text-sm shadow-xs transition-all cursor-pointer disabled:bg-primary disabled:cursor-not-allowed whitespace-nowrap";
 const ACTION_TONE: Record<string, string> = {
-  amber: `inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/25 font-bold text-sm active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap ${FOCUS_RING}`,
+  amber:
+    "inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-warning-surface text-warning-foreground border border-border-ink font-bold text-sm transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap",
   emerald:
-    "inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 font-bold text-sm whitespace-nowrap cursor-not-allowed",
-  violet: `inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-violet-500/10 text-violet-700 dark:text-violet-300 border border-violet-500/25 font-bold text-sm active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap ${FOCUS_RING}`,
-  zinc: `inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 font-bold text-sm active:scale-[0.98] transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap ${FOCUS_RING}`,
+    "inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-success-surface text-success-foreground border border-border-ink font-bold text-sm whitespace-nowrap cursor-not-allowed",
+  violet:
+    "inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-secondary text-secondary-foreground border border-border-ink font-bold text-sm transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap",
+  zinc: "inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-surface-secondary text-text-muted hover:bg-surface-hover font-bold text-sm transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap",
 };
 /** Event Hub publishes a timing field under one of these names. */
 const TIME_KEYS = ["time", "timing", "slot", "schedule", "duration"];
@@ -394,8 +397,8 @@ export default function EventHubSubpage({
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-balance text-sm font-black text-zinc-900 dark:text-white font-outfit">Ready to join?</h3>
-          <p className={`${TEXT_CAPTION} font-medium mt-0.5`}>
+          <h3 className="text-sm font-bold text-text-heading font-outfit">Ready to join?</h3>
+          <p className="text-xs text-text-muted font-medium mt-0.5">
             Registration and payments are handled securely on the official portal.
           </p>
         </div>
@@ -443,7 +446,7 @@ export default function EventHubSubpage({
       </div>
 
       {(registrationDetails?.certificateLink || registrationDetails?.receiptLink) && (
-        <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-zinc-100 dark:border-zinc-800/80">
+        <div className="flex flex-wrap items-center gap-2.5 pt-3 border-t border-border-ink">
           {registrationDetails.certificateLink && (
             <button
               type="button"
@@ -469,7 +472,7 @@ export default function EventHubSubpage({
         </div>
       )}
 
-      <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800/80">
+      <div className="pt-3 border-t border-border-ink">
         <button
           type="button"
           onClick={handleOpenInEventHub}
@@ -511,7 +514,7 @@ export default function EventHubSubpage({
         <div className={cn(TILE_CARD, "p-0 overflow-hidden")}>
           {/* The poster is shown at its own aspect ratio — cropped fest art
               loses the date and the fee, which are the two things on it. */}
-          <div className="w-full bg-zinc-100 dark:bg-zinc-800">
+          <div className="w-full bg-surface-secondary">
             <img
               src={eventhubImageUrl(selectedEvent.eid)}
               alt={selectedEvent.title}
@@ -530,7 +533,7 @@ export default function EventHubSubpage({
         </div>
       ) : previewError ? (
         <div className="space-y-6">
-          <div className={cn(TILE_CARD, "p-5 text-sm font-semibold text-red-600 dark:text-red-400 border-red-500/25")}>
+          <div className={cn(TILE_CARD, "p-5 text-sm font-semibold text-danger-foreground border-border-ink")}>
             <p>{previewError}</p>
             {!selectedEvent.isPastEvent && (
               <p className="text-xs mt-2 font-medium opacity-80">
@@ -547,18 +550,15 @@ export default function EventHubSubpage({
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5">
               {metaCells.map(({ key, value, Icon, club }) =>
                 club ? (
-                  <div
-                    key={key}
-                    className="p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800"
-                  >
-                    <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 flex items-center gap-1 mb-1.5">
+                  <div key={key} className="p-3 rounded-2xl bg-surface-secondary border-2 border-border-ink">
+                    <span className="font-label text-xs font-bold text-text-muted flex items-center gap-1 mb-1.5">
                       <Icon className="w-3 h-3" />
                       Organized by
                     </span>
                     <button
                       type="button"
                       onClick={() => setSelectedClub(club)}
-                      className="inline-flex items-center gap-1.5 max-w-full text-left text-xs font-extrabold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200/60 dark:border-indigo-800/40 px-2.5 py-1.5 rounded-xl hover:bg-indigo-100 dark:hover:bg-indigo-950/60 transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 max-w-full text-left text-xs font-bold text-secondary-foreground bg-secondary border-2 border-border-ink px-2.5 py-1.5 rounded-xl hover:brightness-95 transition-colors cursor-pointer"
                     >
                       <Award className="w-3.5 h-3.5 shrink-0" />
                       <span title={club.club_name} className="truncate">
@@ -623,8 +623,8 @@ export default function EventHubSubpage({
 
           {/* ── ABOUT ── */}
           <div className={cn(TILE_CARD, "space-y-2.5")}>
-            <h2 className={SECTION_TITLE}>About this event</h2>
-            <p className="text-pretty text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed whitespace-pre-wrap">
+            <h2 className="text-sm font-bold text-text-heading font-outfit tracking-tight">About this event</h2>
+            <p className="text-[13px] text-text-muted leading-relaxed whitespace-pre-wrap">
               {previewData.description || "No description provided."}
             </p>
           </div>
@@ -665,9 +665,9 @@ export default function EventHubSubpage({
             closeLabel="Close secure access steps"
           >
             <div className="space-y-4 pt-1">
-              <div className="bg-indigo-50 dark:bg-indigo-950/20 p-4 rounded-2xl border border-indigo-100 dark:border-indigo-900/30">
-                <h4 className="font-bold text-indigo-900 dark:text-indigo-300 mb-1 text-sm">Step 1: Authenticate</h4>
-                <p className="text-xs text-indigo-700 dark:text-indigo-400 mb-3">
+              <div className="bg-secondary p-4 rounded-2xl border-2 border-border-ink">
+                <h4 className="font-bold text-primary dark:text-primary mb-1 text-sm">Step 1: Authenticate</h4>
+                <p className="text-xs text-primary mb-3">
                   Log in to the portal.{" "}
                   <strong>Click 'Done' or 'X' in the top bar immediately when the dashboard appears.</strong>
                 </p>
@@ -676,15 +676,18 @@ export default function EventHubSubpage({
                   <input type="hidden" name="username" value={IDs?.VtopUsername} />
                   <input type="hidden" name="password" value={IDs?.VtopPassword} />
                   <input type="hidden" name="validateVitian" value="1" />
-                  <Button type="submit" className="w-full bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm py-3">
+                  <Button
+                    type="submit"
+                    className="w-full bg-primary hover:brightness-110 text-primary-foreground shadow-sm py-3"
+                  >
                     Login to Event Hub
                   </Button>
                 </form>
               </div>
 
-              <div className="bg-zinc-50 dark:bg-zinc-900/60 p-4 rounded-2xl border border-zinc-200/70 dark:border-zinc-800/70">
-                <h4 className="font-bold text-zinc-900 dark:text-white mb-1 text-sm">Step 2: Open Details</h4>
-                <p className={`${TEXT_CAPTION} mb-3`}>After completing Step 1, click here to proceed.</p>
+              <div className="bg-surface-secondary p-4 rounded-2xl border-2 border-border-ink">
+                <h4 className="font-bold text-text-heading mb-1 text-sm">Step 2: Open Details</h4>
+                <p className="text-xs text-text-muted mb-3">After completing Step 1, click here to proceed.</p>
                 <Button
                   onClick={() => window.open(pwaUrl || "", "_blank")}
                   variant="outline"

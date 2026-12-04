@@ -12,7 +12,7 @@ import CabShareAuthModal from "./CabShareAuthModal";
 import { api } from "@/lib/sync-engine";
 import { readJsonResponse } from "./cabShareFallback";
 import { PageShell, ChipTabs, ListSkeleton, SectionHeader, StatTile, ToneBadge } from "../../shared/primitives";
-import { MICRO_LABEL, STAT_GRID, TILE_INTERACTIVE_ROW, TILE_CARD } from "@/lib/uiTokens";
+import { TILE_INTERACTIVE_ROW, TILE_CARD } from "@/lib/uiTokens";
 
 const TABS = [
   { value: "search", label: "Find Ride" },
@@ -103,7 +103,7 @@ export default function CabShareTab({ onBack }: { onBack?: () => void }) {
 
       {cabShareUser && (
         <div className="space-y-6">
-          <div className={STAT_GRID}>
+          <div className="summary-row grid grid-cols-2 gap-3 sm:gap-4">
             <StatTile
               label="Pending requests"
               value={pendingCount}
@@ -119,15 +119,15 @@ export default function CabShareTab({ onBack }: { onBack?: () => void }) {
               className={cn(TILE_INTERACTIVE_ROW, "flex-col items-start justify-end gap-2 p-4 sm:p-5")}
             >
               <span className="flex w-full items-center justify-between gap-2">
-                <span className={`${MICRO_LABEL} font-outfit truncate`}>Post a ride</span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <span className="font-label text-xs sm:text-xs font-bold text-text-muted truncate">Post a ride</span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-success-foreground" />
               </span>
               <span className="my-auto flex w-full items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-success-surface border border-border-ink text-success-foreground">
                   <Plus className="h-5 w-5" />
                 </span>
                 <span className="min-w-0 text-left">
-                  <span className="block text-base font-black font-outfit tracking-tight leading-tight text-text-heading">
+                  <span className="block text-base font-bold font-outfit tracking-tight leading-tight text-text-heading">
                     Split your cab
                   </span>
                   <span className="block text-xs text-text-secondary dark:text-text-muted font-medium mt-0.5 truncate">

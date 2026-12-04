@@ -1,5 +1,8 @@
 "use client";
 
+import { totalCreditsEarned } from "@/lib/credits";
+
+import { gradeTone } from "@/lib/gradeTone";
 import React, { useState, useEffect, useMemo } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import {
@@ -11,8 +14,6 @@ import {
   GraduationCap,
   Download,
   Loader2,
-  Eye,
-  EyeOff,
   CheckCircle2,
   Calculator,
   LayoutGrid,
@@ -40,21 +41,7 @@ import {
   type InsightSlide,
 } from "../shared/primitives";
 import SelectField from "../shared/primitives/SelectField";
-import {
-  CHIP,
-  LIST_ROW,
-  LIST_SHELL,
-  SEARCH_FIELD,
-  TILE,
-  MICRO_LABEL,
-  SEARCH_ICON,
-  TEXT_CAPTION,
-  TEXT_BLOCK,
-  SPINNER_ICON,
-  ICON_WELL,
-} from "@/lib/uiTokens";
-import { readSettings, settingsAtom } from "@/store/settingsAtoms";
-import { useSetAtom } from "jotai";
+import { CHIP, LIST_ROW, LIST_SHELL, SEARCH_FIELD, TILE } from "@/lib/uiTokens";
 import { storage, getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import { normalizeCourse } from "@/lib/courseNormalizer";
 import { buildCategoryRows, splitCurriculumRows, num, type CategoryRow } from "@/lib/curriculum";
@@ -81,17 +68,8 @@ const normalizeDistributionType = (raw?: string) => {
   }
 };
 
-const GRADE_COLORS: Record<string, string> = {
-  S: "text-amber-500 border-amber-500/20 bg-amber-500/10",
-  A: "text-emerald-500 border-emerald-500/20 bg-emerald-500/10",
-  B: "text-blue-500 border-blue-500/20 bg-blue-500/10",
-  C: "text-cyan-500 border-cyan-500/20 bg-cyan-500/10",
-  D: "text-orange-500 border-orange-500/20 bg-orange-500/10",
-  E: "text-red-400 border-red-400/20 bg-red-400/10",
-  F: "text-red-600 border-red-600/20 bg-red-600/10",
-  P: "text-violet-500 border-violet-500/20 bg-violet-500/10",
-  N: "text-gray-400 border-gray-400/20 bg-gray-400/10",
-};
+// Grade badge fill: the shared brand palette plus an ink edge.
+const gradeBadge = (grade?: string) => `border-border-ink ${gradeTone(grade)}`;
 
 /**
  * VIT's 10-point scale, for the CGPA predictor's projection.
@@ -114,9 +92,9 @@ const GRADE_POINTS: Record<string, number> = {
 /**
  * Grade -> `TONE_BADGE` tone, for the pill in the predictor's plan.
  *
- * Deliberately coarser than `GRADE_COLORS` above: the token recipe only carries
+ * Deliberately coarser than `gradeBadge` above: the token recipe only carries
  * six semantic hues, and the grades that collapse together (E and F) are the
- * ones a reader should read the same way anyway. `GRADE_COLORS` still owns the
+ * ones a reader should read the same way anyway. `gradeBadge` still owns the
  * per-grade text in the completed list, where all eight are distinguishable.
  */
 const GRADE_TONE: Record<string, string> = {
@@ -210,7 +188,7 @@ const VIEW_META: ViewMeta[] = [
     title: "Credit Baskets",
     desc: "Category-wise earned, ongoing and remaining credits",
     icon: BookOpen,
-    iconClass: "bg-indigo-500/10 border-indigo-500/20 text-indigo-600 dark:text-indigo-400",
+    iconClass: "bg-secondary border-border-ink text-secondary-foreground",
   },
   {
     id: "catalog",
@@ -218,7 +196,7 @@ const VIEW_META: ViewMeta[] = [
     title: "Course Catalog",
     desc: "Every course in the programme with syllabus downloads",
     icon: Search,
-    iconClass: "bg-sky-500/10 border-sky-500/20 text-sky-600 dark:text-sky-400",
+    iconClass: "bg-secondary border-border-ink text-secondary-foreground",
   },
   {
     id: "completed",
@@ -226,7 +204,7 @@ const VIEW_META: ViewMeta[] = [
     title: "Completed Courses",
     desc: "Cleared courses grouped by distribution type",
     icon: CheckCircle2,
-    iconClass: "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400",
+    iconClass: "bg-success-surface border-border-ink text-success-foreground",
   },
   {
     id: "planner",
@@ -234,7 +212,7 @@ const VIEW_META: ViewMeta[] = [
     title: "CGPA Predictor",
     desc: "Set expected grades and see the SGPA and CGPA they produce",
     icon: Calculator,
-    iconClass: "bg-violet-500/10 border-violet-500/20 text-violet-600 dark:text-violet-400",
+    iconClass: "bg-secondary border-border-ink text-secondary-foreground",
   },
 ];
 
@@ -303,22 +281,9 @@ export default function CurriculumPage({
   const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
   const [openBaskets, setOpenBaskets] = useState<Set<string>>(new Set());
 
-  // ─ CGPA Blur State (persisted, single source of truth in the top bar) ─
-  const setSettings = useSetAtom(settingsAtom);
-  const [isCgpaBlurred, setIsCgpaBlurred] = useState<boolean>(() => {
-    const stored = readSettings();
-    if (typeof stored.CGPAHidden === "boolean") return stored.CGPAHidden;
-    if (typeof stored.blurGrades === "boolean") return stored.blurGrades;
-    return false;
-  });
-
-  const toggleCgpaBlur = () => {
-    setIsCgpaBlurred((prev) => {
-      const next = !prev;
-      setSettings((prev) => ({ ...prev, CGPAHidden: next }));
-      return next;
-    });
-  };
+  // Privacy mode covers Home and the sidebar only (owner, 2026-11-22): this
+  // page always shows CGPA and grades, so it has no hide state or toggle.
+  const isCgpaBlurred = false;
 
   // ─ Fetch Curriculum Data ─
   // Shared ingest for the silent mount fetch and the engine-backed sync below.
@@ -531,7 +496,7 @@ export default function CurriculumPage({
   let totalEarned = totalRow ? num(totalRow.creditsEarned) : 0;
 
   if (totalEarned === 0 && marksData?.cgpa?.creditsEarned) {
-    totalEarned = num(marksData.cgpa.creditsEarned) + num(marksData.cgpa.nonGradedRequirement);
+    totalEarned = totalCreditsEarned(marksData.cgpa) ?? 0;
     totalRequired = num(marksData.cgpa.creditsRequired) || curricTotal || 160;
   }
   if (totalEarned === 0 && effectiveGrades.length > 0) {
@@ -718,8 +683,7 @@ export default function CurriculumPage({
         headline: currentCgpa.toFixed(2),
         subline: "Current cumulative grade",
         badge: "Semester",
-        badgeClass:
-          "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border border-indigo-200/50 dark:border-indigo-800/40",
+        badgeClass: "bg-secondary text-secondary-foreground border-2 border-border-ink",
         tone: "",
         onClick: () => setActiveSubTab("grades"),
       });
@@ -730,8 +694,8 @@ export default function CurriculumPage({
       headline: String(inProgressCount),
       subline: "courses being taken",
       badge: "Ongoing",
-      badgeClass: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20",
-      tone: "text-amber-600 dark:text-amber-400",
+      badgeClass: "bg-warning-surface text-warning-foreground border border-border-ink",
+      tone: "text-warning-foreground",
       onClick: () => {
         setStatusFilter("in_progress");
         setScreen("catalog");
@@ -743,8 +707,8 @@ export default function CurriculumPage({
       headline: String(completedCount),
       subline: "courses completed",
       badge: "Cleared",
-      badgeClass: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20",
-      tone: "text-emerald-600 dark:text-emerald-400",
+      badgeClass: "bg-success-surface text-success-foreground border border-border-ink",
+      tone: "text-success-foreground",
       onClick: () => setScreen("completed"),
     });
     list.push({
@@ -753,8 +717,8 @@ export default function CurriculumPage({
       headline: expectedGraduation,
       subline: `${remainingCredits.toFixed(1)} credits remaining`,
       badge: "ETA",
-      badgeClass: "bg-zinc-500/10 text-zinc-600 dark:text-zinc-300 border border-zinc-500/20",
-      tone: "text-zinc-700 dark:text-zinc-200",
+      badgeClass: "bg-surface-secondary text-text-muted border border-border-muted",
+      tone: "text-text-primary",
       onClick: () => setScreen("planner"),
     });
     return list;
@@ -771,7 +735,7 @@ export default function CurriculumPage({
         badge: s.badge,
         badgeClassName: s.badgeClass,
         valueClassName: s.tone,
-        blur: s.id === "cgpa" && isCgpaBlurred ? "blur-[5px]" : undefined,
+        blur: s.id === "cgpa" && isCgpaBlurred ? "crayon-hide" : undefined,
         onClick: s.onClick,
       })),
     [slides, isCgpaBlurred],
@@ -786,20 +750,20 @@ export default function CurriculumPage({
   const StatusPill = ({ status }: { status: CourseStatus }) => {
     if (status === "completed") {
       return (
-        <span className="text-xs font-extrabold uppercase px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+        <span className="text-xs font-bold uppercase px-1.5 py-0.5 rounded-md bg-success-surface text-success-foreground border border-border-ink">
           Done
         </span>
       );
     }
     if (status === "in_progress") {
       return (
-        <span className="text-xs font-extrabold uppercase px-1.5 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+        <span className="text-xs font-bold uppercase px-1.5 py-0.5 rounded-md bg-warning-surface text-warning-foreground border border-border-ink">
           Ongoing
         </span>
       );
     }
     return (
-      <span className="text-xs font-extrabold uppercase px-1.5 py-0.5 rounded-md bg-zinc-500/10 text-zinc-500 dark:text-zinc-400 border border-zinc-500/20">
+      <span className="text-xs font-bold uppercase px-1.5 py-0.5 rounded-md bg-surface-secondary text-text-muted border border-border-muted">
         Left
       </span>
     );
@@ -817,7 +781,7 @@ export default function CurriculumPage({
         }}
         title={`Download ${code} syllabus`}
         aria-label={`Download ${code} syllabus`}
-        className="relative hit-expand p-2.5 rounded-lg bg-zinc-100 hover:bg-indigo-50 dark:bg-zinc-800 dark:hover:bg-indigo-950/40 text-zinc-500 hover:text-indigo-600 dark:text-zinc-400 dark:hover:text-indigo-400 active:bg-indigo-100 dark:active:bg-indigo-900/40 transition-colors cursor-pointer shrink-0"
+        className="p-1.5 rounded-lg bg-surface-secondary hover:brightness-95 text-text-muted text-primary transition-colors cursor-pointer shrink-0"
       >
         {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
       </button>
@@ -848,35 +812,35 @@ export default function CurriculumPage({
                 >
                   <span
                     className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                      pct >= 100 ? "bg-emerald-500" : pct > 0 ? "bg-indigo-500" : "bg-zinc-300 dark:bg-zinc-700"
+                      pct >= 100 ? "bg-emerald-500" : pct > 0 ? "bg-primary" : "bg-surface-tertiary "
                     }`}
                   />
-                  <div className={TEXT_BLOCK}>
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 min-w-0">
                       {cat.code && (
-                        <span className="text-xs font-extrabold uppercase px-1.5 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border border-indigo-200/50 dark:border-indigo-800/40 shrink-0">
+                        <span className="text-xs font-bold uppercase px-1.5 py-0.5 rounded-md bg-secondary text-secondary-foreground border-2 border-border-ink shrink-0">
                           {cat.code}
                         </span>
                       )}
-                      <p className="font-bold text-sm text-zinc-900 dark:text-white truncate font-outfit leading-tight">
+                      <p className="font-bold text-sm text-text-heading truncate font-outfit leading-tight">
                         {cat.title}
                       </p>
                       {ongoing > 0 && (
-                        <span className="text-xs font-extrabold uppercase px-1.5 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 shrink-0">
+                        <span className="text-xs font-bold uppercase px-1.5 py-0.5 rounded-md bg-warning-surface text-warning-foreground border border-border-ink shrink-0">
                           {ongoing.toFixed(0)} cr live
                         </span>
                       )}
                     </div>
-                    <p className="text-sm text-zinc-500 dark:text-zinc-400 font-medium mt-0.5">
+                    <p className="text-xs text-text-muted font-medium mt-0.5">
                       {earned.toFixed(1)} earned · {required.toFixed(1)} required
                     </p>
                     <div className="mt-1.5 max-w-[160px]">
-                      <MiniBar pct={pct} tone={pct >= 100 ? "bg-emerald-500" : "bg-indigo-500"} />
+                      <MiniBar pct={pct} tone={pct >= 100 ? "bg-emerald-500" : "bg-primary"} />
                     </div>
                   </div>
                   {baskets.length > 0 && (
                     <ChevronRight
-                      className={`w-4 h-4 text-zinc-400 shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`}
+                      className={`w-4 h-4 text-text-muted shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`}
                     />
                   )}
                 </button>
@@ -888,7 +852,7 @@ export default function CurriculumPage({
                       animate={{ height: "auto", opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
                       transition={{ duration: 0.22, ease: "easeOut" }}
-                      className="overflow-hidden bg-zinc-50/60 dark:bg-zinc-950/30"
+                      className="overflow-hidden bg-surface-secondary"
                     >
                       {baskets.map((b, bi) => {
                         const bKey = `basket:${key}:${b.title}:${bi}`;
@@ -898,17 +862,15 @@ export default function CurriculumPage({
                             <button
                               type="button"
                               onClick={() => toggleIn(setOpenBaskets, bKey)}
-                              className="w-full flex items-center gap-2 py-2.5 pl-9 pr-4 text-left hover:bg-zinc-100/60 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer"
+                              className="w-full flex items-center gap-2 py-2.5 pl-9 pr-4 text-left hover:bg-surface-hover transition-colors cursor-pointer"
                             >
                               <ChevronRight
-                                className={`w-3.5 h-3.5 text-zinc-400 shrink-0 transition-transform ${
+                                className={`w-3.5 h-3.5 text-text-muted shrink-0 transition-transform ${
                                   bOpen ? "rotate-90" : ""
                                 }`}
                               />
-                              <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300 truncate flex-1">
-                                {b.title}
-                              </span>
-                              <span className="text-xs font-bold text-zinc-400 shrink-0">{b.credits} cr</span>
+                              <span className="text-xs font-bold text-text-primary truncate flex-1">{b.title}</span>
+                              <span className="text-xs font-bold text-text-muted shrink-0">{b.credits} cr</span>
                             </button>
 
                             <AnimatePresence initial={false}>
@@ -922,14 +884,12 @@ export default function CurriculumPage({
                                 >
                                   {(b.items || []).map((item) => (
                                     <div key={item.code} className="flex items-center gap-2 py-2 pl-14 pr-4">
-                                      <span className="text-xs tabular-nums font-mono font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
+                                      <span className="text-xs font-mono font-bold text-primary shrink-0">
                                         {item.code}
                                       </span>
-                                      <span className="text-xs text-zinc-600 dark:text-zinc-300 truncate flex-1">
-                                        {item.name}
-                                      </span>
+                                      <span className="text-xs text-text-muted truncate flex-1">{item.name}</span>
                                       <StatusPill status={statusOf(item.code)} />
-                                      <span className="text-xs tabular-nums font-bold text-zinc-400 w-8 text-right shrink-0">
+                                      <span className="text-xs font-bold text-text-muted w-8 text-right shrink-0">
                                         {num(item.credits)} cr
                                       </span>
                                       <SyllabusButton code={item.code} />
@@ -961,19 +921,17 @@ export default function CurriculumPage({
               return (
                 <div key={cat.basketTitle} className={LIST_ROW}>
                   <span
-                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${pct >= 100 ? "bg-emerald-500" : "bg-violet-500"}`}
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${pct >= 100 ? "bg-emerald-500" : "bg-primary"}`}
                   />
-                  <div className={TEXT_BLOCK}>
-                    <p className="font-bold text-sm text-zinc-900 dark:text-white truncate font-outfit leading-tight">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold text-sm text-text-heading truncate font-outfit leading-tight">
                       {cat.basketTitle}
                     </p>
-                    <p className="text-sm text-zinc-500 dark:text-zinc-400 font-medium mt-0.5">
+                    <p className="text-xs text-text-muted font-medium mt-0.5">
                       {earned.toFixed(1)} earned · {required.toFixed(1)} required
                     </p>
                   </div>
-                  <span className="text-sm font-black font-outfit text-zinc-900 dark:text-white shrink-0">
-                    {Math.round(pct)}%
-                  </span>
+                  <span className="text-sm font-bold font-outfit text-text-heading shrink-0">{Math.round(pct)}%</span>
                 </div>
               );
             })}
@@ -991,13 +949,13 @@ export default function CurriculumPage({
       {/* Filter bar: search + status pills (attendance-log style) */}
       <div className="px-1 space-y-2.5">
         <div className="relative">
-          <Search className={SEARCH_ICON} />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search course code or name..."
-            className={`${SEARCH_FIELD} pl-10 pr-9 text-xs shadow-2xs focus:ring-2 focus:ring-indigo-500`}
+            className={`${SEARCH_FIELD} pl-10 pr-9 text-xs shadow-2xs focus:ring-2 focus:ring-border-ink`}
           />
           {searchQuery && (
             <button
@@ -1030,7 +988,7 @@ export default function CurriculumPage({
       {catalogMatches.length === 0 ? (
         <EmptyPanel
           variant="dashed"
-          icon={<ListFilter className="w-7 h-7 text-zinc-400 mx-auto" />}
+          icon={<ListFilter className="w-7 h-7 text-text-muted mx-auto" />}
           title="No courses match this filter."
           action={
             <button
@@ -1039,7 +997,7 @@ export default function CurriculumPage({
                 setSearchQuery("");
                 setStatusFilter("all");
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-11 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-bold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 active:bg-zinc-300 dark:active:bg-zinc-600 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-secondary text-xs font-bold text-text-muted hover:bg-surface-hover transition-colors cursor-pointer"
             >
               <RefreshCcw className="w-3 h-3" />
               Reset filters
@@ -1051,18 +1009,14 @@ export default function CurriculumPage({
         <div className={LIST_SHELL}>
           {catalogMatches.map((c) => (
             <div key={`${c.category}-${c.code}`} className={LIST_ROW}>
-              <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-zinc-300 dark:bg-zinc-700" />
-              <span className="text-xs tabular-nums font-mono font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
-                {c.code}
-              </span>
-              <div className={TEXT_BLOCK}>
-                <p className="text-xs font-bold text-zinc-900 dark:text-white truncate">{c.name}</p>
-                <p className={`${TEXT_CAPTION} font-medium mt-0.5 truncate`}>{c.category}</p>
+              <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-surface-tertiary" />
+              <span className="text-xs font-mono font-bold text-primary shrink-0">{c.code}</span>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-bold text-text-heading truncate">{c.name}</p>
+                <p className="text-xs text-text-muted font-medium mt-0.5 truncate">{c.category}</p>
               </div>
               <StatusPill status={c.status} />
-              <span className="text-xs tabular-nums font-bold text-zinc-400 w-8 text-right shrink-0">
-                {c.credits} cr
-              </span>
+              <span className="text-xs font-bold text-text-muted w-8 text-right shrink-0">{c.credits} cr</span>
               <SyllabusButton code={c.code} />
             </div>
           ))}
@@ -1081,15 +1035,15 @@ export default function CurriculumPage({
                   onClick={() => toggleIn(setOpenGroups, key)}
                   className={`${LIST_ROW} cursor-pointer`}
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0" />
-                  <p className="font-bold text-sm text-zinc-900 dark:text-white truncate font-outfit leading-tight flex-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+                  <p className="font-bold text-sm text-text-heading truncate font-outfit leading-tight flex-1">
                     {category}
                   </p>
                   <span className={CHIP}>
                     {doneCount}/{courses.length}
                   </span>
                   <ChevronRight
-                    className={`w-4 h-4 text-zinc-400 shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`}
+                    className={`w-4 h-4 text-text-muted shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`}
                   />
                 </button>
                 <AnimatePresence initial={false}>
@@ -1104,12 +1058,10 @@ export default function CurriculumPage({
                       {courses.map((c) => (
                         <div key={c.code} className={LIST_ROW}>
                           <span className="w-1.5 shrink-0" />
-                          <span className="text-xs tabular-nums font-mono font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
-                            {c.code}
-                          </span>
-                          <span className="text-xs text-zinc-700 dark:text-zinc-300 truncate flex-1">{c.name}</span>
+                          <span className="text-xs font-mono font-bold text-primary shrink-0">{c.code}</span>
+                          <span className="text-xs text-text-primary truncate flex-1">{c.name}</span>
                           <StatusPill status={c.status} />
-                          <span className="text-xs tabular-nums font-bold text-zinc-400 w-8 text-right shrink-0">
+                          <span className="text-xs font-bold text-text-muted w-8 text-right shrink-0">
                             {c.credits} cr
                           </span>
                           <SyllabusButton code={c.code} />
@@ -1147,14 +1099,14 @@ export default function CurriculumPage({
                   className={`${LIST_ROW} cursor-pointer`}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                  <p className="font-bold text-sm text-zinc-900 dark:text-white truncate font-outfit leading-tight flex-1">
+                  <p className="font-bold text-sm text-text-heading truncate font-outfit leading-tight flex-1">
                     {type}
                   </p>
                   <span className={CHIP}>
                     {courses.length} · {credits.toFixed(0)} cr
                   </span>
                   <ChevronRight
-                    className={`w-4 h-4 text-zinc-400 shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`}
+                    className={`w-4 h-4 text-text-muted shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`}
                   />
                 </button>
                 <AnimatePresence initial={false}>
@@ -1169,16 +1121,16 @@ export default function CurriculumPage({
                       {courses.map((c, i) => (
                         <div key={`${c.basketTitle}-${i}`} className={LIST_ROW}>
                           <span className="w-1.5 shrink-0" />
-                          <div className={TEXT_BLOCK}>
-                            <p className="text-xs font-bold text-zinc-900 dark:text-white truncate">{c.basketTitle}</p>
-                            <p className="text-sm text-zinc-500 dark:text-zinc-400 font-medium mt-0.5">
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-bold text-text-heading truncate">{c.basketTitle}</p>
+                            <p className="text-xs text-text-muted font-medium mt-0.5">
                               {num(c.creditsEarned).toFixed(1)} credits earned
                             </p>
                           </div>
                           <span
-                            className={`text-xs font-extrabold uppercase px-2 py-0.5 rounded-md border shrink-0 ${
-                              GRADE_COLORS[c.grade] || GRADE_COLORS.N
-                            } ${isCgpaBlurred ? "blur-[5px] select-none" : ""}`}
+                            className={`text-xs font-bold uppercase px-2 py-0.5 rounded-md border shrink-0 ${gradeBadge(
+                              c.grade,
+                            )} ${isCgpaBlurred ? " select-none" : ""}`}
                           >
                             {isCgpaBlurred ? "—" : c.grade}
                           </span>
@@ -1300,7 +1252,7 @@ export default function CurriculumPage({
       ? { tone: "emerald", surface: "bg-emerald-600", badge: "On track" }
       : { tone: "amber", surface: "bg-amber-600", badge: "Short" };
 
-  const blurGrades = isCgpaBlurred ? "blur-[5px] select-none" : "";
+  const blurGrades = isCgpaBlurred ? "crayon-hide" : "";
 
   const plannerList = (
     <div className="space-y-6">
@@ -1312,10 +1264,8 @@ export default function CurriculumPage({
       <div className={LIST_SHELL}>
         <div className="px-4 py-3.5 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-black text-zinc-700 dark:text-zinc-300">Target graduation CGPA</span>
-            <span className={`text-sm font-black text-indigo-600 dark:text-indigo-400 font-outfit ${blurGrades}`}>
-              {targetCgpa.toFixed(2)}
-            </span>
+            <span className="text-xs font-bold text-text-primary">Target graduation CGPA</span>
+            <span className={`text-sm font-bold text-primary font-outfit ${blurGrades}`}>{targetCgpa.toFixed(2)}</span>
           </div>
           <input
             type="range"
@@ -1325,9 +1275,9 @@ export default function CurriculumPage({
             value={targetCgpa}
             onChange={(e) => setTargetCgpa(parseFloat(e.target.value))}
             aria-label="Target graduation CGPA"
-            className="w-full accent-indigo-500 cursor-pointer"
+            className="w-full accent-[var(--primary)] cursor-pointer"
           />
-          <div className="flex justify-between text-xs font-bold text-zinc-400">
+          <div className="flex justify-between text-xs font-bold text-text-muted">
             <span>5.00</span>
             <span>7.50</span>
             <span>8.50</span>
@@ -1336,16 +1286,12 @@ export default function CurriculumPage({
           </div>
         </div>
         <div className="px-4 py-3 flex items-center justify-between">
-          <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">Credits this term</span>
-          <span className="text-sm font-black font-outfit text-amber-600 dark:text-amber-400">
-            {semCredits.toFixed(1)}
-          </span>
+          <span className="text-xs font-bold text-text-muted">Credits this term</span>
+          <span className="text-sm font-bold font-outfit text-warning-foreground">{semCredits.toFixed(1)}</span>
         </div>
         <div className="px-4 py-3 flex items-center justify-between">
-          <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">Credits still open after it</span>
-          <span className="text-sm font-black font-outfit text-amber-600 dark:text-amber-400">
-            {creditsAfterTerm.toFixed(1)}
-          </span>
+          <span className="text-xs font-bold text-text-muted">Credits still open after it</span>
+          <span className="text-sm font-bold font-outfit text-warning-foreground">{creditsAfterTerm.toFixed(1)}</span>
         </div>
       </div>
 
@@ -1383,7 +1329,11 @@ export default function CurriculumPage({
           value={<span className={blurGrades}>{projectedCgpa.toFixed(2)}</span>}
           badge="Cumulative"
           tone="blue"
-          sub={`from ${currentCgpa.toFixed(2)} today`}
+          sub={
+            <>
+              from <span data-private="cgpa">{currentCgpa.toFixed(2)}</span> today
+            </>
+          }
         />
         <StatTile
           label="Credits open"
@@ -1417,7 +1367,7 @@ export default function CurriculumPage({
               return (
                 <div key={c.code} className={LIST_ROW}>
                   <ListRowText title={c.code} subtitle={c.title} titleTooltip={c.title} />
-                  <span className="shrink-0 text-xs tabular-nums font-bold text-zinc-500 dark:text-zinc-400 w-12 text-right">
+                  <span className="shrink-0 text-xs font-bold text-text-muted w-12 text-right">
                     {c.credits.toFixed(1)} cr
                   </span>
                   <ToneBadge tone={GRADE_TONE[grade] ?? "zinc"}>{grade}</ToneBadge>
@@ -1429,7 +1379,7 @@ export default function CurriculumPage({
                       onChange={(g) => setExpectedGrades((prev) => ({ ...prev, [c.code]: g }))}
                     />
                   </label>
-                  <span className={`shrink-0 w-8 text-right text-xs tabular-nums font-black font-outfit ${blurGrades}`}>
+                  <span className={`shrink-0 w-8 text-right text-xs font-bold font-outfit ${blurGrades}`}>
                     {points}
                   </span>
                 </div>
@@ -1441,15 +1391,15 @@ export default function CurriculumPage({
 
       {/* 4 · Verdict. Solid, because this is the one block on the page that has
           to be read before anything else — the tiles can be scanned, this cannot. */}
-      <div className={`p-5 rounded-[24px] ${verdict.surface} text-white relative overflow-hidden`}>
-        <p className="text-xs font-black uppercase tracking-widest text-white/70">
+      <div className={`p-5 rounded-[14px] ${verdict.surface} text-white relative overflow-hidden`}>
+        <p className="font-label text-xs font-bold text-white/70">
           {targetReachable
             ? sgpaGap >= 0
               ? "You clear the target this term"
               : "You fall short of the target this term"
             : "The target is out of reach this term"}
         </p>
-        <p className="mt-1 text-sm text-pretty font-semibold leading-relaxed text-white/90">
+        <p className="mt-1 text-sm font-semibold leading-relaxed text-white/90">
           {semCredits === 0 ? (
             <>Set an expected grade for each course above to see what this term does to your CGPA.</>
           ) : !targetReachable ? (
@@ -1487,7 +1437,7 @@ export default function CurriculumPage({
         <button
           type="button"
           onClick={() => setActiveSubTab("marks-predictor")}
-          className="mt-4 w-full py-2.5 px-4 rounded-2xl bg-white text-zinc-900 font-black text-xs hover:bg-white/90 transition-colors cursor-pointer flex items-center justify-center gap-2"
+          className="mt-4 w-full py-2.5 px-4 rounded-2xl bg-surface text-text-heading font-bold text-xs hover:bg-white/90 transition-colors cursor-pointer flex items-center justify-center gap-2"
         >
           Open Marks Predictor
           <ArrowUpRight className="w-4 h-4" />
@@ -1508,7 +1458,7 @@ export default function CurriculumPage({
       actions={
         <>
           <IconButton onClick={() => void onSync()} title="Sync grades & curriculum">
-            <RefreshCcw className={`w-4 h-4 ${isSyncing ? "animate-spin text-indigo-500" : ""}`} />
+            <RefreshCcw className={`w-4 h-4 ${isSyncing ? "animate-spin text-primary" : ""}`} />
           </IconButton>
           <IconButton
             onClick={() => void downloadCurriculum()}
@@ -1516,13 +1466,10 @@ export default function CurriculumPage({
             disabled={isDownloadingCurriculum || !loginToVTOP}
           >
             {isDownloadingCurriculum ? (
-              <Loader2 className={`${SPINNER_ICON} text-indigo-500`} />
+              <Loader2 className="w-4 h-4 animate-spin text-primary" />
             ) : (
               <Download className="w-4 h-4" />
             )}
-          </IconButton>
-          <IconButton onClick={toggleCgpaBlur} title="Blur grades">
-            {isCgpaBlurred ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
           </IconButton>
         </>
       }
@@ -1540,7 +1487,7 @@ export default function CurriculumPage({
                 <button
                   type="button"
                   onClick={() => void onSync()}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 min-h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-xs font-black transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary hover:brightness-110 text-primary-foreground text-xs font-bold transition-colors cursor-pointer"
                 >
                   <RefreshCcw className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}`} />
                   Load grades &amp; curriculum
@@ -1553,7 +1500,7 @@ export default function CurriculumPage({
 
           {/* Inline footnote, OD-page style */}
           {hasAnyData && (
-            <p className="px-1 -mt-3 text-sm text-pretty leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
+            <p className="px-1 -mt-3 text-xs leading-relaxed text-text-muted font-medium">
               Credit baskets, the catalog and your planner all read from the same VTOP sync - one download keeps every
               section current.
             </p>
@@ -1567,33 +1514,35 @@ export default function CurriculumPage({
   const landing = (
     <>
       {/* Two cards: credits + rotating insight carousel */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 px-1">
+      <div className="summary-row grid grid-cols-2 gap-3 sm:gap-4 px-1">
         <button
           type="button"
           onClick={() => setScreen("overview")}
-          className={`${TILE} h-32 sm:h-36 transition-all hover:scale-[1.01] active:scale-[0.98] cursor-pointer`}
+          className={`${TILE} h-32 sm:h-36 transition-all cursor-pointer`}
         >
           <div className="flex items-center justify-between gap-1">
-            <span className={`${MICRO_LABEL} font-outfit truncate`}>Credits</span>
+            <span className="font-label text-xs sm:text-xs font-bold text-text-muted truncate">Credits</span>
             <span
-              className={`text-xs font-extrabold uppercase px-2 py-0.5 rounded-md shrink-0 border ${
+              className={`text-xs sm:text-xs font-bold uppercase px-2 py-0.5 rounded-md shrink-0 border ${
                 earnedPct >= 100
-                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                  : "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border-indigo-200/50 dark:border-indigo-800/40"
+                  ? "bg-success-surface text-success-foreground border-border-ink"
+                  : "bg-secondary text-secondary-foreground border-border-ink"
               }`}
             >
               {Math.round(earnedPct)}%
             </span>
           </div>
           <div className="my-auto min-w-0">
-            <span className="text-[32px] font-black font-outfit tracking-[-0.025em] leading-[1.15] block tabular-nums text-zinc-900 dark:text-white truncate">
+            <span className="text-3xl sm:text-4xl font-bold font-outfit tracking-tight leading-none block text-text-heading truncate">
               {totalEarned.toFixed(1)}
             </span>
           </div>
           {/* Same footer geometry as the carousel card so both cards align */}
           <div className="flex items-center justify-between gap-2">
-            <p className={`${TEXT_CAPTION} font-medium truncate`}>of {totalRequired.toFixed(1)} credits</p>
-            <ChevronRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+            <p className="text-xs sm:text-xs text-text-muted font-medium truncate">
+              of {totalRequired.toFixed(1)} credits
+            </p>
+            <ChevronRight className="w-3.5 h-3.5 text-text-muted shrink-0" />
           </div>
         </button>
 
@@ -1611,17 +1560,17 @@ export default function CurriculumPage({
           );
           return (
             <>
-              <div className="flex h-1.5 rounded-full overflow-hidden bg-zinc-100 dark:bg-zinc-800">
-                <div className="bg-emerald-500 h-full" style={{ width: `${earnedWidth}%` }} />
-                <div className="bg-amber-500 h-full" style={{ width: `${ongoingWidth}%` }} />
+              <div className="flex h-4 overflow-hidden rounded-[5px] border-2 border-border-ink bg-surface-secondary">
+                <div className="h-full bg-primary" style={{ width: `${earnedWidth}%` }} />
+                <div className="h-full bg-sage" style={{ width: `${ongoingWidth}%` }} />
               </div>
-              <div className="flex items-center justify-between text-xs font-bold text-zinc-400">
+              <div className="flex items-center justify-between text-xs font-bold text-text-muted">
                 <span className="flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  <span className="h-3 w-3 rounded-[3px] border-2 border-border-ink bg-primary" />
                   {totalEarned.toFixed(1)} earned
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                  <span className="h-3 w-3 rounded-[3px] border-2 border-border-ink bg-sage" />
                   {totalOngoing.toFixed(1)} ongoing
                 </span>
                 <span className="font-mono">
@@ -1650,7 +1599,9 @@ export default function CurriculumPage({
             const suffix = v.id === "planner" ? "cr left" : "";
             return (
               <button key={v.id} type="button" onClick={() => setScreen(v.id)} className={`${LIST_ROW} cursor-pointer`}>
-                <div className={`${ICON_WELL} ${v.iconClass}`}>
+                <div
+                  className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border ${v.iconClass}`}
+                >
                   <Icon className="w-4.5 h-4.5" />
                 </div>
                 <ListRowText title={v.title} subtitle={v.desc} />
@@ -1658,7 +1609,7 @@ export default function CurriculumPage({
                 <span className={CHIP}>
                   {count} {suffix}
                 </span>
-                <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+                <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
               </button>
             );
           })}

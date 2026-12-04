@@ -23,19 +23,26 @@ const withSerwist = withSerwistInit({
   disable: process.env.NODE_ENV === "development",
 });
 
-// Set to your repository name (e.g. '/AmazeCC') if deploying to <username>.github.io/<repo-name>
-// Keep empty '' if deploying to a custom domain (like amazecc.com) or a root user/org page.
-const basePath = "";
+// Empty for amazecc.com (custom domain). A GitHub Pages project site lives
+// under /<repo>/, so the fork's Pages build sets PAGES_BASE_PATH=/AmazeCC
+// (repo variable, see .github/workflows/nextjs.yml). Unset = "" = as before.
+const basePath = (process.env.PAGES_BASE_PATH || "").replace(/\/+$/, "");
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   experimental: {
     agentUpgrade: "security",
+    // Styles arrive with the HTML instead of as a render-blocking <link>
+    // (Lighthouse flagged the stylesheet). The service worker caches pages,
+    // so returning visitors do not re-download it on every visit either.
+    inlineCss: true,
   },
   output: "export",
   basePath: basePath,
   trailingSlash: true,
-  allowedDevOrigins: ["192.168.1.101", "localhost:3001", "192.168.1.101:3001"],
+  // Phones on the same Wi-Fi open the dev server by the laptop's LAN address;
+  // Next blocks dev assets for origins not listed here.
+  allowedDevOrigins: ["192.168.1.101", "localhost:3001", "192.168.1.101:3001", "10.159.73.107"],
   env: {
     NEXT_PUBLIC_BASE_PATH: basePath,
   },

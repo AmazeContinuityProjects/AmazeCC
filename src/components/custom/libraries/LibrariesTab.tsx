@@ -1,5 +1,6 @@
 "use client";
 
+import { plainErrorMessage } from "@/lib/plainError";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import {
@@ -16,8 +17,9 @@ import {
   Search,
   User,
 } from "lucide-react";
+import { api } from "@/lib/sync-engine";
 import { runPageSync } from "@/lib/sync-engine/single-sync";
-import { getTypedStorageItem } from "@/lib/storage";
+import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import BottomSheet from "../shared/BottomSheet";
 import {
   IconButton,
@@ -30,7 +32,6 @@ import {
 } from "../shared/primitives";
 import CatalogSearch from "./CatalogSearch";
 import DuesView from "./DuesView";
-import { useCarouselAutoplayPolicy } from "../tasks/useCarouselAutoplayPolicy";
 import { DEMO_PATRON_PAGES } from "@/lib/libraries/demo";
 import {
   computeDuesTotals,
@@ -43,21 +44,12 @@ import {
   type PatronPages,
 } from "@/lib/libraries/koha";
 import {
-  BADGE_MD,
-  BADGE_SM,
   CHIP,
   EMPTY_STATE,
   FIELD_INPUT,
-  FOCUS_RING,
-  ICON_WELL,
   LIST_ROW,
   LIST_SHELL,
-  MICRO_LABEL,
   SECTION_CHIP,
-  SECTION_TITLE,
-  SPINNER_ICON,
-  TEXT_BLOCK,
-  TEXT_CAPTION,
   TILE,
   TONE_BADGE,
   TONE_ICON_TILE,
@@ -85,27 +77,30 @@ interface SectionMeta {
   title: string;
   desc: string;
   icon: React.ElementType;
+  tone: string;
 }
 
-// Destinations, not states: a uniform neutral well and a monochrome glyph.
 const SECTIONS: SectionMeta[] = [
   {
     id: "catalog",
     title: "Catalog Search",
     desc: "Search the OPAC by keyword, title, author, subject or ISBN",
     icon: Search,
+    tone: "sky",
   },
   {
     id: "account",
     title: "Library Account",
     desc: "Charges, checkout history and search history",
     icon: Library,
+    tone: "emerald",
   },
   {
     id: "dues",
     title: "Library Dues",
     desc: "Overdue books and outstanding amounts from VTOP",
     icon: Receipt,
+    tone: "amber",
   },
 ];
 
@@ -144,7 +139,7 @@ function PatronSections({ pages }: { pages: PatronPages }) {
               count={rows}
               right={
                 rows > 0 ? (
-                  <span className={`${BADGE_MD} ${TONE_BADGE[s.tone]}`}>
+                  <span className={`text-xs font-bold uppercase px-2 py-0.5 rounded-md border ${TONE_BADGE[s.tone]}`}>
                     {rows} item{rows === 1 ? "" : "s"}
                   </span>
                 ) : undefined
@@ -156,7 +151,7 @@ function PatronSections({ pages }: { pages: PatronPages }) {
                 {(page.alerts || []).map((a, i) => (
                   <p
                     key={i}
-                    className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-amber-700 dark:text-amber-300 text-xs font-bold flex items-start gap-2"
+                    className="p-3 rounded-2xl bg-warning-surface border border-border-ink text-warning-foreground text-xs font-bold flex items-start gap-2"
                   >
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />
                     {a}
@@ -167,9 +162,7 @@ function PatronSections({ pages }: { pages: PatronPages }) {
 
             {isEmpty ? (
               <div className={EMPTY_STATE}>
-                <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
-                  Nothing in {s.label.toLowerCase()} yet
-                </p>
+                <p className="text-xs font-bold text-text-muted">Nothing in {s.label.toLowerCase()} yet</p>
               </div>
             ) : (
               (page.tables || [])
@@ -179,7 +172,7 @@ function PatronSections({ pages }: { pages: PatronPages }) {
                   return (
                     <div key={ti} className={LIST_SHELL}>
                       {table.caption && (
-                        <p className="px-4 pt-3 text-xs font-bold uppercase tracking-wider text-zinc-400">
+                        <p className="px-4 pt-3 text-xs font-bold uppercase tracking-wider text-text-muted">
                           {table.caption}
                         </p>
                       )}
@@ -201,22 +194,26 @@ function PatronSections({ pages }: { pages: PatronPages }) {
                                   isFine ? "bg-red-500" : "bg-emerald-500"
                                 }`}
                               />
-                              <div className={TEXT_BLOCK}>
+                              <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-1.5 flex-wrap">
                                   <span
-                                    className={`${BADGE_SM} border ${isFine ? TONE_BADGE.red : TONE_BADGE.emerald}`}
+                                    className={`text-xs font-bold uppercase px-1.5 py-0.5 rounded-md border ${
+                                      isFine ? TONE_BADGE.red : TONE_BADGE.emerald
+                                    }`}
                                   >
                                     {type || "Charge"}
                                   </span>
-                                  {paid && <span className={`${BADGE_SM} border ${TONE_BADGE.emerald}`}>Paid</span>}
+                                  {paid && (
+                                    <span
+                                      className={`text-xs font-bold uppercase px-1.5 py-0.5 rounded-md border ${TONE_BADGE.emerald}`}
+                                    >
+                                      Paid
+                                    </span>
+                                  )}
                                 </div>
-                                {desc && (
-                                  <p className="text-xs font-bold text-zinc-800 dark:text-zinc-200 mt-1 truncate">
-                                    {desc}
-                                  </p>
-                                )}
+                                {desc && <p className="text-xs font-bold text-text-primary mt-1 truncate">{desc}</p>}
                                 {(created || updated) && (
-                                  <p className="text-xs text-zinc-400 dark:text-zinc-500 font-medium mt-0.5">
+                                  <p className="text-xs text-text-muted font-medium mt-0.5">
                                     {[created, updated !== created ? `updated ${updated}` : ""]
                                       .filter(Boolean)
                                       .join(" · ")}
@@ -226,7 +223,7 @@ function PatronSections({ pages }: { pages: PatronPages }) {
                               <div className="text-right shrink-0">
                                 {amount && (
                                   <p
-                                    className={`tabular-nums text-sm font-black font-outfit leading-tight ${
+                                    className={`text-sm font-bold font-outfit leading-tight ${
                                       isFine && !paid ? TONE_TEXT.red : TONE_TEXT.emerald
                                     }`}
                                   >
@@ -234,7 +231,7 @@ function PatronSections({ pages }: { pages: PatronPages }) {
                                   </p>
                                 )}
                                 {!paid && outstanding && (
-                                  <p className="tabular-nums text-xs font-bold text-red-500 dark:text-red-400">
+                                  <p className="text-xs font-bold text-danger-foreground">
                                     ₹{num(outstanding).toFixed(2)} due
                                   </p>
                                 )}
@@ -253,22 +250,22 @@ function PatronSections({ pages }: { pages: PatronPages }) {
                           return (
                             <div key={ri} className={LIST_ROW}>
                               <span
-                                className={`w-9 h-12 rounded-xl flex items-center justify-center shrink-0 border ${TONE_ICON_TILE.zinc}`}
+                                className={`w-9 h-12 rounded-xl flex items-center justify-center shrink-0 ${TONE_ICON_TILE.sky}`}
                               >
                                 <BookOpen className="w-4 h-4" />
                               </span>
-                              <div className={TEXT_BLOCK}>
-                                <p className="text-sm font-bold text-zinc-900 dark:text-white truncate font-outfit leading-tight">
+                              <div className="min-w-0 flex-1">
+                                <p className="text-sm font-bold text-text-heading truncate font-outfit leading-tight">
                                   {title}
                                 </p>
-                                {author && <p className={`${TEXT_CAPTION} font-medium mt-0.5 truncate`}>by {author}</p>}
+                                {author && (
+                                  <p className="text-xs text-text-muted font-medium mt-0.5 truncate">by {author}</p>
+                                )}
                                 <div className="flex items-center gap-2 mt-1 flex-wrap">
                                   {callNumber && <span className={`${CHIP} font-mono`}>{callNumber}</span>}
                                   {itemType && <span className={CHIP}>{itemType}</span>}
                                   {returned && (
-                                    <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500">
-                                      Returned {returned}
-                                    </span>
+                                    <span className="text-xs font-bold text-text-muted">Returned {returned}</span>
                                   )}
                                 </div>
                               </div>
@@ -283,19 +280,19 @@ function PatronSections({ pages }: { pages: PatronPages }) {
                         return (
                           <div key={ri} className={LIST_ROW}>
                             <span
-                              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${TONE_ICON_TILE.zinc}`}
+                              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${TONE_ICON_TILE.violet}`}
                             >
                               <Search className="w-4 h-4" />
                             </span>
-                            <div className={TEXT_BLOCK}>
-                              <p className="text-sm font-bold text-zinc-900 dark:text-white truncate font-outfit leading-tight">
+                            <div className="min-w-0 flex-1">
+                              <p className="text-sm font-bold text-text-heading truncate font-outfit leading-tight">
                                 {query || "Unknown search"}
                               </p>
-                              {date && <p className={`${TEXT_CAPTION} font-medium mt-0.5 truncate`}>{date}</p>}
+                              {date && <p className="text-xs text-text-muted font-medium mt-0.5 truncate">{date}</p>}
                             </div>
                             {results && (
                               <span
-                                className={`${BADGE_MD} shrink-0 ${
+                                className={`text-xs font-bold uppercase px-2 py-0.5 rounded-md border shrink-0 ${
                                   n > 100 ? TONE_BADGE.amber : n > 0 ? TONE_BADGE.sky : TONE_BADGE.zinc
                                 }`}
                               >
@@ -386,12 +383,27 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
         return;
       }
 
-      // /api/koha/** was retired to match Hono; there is no server-side Koha
-      // integration to log into any more.
-      setLoginError("Library integration is no longer available.");
-      return;
+      const res: any = await api("koha/patron", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: { card: card.trim(), password },
+      });
+
+      if (res?.success === false) {
+        setLoginError(res?.error || "Those credentials were not accepted");
+        return;
+      }
+
+      const pages = res?.data?.pages || null;
+      setPatronPages(pages);
+      // Koha returns the name as `info.name`, not `patronName`
+      setPatronInfo(res?.data?.info || null);
+      setLoggedIn(true);
+      try {
+        setTypedStorageItem("koha_patron_pages", pages || {});
+      } catch {}
     } catch (e: any) {
-      setLoginError(e?.message || "Could not reach the library system");
+      setLoginError(plainErrorMessage(e, "Could not reach the library system."));
     } finally {
       setLoginBusy(false);
     }
@@ -504,8 +516,7 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
     openCatalog,
   ]);
 
-  const autoplayMs = useCarouselAutoplayPolicy();
-  const carousel = useCarousel(slides.length, autoplayMs);
+  const carousel = useCarousel(slides.length);
   const insightSlides = useMemo<InsightSlide[]>(
     () =>
       slides.map((s) => ({
@@ -583,24 +594,24 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
   // ── landing ────────────────────────────────────────────────────────
   const landing = (
     <>
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 px-1">
+      <div className="summary-row grid grid-cols-2 gap-3 sm:gap-4 px-1">
         {/* Dues */}
         <button
           type="button"
           onClick={() => setScreen("dues")}
-          className={`${TILE} h-32 sm:h-36 transition-all hover:scale-[1.01] active:scale-[0.98] cursor-pointer`}
+          className={`${TILE} h-32 sm:h-36 transition-all cursor-pointer`}
         >
           <div className="flex items-center justify-between gap-1">
-            <span className={`${MICRO_LABEL} font-outfit truncate`}>Dues</span>
+            <span className="font-label text-xs sm:text-xs font-bold text-text-muted truncate">Dues</span>
             <span
-              className={`text-xs font-extrabold uppercase px-2 py-0.5 rounded-md shrink-0 border ${TONE_BADGE[duesTone]}`}
+              className={`text-xs sm:text-xs font-bold uppercase px-2 py-0.5 rounded-md shrink-0 border ${TONE_BADGE[duesTone]}`}
             >
               {duesOverdue > 0 ? `${duesOverdue} late` : "Clear"}
             </span>
           </div>
           <div className="my-auto min-w-0">
             <span
-              className={`tabular-nums text-3xl sm:text-4xl font-black font-outfit tracking-tight leading-none block truncate ${
+              className={`text-3xl sm:text-4xl font-bold font-outfit tracking-tight leading-none block truncate ${
                 duesOverdue > 0 ? TONE_TEXT.red : TONE_TEXT.emerald
               }`}
             >
@@ -608,8 +619,8 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
             </span>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <p className={`${TEXT_CAPTION} font-medium truncate`}>outstanding</p>
-            <ChevronRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+            <p className="text-xs sm:text-xs text-text-muted font-medium truncate">outstanding</p>
+            <ChevronRight className="w-3.5 h-3.5 text-text-muted shrink-0" />
           </div>
         </button>
 
@@ -621,8 +632,8 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
       <div className="space-y-3">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
-            <Layers className="w-4 h-4 text-indigo-500" />
-            <h2 className={SECTION_TITLE}>Sections</h2>
+            <Layers className="w-4 h-4 text-primary" />
+            <h2 className="text-sm font-bold text-text-heading font-outfit tracking-tight">Sections</h2>
             <span className={SECTION_CHIP}>{SECTIONS.length}</span>
           </div>
         </div>
@@ -637,24 +648,26 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
                 onClick={() => (s.id === "catalog" ? openCatalog() : setScreen(s.id))}
                 className={`${LIST_ROW} cursor-pointer`}
               >
-                <span className={`${ICON_WELL} ${TONE_ICON_TILE.zinc}`}>
+                <span
+                  className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border ${TONE_ICON_TILE[s.tone]}`}
+                >
                   <Icon className="w-4.5 h-4.5" />
                 </span>
                 <ListRowText title={s.title} subtitle={s.desc} />
 
                 {count > 0 && (
-                  <span className={`tabular-nums ${CHIP} shrink-0`}>
+                  <span className={`${CHIP} shrink-0`}>
                     {count} {sectionSuffix(s.id)}
                   </span>
                 )}
-                <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+                <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
               </button>
             );
           })}
         </div>
       </div>
 
-      <p className="text-pretty px-1 -mt-3 text-xs leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
+      <p className="px-1 -mt-3 text-xs leading-relaxed text-text-muted font-medium">
         Library keys, scanning and book recommendations are not supported.
       </p>
     </>
@@ -666,14 +679,16 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2 px-1">
           <div className="flex items-center gap-2 min-w-0">
-            <span className={`${ICON_WELL} ${TONE_ICON_TILE.zinc}`}>
+            <span
+              className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border ${TONE_ICON_TILE.emerald}`}
+            >
               <User className="w-4.5 h-4.5" />
             </span>
             <div className="min-w-0">
-              <p className="font-bold text-sm text-zinc-900 dark:text-white truncate font-outfit leading-tight">
+              <p className="font-bold text-sm text-text-heading truncate font-outfit leading-tight">
                 {patronInfo?.name || "Library account"}
               </p>
-              <p className={`${TEXT_CAPTION} font-medium truncate`}>
+              <p className="text-xs text-text-muted font-medium truncate">
                 {patronInfo?.cardnumber || card || "Koha patron record"}
               </p>
             </div>
@@ -681,7 +696,7 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
           <button
             type="button"
             onClick={logout}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors cursor-pointer shrink-0`}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-secondary text-text-muted hover:bg-surface-hover transition-colors cursor-pointer shrink-0`}
           >
             <LogOut className="w-3.5 h-3.5" />
             Log out
@@ -692,9 +707,7 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
           <PatronSections pages={patronPages} />
         ) : (
           <div className={EMPTY_STATE}>
-            <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
-              Nothing cached yet — log in to load your record.
-            </p>
+            <p className="text-xs font-bold text-text-muted">Nothing here yet. Sign in to load your library record.</p>
           </div>
         )}
       </div>
@@ -702,18 +715,17 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
       <div className="space-y-3">
         <SectionHeader icon={Library} title="Sign in to Koha" />
         <div className={`${TILE} space-y-3`}>
-          <p className={`${TEXT_CAPTION} font-medium`}>
-            Use your library card and password to sign in here. You can save them on the Profile page later — this
-            sign-in stays in AmazeCC when you return.
+          <p className="text-xs text-text-muted font-medium">
+            Use your library card and password. Save them on the Profile page to skip this next time.
           </p>
           {loginError && (
-            <p className="p-3 rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 text-xs font-bold">
+            <p className="p-3 rounded-2xl bg-danger-surface border border-border-ink text-danger-foreground text-xs font-bold">
               {loginError}
             </p>
           )}
           {loginBusy ? (
-            <p className="flex items-center gap-2 text-xs font-bold text-zinc-500 dark:text-zinc-400">
-              <Loader2 className={SPINNER_ICON} />
+            <p className="flex items-center gap-2 text-xs font-bold text-text-muted">
+              <Loader2 className="w-4 h-4 animate-spin" />
               Signing in…
             </p>
           ) : (
@@ -743,7 +755,7 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
               <button
                 type="submit"
                 disabled={!card.trim() || !password.trim()}
-                className="w-full px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-black transition-colors cursor-pointer"
+                className="w-full px-4 py-2.5 rounded-2xl bg-primary hover:brightness-110 disabled:opacity-50 text-primary-foreground text-xs font-bold transition-colors cursor-pointer"
               >
                 Log in
               </button>
@@ -763,9 +775,11 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
           title="Library dues"
           right={
             duesOverdue > 0 ? (
-              <span className={`${BADGE_MD} ${TONE_BADGE.red}`}>{duesOverdue} overdue</span>
+              <span className={`text-xs font-bold uppercase px-2 py-0.5 rounded-md border ${TONE_BADGE.red}`}>
+                {duesOverdue} overdue
+              </span>
             ) : (
-              <span className={`${BADGE_MD} ${TONE_BADGE.emerald}`}>
+              <span className={`text-xs font-bold uppercase px-2 py-0.5 rounded-md border ${TONE_BADGE.emerald}`}>
                 <CheckCircle2 className="w-3 h-3 inline mr-1" />
                 Clear
               </span>
@@ -790,11 +804,12 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
 
   return (
     <PageShell
+      syncedOps={["bulk"]}
       eyebrow="Campus"
       title="Libraries"
       onBack={() => (screen === "landing" ? onBack?.() : setScreen("landing"))}
       actions={
-        <IconButton onClick={reload} title="Reload library data" className={`relative hit-expand ${FOCUS_RING}`}>
+        <IconButton onClick={reload} title="Reload library data">
           <RefreshCcw className="w-4 h-4" />
         </IconButton>
       }

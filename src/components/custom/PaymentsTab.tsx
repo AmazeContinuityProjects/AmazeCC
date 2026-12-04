@@ -61,23 +61,9 @@ function applyFinanceAll(res: any) {
     wallet: wallet as PaymentWalletData | null,
   };
 }
-import {
-  Wallet,
-  Receipt,
-  RefreshCcw,
-  XCircle,
-  Ban,
-  ShieldCheck,
-  Building,
-  ExternalLink,
-  FileText,
-  ChevronRight,
-  Check,
-  Copy,
-} from "lucide-react";
+import { Wallet, Receipt, RefreshCcw, XCircle, Building, ExternalLink, FileText, ChevronRight } from "lucide-react";
 import { Skeleton } from "@amazecontinuityprojects/amazeui";
 import BottomSheet from "./shared/BottomSheet";
-import { useCarouselAutoplayPolicy } from "./tasks/useCarouselAutoplayPolicy";
 import {
   EmptyPanel,
   IconButton,
@@ -86,33 +72,13 @@ import {
   ListRowText,
   ListSkeleton,
   PageShell,
+  SectionHeader,
+  SegmentedControl,
   useCarousel,
   type InsightSlide,
 } from "./shared/primitives";
-import {
-  BADGE_MD,
-  BADGE_SM,
-  FOCUS_RING,
-  LIST_SHELL,
-  MICRO_LABEL,
-  SECTION_CHIP,
-  SECTION_TITLE,
-  STAT_GRID,
-  TEXT_BLOCK,
-  TEXT_CAPTION,
-  TILE,
-  TONE_BADGE as CANON_TONE_BADGE,
-  TONE_TEXT as CANON_TONE_TEXT,
-} from "@/lib/uiTokens";
-import {
-  safeNum,
-  fmtAmt,
-  latestBalance,
-  isDebitEntry,
-  latestTransaction,
-  receiptDetailKey,
-  duesTone,
-} from "@/lib/payments";
+import { LIST_SHELL, TILE } from "@/lib/uiTokens";
+import { safeNum, fmtAmt, latestBalance, isDebitEntry, latestTransaction, receiptDetailKey } from "@/lib/payments";
 import type {
   PaymentLedgerEntry,
   PaymentReceipt,
@@ -127,17 +93,13 @@ type SubTab = (typeof SUB_TABS)[number];
 
 /* demo fixtures are provided via unified DEMO_FINANCE_ALL above */
 
-// Five tones are byte-identical to the canonical maps; spread those and keep a
-// deliberate local override for zinc (this page uses a fixed zinc step where the
-// canonical map reads the semantic surface tokens). Do not "fix" the zinc entry.
-const TONE_TEXT: Record<string, string> = {
-  ...CANON_TONE_TEXT,
-  zinc: "text-zinc-400 dark:text-zinc-500",
-};
-
 const TONE_BADGE: Record<string, string> = {
-  ...CANON_TONE_BADGE,
-  zinc: "bg-zinc-500/10 text-zinc-500 dark:text-zinc-400 border-zinc-500/20",
+  red: "bg-danger-surface text-danger-foreground border-border-ink",
+  amber: "bg-warning-surface text-warning-foreground border-border-ink",
+  emerald: "bg-success-surface text-success-foreground border-border-ink",
+  indigo: "bg-secondary text-secondary-foreground border-border-ink",
+  blue: "bg-secondary text-secondary-foreground border-border-ink",
+  zinc: "bg-surface-secondary text-text-muted border-border-muted",
 };
 
 // Hero cards use the OD-hours sizing (a touch shorter than the course page)
@@ -182,11 +144,6 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
     receipts: false,
     wallet: false,
   });
-  /** When the fee state was last read, so "All clear" is not a stale claim. */
-  const [lastCheckedAt, setLastCheckedAt] = useState<Date | null>(null);
-  /** Confirming an external handoff instead of dropping the student on VTOP. */
-  const [showPayHandoff, setShowPayHandoff] = useState(false);
-  const [payCopied, setPayCopied] = useState(false);
   const [error, setError] = useState<Record<SubTab, string | null>>({
     dues: null,
     receipts: null,
@@ -236,15 +193,13 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
       if (dues) setDuesData(dues);
       if (receipts) setReceiptsData(receipts);
       if (wallet) setWalletData(wallet);
-      setLastCheckedAt(new Date());
       if (res?.errors && typeof res.errors === "object") {
         const msg = (k: string) => (res.errors as Record<string, string>)[k] || null;
         setError({ dues: msg("dues"), receipts: msg("receipts"), wallet: msg("wallet") });
       }
       return res;
-    } catch {
-      // Raw transport errors are not student-facing copy.
-      const msg = "Couldn't refresh your payment details. Check your connection and try again.";
+    } catch (err: any) {
+      const msg = err?.message || "Fetch failed";
       setError({ dues: msg, receipts: msg, wallet: msg });
       return null;
     } finally {
@@ -267,7 +222,6 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
 
   // ── Derived data ────────────────────────────────────────────────────────
   const hasPendingDues = duesData?.hasDues === true;
-  const duesToneKey = duesTone(duesData?.hasDues);
 
   const receiptList = receiptsData?.receipts || [];
   const ledgerINR = walletData?.ledgerINR;
@@ -316,7 +270,9 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
         id: "txn",
         title: "Last transaction",
         headline: `${debit ? "−" : "+"}${fmtAmt(String(Math.abs(safeNum(lastTxn.entry.amount))), lastTxn.symbol)}`,
-        subline: lastTxn.entry.particulars || lastTxn.entry.transactionDate || (debit ? "Debit" : "Credit"),
+        // Particulars are server-provided and can themselves contain amounts.
+        // Keep the summary useful without exposing them beside a covered value.
+        subline: debit ? "Latest wallet debit" : "Latest wallet credit",
         badge: debit ? "Debit" : "Credit",
         tone: debit ? "red" : "emerald",
         onClick: () => setListMode("wallet"),
@@ -335,12 +291,12 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
     return list;
   }, [balanceINR, balanceUSD, lastTxn, receiptList.length]);
 
-  const autoplayMs = useCarouselAutoplayPolicy();
-  const carousel = useCarousel(slides.length, autoplayMs);
+  const carousel = useCarousel(slides.length);
   const insightSlides = useMemo<InsightSlide[]>(
     () =>
       slides.map((s) => ({
         id: s.id,
+        privacyCategory: s.id === "receipts" ? undefined : ("fees" as const),
         label: s.title,
         value: s.headline,
         sub: s.subline,
@@ -380,7 +336,7 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
 
   // ── Small render helpers ────────────────────────────────────────────────
   const renderError = (message: string) => (
-    <div className="p-5 rounded-[24px] bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400 flex items-center gap-3">
+    <div className="p-5 rounded-[14px] bg-danger-surface border border-border-ink text-danger-foreground flex items-center gap-3">
       <XCircle className="w-5 h-5 shrink-0" />
       <p className="text-xs font-bold">{message}</p>
     </div>
@@ -402,8 +358,9 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
     return rows;
   }, [walletData]);
 
-  const renderEmpty = (icon: React.ReactNode, title: string, description: string) => (
-    <EmptyPanel icon={icon} title={title} description={description} />
+  // Words, not an icon well (brand rule); the icon argument is kept for callers.
+  const renderEmpty = (_icon: React.ReactNode, title: string, description: string) => (
+    <EmptyPanel title={title} description={description} />
   );
 
   /* ───────────────────────────────────────────────────────────────────────
@@ -417,27 +374,38 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
       subtitle="Dues, wallet ledger and official fee receipts"
       onBack={onBack}
       actions={
-        <IconButton
-          onClick={refreshAll}
-          title="Refresh payments from VTOP"
-          className={`relative hit-expand ${FOCUS_RING}`}
-          disabled={anyLoading}
-        >
-          <RefreshCcw className={`w-4 h-4 ${anyLoading ? "animate-spin text-indigo-500" : ""}`} />
+        <IconButton onClick={refreshAll} title="Refresh payments from VTOP" disabled={anyLoading}>
+          <RefreshCcw className={`w-4 h-4 ${anyLoading ? "animate-spin text-primary" : ""}`} />
         </IconButton>
       }
     >
-      <div className={STAT_GRID}>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
         {/* CARD 1: DUES */}
-        <div className={CARD_BASE}>
+        <div
+          className={`${CARD_BASE} ${
+            !duesData ? "" : hasPendingDues ? "!bg-coral text-obsidian" : "!bg-mint text-obsidian"
+          }`}
+        >
           <div className="flex items-center justify-between gap-1">
-            <span className={`${MICRO_LABEL} font-outfit truncate`}>Fee clearance</span>
+            <span
+              className={`font-mono text-xs font-semibold uppercase tracking-[0.06em] truncate ${duesData ? "opacity-80" : "text-text-muted"}`}
+            >
+              Fee clearance
+            </span>
             {/* Badge only when there is something to act on — the headline
                 already states the status, so no second "all clear" chip. */}
             {loading.dues && !duesData ? (
-              <span className={`${BADGE_MD} shrink-0 ${TONE_BADGE.zinc}`}>Syncing</span>
+              <span
+                className={`text-xs sm:text-xs font-bold uppercase px-2 py-0.5 rounded-md shrink-0 border ${TONE_BADGE.zinc}`}
+              >
+                Syncing
+              </span>
             ) : hasPendingDues ? (
-              <span className={`${BADGE_MD} shrink-0 ${TONE_BADGE.red}`}>Action needed</span>
+              <span
+                className={`text-xs sm:text-xs font-bold uppercase px-2 py-0.5 rounded-md shrink-0 border ${TONE_BADGE.red}`}
+              >
+                Action needed
+              </span>
             ) : null}
           </div>
 
@@ -446,46 +414,36 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
               <Skeleton className="h-8 w-24 rounded-xl" />
             </div>
           ) : error.dues && !duesData ? (
-            <p className="my-auto py-1 text-xs font-bold text-red-600 dark:text-red-400 line-clamp-3">{error.dues}</p>
+            <p className="my-auto py-1 text-xs font-bold text-danger-foreground line-clamp-3">{error.dues}</p>
           ) : (
-            <div className="my-auto py-1 flex items-center gap-2.5 min-w-0">
-              <div
-                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-white ${
-                  hasPendingDues ? "bg-red-500" : "bg-emerald-500"
-                }`}
-              >
-                {hasPendingDues ? <Ban className="w-4.5 h-4.5" /> : <ShieldCheck className="w-4.5 h-4.5" />}
-              </div>
-              <span
-                className={`text-2xl sm:text-3xl font-black font-outfit tracking-tight leading-tight truncate ${TONE_TEXT[duesToneKey]}`}
-              >
-                {hasPendingDues ? "Pending" : "All clear"}
+            <div className="my-auto py-1 min-w-0">
+              <span className="block font-title text-[26px] font-extrabold leading-tight sm:text-[40px]">
+                {hasPendingDues ? "Dues pending" : "All clear"}
               </span>
             </div>
           )}
 
           <div className="flex items-center justify-between gap-2">
-            <p className={`${TEXT_CAPTION} font-medium truncate`}>
-              {hasPendingDues
-                ? "Outstanding payments pending on VTOP"
-                : `${duesData?.message || "No outstanding fee dues"}${
-                    lastCheckedAt
-                      ? ` · checked ${lastCheckedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
-                      : ""
-                  }`}
+            <p className={`font-mono text-xs line-clamp-2 ${duesData ? "opacity-80" : "text-text-muted"}`}>
+              {hasPendingDues ? (
+                "Outstanding payments pending on VTOP"
+              ) : duesData?.message ? (
+                <span data-private="fees">{duesData.message}</span>
+              ) : (
+                "No outstanding fee dues"
+              )}
             </p>
             {hasPendingDues && (
-              <button
-                type="button"
-                onClick={() => {
-                  setPayCopied(false);
-                  setShowPayHandoff(true);
-                }}
-                className={`relative hit-expand inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-black shrink-0 transition-colors active:scale-[0.98] ${FOCUS_RING}`}
+              <a
+                href="https://vtop.vit.ac.in"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="inline-flex min-h-9 items-center gap-1 rounded-[8px] border-2 border-obsidian bg-obsidian px-2.5 font-mono text-xs font-bold uppercase text-cream shrink-0"
               >
                 Pay
                 <ExternalLink className="w-3 h-3" />
-              </button>
+              </a>
             )}
           </div>
         </div>
@@ -496,38 +454,20 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
 
       {/* ── LEDGER: one list, two sources (attendance-log composition) ── */}
       <div className="space-y-4">
-        <div className="px-1">
-          <div className="flex items-center gap-2">
-            {listMode === "wallet" ? (
-              <Wallet className="w-4 h-4 text-indigo-500" />
-            ) : (
-              <Receipt className="w-4 h-4 text-indigo-500" />
-            )}
-            <h2 className={SECTION_TITLE}>{listMode === "wallet" ? "Wallet" : "Receipts"}</h2>
-            <span className={SECTION_CHIP}>{listMode === "wallet" ? walletRows.length : receiptList.length}</span>
-          </div>
-
-          <div className="flex items-center gap-1 mt-2.5 p-0.5 bg-zinc-100 dark:bg-zinc-800/80 rounded-xl border border-zinc-200/60 dark:border-zinc-700/60 text-xs">
-            {(
-              [
-                { id: "wallet", label: "Wallet" },
-                { id: "receipts", label: "Receipts" },
-              ] as const
-            ).map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setListMode(tab.id)}
-                className={`flex-1 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  listMode === tab.id
-                    ? "bg-white dark:bg-zinc-900 text-indigo-600 dark:text-indigo-400 shadow-2xs font-extrabold"
-                    : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+        <div className="space-y-3 px-1">
+          <SectionHeader
+            title={listMode === "wallet" ? "Wallet" : "Receipts"}
+            count={listMode === "wallet" ? walletRows.length : receiptList.length}
+          />
+          <SegmentedControl
+            grow
+            value={listMode}
+            onChange={(v) => setListMode(v as typeof listMode)}
+            options={[
+              { value: "wallet", label: "Wallet" },
+              { value: "receipts", label: "Receipts" },
+            ]}
+          />
         </div>
 
         {listMode === "wallet" ? (
@@ -554,20 +494,21 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
                     <span
                       className={`w-1.5 h-1.5 rounded-full shrink-0 ${isDebit ? "bg-rose-500" : "bg-emerald-500"}`}
                     />
-                    <div className={TEXT_BLOCK}>
+                    <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 min-w-0">
-                        <p className="font-bold text-sm text-zinc-900 dark:text-white truncate font-outfit leading-tight">
+                        <p
+                          data-private="fees"
+                          className="font-bold text-sm text-text-heading truncate font-outfit leading-tight"
+                        >
                           {entry.particulars || (isDebit ? "Debit transaction" : "Credit deposit")}
                         </p>
                         {isRefunded && (
-                          <span
-                            className={`${BADGE_SM} border shrink-0 bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20`}
-                          >
+                          <span className="text-xs font-bold uppercase px-1.5 py-0.5 rounded-md border shrink-0 bg-warning-surface text-warning-foreground border-border-ink">
                             Refund
                           </span>
                         )}
                       </div>
-                      <p className={`tabular-nums ${TEXT_CAPTION} font-medium mt-0.5 truncate`}>
+                      <p className="text-xs text-text-muted font-medium mt-0.5 truncate">
                         {[entry.transactionDate, entry.receiptNumber, ledger === "USD" ? "USD" : null]
                           .filter(Boolean)
                           .join(" · ")}
@@ -575,16 +516,16 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
                     </div>
                     <div className="text-right shrink-0">
                       <p
-                        data-private
-                        className={`tabular-nums font-black text-sm font-outfit leading-tight ${
-                          isDebit ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"
+                        data-private="fees"
+                        className={`font-bold text-sm font-outfit leading-tight ${
+                          isDebit ? "text-danger-foreground" : "text-success-foreground"
                         }`}
                       >
                         {isDebit ? "−" : "+"}
                         {fmtAmt(String(Math.abs(amt)), symbol)}
                       </p>
                       {entry.bookBalanceAmount && (
-                        <p data-private className="tabular-nums text-xs text-zinc-400 dark:text-zinc-500 mt-0.5">
+                        <p data-private="fees" className="text-xs text-text-muted mt-0.5">
                           Bal {fmtAmt(entry.bookBalanceAmount, symbol)}
                         </p>
                       )}
@@ -611,24 +552,19 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
                 key={r.receiptNumber || i}
                 type="button"
                 onClick={() => openReceiptDetail(r)}
-                className={`${LIST_ROW} hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer group`}
+                className={`${LIST_ROW} hover:bg-surface-hover transition-colors cursor-pointer group`}
               >
                 <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-emerald-500" />
                 <ListRowText title={r.receiptNumber} subtitle={[r.date, r.campusCode].filter(Boolean).join(" · ")} />
 
                 <div className="flex items-center gap-2 shrink-0">
                   <div className="text-right">
-                    <p
-                      data-private
-                      className="tabular-nums font-black text-sm font-outfit text-zinc-900 dark:text-white leading-tight"
-                    >
+                    <p data-private="fees" className="font-bold text-sm font-outfit text-text-heading leading-tight">
                       {fmtAmt(r.amount)}
                     </p>
-                    <p className="text-xs font-extrabold uppercase text-emerald-600 dark:text-emerald-400 mt-0.5">
-                      Settled
-                    </p>
+                    <p className="text-xs font-bold uppercase text-success-foreground mt-0.5">Settled</p>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:text-indigo-500 dark:group-hover:text-indigo-400 transition-all" />
+                  <ChevronRight className="w-4 h-4 text-text-muted group-hover:text-primary transition-all" />
                 </div>
               </button>
             ))}
@@ -646,24 +582,24 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
             title={openReceipt.receiptNumber}
             subtitle="Official fee receipt"
             icon={<Receipt className="w-5 h-5" />}
-            accent="bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border-indigo-100 dark:border-indigo-900/30"
+            accent="bg-secondary text-secondary-foreground border-border-ink"
             closeLabel="Close receipt"
           >
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-2.5 text-xs">
-                <KeyValue label="Amount" value={fmtAmt(openReceipt.amount)} />
+                <KeyValue label="Amount" value={<span data-private="fees">{fmtAmt(openReceipt.amount)}</span>} />
                 <KeyValue label="Date" value={openReceipt.date || "—"} />
                 <KeyValue
                   label="Campus"
                   valueClassName="flex items-center gap-1.5"
                   value={
                     <>
-                      <Building className="w-3.5 h-3.5 text-zinc-400" />
+                      <Building className="w-3.5 h-3.5 text-text-muted" />
                       {openReceipt.campusCode || "—"}
                     </>
                   }
                 />
-                <KeyValue label="Status" valueClassName="text-emerald-600 dark:text-emerald-400" value="Settled" />
+                <KeyValue label="Status" valueClassName="text-success-foreground" value="Settled" />
               </div>
 
               {openDetailLoading && (
@@ -678,31 +614,31 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
                   {openTables.map((table, idx) => (
                     <div key={idx} className="space-y-2.5">
                       {table.caption && (
-                        <h4 className="text-xs font-black text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+                        <h4 data-private="fees" className="font-label text-xs font-bold text-text-muted">
                           {table.caption}
                         </h4>
                       )}
                       {table.rows?.map((row, ri) => (
                         <div
                           key={ri}
-                          className="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-950/40 border border-zinc-200/60 dark:border-zinc-800 space-y-3"
+                          className="p-4 rounded-2xl bg-surface-secondary border-2 border-border-ink space-y-3"
                         >
                           <div className="flex items-center gap-2">
-                            <div className="p-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400">
+                            <div className="p-1.5 rounded-xl bg-secondary text-secondary-foreground">
                               <FileText className="w-4 h-4" />
                             </div>
-                            <span className="text-xs font-extrabold text-zinc-900 dark:text-white font-outfit">
-                              Invoice particulars
-                            </span>
+                            <span className="text-xs font-bold text-text-heading font-outfit">Invoice particulars</span>
                           </div>
                           <div className="grid grid-cols-2 gap-2.5 text-xs">
                             {table.headers?.map((header) => (
-                              <div
-                                key={header}
-                                className="p-2.5 rounded-xl bg-white dark:bg-zinc-900/60 border border-zinc-200/50 dark:border-zinc-800"
-                              >
-                                <span className="text-xs font-bold text-zinc-400 uppercase block mb-0.5">{header}</span>
-                                <span className="font-bold text-zinc-800 dark:text-zinc-200 break-words">
+                              <div key={header} className="p-2.5 rounded-xl bg-surface border-2 border-border-ink">
+                                <span
+                                  data-private="fees"
+                                  className="text-xs font-bold text-text-muted uppercase block mb-0.5"
+                                >
+                                  {header}
+                                </span>
+                                <span data-private="fees" className="font-bold text-text-primary break-words">
                                   {row?.[header] || "—"}
                                 </span>
                               </div>
@@ -715,7 +651,7 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
                 </div>
               ) : (
                 !openDetailLoading && (
-                  <p className="text-xs text-zinc-400 dark:text-zinc-500 font-medium text-center py-2">
+                  <p className="text-xs text-text-muted font-medium text-center py-2">
                     No invoice breakdown available for this receipt.
                   </p>
                 )
@@ -724,78 +660,6 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
           </BottomSheet>
         )}
       </AnimatePresence>
-
-      {/* ── External handoff: explain, carry identity, copy, return point ── */}
-      {showPayHandoff && (
-        <BottomSheet
-          overlayId="payments-vtop-handoff"
-          onClose={() => setShowPayHandoff(false)}
-          title="Pay on VTOP"
-          subtitle="AmazeCC shows dues; VTOP takes payment"
-          maxWidth="max-w-md"
-        >
-          <div className="space-y-4 p-1 text-left" role="status">
-            <p className={`${TEXT_CAPTION} font-medium`}>
-              This opens VTOP&apos;s payments page in a new tab. Sign in there to see the exact amount and complete the
-              payment — AmazeCC cannot charge you.
-            </p>
-
-            <div className="rounded-2xl border border-border-muted bg-surface-secondary p-4 space-y-2 text-xs">
-              <p className={MICRO_LABEL}>Details to carry over</p>
-              <div className="flex justify-between gap-3">
-                <span className="text-text-muted">Register no.</span>
-                <span className="font-bold text-text-primary tabular-nums text-right">
-                  {duesData?.studentInfo?.registerNumber || "Not on file"}
-                </span>
-              </div>
-              <div className="flex justify-between gap-3">
-                <span className="text-text-muted">Student</span>
-                <span className="font-bold text-text-primary text-right">
-                  {duesData?.studentInfo?.studentName || "Not on file"}
-                </span>
-              </div>
-              <p className="text-text-muted pt-1">Confirm the final amount on VTOP before paying.</p>
-            </div>
-
-            <a
-              href="https://vtop.vit.ac.in"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`inline-flex w-full items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-black text-white transition-colors hover:bg-red-700 ${FOCUS_RING}`}
-            >
-              Open VTOP payments <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-            <button
-              type="button"
-              onClick={async () => {
-                const lines = [
-                  "VTOP payments: https://vtop.vit.ac.in",
-                  `Register no.: ${duesData?.studentInfo?.registerNumber || "Not on file"}`,
-                  `Student: ${duesData?.studentInfo?.studentName || "Not on file"}`,
-                  "Confirm the exact amount on VTOP before paying.",
-                ];
-                try {
-                  await navigator.clipboard?.writeText(lines.join("\n"));
-                  setPayCopied(true);
-                } catch {
-                  setPayCopied(false);
-                }
-              }}
-              className={`inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface px-4 py-2.5 text-sm font-bold text-text-primary transition-colors hover:bg-surface-secondary ${FOCUS_RING}`}
-            >
-              {payCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              {payCopied ? "Copied" : "Copy payment details"}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowPayHandoff(false)}
-              className={`w-full text-center text-xs font-bold text-text-secondary hover:text-text-heading ${FOCUS_RING} rounded`}
-            >
-              Stay in AmazeCC
-            </button>
-          </div>
-        </BottomSheet>
-      )}
     </PageShell>
   );
 }

@@ -1,23 +1,26 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useAtom, useAtomValue } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import { activeAttendanceSubTabAtom, activeTabAtom, activeToolsSubTabAtom } from "@/store/uiAtoms";
 import {
   BookOpen,
   Calendar as CalendarIcon,
+  ChevronLeft,
   ChevronRight,
   Clock,
   Download,
   FileText,
   RefreshCcw,
   Sparkles,
+  Gauge,
+  BadgeCheck,
 } from "lucide-react";
 import {
   AvatarDot,
   EmptyPanel,
   GhostButton,
   IconButton,
-  InsightCarousel,
   ListRowText,
   ListShell,
   PageShell,
@@ -26,17 +29,14 @@ import {
   SelectField,
   ToneBadge,
   ToneDot,
-  useCarousel,
-  type InsightSlide,
 } from "../shared/primitives";
-import { TILE_CARD, MICRO_LABEL, TEXT_CAPTION, TEXT_BLOCK } from "@/lib/uiTokens";
+import { TILE_CARD } from "@/lib/uiTokens";
 import {
   buildAttendanceDayCardsMap,
   parseAttendanceTime,
   resolveTeachingDay,
   type AttendanceDayCardsMap,
 } from "@/lib/attendanceTimetable";
-import { summariseAttendance } from "@/lib/attendanceSummary";
 import {
   activeMonthIndex,
   buildAttendanceByDate,
@@ -65,7 +65,6 @@ import { registeredEventsAtom, tasksAtom } from "@/store/dataAtoms";
 import { settingsAtom } from "@/store/settingsAtoms";
 import { unifiedAcademicsAtom } from "@/store";
 import type { NormalizedCourse } from "@/types/course";
-import { normalizeCourse } from "@/lib/courseNormalizer";
 import { shouldShowProfilePhoto } from "@/lib/settingsVisibility";
 import { storage } from "@/lib/storage";
 import type { EventHubRegistration } from "@/types/data/eventhub";
@@ -105,14 +104,6 @@ const CALENDAR_OPTIONS = (Object.keys(CALENDAR_TYPES) as CalendarTypeKey[]).map(
   value: key,
   label: CALENDAR_TYPES[key],
 }));
-
-/**
- * A lab's percentage in the course carousel, kept distinct from its theory
- * half's because the two are separate attendance records with separate
- * requirements — collapsing them into one number is the thing this carousel
- * exists to stop.
- */
-const LAB_VALUE = "text-emerald-600 dark:text-emerald-400";
 
 /** A row in the Upcoming list — one date, and everything happening on it. */
 type UpcomingItem = {
@@ -225,6 +216,8 @@ export default function CalendarSubpage({
   const [reloading, setReloading] = useState(false);
   const registeredEvents = useAtomValue(registeredEventsAtom);
   const settings = useAtomValue(settingsAtom);
+  // Privacy mode covers Home and the sidebar only (owner): real values here.
+  const hideAttendance = false;
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
 
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -338,78 +331,6 @@ export default function CalendarSubpage({
   const missedCount = useMemo(() => logRows.filter((r) => r.isMissed).length, [logRows]);
 
   /**
-   * The headline, from the app's one formula.
-   *
-   * Was counted from the `viewLink` records on this page, which is a different
-   * figure from the one every other page shows — so the calendar could display
-   * 91% on a day the home screen displayed 87% for the same student. Now both
-   * read `summariseAttendance`, which is the sum of VTOP's own per-course
-   * totals, so they cannot disagree.
-   */
-  const overall = useMemo(
-    () => summariseAttendance(attendanceList, targetAttendance),
-    [attendanceList, targetAttendance],
-  );
-
-  /**
-   * Per-course attendance, one slide each.
-   *
-   * This is the "other attendance percentage": the overall tile averages every
-   * course together, which hides a 40% theory behind a 95% lab, so the two
-   * numbers a user needs are the overall one and each course's own. Every
-   * slide names its denominator — the classes *that course* actually held —
-   * because a percentage of nothing is not a percentage.
-   */
-  const courseRows = useMemo(() => {
-    return attendanceList
-      .map((course: any) => {
-        const norm = normalizeCourse(course);
-        const attended = Number(norm.attendance?.attendedClasses ?? course?.attendedClasses) || 0;
-        const total = Number(norm.attendance?.totalClasses ?? course?.totalClasses) || 0;
-        if (total <= 0) return null;
-        const pct = (attended / total) * 100;
-        const code = norm.code || String(course?.courseCode ?? "");
-        const title = norm.title || String(course?.courseTitle ?? code ?? "Course");
-        const slot = norm.slotDisplay || String(course?.slotName ?? "");
-        const venue = norm.venue || String(course?.slotVenue ?? "");
-        const isLab = norm.isLab;
-        return {
-          id: norm.id || String(course?.courseCode ?? course?.courseTitle ?? Math.random()),
-          code,
-          title,
-          slot,
-          venue,
-          attended,
-          total,
-          pct,
-          isLab,
-          status: pct >= targetAttendance + 5 ? "Safe" : pct >= targetAttendance ? "Warning" : "Critical",
-        };
-      })
-      .filter((c): c is NonNullable<typeof c> => c !== null)
-      .sort((a, b) => a.pct - b.pct);
-  }, [attendanceList, targetAttendance]);
-
-  const courseSlides = useMemo<InsightSlide[]>(
-    () =>
-      courseRows.map((c) => ({
-        id: c.id,
-        label: c.code || c.title,
-        // A theory/lab pair share a base code, so the title is the only thing
-        // that tells them apart once the code is in the kicker.
-        value: `${Number(c.pct.toFixed(1))}%`,
-        sub: `${c.attended} of ${c.total} held${c.slot ? ` · ${c.slot}` : ""}`,
-        badge: c.status,
-        dotLabel: `${c.isLab ? "Lab" : "Theory"} ${c.title}`,
-        tone: c.status === "Safe" ? "emerald" : c.status === "Warning" ? "amber" : "red",
-        valueClassName: c.isLab ? LAB_VALUE : undefined,
-      })),
-    [courseRows],
-  );
-
-  const courseCarousel = useCarousel(courseSlides.length);
-
-  /**
    * The left card: the semester at a glance, rotating.
    *
    * The percentage leads. The two day counts behind it are what the old
@@ -423,45 +344,6 @@ export default function CalendarSubpage({
    * the subset where something was not present. Both come off the same log the
    * section below renders, so the card and the list can never disagree.
    */
-  const summarySlides = useMemo<InsightSlide[]>(() => {
-    const statusTone =
-      overall.status === "Safe"
-        ? "emerald"
-        : overall.status === "Warning"
-          ? "amber"
-          : overall.status === "Critical"
-            ? "red"
-            : "neutral";
-
-    return [
-      {
-        id: "attendance",
-        label: "Attendance",
-        value: overall.total > 0 ? `${Number(overall.percentage.toFixed(1))}%` : "—",
-        sub: overall.total > 0 ? `${overall.attended} of ${overall.total} classes` : "No records yet",
-        badge: overall.total > 0 ? overall.status : undefined,
-        tone: statusTone,
-      },
-      {
-        id: "days-done",
-        label: "Classes done",
-        value: logRows.length,
-        sub: logRows.length === 1 ? "day with a record" : "days with a record",
-        tone: "emerald",
-      },
-      {
-        id: "days-missed",
-        label: "Days missed",
-        value: missedCount,
-        sub: missedCount === 1 ? "day with a miss" : "days with a miss",
-        tone: missedCount > 0 ? "red" : "emerald",
-      },
-    ];
-  }, [overall, logRows.length, missedCount]);
-
-  const summaryCarousel = useCarousel(summarySlides.length);
-
-  const belowTarget = useMemo(() => courseRows.filter((c) => c.status === "Critical").length, [courseRows]);
 
   const today = useMemo(() => {
     const key = todayKey();
@@ -626,11 +508,7 @@ export default function CalendarSubpage({
       >
         <RefreshCcw className="w-4 h-4" />
       </IconButton>
-      <IconButton
-        onClick={() => downloadCalendar(months)}
-        title="Sync the semester to your calendar (.ics)"
-        disabled={months.length === 0}
-      >
+      <IconButton onClick={() => downloadCalendar(months)} title="Add to calendar" disabled={months.length === 0}>
         <Download className="w-4 h-4" />
       </IconButton>
       {!isMoodleConnected ? (
@@ -644,10 +522,20 @@ export default function CalendarSubpage({
     </>
   );
 
+  // Straight to the skip predictor (critique #23: it was only reachable from
+  // the Tools hub, while students look for it here).
+  const setActiveTab = useSetAtom(activeTabAtom);
+  const setActiveToolsSubTab = useSetAtom(activeToolsSubTabAtom);
+  const setActiveAttendanceSubTab = useSetAtom(activeAttendanceSubTabAtom);
+  const openPredictor = () => {
+    setActiveToolsSubTab("attendance-predictor");
+    setActiveTab("tools");
+  };
+
   const shellProps = {
     syncedOps: ["calendar"],
-    eyebrow: "Attendance · Calendar",
-    title: "Super Calendar",
+    eyebrow: "Attendance",
+    title: "Calendar",
     subtitle: [CALENDAR_TYPES[type], currSemesterID ? formatSemesterName(currSemesterID) : null]
       .filter(Boolean)
       .join(" · "),
@@ -689,87 +577,72 @@ export default function CalendarSubpage({
 
   return (
     <PageShell {...shellProps}>
-      {/*
-       * Two stat cards, side by side, and both are carousels.
-       *
-       * Left: the semester at a glance — the percentage, then the two day
-       * counts the old full-screen timeline existed to show. Right: the same
-       * measure one course at a time, worst first.
-       *
-       * Every card says what its number is *of*. A bare "87%" beside another
-       * "87%" is not information, and this is the page people screenshot.
-       */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4">
-        <InsightCarousel
-          slides={summarySlides}
-          carousel={summaryCarousel}
-          interactiveDots
-          ariaLabel="Attendance summary"
-        />
-
-        {/* One slide per enrolled course, each a percentage of that course's own
-            held classes — the "other attendance percentage", and the one that
-            actually differs between courses. An average hides a 40% theory
-            behind a 95% lab, so this is where the number to act on lives. Worst
-            first, because the courses needing attention are the reason to look. */}
-        {courseSlides.length > 0 ? (
-          <InsightCarousel
-            slides={courseSlides}
-            carousel={courseCarousel}
-            interactiveDots
-            ariaLabel="Attendance by course"
-            footerRight={
-              belowTarget > 0 ? (
-                // The footer row is subline + this + the dots, and at half
-                // width on a phone the three together leave the subline
-                // nothing. The slides are sorted worst-first, so the count is
-                // a convenience rather than the information.
-                <span className="hidden sm:inline-flex">
-                  <ToneBadge tone="zinc">
-                    {belowTarget} below {targetAttendance}%
-                  </ToneBadge>
-                </span>
-              ) : null
-            }
-          />
-        ) : null}
+      {/* Skip predictor and On-duty at the top, where they are noticed
+          (teammate review 2026-11-28); a compact pair, not two full rows. */}
+      <div className="grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          onClick={openPredictor}
+          className="flex min-h-14 cursor-pointer items-center gap-2.5 rounded-[12px] border-2 border-border-ink bg-mint px-3 text-left text-obsidian shadow-brutal-sm brutal-press"
+        >
+          <Gauge className="h-5 w-5 shrink-0" aria-hidden />
+          <span className="min-w-0">
+            <span className="block font-title text-sm font-extrabold leading-tight">Skip predictor</span>
+            <span className="block truncate text-xs opacity-80">Classes you can skip</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveAttendanceSubTab("od")}
+          className="flex min-h-14 cursor-pointer items-center gap-2.5 rounded-[12px] border-2 border-border-ink bg-surface px-3 text-left text-text-heading shadow-brutal-sm brutal-press"
+        >
+          <BadgeCheck className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+          <span className="min-w-0">
+            <span className="block font-title text-sm font-extrabold leading-tight">On-duty</span>
+            <span className="block truncate text-xs text-text-muted">Hours and records</span>
+          </span>
+        </button>
       </div>
-
-      {/* ── Month grid ──
-          "Today" lives in this header as an action, not as a third stat card.
-          It was a tile, and two tiles plus a carousel is three cards competing
-          over the same reading time; today is also the one thing on this page
-          that is a link rather than a measurement, so it belongs with the grid
-          it jumps into. */}
-      <div className={TILE_CARD} style={{ contentVisibility: "auto", containIntrinsicSize: "560px" }}>
-        <SectionHeader
-          icon={CalendarIcon}
-          title={activeMonth.label}
-          count={activeMonth.summary.total}
-          right={
-            today ? (
-              <button
-                type="button"
-                onClick={() => openDay(today)}
-                title="Open today"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-11 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 active:bg-zinc-300 dark:active:bg-zinc-600 transition-colors cursor-pointer shrink-0"
-              >
-                <ToneDot tone={todayTone(today)} size="md" />
-                <span className="text-xs font-bold">{todaySummary(today, dayCardsMap)}</span>
-                <ChevronRight className="w-3 h-3" />
-              </button>
-            ) : null
-          }
-        />
-
-        {/* Its own row, not the section header's `right` slot: that slot is
-            shrink-0, and a native select is ~256px, which on a 360px phone
-            leaves the month name about sixty pixels. */}
-        <div className="mt-3 flex items-center gap-2">
-          <span className={`shrink-0 ${MICRO_LABEL}`}>Programme</span>
-          <div className={TEXT_BLOCK}>
-            <SelectField value={type} onChange={handleTypeChange} options={CALENDAR_OPTIONS} />
+      {/* ── Month grid, first on the page (owner: the calendar is the most
+          important part and the page felt cluttered). One header row:
+          ‹ month › and Today; the programme picker sits under the grid. ── */}
+      <div className={TILE_CARD}>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleMonthChange(Math.max(0, effectiveIndex - 1))}
+              disabled={effectiveIndex <= 0}
+              aria-label="Previous month"
+              className="relative hit-expand inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-text-primary hover:bg-surface-secondary disabled:opacity-30 cursor-pointer"
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden />
+            </button>
+            <h2 className="truncate font-display text-base sm:text-lg font-bold uppercase leading-none text-text-heading">
+              {activeMonth.label}
+            </h2>
+            <button
+              type="button"
+              onClick={() => handleMonthChange(Math.min(months.length - 1, effectiveIndex + 1))}
+              disabled={effectiveIndex >= months.length - 1}
+              aria-label="Next month"
+              className="relative hit-expand inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] text-text-primary hover:bg-surface-secondary disabled:opacity-30 cursor-pointer"
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden />
+            </button>
           </div>
+          {today ? (
+            <button
+              type="button"
+              onClick={() => openDay(today)}
+              title={todaySummary(today, dayCardsMap)}
+              aria-label={`Open today: ${todaySummary(today, dayCardsMap)}`}
+              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-[8px] border-2 border-border-ink bg-secondary px-2.5 font-mono text-xs font-bold uppercase tracking-[0.06em] text-secondary-foreground cursor-pointer"
+            >
+              <ToneDot tone={todayTone(today)} size="md" />
+              Today
+            </button>
+          ) : null}
         </div>
 
         <div className="mt-3">
@@ -779,9 +652,21 @@ export default function CalendarSubpage({
             onMonthChange={handleMonthChange}
             onSelectDay={openDay}
             selectedDateKey={selected?.dateKey ?? null}
+            hideAttendance={hideAttendance}
+            showMonthTabs={false}
           />
         </div>
+
+        <div className="mt-3 flex items-center gap-2 border-t-2 border-border-muted pt-3">
+          <span className="shrink-0 font-label text-xs font-bold text-text-muted">Programme</span>
+          <div className="min-w-0 flex-1">
+            <SelectField value={type} onChange={handleTypeChange} options={CALENDAR_OPTIONS} size="md" />
+          </div>
+        </div>
       </div>
+
+      {/* Stat carousels removed (owner): the calendar and the Skip predictor
+          carry these numbers. */}
 
       {/* ── Upcoming ──
           One date-ordered list of everything still to come — exams, deadlines,
@@ -793,7 +678,21 @@ export default function CalendarSubpage({
       <section className="space-y-2.5">
         <SectionHeader icon={Sparkles} title="Upcoming" count={upcoming.length} />
         {upcoming.length === 0 ? (
-          <EmptyPanel variant="dashed" title="Nothing scheduled ahead." />
+          // A next step, not a dead end (critique #32).
+          <EmptyPanel
+            variant="dashed"
+            title="Nothing scheduled ahead."
+            description="Add a deadline or test and it shows up here and on the calendar."
+            action={
+              <button
+                type="button"
+                onClick={() => setTaskSheetOpen(true)}
+                className="inline-flex min-h-11 items-center rounded-[10px] border-2 border-border-ink bg-secondary px-4 font-mono text-xs font-bold uppercase tracking-[0.06em] text-secondary-foreground shadow-brutal-sm brutal-press cursor-pointer"
+              >
+                Add a task
+              </button>
+            }
+          />
         ) : (
           <ListShell>
             {upcoming.map((item) => (
@@ -805,18 +704,17 @@ export default function CalendarSubpage({
                 key={item.id}
                 type="button"
                 onClick={() => openDay(item.day)}
-                style={{ contentVisibility: "auto", containIntrinsicSize: "72px" }}
-                className="flex w-full items-start gap-3 py-3 px-4 text-left transition-colors hover:bg-zinc-50/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500/50 dark:hover:bg-white/[0.03]"
+                className="flex w-full items-start gap-3 py-3 px-4 text-left transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500/50"
               >
                 {/* A dot, not a pill, and on the title's line rather than the
                     row's centre. The pill was the widest thing on the row and
                     it said something the dot already says in colour, so it
                     pushed the title — the part worth reading — off the line. */}
                 <ToneDot tone={item.tone} size="md" className="mt-[7px]" />
-                <div className={TEXT_BLOCK}>
+                <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <AvatarDot src={item.avatarUrl} name={profileName} />
-                    <div className={TEXT_BLOCK}>
+                    <div className="min-w-0 flex-1">
                       <ListRowText
                         title={item.title}
                         titleTag="h4"
@@ -827,7 +725,7 @@ export default function CalendarSubpage({
                                 disappearing: the dot carries it at a glance, the
                                 word makes it unambiguous. On an exam day this is the
                                 series name, so the title can be the subjects. */}
-                            <span className={MICRO_LABEL}>{item.kindText}</span>
+                            <span className="font-label text-xs font-bold text-text-muted">{item.kindText}</span>
                             <ToneBadge tone={item.tone}>{relativeDayLabel(item.when)}</ToneBadge>
                           </span>
                         }
@@ -839,18 +737,16 @@ export default function CalendarSubpage({
                   {item.lines.length > 0 && (
                     <ul className="mt-1.5 space-y-1">
                       {item.lines.map((line, i) => (
-                        <li key={i} className={`flex items-center gap-2 ${TEXT_CAPTION}`}>
+                        <li key={i} className="flex items-center gap-2 text-xs text-text-muted">
                           <AvatarDot src={line.avatarUrl} name={profileName} />
                           <span className="truncate">{line.title}</span>
                         </li>
                       ))}
                     </ul>
                   )}
-                  {item.stats && (
-                    <p className="mt-1 text-sm font-medium text-zinc-400 dark:text-zinc-500">{item.stats}</p>
-                  )}
+                  {item.stats && <p className="mt-1 text-xs font-medium text-text-muted">{item.stats}</p>}
                 </div>
-                <ChevronRight className="w-4 h-4 shrink-0 text-zinc-300 dark:text-zinc-600 mt-0.5" />
+                <ChevronRight className="w-4 h-4 shrink-0 text-text-muted mt-0.5" />
               </button>
             ))}
           </ListShell>
@@ -866,20 +762,32 @@ export default function CalendarSubpage({
         <SectionHeader
           icon={Clock}
           title="Attendance log"
-          count={visibleRows.length}
-          right={missedCount > 0 ? <ToneBadge tone="red">{missedCount} with a miss</ToneBadge> : null}
+          count={hideAttendance ? undefined : visibleRows.length}
+          right={
+            !hideAttendance && missedCount > 0 ? <ToneBadge tone="red">{missedCount} with a miss</ToneBadge> : null
+          }
         />
 
-        <SegmentedControl options={LOG_FILTERS} value={filter} onChange={setFilter} grow scroll />
-
-        {visibleRows.length === 0 ? (
-          <EmptyPanel variant="dashed" title="No records under this filter." />
+        {hideAttendance ? (
+          <EmptyPanel
+            variant="dashed"
+            title="Attendance log is hidden"
+            description="Turn off attendance privacy to view the log."
+          />
+        ) : visibleRows.length === 0 ? (
+          <>
+            <SegmentedControl options={LOG_FILTERS} value={filter} onChange={setFilter} grow scroll />
+            <EmptyPanel variant="dashed" title="No records under this filter." />
+          </>
         ) : (
-          <ListShell>
-            {visibleRows.map((row) => (
-              <LogRow key={row.dateKey} row={row} onClick={() => openLogRow(row)} />
-            ))}
-          </ListShell>
+          <>
+            <SegmentedControl options={LOG_FILTERS} value={filter} onChange={setFilter} grow scroll />
+            <ListShell>
+              {visibleRows.map((row) => (
+                <LogRow key={row.dateKey} row={row} onClick={() => openLogRow(row)} />
+              ))}
+            </ListShell>
+          </>
         )}
       </section>
 
@@ -890,6 +798,7 @@ export default function CalendarSubpage({
           onClose={() => setSelected(null)}
           dayCardsMap={dayCardsMap}
           attendanceByDate={attendanceByDate}
+          hideAttendance={hideAttendance}
           onCycleTask={(id) => setTasks(cycleTaskStatus(id))}
           onAddTask={() => setTaskSheetOpen(true)}
           notes={{
@@ -952,24 +861,23 @@ function LogRow({ row, onClick }: { row: AttendanceLogRow; onClick: () => void }
     <button
       type="button"
       onClick={onClick}
-      style={{ contentVisibility: "auto", containIntrinsicSize: "72px" }}
-      className="w-full flex items-start gap-3 py-3 px-4 text-left transition-colors hover:bg-zinc-50 dark:hover:bg-zinc-800/40 active:bg-zinc-100/70 dark:active:bg-zinc-800/60 cursor-pointer"
+      className="w-full flex items-start gap-3 py-3 px-4 text-left transition-colors hover:bg-surface-hover active:bg-surface-secondary cursor-pointer"
     >
       <ToneDot tone={row.tone} size="md" className="mt-[7px]" />
-      <div className={TEXT_BLOCK}>
+      <div className="min-w-0 flex-1">
         <ListRowText
           title={row.dateObj.toLocaleDateString("en-GB", { day: "2-digit", month: "short" })}
-          titleTag="h4"
+          titleTag="h3"
           subtitle={`${row.weekday} · ${sub}`}
           right={
             // Same treatment as the Upcoming rows: the dot carries the status in
             // colour and the word confirms it, so the date — the thing you are
             // scanning for — keeps the width.
-            <span className={MICRO_LABEL}>{row.label}</span>
+            <span className="font-label text-xs font-bold text-text-muted">{row.label}</span>
           }
         />
       </div>
-      <ChevronRight className="w-4 h-4 shrink-0 text-zinc-400 mt-0.5" />
+      <ChevronRight className="w-4 h-4 shrink-0 text-text-muted mt-0.5" />
     </button>
   );
 }
@@ -994,8 +902,8 @@ function countClasses(dayCardsMap: AttendanceDayCardsMap, day: CalendarDayModel)
  * whether today is a teaching day.
  */
 function todayTone(day: CalendarDayModel): string {
-  if (day.dayType === "holiday") return "red";
-  if (isExamDay(day)) return "amber";
+  if (day.dayType === "holiday") return "emerald";
+  if (isExamDay(day)) return "red";
   if (!hasClasses(day)) return "sky";
   return day.attendance.absent > 0 ? "red" : "emerald";
 }

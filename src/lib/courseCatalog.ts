@@ -18,38 +18,10 @@ export { parseFastCSV };
 const catalogCache = new Map<string, FreeRoomCourse[]>();
 const inFlightPromises = new Map<string, Promise<FreeRoomCourse[]>>();
 
-interface CatalogWorkerReply {
-  id: string;
-  parsed?: FreeRoomCourse[];
-  rawRows?: Record<string, string>[];
-  error?: string;
-}
-
-type CatalogWorkerMode = "parsed" | "raw";
-
-type CatalogWorkerOutcome =
-  { kind: "ok"; parsed?: FreeRoomCourse[]; rawRows?: Record<string, string>[] } | { kind: "error" };
-
-/**
- * The one entry point to the catalog parser worker, shared by both the free
- * classroom catalog and the FFCS report loader.
- *
- * Both callers need the same expensive operation — tokenizing a multi-megabyte
- * CSV — off the UI thread. They differ only in what happens to the raw rows
- * afterwards: `"parsed"` normalizes them into `FreeRoomCourse` here, while
- * `"raw"` hands them back so the caller can run its own `parseReportRows` on
- * the main thread. Keeping the worker creation, timeout and fallback in one
- * place means there is still a single worker-backed path to reuse, with the
- * existing singleton cache alongside it.
- */
-function runCatalogParser(text: string, mode: CatalogWorkerMode): Promise<CatalogWorkerOutcome> {
-  const fallback = (): CatalogWorkerOutcome => {
-    const rawRows = parseFastCSV(text);
-    return mode === "raw" ? { kind: "ok", rawRows } : { kind: "ok", parsed: parseCourseRows(rawRows) };
-  };
-
+function parseInWorker(text: string): Promise<FreeRoomCourse[]> {
   if (typeof window === "undefined" || typeof Worker === "undefined") {
-    return Promise.resolve(fallback());
+    const rawRows = parseFastCSV(text);
+    return Promise.resolve(parseCourseRows(rawRows));
   }
 
   return new Promise((resolve) => {
@@ -59,28 +31,26 @@ function runCatalogParser(text: string, mode: CatalogWorkerMode): Promise<Catalo
         type: "module",
       });
     } catch {
-      resolve(fallback());
-      return;
+      const rawRows = parseFastCSV(text);
+      return resolve(parseCourseRows(rawRows));
     }
 
-    const id = `${mode}-${Date.now()}-${Math.random()}`;
+    const id = `cat-${Date.now()}-${Math.random()}`;
     const timer = setTimeout(() => {
       worker?.terminate();
-      resolve(fallback());
+      const rawRows = parseFastCSV(text);
+      resolve(parseCourseRows(rawRows));
     }, 8000);
 
-    worker.onmessage = (e: MessageEvent<CatalogWorkerReply>) => {
+    worker.onmessage = (e: MessageEvent<{ id: string; parsed: FreeRoomCourse[]; error?: string }>) => {
       if (e.data && e.data.id === id) {
         clearTimeout(timer);
         worker?.terminate();
-        if (e.data.error) {
-          resolve(fallback());
-          return;
-        }
-        if (mode === "raw") {
-          resolve(Array.isArray(e.data.rawRows) ? { kind: "ok", rawRows: e.data.rawRows } : fallback());
+        if (e.data.error || !e.data.parsed) {
+          const rawRows = parseFastCSV(text);
+          resolve(parseCourseRows(rawRows));
         } else {
-          resolve(Array.isArray(e.data.parsed) ? { kind: "ok", parsed: e.data.parsed } : fallback());
+          resolve(e.data.parsed);
         }
       }
     };
@@ -88,26 +58,12 @@ function runCatalogParser(text: string, mode: CatalogWorkerMode): Promise<Catalo
     worker.onerror = () => {
       clearTimeout(timer);
       worker?.terminate();
-      resolve(fallback());
+      const rawRows = parseFastCSV(text);
+      resolve(parseCourseRows(rawRows));
     };
 
-    worker.postMessage({ id, text, mode });
+    worker.postMessage({ id, text });
   });
-}
-
-function parseInWorker(text: string): Promise<FreeRoomCourse[]> {
-  return runCatalogParser(text, "parsed").then((outcome) => (outcome.kind === "ok" ? (outcome.parsed ?? []) : []));
-}
-
-/**
- * Parse a report's CSV into raw rows on the worker thread.
- *
- * The FFCS planner owns `parseReportRows` (its report has a different column
- * vocabulary from the free-classroom catalog), so it keeps that mapping and
- * only moves the CSV tokenization off the UI thread by calling this function.
- */
-export function parseReportCsvInWorker(text: string): Promise<Record<string, string>[]> {
-  return runCatalogParser(text, "raw").then((outcome) => (outcome.kind === "ok" ? (outcome.rawRows ?? []) : []));
 }
 
 /**

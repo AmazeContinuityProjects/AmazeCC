@@ -3,7 +3,10 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import SimplifiedMobileHome from "../components/custom/mobile/SimplifiedMobileHome";
 import { installLocalStorage } from "./helpers/localStorage";
 
-const TODAY = new Date(2026, 8, 29, 10, 0, 0); // Tuesday, 10am local
+// 7am: both fixture classes are still upcoming, so neither is folded into
+// the "N classes done" line (these tests are about clicking a class).
+const TODAY = new Date(2026, 8, 29, 7, 0, 0); // Tuesday, 7am local
+const MID_MORNING = new Date(2026, 8, 29, 10, 0, 0);
 
 const course1 = {
   courseCode: "CSE1001",
@@ -97,7 +100,7 @@ describe("SimplifiedMobileHome Desktop Layout & Course Pane", () => {
     render(<SimplifiedMobileHome {...defaultProps()} />);
 
     // Click on course1
-    const course1Card = screen.getByText("Problem Solving and Programming");
+    const course1Card = screen.getAllByText("Problem Solving and Programming").at(-1)!;
     fireEvent.click(course1Card);
 
     // Desktop pane is now shown
@@ -115,12 +118,12 @@ describe("SimplifiedMobileHome Desktop Layout & Course Pane", () => {
     render(<SimplifiedMobileHome {...defaultProps()} />);
 
     // First click course1
-    fireEvent.click(screen.getByText("Problem Solving and Programming"));
+    fireEvent.click(screen.getAllByText("Problem Solving and Programming").at(-1)!);
     const aside = document.querySelector("aside")!;
     expect(within(aside).getByText("Prof. Ada")).toBeDefined();
 
     // Now click course2
-    fireEvent.click(screen.getByText("Data Structures and Algorithms"));
+    fireEvent.click(screen.getAllByText("Data Structures and Algorithms").at(-1)!);
     expect(within(aside).getByText("Prof. Alan")).toBeDefined();
     expect(within(aside).getByText("SJT 202")).toBeDefined();
   });
@@ -129,7 +132,7 @@ describe("SimplifiedMobileHome Desktop Layout & Course Pane", () => {
     render(<SimplifiedMobileHome {...defaultProps()} />);
 
     // Open pane by clicking course1
-    fireEvent.click(screen.getByText("Problem Solving and Programming"));
+    fireEvent.click(screen.getAllByText("Problem Solving and Programming").at(-1)!);
     expect(document.querySelector("aside")).not.toBeNull();
 
     // Click close button
@@ -145,7 +148,7 @@ describe("SimplifiedMobileHome Desktop Layout & Course Pane", () => {
     const setActiveSubTab = vi.fn();
     render(<SimplifiedMobileHome {...defaultProps({ setActiveTab, setActiveSubTab })} />);
 
-    const course1Card = screen.getByText("Problem Solving and Programming");
+    const course1Card = screen.getAllByText("Problem Solving and Programming").at(-1)!;
 
     // First click selects course1 and displays pane
     fireEvent.click(course1Card);
@@ -163,7 +166,7 @@ describe("SimplifiedMobileHome Desktop Layout & Course Pane", () => {
     const setActiveSubTab = vi.fn();
     render(<SimplifiedMobileHome {...defaultProps({ setActiveTab, setActiveSubTab })} />);
 
-    const course1Card = screen.getByText("Problem Solving and Programming");
+    const course1Card = screen.getAllByText("Problem Solving and Programming").at(-1)!;
     fireEvent.click(course1Card);
 
     // Immediately navigates on mobile without opening side pane
@@ -187,11 +190,25 @@ describe("SimplifiedMobileHome Desktop Layout & Course Pane", () => {
     const setActiveTab = vi.fn();
     render(<SimplifiedMobileHome {...defaultProps({ setActiveTab })} />);
 
-    const btn = screen.getByRole("button", { name: /find classmates/i });
+    // Shortcut pills (phones) and the panel grid (wide screens) both render in jsdom.
+    const btn = screen.getAllByRole("button", { name: /classmates/i })[0];
     expect(btn).toBeTruthy();
     fireEvent.click(btn);
 
     expect(window.localStorage.getItem("friend_finder_source")).toBe("home");
     expect(setActiveTab).toHaveBeenCalledWith("friend-finder");
+  });
+});
+
+describe("finished classes fold on today (critique #10)", () => {
+  it("folds the 8:00 class at 10am, names the next class, and shows it on demand", () => {
+    vi.setSystemTime(MID_MORNING);
+    render(<SimplifiedMobileHome {...defaultProps()} />);
+    expect(screen.queryByText("Problem Solving and Programming")).toBeNull();
+    const toggle = screen.getByRole("button", { name: /1 class done/i });
+    // The next class is named on the Now / Next card above the tiles.
+    expect(screen.getByText(/^Next/)).toBeDefined();
+    fireEvent.click(toggle);
+    expect(screen.getAllByText("Problem Solving and Programming").at(-1)!).toBeDefined();
   });
 });

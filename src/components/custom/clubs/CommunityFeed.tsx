@@ -1,30 +1,27 @@
 "use client";
 
-import { useState, useEffect, useMemo, type CSSProperties } from "react";
+import { plainErrorMessage } from "@/lib/plainError";
+import { useState, useEffect, useMemo } from "react";
 import { useSetAtom } from "jotai";
 import { activeTabAtom } from "@/store";
 import { api } from "@/lib/sync-engine";
 import { Skeleton, cn } from "@amazecontinuityprojects/amazeui";
 import { m } from "framer-motion";
 import { ArrowUp, Calendar, MapPin, IndianRupee, ExternalLink, Rss, RefreshCcw, Building, WifiOff } from "lucide-react";
-import { SECTION_TITLE, STAT_GRID, TEXT_CAPTION, TILE_CARD, TONE_BADGE } from "@/lib/uiTokens";
+import { TILE_CARD, TONE_BADGE, CHIP } from "@/lib/uiTokens";
 import {
   EmptyPanel,
   GhostButton,
+  IconButton,
   InsightCarousel,
   ListSkeleton,
   PageShell,
-  ReloadButton,
   StatTile,
   useCarousel,
   type InsightSlide,
 } from "../shared/primitives";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { useCarouselAutoplayPolicy } from "../tasks/useCarouselAutoplayPolicy";
-
-/** A feed can be long; keep every post focusable while skipping off-screen paint. */
-const LAZY_POST: CSSProperties = { contentVisibility: "auto", containIntrinsicSize: "240px" };
 
 /**
  * Club announcements.
@@ -37,7 +34,7 @@ const LAZY_POST: CSSProperties = { contentVisibility: "auto", containIntrinsicSi
  * column of empty space.
  */
 const MARKDOWN =
-  "prose prose-sm prose-zinc dark:prose-invert max-w-none text-zinc-700 dark:text-zinc-300 prose-headings:font-outfit prose-p:leading-relaxed prose-a:text-indigo-600 hover:prose-a:text-indigo-500 dark:prose-a:text-indigo-400 prose-img:rounded-xl [&>p:first-child]:mt-0 [&>p:last-child]:mb-0";
+  "prose prose-sm prose-zinc dark:prose-invert max-w-none text-text-primary prose-headings:font-outfit prose-p:leading-relaxed prose-a:text-primary hover:prose-a:text-primary dark:prose-a:text-primary prose-img:rounded-xl [&>p:first-child]:mt-0 [&>p:last-child]:mb-0";
 
 export default function CommunityFeed({
   IDs,
@@ -77,7 +74,7 @@ export default function CommunityFeed({
         setEvents(eventsRes);
       }
     } catch (err: any) {
-      setError(err.message || "An error occurred while fetching feed");
+      setError(plainErrorMessage(err, "Couldn't load the feed."));
     } finally {
       setLoading(false);
     }
@@ -181,8 +178,7 @@ export default function CommunityFeed({
 
   // Longer than the app default: a feed has few distinct numbers, and a card
   // that changes every five seconds is just noise.
-  const autoplayMs = useCarouselAutoplayPolicy(8000);
-  const carousel = useCarousel(insightSlides.length, autoplayMs);
+  const carousel = useCarousel(insightSlides.length, 8000);
 
   return (
     <PageShell
@@ -191,22 +187,24 @@ export default function CommunityFeed({
       title="Announcements"
       subtitle="What clubs and chapters have posted, newest first."
       actions={
-        <ReloadButton
+        <IconButton
           title="Reload feed"
-          loading={loading}
+          disabled={loading}
           onClick={() => {
             setLoading(true);
             fetchFeed(IDs?.VtopUsername);
           }}
-        />
+        >
+          <RefreshCcw className={loading ? "animate-spin" : ""} />
+        </IconButton>
       }
       selectable
     >
       {loading ? (
         <div className="space-y-4">
-          <div className={STAT_GRID}>
-            <Skeleton className="h-32 sm:h-36 rounded-[24px]" />
-            <Skeleton className="h-32 sm:h-36 rounded-[24px]" />
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <Skeleton className="h-32 sm:h-36 rounded-[14px]" />
+            <Skeleton className="h-32 sm:h-36 rounded-[14px]" />
           </div>
           <ListSkeleton rows={3} />
         </div>
@@ -236,7 +234,7 @@ export default function CommunityFeed({
         />
       ) : (
         <>
-          <div className={STAT_GRID}>
+          <div className="summary-row grid grid-cols-2 gap-3 sm:gap-4">
             <StatTile
               label="Posts"
               value={summary.posts}
@@ -244,12 +242,7 @@ export default function CommunityFeed({
               badge="Live"
               tone="indigo"
             />
-            <InsightCarousel
-              slides={insightSlides}
-              carousel={carousel}
-              height="h-32 sm:h-36"
-              ariaLabel="Feed insights"
-            />
+            <InsightCarousel slides={insightSlides} carousel={carousel} height="h-36" ariaLabel="Feed insights" />
           </div>
 
           <div className="space-y-3">
@@ -260,21 +253,22 @@ export default function CommunityFeed({
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   key={post.id}
-                  style={LAZY_POST}
                   className={cn(TILE_CARD, "space-y-4")}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h3 className={`${SECTION_TITLE} leading-tight truncate`}>Club {post.club_id}</h3>
-                      <p className={`tabular-nums ${TEXT_CAPTION} font-medium mt-0.5`}>
-                        {new Date(post.created_at).toLocaleDateString("en-US", {
+                      <h3 className="text-sm font-bold text-text-heading font-outfit tracking-tight leading-tight truncate">
+                        Club {post.club_id}
+                      </h3>
+                      <p className="text-xs text-text-muted font-medium mt-0.5">
+                        {new Date(post.created_at).toLocaleDateString("en-GB", {
                           weekday: "short",
                           month: "short",
                           day: "numeric",
                         })}
                       </p>
                     </div>
-                    {post.event_id && <span className={cn(TONE_BADGE.violet, "shrink-0")}>Event</span>}
+                    {post.event_id && <span className={cn(CHIP, TONE_BADGE.violet, "shrink-0")}>Event</span>}
                   </div>
 
                   <div className={MARKDOWN}>
@@ -289,13 +283,13 @@ export default function CommunityFeed({
                           href={url}
                           target="_blank"
                           rel="noreferrer"
-                          className="block h-36 rounded-2xl overflow-hidden border border-zinc-200/70 dark:border-zinc-800/80 group"
+                          className="block h-36 rounded-2xl overflow-hidden border-2 border-border-ink group"
                         >
                           <img
                             src={url}
                             alt="Attached"
                             loading="lazy"
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            className="w-full h-full object-cover transition-transform duration-300"
                           />
                         </a>
                       ))}
@@ -303,28 +297,28 @@ export default function CommunityFeed({
                   )}
 
                   {eventDetails && (
-                    <div className="rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/25 border border-indigo-200/60 dark:border-indigo-900/40 p-4 flex flex-col sm:flex-row gap-4 items-center">
+                    <div className="rounded-2xl bg-secondary border-2 border-border-ink p-4 flex flex-col sm:flex-row gap-4 items-center">
                       <div className="flex-1 w-full min-w-0">
-                        <span className={cn(TONE_BADGE.indigo, "mb-2 inline-block")}>Featured Event</span>
-                        <h4 className="text-balance text-base font-black text-zinc-900 dark:text-white font-outfit leading-snug">
+                        <span className={cn(CHIP, TONE_BADGE.indigo, "mb-2 inline-block")}>Featured Event</span>
+                        <h4 className="text-base font-bold text-text-heading font-outfit leading-snug">
                           {eventDetails.title}
                         </h4>
-                        <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-2 text-xs text-zinc-600 dark:text-zinc-300 font-medium">
+                        <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-2 text-xs text-text-muted font-medium">
                           {eventDetails.date && (
                             <span className="flex items-center gap-1.5">
-                              <Calendar className="w-3.5 h-3.5 text-indigo-500" />
+                              <Calendar className="w-3.5 h-3.5 text-primary" />
                               {eventDetails.date}
                             </span>
                           )}
                           {eventDetails.location && (
                             <span className="flex items-center gap-1.5">
-                              <MapPin className="w-3.5 h-3.5 text-indigo-500" />
+                              <MapPin className="w-3.5 h-3.5 text-primary" />
                               {eventDetails.location}
                             </span>
                           )}
                           {eventDetails.price && (
                             <span className="flex items-center gap-1.5">
-                              <IndianRupee className="w-3.5 h-3.5 text-indigo-500" />
+                              <IndianRupee className="w-3.5 h-3.5 text-primary" />
                               {eventDetails.price}
                             </span>
                           )}
@@ -338,7 +332,7 @@ export default function CommunityFeed({
                           sessionStorage.setItem("pendingEventOpen", eventDetails.title);
                           setActiveTab("events");
                         }}
-                        className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs active:scale-[0.98] transition-all cursor-pointer"
+                        className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl bg-primary hover:brightness-110 text-primary-foreground font-bold text-xs transition-all cursor-pointer"
                       >
                         <Building className="w-3.5 h-3.5" />
                         View in Event Hub
@@ -354,7 +348,7 @@ export default function CommunityFeed({
                           href={link.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/30 px-3 py-1.5 rounded-xl hover:bg-indigo-100 dark:hover:bg-indigo-950/60 transition-colors"
+                          className="inline-flex items-center gap-1.5 text-xs font-bold text-secondary-foreground bg-secondary border-2 border-border-ink px-3 py-1.5 rounded-xl hover:brightness-95 transition-colors"
                         >
                           {link.title}
                           <ExternalLink className="w-3.5 h-3.5" />
@@ -363,7 +357,7 @@ export default function CommunityFeed({
                     </div>
                   )}
 
-                  <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800/80">
+                  <div className="pt-3 border-t border-border-ink">
                     <button
                       type="button"
                       onClick={() => handlePromote(post.id)}
@@ -371,8 +365,8 @@ export default function CommunityFeed({
                       className={cn(
                         "inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs font-bold transition-colors cursor-pointer disabled:opacity-50",
                         post.has_promoted
-                          ? "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20"
-                          : "bg-zinc-100 dark:bg-zinc-800/80 text-zinc-500 dark:text-zinc-400 border border-zinc-200/70 dark:border-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-800",
+                          ? "bg-secondary text-secondary-foreground border border-border-ink"
+                          : "bg-surface-secondary text-text-muted border-2 border-border-ink hover:bg-surface-hover",
                       )}
                     >
                       <ArrowUp className={cn("w-4 h-4", post.has_promoted && "fill-current")} />

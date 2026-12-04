@@ -1,5 +1,7 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { plainErrorMessage } from "@/lib/plainError";
+import { isDemoSession } from "@/lib/demoDates";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { clearEventHubSession, eventHubRequest, loginToEventHub } from "@/lib/sync-engine";
 import { runPageSync } from "@/lib/sync-engine/single-sync";
 import { setTypedStorageItem } from "@/lib/storage";
@@ -15,19 +17,17 @@ import {
 } from "@/lib/eventhub";
 import { Calendar, CalendarOff, ChevronRight, RefreshCcw, Search, SearchX, Ticket, X } from "lucide-react";
 import { m } from "framer-motion";
-import { FOCUS_RING, SEARCH_FIELD, STAT_GRID, TILE_CARD } from "@/lib/uiTokens";
-import { clickable } from "@/lib/a11y";
+import { SEARCH_FIELD, TILE_CARD } from "@/lib/uiTokens";
 import EventHubSubpage from "./EventHubSubpage";
-import { useCarouselAutoplayPolicy } from "../tasks/useCarouselAutoplayPolicy";
 import TabHelpFooter from "../shared/TabHelpFooter";
 import {
   ChipTabs,
   DotPill,
   EmptyPanel,
   GhostButton,
+  IconButton,
   InsightCarousel,
   PageShell,
-  ReloadButton,
   SegmentedControl,
   SectionHeader,
   StatTile,
@@ -95,9 +95,6 @@ function hideBrokenImage(e: React.SyntheticEvent<HTMLImageElement>) {
   (e.currentTarget as HTMLImageElement).style.visibility = "hidden";
 }
 
-/** Long grids stay in the DOM (and a11y tree); only off-screen paint is skipped. */
-const LAZY_CARD: CSSProperties = { contentVisibility: "auto", containIntrinsicSize: "380px" };
-
 /**
  * Placeholder for the event grid.
  *
@@ -113,7 +110,7 @@ function CardSkeletonGrid({ count }: { count: number }) {
           <Skeleton className="mb-3.5 w-full h-40 rounded-2xl" />
           <Skeleton className="h-3.5 w-4/5 rounded" />
           <Skeleton className="mt-2 h-3 w-1/2 rounded" />
-          <div className="mt-3 pt-3 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center gap-2">
+          <div className="mt-3 pt-3 border-t border-border-ink flex items-center gap-2">
             <Skeleton className="h-4 w-12 rounded" />
             <Skeleton className="h-4 w-14 rounded" />
           </div>
@@ -129,16 +126,11 @@ function CardSkeletonGrid({ count }: { count: number }) {
  */
 function EventCard({ event, onOpen }: { event: any; onOpen: (e: any) => void }) {
   return (
-    <m.div
-      whileTap={{ scale: 0.99 }}
-      {...clickable(() => onOpen(event))}
-      style={LAZY_CARD}
-      className={`h-full cursor-pointer rounded-2xl ${FOCUS_RING}`}
-    >
+    <m.div whileTap={{ scale: 0.99 }} onClick={() => onOpen(event)} className="h-full cursor-pointer">
       <div className={cn(TILE_CARD, "h-full flex flex-col")}>
         {/* Posters vary wildly in shape, so the frame takes the poster's own
             height rather than cropping it to a fixed ratio. */}
-        <div className="mb-3.5 w-full overflow-hidden rounded-2xl bg-zinc-100 dark:bg-zinc-800">
+        <div className="mb-3.5 w-full overflow-hidden rounded-2xl bg-surface-secondary">
           <img
             src={eventhubImageUrl(event.eid)}
             alt=""
@@ -148,19 +140,16 @@ function EventCard({ event, onOpen }: { event: any; onOpen: (e: any) => void }) 
           />
         </div>
 
-        <h3
-          className="font-bold text-sm text-zinc-900 dark:text-white font-outfit leading-tight line-clamp-2"
-          title={event.title}
-        >
+        <h3 className="font-bold text-sm text-text-heading font-outfit leading-tight line-clamp-2" title={event.title}>
           {event.title}
         </h3>
 
-        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-          <Calendar className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-text-muted">
+          <Calendar className="w-3.5 h-3.5 text-text-muted shrink-0" />
           <span className="truncate">{eventDateLabel(event.date)}</span>
           {event.time ? (
             <>
-              <span className="text-zinc-300 dark:text-zinc-700 shrink-0">&bull;</span>
+              <span className="text-text-muted shrink-0">&bull;</span>
               <span className="truncate">{event.time}</span>
             </>
           ) : null}
@@ -169,15 +158,13 @@ function EventCard({ event, onOpen }: { event: any; onOpen: (e: any) => void }) 
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
           <DateChip event={event} />
           <PaymentPill details={event.registeredDetails} />
-          {event.type ? <DotPill tone="zinc">{event.type}</DotPill> : null}
-          {event.eligibility ? <DotPill tone="zinc">{event.eligibility}</DotPill> : null}
+          {event.type ? <DotPill tone="violet">{event.type}</DotPill> : null}
+          {event.eligibility ? <DotPill tone="sky">{event.eligibility}</DotPill> : null}
         </div>
 
-        <div className="mt-auto pt-3 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between gap-2">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 truncate">
-            {priceLabel(event)}
-          </span>
-          <span className="inline-flex items-center gap-0.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
+        <div className="mt-auto pt-3 border-t border-border-ink flex items-center justify-between gap-2">
+          <span className="font-label text-xs font-bold text-text-muted truncate">{priceLabel(event)}</span>
+          <span className="inline-flex items-center gap-0.5 text-xs font-bold text-primary shrink-0">
             Details
             <ChevronRight className="w-3.5 h-3.5" />
           </span>
@@ -239,15 +226,17 @@ export default function EventHubTab({
 
   const fetchEvents = async () => {
     setLoading(true);
-    if (IDs?.VtopUsername === "demo") {
+    if (isDemoSession(IDs)) {
       await new Promise((resolve) => setTimeout(resolve, 300));
+      // Dates relative to today so the demo always has upcoming events.
+      const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
       setEvents([
         {
           eid: "evt-001",
           title: "DevSprint '26 Hackathon",
           eligibility: "Open to all branches",
           type: "Coding Hackathon",
-          date: "2026-07-15",
+          date: inDays(6),
           location: "Netaji Auditorium",
           price: "Free",
           registeredDetails: null,
@@ -257,16 +246,56 @@ export default function EventHubTab({
           title: "RoboSoccer Workshop",
           eligibility: "Open to all branches",
           type: "Robotics Workshop",
-          date: "2026-07-22",
+          date: inDays(2),
           location: "MG Block Lab 202",
           price: "Paid",
           registeredDetails: {
             paymentStatus: "Paid (Online)",
             orderId: "ORD-920194",
-            registrationDate: "2026-06-20",
+            registrationDate: inDays(-12),
             certificateEligible: "Yes",
-            attendanceStatus: "Attended",
+            attendanceStatus: "Registered",
           },
+        },
+        {
+          eid: "evt-003",
+          title: "UI/UX Design Sprint",
+          eligibility: "Open to all branches",
+          type: "Design Workshop",
+          date: inDays(9),
+          location: "AB1 Seminar Hall",
+          price: "Free",
+          registeredDetails: null,
+        },
+        {
+          eid: "evt-004",
+          title: "Cloud Native Bootcamp",
+          eligibility: "CSE, IT and ECE",
+          type: "Technical Workshop",
+          date: inDays(13),
+          location: "AB3 Lab 504",
+          price: "Paid",
+          registeredDetails: null,
+        },
+        {
+          eid: "evt-005",
+          title: "Open Mic Night",
+          eligibility: "Open to all",
+          type: "Cultural",
+          date: inDays(4),
+          location: "Main Amphitheatre",
+          price: "Free",
+          registeredDetails: null,
+        },
+        {
+          eid: "evt-006",
+          title: "Quizzard: General Quiz",
+          eligibility: "Teams of two",
+          type: "Quiz",
+          date: inDays(17),
+          location: "AB2 Gallery Hall",
+          price: "Free",
+          registeredDetails: null,
         },
       ]);
       setLoading(false);
@@ -295,7 +324,7 @@ export default function EventHubTab({
        * Demo is handled inside `loginEventHub`, which returns an empty
        * session for the demo username.
        */
-      if (IDs?.VtopUsername !== "demo") {
+      if (!isDemoSession(IDs)) {
         await loginToEventHub(IDs);
       }
       // The engine `events` op pulls the public catalogue AND the user's
@@ -316,8 +345,8 @@ export default function EventHubTab({
       });
       if (!res) return;
       setError("");
-    } catch {
-      setError("Couldn't load events. Check your connection and try again.");
+    } catch (err: any) {
+      setError(plainErrorMessage(err, "Something went wrong. Please try again."));
       clearEventHubSession();
     } finally {
       setLoading(false);
@@ -361,7 +390,7 @@ export default function EventHubTab({
       }
 
       setPreviewLoading(true);
-      if (IDs?.VtopUsername === "demo") {
+      if (isDemoSession(IDs)) {
         await new Promise((resolve) => setTimeout(resolve, 150));
         setPreviewData({
           eid: event.eid,
@@ -386,8 +415,8 @@ export default function EventHubTab({
           password: IDs.VtopPassword,
         })) as EventHubPreview;
         setPreviewData(data);
-      } catch {
-        setPreviewError("Couldn't load this event's preview. Try again.");
+      } catch (err: any) {
+        setPreviewError(plainErrorMessage(err, "Couldn't load preview."));
         clearEventHubSession();
       } finally {
         setPreviewLoading(false);
@@ -423,7 +452,7 @@ export default function EventHubTab({
     setRegisteredError("");
 
     (async () => {
-      if (IDs.VtopUsername === "demo") {
+      if (isDemoSession(IDs)) {
         await new Promise((resolve) => setTimeout(resolve, 300));
         if (!cancelled) setRegisteredEvents?.(DEMO_REGISTERED);
         return;
@@ -436,8 +465,8 @@ export default function EventHubTab({
         const list: EventHubRegistration[] = data.events || [];
         setRegisteredEvents?.(list);
         setTypedStorageItem("registeredEvents", list);
-      } catch {
-        if (!cancelled) setRegisteredError("Couldn't load your registrations. Try again.");
+      } catch (err: any) {
+        if (!cancelled) setRegisteredError(plainErrorMessage(err, "Something went wrong. Please try again."));
         clearEventHubSession();
       } finally {
         if (!cancelled) setLoadingRegistered(false);
@@ -520,8 +549,7 @@ export default function EventHubTab({
     return slides;
   }, [summary, openPreview]);
 
-  const autoplayMs = useCarouselAutoplayPolicy();
-  const carousel = useCarousel(insightSlides.length, autoplayMs);
+  const carousel = useCarousel(insightSlides.length);
 
   if (selectedEvent) {
     return (
@@ -577,22 +605,26 @@ export default function EventHubTab({
       eyebrow="Campus · Events"
       title="Event Hub"
       subtitle="Clubs, chapters and technical events at VIT."
-      actions={<ReloadButton title="Reload events" onClick={fetchEvents} loading={loading} />}
+      actions={
+        <IconButton title="Reload events" onClick={fetchEvents} disabled={loading}>
+          <RefreshCcw className={loading ? "animate-spin" : ""} />
+        </IconButton>
+      }
       selectable
     >
       {/* ── HERO STATS ── */}
       {loading ? (
-        <div className={STAT_GRID}>
-          <Skeleton className="h-32 sm:h-36 rounded-[24px]" />
-          <Skeleton className="h-32 sm:h-36 rounded-[24px]" />
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
+          <Skeleton className="h-32 sm:h-36 rounded-[14px]" />
+          <Skeleton className="h-32 sm:h-36 rounded-[14px]" />
         </div>
       ) : error ? null : (
         <>
-          <div className={STAT_GRID}>
+          <div className="summary-row grid grid-cols-2 gap-3 sm:gap-4">
             <button
               type="button"
               onClick={() => setViewMode("registered")}
-              className="w-full text-left cursor-pointer transition-transform hover:scale-[1.01] active:scale-[0.98]"
+              className="w-full text-left cursor-pointer transition-transform"
               title="Show my registrations"
             >
               <StatTile
@@ -604,15 +636,10 @@ export default function EventHubTab({
               />
             </button>
 
-            <InsightCarousel
-              slides={insightSlides}
-              carousel={carousel}
-              height="h-32 sm:h-36"
-              ariaLabel="Event insights"
-            />
+            <InsightCarousel slides={insightSlides} carousel={carousel} height="h-36" ariaLabel="Event insights" />
           </div>
 
-          <p className="text-pretty px-1 -mt-3 text-xs leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
+          <p className="px-1 -mt-3 text-xs leading-relaxed text-text-muted font-medium">
             A blank fee means the event is free to enter. Registration and payment run on the official Event Hub portal
             — tap any card for the full details.
           </p>
@@ -624,8 +651,18 @@ export default function EventHubTab({
         <EmptyPanel
           tone="red"
           icon={<CalendarOff className="w-7 h-7" />}
-          title="Couldn't reach Event Hub"
-          description={error}
+          title={
+            /\b404\b|not found|isn't available/i.test(error)
+              ? "Event Hub isn't available yet"
+              : "Couldn't reach Event Hub"
+          }
+          // The live API has no events routes yet (404); say so plainly
+          // instead of "HTTP 404". See docs/redesign/BACKEND_GAPS.md.
+          description={
+            /\b404\b|not found|isn't available/i.test(error)
+              ? "It needs a server update first. Nothing is wrong on your side. Events are on the official Event Hub portal meanwhile."
+              : error
+          }
           action={
             <GhostButton onClick={fetchEvents}>
               <RefreshCcw className="w-3.5 h-3.5" />
@@ -641,7 +678,7 @@ export default function EventHubTab({
         <div
           className={cn(
             TILE_CARD,
-            "flex items-center gap-3 text-sm font-semibold text-red-600 dark:text-red-400 border-red-500/25",
+            "flex items-center gap-3 text-sm font-semibold text-danger-foreground border-border-ink",
           )}
         >
           <CalendarOff className="w-4 h-4 shrink-0" />
@@ -679,7 +716,7 @@ export default function EventHubTab({
           {!isRegisteredView && (
             <div className="space-y-3">
               <div className="relative">
-                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" />
                 <input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
@@ -692,7 +729,7 @@ export default function EventHubTab({
                     type="button"
                     onClick={() => setSearchQuery("")}
                     aria-label="Clear search"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 hit-expand p-1 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 hit-expand p-1 rounded-lg text-text-muted hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>

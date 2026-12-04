@@ -1,9 +1,8 @@
-import { DAY_ORDER, SLOT_MAP } from "@/lib/generated/timetable";
+import config from "../../config.json";
 import { DAYS, dayKeyForDate, slotRange, toMinutes } from "./social/schedule";
 import { TEACHING_DAYS, type TeachingDay } from "./calendarDay";
 
-/** Day order comes from the unified vocabulary, not a local literal. */
-export const ATTENDANCE_DAYS = DAY_ORDER as unknown as readonly ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+export const ATTENDANCE_DAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"] as const;
 
 export type AttendanceDay = (typeof DAYS)[number];
 export type AttendanceDayCardsMap = Record<AttendanceDay, any[]>;
@@ -70,8 +69,8 @@ export function resolveTeachingDay(date: Date, dayOrder?: TeachingDay): Attendan
 
 export function buildAttendanceDayCardsMap(
   attendance: any[] = [],
-  slotMap: any = SLOT_MAP,
-  saturdayOverride?: string,
+  slotMap: any = (config as any).slotMap,
+  saturdayOverride?: string
 ): AttendanceDayCardsMap {
   let satDay = saturdayOverride;
   if (!satDay && typeof window !== "undefined") {
@@ -93,7 +92,7 @@ export function buildAttendanceDayCardsMap(
 
     slots.forEach((cleanSlot) => {
       ATTENDANCE_DAYS.forEach((day) => {
-        const lookupDay = day === "SAT" && satDay && satDay !== "SAT" ? satDay : day;
+        const lookupDay = (day === "SAT" && satDay && satDay !== "SAT") ? satDay : day;
         const info = slotMap?.[lookupDay]?.[cleanSlot];
         if (!info) return;
 
@@ -151,7 +150,11 @@ export function buildAttendanceDayCardsMap(
   return map;
 }
 
-export function getTodayAttendanceClasses(attendance: any[] = [], date = new Date(), slotMap: any = SLOT_MAP) {
+export function getTodayAttendanceClasses(
+  attendance: any[] = [],
+  date = new Date(),
+  slotMap: any = (config as any).slotMap
+) {
   const dayCardsMap = buildAttendanceDayCardsMap(attendance, slotMap);
   return dayCardsMap[getTodayAttendanceDay(date)] || [];
 }

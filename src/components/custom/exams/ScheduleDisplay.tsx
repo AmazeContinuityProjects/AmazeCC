@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useCallback } from "react";
+import { useMemo, useRef, useState, useCallback } from "react";
+import { buildExamIcs, isAndroid, saveIcs, type ExamPaper } from "@/lib/ics";
+import CalendarExportNote from "../shared/CalendarExportNote";
 import { AnimatePresence, m } from "framer-motion";
 import {
   CalendarX,
@@ -19,7 +21,6 @@ import { downloadExamSchedulePdf } from "@/lib/exportTimetable";
 import { generateExamScheduleHtml } from "@/lib/exportTimetableHtml";
 import { downloadHtmlImage } from "@/lib/imageDownload";
 import BottomSheet from "../shared/BottomSheet";
-import { GHOST_BUTTON, SECTION_CHIP, MICRO_LABEL, TEXT_CAPTION, SPINNER_ICON, TEXT_BLOCK } from "@/lib/uiTokens";
 import {
   buildExamRows,
   nextExamLabel,
@@ -42,71 +43,9 @@ import {
   EmptyPanel,
 } from "../shared/primitives";
 
-const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-
 const ALL_TYPES = "__all__";
 /** Sentinel: every row expanded — used for PNG/print capture. */
 const EXPAND_ALL = "__all_rows__";
-
-/** Reporting time + the exam series' duration -> UTC bounds for the VEVENT. */
-function computeExamTimes(reportingTimeStr: string, examDateStr: string, examType: string) {
-  if (!reportingTimeStr || !examDateStr) return {};
-
-  const [day, monthStr, year] = examDateStr.split(/[-/]/);
-  const month = MONTHS.findIndex((m) => monthStr.toLowerCase().startsWith(m));
-
-  const match = reportingTimeStr.match(/(\d+):(\d+)\s*(AM|PM)/i);
-  if (!match) return {};
-  const [, hours, minutes, meridian] = match;
-  let h = parseInt(hours, 10);
-  const m = parseInt(minutes, 10);
-  if (meridian.toUpperCase() === "PM" && h !== 12) h += 12;
-  if (meridian.toUpperCase() === "AM" && h === 12) h = 0;
-
-  const start = new Date(parseInt(year, 10), month, parseInt(day, 10), h, m);
-
-  const upper = String(examType).toUpperCase();
-  const duration = upper.includes("CAT") ? 1 * 60 + 45 : upper.includes("FAT") ? 3 * 60 + 30 : 0;
-
-  const end = new Date(start.getTime() + duration * 60000);
-
-  const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
-
-  return { startUTC: fmt(start), endUTC: fmt(end) };
-}
-
-function generateICSFile(subjects: any[], examType: string) {
-  const events = subjects
-    .filter((s) => s.reportingTime && s.examSession)
-    .map((subj) => {
-      const { startUTC, endUTC } = computeExamTimes(subj.reportingTime, subj.examDate, examType);
-      const uid = crypto.randomUUID();
-      const dtstamp = new Date().toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
-
-      return [
-        "BEGIN:VEVENT",
-        `SUMMARY:${subj.courseTitle} (${examType})`,
-        `DESCRIPTION:${subj.courseCode} — ${subj.reportingTime} @ ${subj.venue === "-" ? "TBA" : subj.venue}`,
-        `LOCATION:${subj.venue === "-" ? "TBA" : subj.venue}`,
-        `UID:${uid}`,
-        `DTSTAMP:${dtstamp}`,
-        `DTSTART:${startUTC}`,
-        `DTEND:${endUTC}`,
-        "END:VEVENT",
-      ].join("\n");
-    })
-    .join("\n\n");
-
-  const ics = [
-    "BEGIN:VCALENDAR",
-    "VERSION:2.0",
-    "PRODID:-//AmazeCC//Schedule Export//EN",
-    events,
-    "END:VCALENDAR",
-  ].join("\n");
-
-  return URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
-}
 
 export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any) {
   const scheduleObj = data?.Schedule || data?.schedule;
@@ -116,18 +55,15 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
   const [isDownloading, setIsDownloading] = useState(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
+  const [openPast, setOpenPast] = useState<Set<string>>(() => new Set());
+  const [icsFile, setIcsFile] = useState<string | null>(null);
   const [typeFilter, setTypeFilter] = useState(ALL_TYPES);
   const [showDownloadModal, setShowDownloadModal] = useState(false);
   const [selectedModalSeries, setSelectedModalSeries] = useState<string>(ALL_TYPES);
   const [, setCopied] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
 
   const { theme, resolvedTheme } = useTheme();
   const currentTheme = resolvedTheme || theme || "light";
-
-  useEffect(() => {
-    setIsIOS(/iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream);
-  }, []);
 
   const examTypes = useMemo(
     () => (scheduleObj && typeof scheduleObj === "object" ? Object.keys(scheduleObj) : []),
@@ -217,6 +153,24 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
       <IconButton onClick={handleScheduleFetch} title="Reload exam schedule">
         <RefreshCcw className="w-4 h-4" />
       </IconButton>
+      {/* Every device, not only iPhone: the exams (shown series) as an .ics
+          with reminders the evening before and an hour before. */}
+      <IconButton
+        onClick={() => {
+          const series =
+            typeFilter === ALL_TYPES
+              ? (scheduleObj as Record<string, ExamPaper[]>)
+              : { [typeFilter]: (scheduleObj as Record<string, ExamPaper[]>)[typeFilter] ?? [] };
+          const file = `AmazeCC-${typeFilter === ALL_TYPES ? "exams" : typeFilter}.ics`;
+          void saveIcs(file, buildExamIcs(series, { name: "AmazeCC exams" })).then((r) =>
+            setIcsFile(r === "downloaded" && isAndroid() ? file : null),
+          );
+        }}
+        title="Add exams to your calendar"
+        disabled={!scheduleObj}
+      >
+        <CalendarPlus className="w-4 h-4" />
+      </IconButton>
       <IconButton onClick={handleCopyCodes} title="Copy all course codes" disabled={allCourseCodes.length === 0}>
         <ClipboardList className="w-4 h-4" />
       </IconButton>
@@ -229,7 +183,7 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
           title="Choose exam to download"
           disabled={isDownloading || isDownloadingPdf}
         >
-          <FileDown className="w-4 h-4 text-indigo-500" />
+          <FileDown className="w-4 h-4 text-primary" />
         </IconButton>
       )}
       <IconButton
@@ -237,14 +191,14 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
         title={typeFilter !== ALL_TYPES ? `Download ${typeFilter} as PNG` : "Download as PNG"}
         disabled={isDownloading || isDownloadingPdf}
       >
-        {isDownloading ? <Loader2 className={`${SPINNER_ICON} text-indigo-500`} /> : <Download className="w-4 h-4" />}
+        {isDownloading ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <Download className="w-4 h-4" />}
       </IconButton>
       <IconButton
         onClick={() => handleDownloadPdf()}
         title={typeFilter !== ALL_TYPES ? `Download ${typeFilter} Schedule (PDF)` : "Download Exam Schedule (PDF)"}
         disabled={isDownloading || isDownloadingPdf}
       >
-        {isDownloadingPdf ? <Loader2 className={`${SPINNER_ICON} text-indigo-500`} /> : <Printer className="w-4 h-4" />}
+        {isDownloadingPdf ? <Loader2 className="w-4 h-4 animate-spin text-primary" /> : <Printer className="w-4 h-4" />}
       </IconButton>
     </>
   );
@@ -278,7 +232,7 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
 
   return (
     <PageShell {...shellProps}>
-      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+      <div className="summary-row grid grid-cols-2 gap-3 sm:gap-4">
         <StatTile
           label="Next exam"
           tone={nextRow?.state === "today" ? "amber" : "emerald"}
@@ -293,9 +247,7 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
           value={
             <>
               {upcomingRows.length}
-              <span className="text-base sm:text-lg font-extrabold text-zinc-400 dark:text-zinc-500 ml-1">
-                of {allRows.length}
-              </span>
+              <span className="text-base sm:text-lg font-bold text-text-muted ml-1">of {allRows.length}</span>
             </>
           }
           sub={`${examTypes.length} series`}
@@ -312,16 +264,19 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
 
           1rem rather than the list's 1.5rem: the filter is a control strip
           governing the list underneath it, not another section of it. */}
+      {icsFile ? <CalendarExportNote file={icsFile} onClose={() => setIcsFile(null)} /> : null}
       <div ref={captureRef} className="space-y-4">
         {/* ── EXAM SERIES ── */}
         {examTypes.length > 1 && (
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          // Full-width filter; the total chip went (each series shows its own count).
+          <div className="flex items-center justify-between gap-2">
             <SegmentedControl
+              grow
+              className="min-w-0 flex-1"
               options={[{ value: ALL_TYPES, label: "All" }, ...examTypes.map((t) => ({ value: t, label: t }))]}
               value={typeFilter}
               onChange={setTypeFilter}
             />
-            <span className={`${SECTION_CHIP} shrink-0`}>{visibleRows.length}</span>
           </div>
         )}
 
@@ -332,8 +287,96 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
               const subjects = (scheduleObj as Record<string, any>)[examType];
               if (!Array.isArray(subjects)) return null;
               const rows = allRows.filter((r) => r.examType === examType);
-              const hasCalendarData = subjects.some((s: any) => s.examSession && s.reportingTime);
               const tone = seriesTone(examType);
+              // Upcoming papers first; finished ones fold into a "3 done" row
+              // (owner review: the struck-through list buried what is next).
+              const upcomingRows = rows.filter((r) => r.state !== "past");
+              const pastRows = rows.filter((r) => r.state === "past");
+              const pastOpen = openPast.has(examType);
+              const renderRow = (row: (typeof rows)[number]) => {
+                const subj = row.raw;
+                const isOpen = expandedKey === EXPAND_ALL || expandedKey === row.key;
+
+                return (
+                  <div key={row.key}>
+                    <button
+                      type="button"
+                      onClick={() => setExpandedKey(isOpen && expandedKey !== EXPAND_ALL ? null : row.key)}
+                      className="w-full relative py-3.5 px-4 flex items-center justify-between gap-3 text-left cursor-pointer active:scale-[0.99] transition-transform"
+                    >
+                      {row.state === "past" ? (
+                        /* A tick reads faster than a faint dot for finished papers. */
+                        <Check className="w-4 h-4 text-text-muted shrink-0" strokeWidth={2.5} />
+                      ) : (
+                        <ToneDot tone={row.state === "today" ? "amber" : "emerald"} />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className={`text-sm font-bold truncate font-outfit leading-tight ${
+                            row.state === "past" ? "text-text-muted line-through" : "text-text-heading"
+                          }`}
+                        >
+                          {subj.courseTitle || subj.courseCode}
+                        </p>
+                        <p className="text-xs text-text-muted font-medium mt-1 truncate">
+                          {subj.courseCode} · {shortDate(row.date)} · {subj.examSession || "TBA"} ·{" "}
+                          {subj.venue === "-" ? "TBA" : subj.venue}
+                        </p>
+                      </div>
+                      {/* Only "today" needs calling out — the tick and the
+                                strikethrough already carry past/upcoming. */}
+                      {row.state === "today" && (
+                        <ToneBadge tone="amber" size="sm">
+                          Today
+                        </ToneBadge>
+                      )}
+                      <ChevronDown
+                        className={`w-4 h-4 text-text-muted transition-transform duration-200 shrink-0 ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+
+                    <AnimatePresence initial={false}>
+                      {isOpen && (
+                        <m.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.22, ease: "easeInOut" }}
+                          className="overflow-hidden"
+                        >
+                          <div className="px-4 pb-4 pt-2 space-y-2.5 border-t border-border-ink mt-1.5">
+                            <div className="grid grid-cols-2 gap-3.5">
+                              {[
+                                { label: "Date", value: subj.examDate || "TBA" },
+                                { label: "Exam Time", value: subj.examTime || "TBA" },
+                                { label: "Session", value: subj.examSession || "TBA" },
+                                { label: "Reporting", value: subj.reportingTime || "TBA" },
+                                { label: "Venue", value: subj.venue === "-" ? "TBA" : subj.venue || "TBA" },
+                                { label: "Slot", value: subj.slot === "-" ? "TBA" : subj.slot || "TBA" },
+                              ].map((field) => (
+                                <div key={field.label} className="min-w-0">
+                                  <p className="font-label text-xs font-bold text-text-muted">{field.label}</p>
+                                  <p className="text-[12.5px] font-bold text-text-primary truncate mt-0.5">
+                                    {field.value}
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                            <div className="flex items-center justify-between gap-3 min-w-0 pt-1.5">
+                              <p className="font-label text-xs font-bold text-text-muted shrink-0">Seat</p>
+                              <p className="text-[12.5px] font-bold text-text-primary truncate">
+                                Loc: {seatLabel(subj) || "TBA"} · No: {subj.seatNo || "TBA"}
+                              </p>
+                            </div>
+                          </div>
+                        </m.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                );
+              };
 
               return (
                 <div key={examType} className="space-y-2.5">
@@ -343,129 +386,45 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
                     count={rows.length}
                     right={
                       <div className="flex items-center gap-1 sm:gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleDownloadPdf(examType)}
-                          title={`Download ${examType} Schedule (PDF)`}
-                          disabled={isDownloading || isDownloadingPdf}
-                          className={GHOST_BUTTON}
-                        >
-                          <Printer className="w-3.5 h-3.5 text-indigo-400" />
-                          <span className="text-xs font-bold">{examType} PDF</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDownloadImage(examType)}
-                          title={`Download ${examType} as PNG`}
-                          disabled={isDownloading || isDownloadingPdf}
-                          className={GHOST_BUTTON}
-                        >
-                          <Download className="w-3.5 h-3.5 text-emerald-400" />
-                          <span className="text-xs font-bold">{examType} PNG</span>
-                        </button>
-                        {isIOS && hasCalendarData ? (
-                          <a
-                            href={generateICSFile(subjects, examType)}
-                            download={`${examType}_Schedule_iOS.ics`}
-                            title="Add to Calendar"
-                            aria-label={`Add ${examType} schedule to Calendar`}
-                            className={GHOST_BUTTON}
-                          >
-                            <CalendarPlus className="w-3.5 h-3.5" />
-                            <span className="hidden sm:inline text-xs font-bold">Add to Calendar</span>
-                          </a>
-                        ) : null}
+                        {/* Per-series PDF/PNG buttons removed: the header's
+                            "Choose exam to download" and the filtered PNG/PDF
+                            already do this (owner: the page was cluttered). */}
                       </div>
                     }
                   />
 
                   <ListShell>
-                    {rows.map((row) => {
-                      const subj = row.raw;
-                      const isOpen = expandedKey === EXPAND_ALL || expandedKey === row.key;
-
-                      return (
-                        <div key={row.key}>
-                          <button
-                            type="button"
-                            onClick={() => setExpandedKey(isOpen && expandedKey !== EXPAND_ALL ? null : row.key)}
-                            className="w-full relative py-3.5 px-4 flex items-center justify-between gap-3 text-left cursor-pointer active:scale-[0.99] transition-transform"
-                          >
-                            {row.state === "past" ? (
-                              /* A tick reads faster than a faint dot for finished papers. */
-                              <Check className="w-4 h-4 text-zinc-400 dark:text-zinc-500 shrink-0" strokeWidth={2.5} />
-                            ) : (
-                              <ToneDot tone={row.state === "today" ? "amber" : "emerald"} />
-                            )}
-                            <div className={TEXT_BLOCK}>
-                              <p
-                                className={`text-sm font-bold truncate font-outfit leading-tight ${
-                                  row.state === "past"
-                                    ? "text-zinc-400 dark:text-zinc-500 line-through"
-                                    : "text-zinc-900 dark:text-white"
-                                }`}
-                              >
-                                {subj.courseTitle || subj.courseCode}
-                              </p>
-                              <p className={`${TEXT_CAPTION} font-medium mt-1 truncate`}>
-                                {subj.courseCode} · {shortDate(row.date)} · {subj.examSession || "TBA"} ·{" "}
-                                {subj.venue === "-" ? "TBA" : subj.venue}
-                              </p>
-                            </div>
-                            {/* Only "today" needs calling out — the tick and the
-                                strikethrough already carry past/upcoming. */}
-                            {row.state === "today" && (
-                              <ToneBadge tone="amber" size="sm">
-                                Today
-                              </ToneBadge>
-                            )}
-                            <ChevronDown
-                              className={`w-4 h-4 text-zinc-400 transition-transform duration-200 shrink-0 ${
-                                isOpen ? "rotate-180" : ""
-                              }`}
-                            />
-                          </button>
-
-                          <AnimatePresence initial={false}>
-                            {isOpen && (
-                              <m.div
-                                initial={{ height: 0, opacity: 0 }}
-                                animate={{ height: "auto", opacity: 1 }}
-                                exit={{ height: 0, opacity: 0 }}
-                                transition={{ duration: 0.22, ease: "easeInOut" }}
-                                className="overflow-hidden"
-                              >
-                                <div className="px-4 pb-4 pt-2 space-y-2.5 border-t border-zinc-100 dark:border-zinc-800/80 mt-1.5">
-                                  <div className="grid grid-cols-2 gap-3.5">
-                                    {[
-                                      { label: "Date", value: subj.examDate || "TBA" },
-                                      { label: "Exam Time", value: subj.examTime || "TBA" },
-                                      { label: "Session", value: subj.examSession || "TBA" },
-                                      { label: "Reporting", value: subj.reportingTime || "TBA" },
-                                      { label: "Venue", value: subj.venue === "-" ? "TBA" : subj.venue || "TBA" },
-                                      { label: "Slot", value: subj.slot === "-" ? "TBA" : subj.slot || "TBA" },
-                                    ].map((field) => (
-                                      <div key={field.label} className="min-w-0">
-                                        <p className={MICRO_LABEL}>{field.label}</p>
-                                        <p className="text-sm font-bold text-zinc-800 dark:text-zinc-100 truncate mt-0.5">
-                                          {field.value}
-                                        </p>
-                                      </div>
-                                    ))}
-                                  </div>
-                                  <div className="flex items-center justify-between gap-3 min-w-0 pt-1.5">
-                                    <p className={`${MICRO_LABEL} shrink-0`}>Seat</p>
-                                    <p className="text-sm font-bold text-zinc-800 dark:text-zinc-100 truncate">
-                                      Loc: {seatLabel(subj) || "TBA"} · No: {subj.seatNo || "TBA"}
-                                    </p>
-                                  </div>
-                                </div>
-                              </m.div>
-                            )}
-                          </AnimatePresence>
-                        </div>
-                      );
-                    })}
+                    {upcomingRows.map(renderRow)}
+                    {pastRows.length > 0 ? (
+                      <>
+                        {pastOpen ? pastRows.map(renderRow) : null}
+                        <button
+                          type="button"
+                          aria-expanded={pastOpen}
+                          onClick={() =>
+                            setOpenPast((prev) => {
+                              const next = new Set(prev);
+                              if (next.has(examType)) next.delete(examType);
+                              else next.add(examType);
+                              return next;
+                            })
+                          }
+                          className="flex w-full min-h-11 cursor-pointer items-center gap-3 px-4 py-3 text-left text-sm text-text-muted transition-colors hover:bg-surface-secondary"
+                        >
+                          <Check className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden />
+                          <span className="min-w-0 flex-1 font-semibold">
+                            {upcomingRows.length === 0 ? `All ${pastRows.length} done` : `${pastRows.length} done`}
+                          </span>
+                          <span className="font-label text-sm font-semibold text-primary">
+                            {pastOpen ? "Hide" : "Show"}
+                          </span>
+                          <ChevronDown
+                            className={`h-4 w-4 shrink-0 transition-transform duration-200 ${pastOpen ? "rotate-180" : ""}`}
+                            aria-hidden
+                          />
+                        </button>
+                      </>
+                    ) : null}
                   </ListShell>
                 </div>
               );
@@ -488,23 +447,23 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
           maxWidth="max-w-md"
           title="Download Exam Schedule"
           subtitle="Choose an exam series and file format"
-          icon={<Download className="w-5 h-5 text-indigo-500" />}
+          icon={<Download className="w-5 h-5 text-primary" />}
         >
           <div className="p-4 space-y-4">
             <div>
-              <label className={`${MICRO_LABEL} block mb-2`}>Exam Series</label>
+              <label className="font-label text-xs font-bold text-text-muted block mb-2">Exam Series</label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setSelectedModalSeries(ALL_TYPES)}
                   className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                     selectedModalSeries === ALL_TYPES
-                      ? "border-indigo-500 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold"
-                      : "border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800/50 text-zinc-800 dark:text-zinc-200"
+                      ? "border-border-ink bg-secondary text-secondary-foreground font-bold"
+                      : "border-border-ink hover:bg-surface-hover text-text-primary"
                   }`}
                 >
-                  <div className="text-xs text-zinc-400 font-bold uppercase tracking-wider">All Series</div>
-                  <div className="text-sm font-extrabold mt-0.5">All Exams ({allRows.length})</div>
+                  <div className="font-label text-xs text-text-muted font-bold">All Series</div>
+                  <div className="text-sm font-bold mt-0.5">All Exams ({allRows.length})</div>
                 </button>
                 {examTypes.map((t) => {
                   const count = allRows.filter((r) => r.examType === t).length;
@@ -516,12 +475,12 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
                       onClick={() => setSelectedModalSeries(t)}
                       className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                         isSel
-                          ? "border-indigo-500 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold"
-                          : "border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800/50 text-zinc-800 dark:text-zinc-200"
+                          ? "border-border-ink bg-secondary text-secondary-foreground font-bold"
+                          : "border-border-ink hover:bg-surface-hover text-text-primary"
                       }`}
                     >
-                      <div className="text-xs text-zinc-400 font-bold uppercase tracking-wider">Series</div>
-                      <div className="text-sm font-extrabold mt-0.5">
+                      <div className="font-label text-xs text-text-muted font-bold">Series</div>
+                      <div className="text-sm font-bold mt-0.5">
                         {t} ({count})
                       </div>
                     </button>
@@ -530,8 +489,8 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
               </div>
             </div>
 
-            <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800">
-              <label className={`${MICRO_LABEL} block mb-2`}>Download Format</label>
+            <div className="pt-2 border-t border-border-ink">
+              <label className="font-label text-xs font-bold text-text-muted block mb-2">Download Format</label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -541,7 +500,7 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
                     await handleDownloadPdf(target);
                     setShowDownloadModal(false);
                   }}
-                  className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow transition-colors cursor-pointer disabled:opacity-50"
+                  className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-primary hover:brightness-110 text-primary-foreground font-bold text-sm shadow transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <Printer className="w-4 h-4" />
                   PDF (Schedule)
@@ -554,7 +513,7 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
                     await handleDownloadImage(target);
                     setShowDownloadModal(false);
                   }}
-                  className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800/50 text-zinc-800 dark:text-zinc-200 font-bold text-sm transition-colors cursor-pointer disabled:opacity-50"
+                  className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl border-2 border-border-ink hover:bg-surface-hover text-text-primary font-bold text-sm transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <Download className="w-4 h-4" />
                   PNG (Image)
@@ -562,7 +521,7 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
               </div>
             </div>
 
-            <p className="text-xs text-zinc-400 dark:text-zinc-500 text-center pt-2">
+            <p className="text-xs text-text-muted text-center pt-2">
               AmazeCC is an independent student initiative. Cross-check your schedule with official VTOP notices.
             </p>
           </div>

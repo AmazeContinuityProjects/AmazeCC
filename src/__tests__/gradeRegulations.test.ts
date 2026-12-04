@@ -1,6 +1,6 @@
 import { installLocalStorage } from "./helpers/localStorage";
 installLocalStorage();
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   ABSOLUTE_GRADE_BOUNDARIES,
   buildGradeBoundaries,
@@ -16,6 +16,10 @@ import {
   type GradedBoundary,
 } from "../lib/gradeBoundaries";
 import { computeCoursePrediction, solveTargetFAT, type PredictorAssessment } from "../lib/marksPredictor";
+
+vi.mock("@/lib/sync-engine", () => ({ api: vi.fn() }));
+import { api } from "@/lib/sync-engine";
+import { syncMarksDiff } from "@/lib/marksSync";
 
 /**
  * Grade prediction checked against FFCS Academic Regulations v5.0 (ACE, 80th
@@ -343,13 +347,106 @@ describe("which courses are relatively graded (§9.5)", () => {
   });
 });
 
-/* ── retired client contribution path ────────────────────────────────────── */
-//
-// Three tests here used `/api/marks/sync` as the subject: it carried the
-// client-computed overall mark to the server. That endpoint was removed to
-// match Hono (which ingests marks at attendance time), so the tests were
-// deleted rather than left asserting a dead code path. The pure grade
-// ladder/statistics tests remain the live contract.
+/* ── end to end: a whole class through the client pipeline ──────────────── */
+
+describe("a simulated class, through the real contribution path", () => {
+  /** One VTOP theory course for one student, with these marks (null = not yet posted). */
+  function vtopCourse(marks: Array<number | null>) {
+    const plan = [
+      { title: "CAT - I", maxMark: 50, weightagePercent: 15 },
+      { title: "CAT - II", maxMark: 50, weightagePercent: 15 },
+      { title: "DA - I", maxMark: 10, weightagePercent: 10 },
+      { title: "DA - II", maxMark: 10, weightagePercent: 10 },
+      { title: "Quiz", maxMark: 10, weightagePercent: 10 },
+      { title: "FAT", maxMark: 100, weightagePercent: 40 },
+    ];
+    return {
+      courses: [
+        {
+          courseCode: "BCSE301L",
+          courseType: "Theory Only",
+          classNbr: "CH2026270100001",
+          slot: "A1+TA1",
+          credits: 3,
+          assessments: plan.map((p, i) => {
+            const m = marks[i];
+            return {
+              title: p.title,
+              maxMark: String(p.maxMark),
+              weightagePercent: String(p.weightagePercent),
+              scoredMark: m === null ? "-" : String(m),
+              weightageMark: m === null ? "" : String(((m / p.maxMark) * p.weightagePercent).toFixed(2)),
+            };
+          }),
+        },
+      ],
+    };
+  }
+
+  async function contributedOverall(marks: Array<number | null>): Promise<number | undefined> {
+    window.localStorage.clear();
+    window.localStorage.setItem("marksSyncBackfillV2", "true");
+    (api as ReturnType<typeof vi.fn>).mockReset();
+    (api as ReturnType<typeof vi.fn>).mockResolvedValue({ ok: true, json: async () => ({ tally: {}, tokens: {} }) });
+    const data = vtopCourse(marks);
+    await syncMarksDiff(null, data);
+    const call = (api as ReturnType<typeof vi.fn>).mock.calls.find((c) => c[0] === "marks/sync");
+    const contributions = (call?.[1]?.body?.contributions ?? []) as Array<{ scope: string; mark: number }>;
+    return contributions.find((c) => c.scope === "overall")?.mark;
+  }
+
+  it("contributes whole, rounded-up totals and the same letters the regulation gives", async () => {
+    const r = rng(42);
+    const students: number[][] = Array.from({ length: 45 }, () => {
+      const ability = clamp(normal(r, 0.62, 0.16), 0, 1);
+      const mark = (max: number) => Math.round(clamp(normal(r, ability, 0.08), 0, 1) * max * 2) / 2;
+      return [mark(50), mark(50), mark(10), mark(10), mark(10), mark(100)];
+    });
+
+    const finals: number[] = [];
+    for (const m of students) {
+      const contributed = await contributedOverall(m);
+      const exact = (m[0] / 50) * 15 + (m[1] / 50) * 15 + m[2] + m[3] + m[4] + (m[5] / 100) * 40;
+      // VTOP's weightageMark is posted to 2 decimals; the total is rounded up.
+      expect(contributed).toBe(
+        Math.min(
+          100,
+          Math.ceil(
+            +((m[0] / 50) * 15).toFixed(2) +
+              +((m[1] / 50) * 15).toFixed(2) +
+              +m[2].toFixed(2) +
+              +m[3].toFixed(2) +
+              +m[4].toFixed(2) +
+              +((m[5] / 100) * 40).toFixed(2) -
+              1e-9,
+          ),
+        ),
+      );
+      expect(Number.isInteger(contributed)).toBe(true);
+      expect(Math.abs((contributed as number) - exact)).toBeLessThanOrEqual(1.01);
+      finals.push(contributed as number);
+    }
+
+    const stats = classStatsOf(finals);
+    expect(hasUsableClassStats(stats)).toBe(true);
+    const ladder = buildGradeBoundaries(stats, isRelativeGrading("ACE", "Theory Only"));
+    const used = effectiveClassStats(stats)!;
+    for (const total of finals) {
+      expect(gradeAt(total, ladder)).toBe(officialGrade(total, used));
+    }
+  });
+
+  it("leaves pending assessments out instead of counting them as zero", async () => {
+    // CAT-I 40/50 only: 12 of 15 released weight → 80%, not 12%.
+    expect(await contributedOverall([40, null, null, null, null, null])).toBe(80);
+    // A recorded zero is a real mark and does pull the total down.
+    expect(await contributedOverall([40, 0, null, null, null, null])).toBe(40);
+  });
+
+  it("contributes nothing for a course with no marks yet", async () => {
+    expect(await contributedOverall([null, null, null, null, null, null])).toBeUndefined();
+  });
+});
 
 /* ── prediction while marks are still arriving ───────────────────────────── */
 

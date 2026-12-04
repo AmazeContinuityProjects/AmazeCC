@@ -1,4 +1,4 @@
-import { TEXT_BLOCK } from "@/lib/uiTokens";
+import { plainErrorMessage } from "@/lib/plainError";
 import React, { useState, useEffect } from "react";
 import { FileText, BookOpen, UploadCloud, AlertCircle } from "lucide-react";
 import { LoadingSpinner } from "../shared";
@@ -7,7 +7,6 @@ import { getQBankPapers, getQBankQuestions, uploadQBankPaper } from "@/lib/qbank
 import ExamQuestion from "../qbank/ExamQuestion";
 import FetchButton from "../shared/FetchButton";
 import SelectField from "../shared/primitives/SelectField";
-import { SegmentedControl } from "../shared/primitives/Controls";
 
 export default function CourseQBankTab({ courseCode, username }: { courseCode: string; username: string }) {
   const [detailTab, setDetailTab] = useState<"papers" | "questions">("papers");
@@ -43,7 +42,7 @@ export default function CourseQBankTab({ courseCode, username }: { courseCode: s
       } catch (err: any) {
         console.error("Failed to fetch QBank data:", err);
         if (isMounted) {
-          setError(err.message || "Failed to load QBank data");
+          setError(plainErrorMessage(err, "Couldn't load QBank data."));
           setPapers([]);
           setQuestions([]);
         }
@@ -85,8 +84,10 @@ export default function CourseQBankTab({ courseCode, username }: { courseCode: s
       setUploadSuccess(true);
       setTitle("");
       setFileUrl("");
-      // The confirmation below stays put until the student dismisses it —
-      // an in-app result, not a toast that vanishes before it is read.
+      setTimeout(() => {
+        setUploadSuccess(false);
+        setShowUploadForm(false);
+      }, 3000);
     } catch (err: any) {
       setUploadError("Failed to upload paper. " + (err.message || ""));
     } finally {
@@ -106,17 +107,29 @@ export default function CourseQBankTab({ courseCode, username }: { courseCode: s
     <div className="animate-in fade-in slide-in-from-bottom-4 duration-300 mt-6">
       {/* Tab Navigation & Upload Button */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-        <SegmentedControl
-          options={[
-            { value: "papers" as const, label: `Papers (${papers.length})` },
-            { value: "questions" as const, label: `Questions (${questions.length})` },
-          ]}
-          value={detailTab}
-          onChange={setDetailTab}
-        />
+        <div className="flex bg-surface-secondary rounded-lg p-1 w-full sm:w-max">
+          <button
+            onClick={() => setDetailTab("papers")}
+            className={`flex-1 sm:flex-none px-5 py-2 text-sm font-semibold rounded-md transition-all ${
+              detailTab === "papers" ? "bg-surface text-primary shadow-sm" : "text-text-muted hover:text-text-heading "
+            }`}
+          >
+            Papers ({papers.length})
+          </button>
+          <button
+            onClick={() => setDetailTab("questions")}
+            className={`flex-1 sm:flex-none px-5 py-2 text-sm font-semibold rounded-md transition-all ${
+              detailTab === "questions"
+                ? "bg-surface text-primary shadow-sm"
+                : "text-text-muted hover:text-text-heading "
+            }`}
+          >
+            Questions ({questions.length})
+          </button>
+        </div>
 
         {error && (
-          <div className="mb-6 p-4 rounded-xl border border-red-200 bg-red-50 text-red-700 flex items-start gap-3 w-full">
+          <div className="mb-6 p-4 rounded-xl border border-border-ink bg-danger-surface text-danger-foreground flex items-start gap-3 w-full">
             <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
             <div>
               <h3 className="font-semibold text-sm">Failed to load QBank data</h3>
@@ -128,7 +141,7 @@ export default function CourseQBankTab({ courseCode, username }: { courseCode: s
         {!showUploadForm && detailTab === "papers" && (
           <button
             onClick={() => setShowUploadForm(true)}
-            className="flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg transition-colors shadow-sm w-full sm:w-auto"
+            className="flex items-center justify-center gap-2 px-4 py-2 bg-primary hover:brightness-110 text-primary-foreground text-sm font-semibold rounded-lg transition-colors shadow-sm w-full sm:w-auto"
           >
             <UploadCloud className="w-4 h-4" /> Share a Paper
           </button>
@@ -137,42 +150,34 @@ export default function CourseQBankTab({ courseCode, username }: { courseCode: s
 
       {/* Inline Upload Form (Frictionless) */}
       {showUploadForm && (
-        <div className="mb-8 p-5 bg-white dark:bg-slate-900 border border-blue-200 dark:border-blue-800/50 rounded-2xl shadow-sm relative overflow-hidden">
+        <div className="mb-8 p-5 bg-surface border-2 border-border-ink rounded-2xl shadow-sm relative overflow-hidden">
+          <div className="absolute top-0 left-0 w-1 h-full bg-primary"></div>
+
           {uploadSuccess ? (
             <div className="py-6 text-center animate-in fade-in zoom-in duration-300">
-              <div className="w-12 h-12 bg-green-100 dark:bg-green-900/30 text-green-500 rounded-full flex items-center justify-center mx-auto mb-3">
+              <div className="w-12 h-12 bg-green-100 text-success-foreground rounded-full flex items-center justify-center mx-auto mb-3">
                 <UploadCloud className="w-6 h-6" />
               </div>
-              <h3 className="text-base font-bold text-gray-900 dark:text-white mb-1">Thanks for contributing!</h3>
-              <p className="text-gray-500 dark:text-gray-400 text-sm">Your paper has been queued for admin review.</p>
-              <button
-                type="button"
-                onClick={() => {
-                  setUploadSuccess(false);
-                  setShowUploadForm(false);
-                }}
-                className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg border border-border-strong bg-surface px-4 text-sm font-bold text-text-heading hover:bg-surface-secondary cursor-pointer"
-              >
-                Done
-              </button>
+              <h3 className="text-base font-bold text-text-heading mb-1">Thanks for contributing!</h3>
+              <p className="text-text-muted text-sm">Your paper has been queued for admin review.</p>
             </div>
           ) : (
             <form onSubmit={handleUpload} className="space-y-4">
               <div className="flex justify-between items-center mb-2">
-                <h3 className="font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                  <UploadCloud className="w-4 h-4 text-blue-500" /> Share a Past Paper
+                <h3 className="font-bold text-text-heading flex items-center gap-2">
+                  <UploadCloud className="w-4 h-4 text-primary" /> Share a Past Paper
                 </h3>
                 <button
                   type="button"
                   onClick={() => setShowUploadForm(false)}
-                  className="text-xs text-gray-400 hover:text-gray-600 font-semibold"
+                  className="text-xs text-text-muted hover:text-text-muted font-semibold"
                 >
                   Cancel
                 </button>
               </div>
 
               {uploadError && (
-                <div className="mb-4 p-3 rounded-lg bg-red-50 text-red-700 text-sm border border-red-200 flex items-start gap-2">
+                <div className="mb-4 p-3 rounded-lg bg-danger-surface text-danger-foreground text-sm border border-border-ink flex items-start gap-2">
                   <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
                   <span>{uploadError}</span>
                 </div>
@@ -186,7 +191,7 @@ export default function CourseQBankTab({ courseCode, username }: { courseCode: s
                     value={fileUrl}
                     onChange={(e) => setFileUrl(e.target.value)}
                     placeholder="Link to PDF (GDrive, Dropbox, etc)"
-                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-800 rounded-lg bg-white dark:bg-black text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 text-sm border-2 border-border-ink rounded-lg bg-surface text-text-heading focus:outline-none focus:ring-2 focus:ring-border-ink"
                   />
                   <input
                     type="text"
@@ -194,7 +199,7 @@ export default function CourseQBankTab({ courseCode, username }: { courseCode: s
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Winter Semester 2023 Paper"
-                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-800 rounded-lg bg-white dark:bg-black text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 text-sm border-2 border-border-ink rounded-lg bg-surface text-text-heading focus:outline-none focus:ring-2 focus:ring-border-ink"
                   />
                 </div>
                 <div>
@@ -224,7 +229,7 @@ export default function CourseQBankTab({ courseCode, username }: { courseCode: s
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="Document Title (e.g. Winter 2024 CAT 1)"
-                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-800 rounded-lg bg-white dark:bg-black text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 text-sm border-2 border-border-ink rounded-lg bg-surface text-text-heading focus:outline-none focus:ring-2 focus:ring-border-ink"
                   />
                 </div>
                 <FetchButton
@@ -249,7 +254,7 @@ export default function CourseQBankTab({ courseCode, username }: { courseCode: s
             action={
               <button
                 onClick={() => setShowUploadForm(true)}
-                className="text-blue-500 hover:underline text-sm font-semibold"
+                className="text-primary hover:underline text-sm font-semibold"
               >
                 Be the first to share one!
               </button>
@@ -263,27 +268,25 @@ export default function CourseQBankTab({ courseCode, username }: { courseCode: s
                 href={p.file_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group relative flex flex-col p-5 card-surface border border-border-strong dark:border-border rounded-[24px] hover:shadow-lg hover:-translate-y-1 transition-all duration-300 overflow-hidden"
+                className="group relative flex flex-col p-5 card-surface border border-border-strong dark:border-border rounded-[14px] hover:shadow-lg hover:-translate-y-1 transition-all duration-300 overflow-hidden"
               >
-                <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 blur-2xl rounded-full -mr-16 -mt-16 pointer-events-none group-hover:bg-blue-500/20 transition-colors" />
+                <div className="absolute top-0 right-0 w-32 h-32 bg-secondary blur-2xl rounded-full -mr-16 -mt-16 pointer-events-none group-hover:bg-secondary transition-colors" />
                 <div className="flex items-start gap-4 mb-4 relative z-10">
-                  <div className="p-3 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-2xl shadow-inner group-hover:scale-110 transition-transform duration-300">
+                  <div className="p-3 bg-secondary text-secondary-foreground rounded-2xl shadow-inner group-hover:scale-110 transition-transform duration-300">
                     <FileText className="w-6 h-6" />
                   </div>
-                  <div className={`${TEXT_BLOCK} pt-1`}>
-                    <h4 className="font-bold text-sm text-gray-900 dark:text-gray-100 truncate group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+                  <div className="min-w-0 flex-1 pt-1">
+                    <h4 className="font-bold text-sm text-text-heading truncate group-hover:text-primary transition-colors">
                       {p.title}
                     </h4>
-                    <p className="text-xs font-black uppercase tracking-widest text-gray-500 dark:text-gray-400 mt-1">
-                      {p.source_type}
-                    </p>
+                    <p className="font-label text-xs font-bold text-text-muted mt-1">{p.source_type}</p>
                   </div>
                 </div>
-                <div className="mt-auto flex items-center justify-between border-t border-gray-100/50 dark:border-gray-800/50 pt-4 relative z-10">
-                  <span className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
+                <div className="mt-auto flex items-center justify-between border-t border-border-ink pt-4 relative z-10">
+                  <span className="font-label text-xs font-bold text-text-muted">
                     {p.exam_semester} {p.exam_year}
                   </span>
-                  <span className="text-xs font-black uppercase tracking-widest text-blue-600 dark:text-blue-400 group-hover:translate-x-1 transition-transform">
+                  <span className="font-label text-xs font-bold text-primary group-hover:translate-x-1 transition-transform">
                     View PDF →
                   </span>
                 </div>

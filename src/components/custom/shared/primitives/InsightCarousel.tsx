@@ -1,10 +1,12 @@
 "use client";
 
+import { valueFitClass } from "@/lib/valueFit";
 import { useRef, type ReactNode } from "react";
 import { cn } from "@amazecontinuityprojects/amazeui";
 import { TILE, TONE_BADGE, TONE_TEXT } from "@/lib/uiTokens";
 import type { CarouselState } from "./useCarousel";
 import { useHorizontalSwipe } from "./useHorizontalSwipe";
+import type { PrivacyCategory } from "@/lib/privacyMode";
 
 /**
  * The rotating "insight" tile.
@@ -28,16 +30,12 @@ import { useHorizontalSwipe } from "./useHorizontalSwipe";
  * tile is the one surface here with autoplay. Hence `onActiveChange`.
  */
 
-const LABEL =
-  "text-xs font-bold uppercase tracking-wider text-text-muted dark:text-text-secondary font-outfit truncate";
-const BADGE = "text-xs font-extrabold uppercase px-2 py-0.5 rounded-md border shrink-0";
-const SUBLINE = "text-xs text-text-secondary dark:text-text-muted font-medium truncate";
-const HEADLINE: Record<string, string> = {
-  sm: "text-2xl leading-tight tabular-nums",
-  lg: "text-[32px] leading-none tabular-nums",
-};
-const DOT_ACTIVE = "w-3 bg-indigo-500";
-const DOT_IDLE = "w-1.5 bg-border-muted dark:bg-surface-hover";
+const LABEL = "font-label text-xs font-semibold text-text-muted min-w-0 break-words";
+const BADGE =
+  "font-mono text-xs font-semibold uppercase tracking-[0.06em] px-1 py-0 sm:px-1.5 sm:py-0.5 rounded-[6px] border-2 shrink-0";
+const SUBLINE = "font-mono text-xs text-text-muted truncate";
+const DOT_ACTIVE = "w-4 bg-text-primary";
+const DOT_IDLE = "w-1.5 bg-border-muted";
 
 export interface InsightSlide {
   id: string;
@@ -55,8 +53,13 @@ export interface InsightSlide {
   valueClassName?: string;
   /** Overrides the tone-derived badge colour. */
   badgeClassName?: string;
-  /** Blur class applied in place, e.g. `blur-[5px]` for the CGPA privacy toggle. */
+  /** Hide class applied in place, e.g. `crayon-hide` for the CGPA privacy toggle. */
   blur?: string;
+  /** Makes the headline eligible for a category privacy switch. */
+  privacyCategory?: PrivacyCategory;
+  /** Optional categories for supporting text and derived status. */
+  subPrivacyCategory?: PrivacyCategory;
+  badgePrivacyCategory?: PrivacyCategory;
   /**
    * Accessible name for this slide's dot. Needed when the visible `label` is
    * identical across slides (e.g. two attendance tiles both labelled
@@ -69,7 +72,9 @@ export function InsightCarousel({
   slides,
   carousel,
   headlineSize = "sm",
-  height = "h-32 sm:h-36",
+  // 144px on phones too (owner: tiles felt cramped once the status badge
+  // wraps under the label at phone width).
+  height = "h-36",
   interactiveDots = false,
   footerRight,
   pauseOnHover = true,
@@ -113,8 +118,7 @@ export function InsightCarousel({
   const slideClickable = !!slide.onClick;
 
   const tone = slide.tone;
-  const valueTone =
-    !tone || tone === "neutral" || tone === "default" ? "text-text-heading" : (TONE_TEXT[tone] ?? "text-text-heading");
+  const valueTone = !tone || tone === "neutral" || tone === "default" ? "text-hero" : (TONE_TEXT[tone] ?? "text-hero");
 
   // The tile is a div, not a button: `interactiveDots` needs real sibling
   // buttons and a button-inside-button is invalid HTML (and swallows the dot
@@ -127,7 +131,8 @@ export function InsightCarousel({
       className={cn(
         TILE,
         height,
-        slideClickable && "transition-all hover:scale-[1.01] active:scale-[0.98] cursor-pointer",
+        // Brand press (DESIGN_LANGUAGE §5 bans scale pops).
+        slideClickable && "brutal-press cursor-pointer",
         !slideClickable && "cursor-default",
         // Ours to pan horizontally; the page keeps its own vertical scroll.
         swipe.className,
@@ -149,28 +154,35 @@ export function InsightCarousel({
           type="button"
           onClick={slide.onClick}
           disabled={!slideClickable}
-          aria-label={ariaLabel}
+          // Always named: the card's own text sits above this button with
+          // pointer-events off, so a screen reader would otherwise hear "button".
+          aria-label={ariaLabel ?? slideText(slide)}
           tabIndex={slideClickable ? 0 : -1}
-          className="absolute inset-0 z-0 rounded-[24px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-strong dark:focus-visible:ring-text-secondary focus-visible:ring-inset"
+          className="absolute inset-0 z-0 rounded-[14px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-strong dark:focus-visible:ring-text-secondary focus-visible:ring-inset"
         />
       ) : null}
 
-      <div className="flex items-center justify-between gap-1 relative z-10 pointer-events-none">
+      <div className="flex flex-wrap items-center justify-between gap-x-1 gap-y-1.5 relative z-10 pointer-events-none">
         <span className={LABEL}>{slide.label}</span>
         {slide.badge ? (
-          <span className={cn(BADGE, slide.badgeClassName ?? TONE_BADGE[tone] ?? TONE_BADGE.zinc)}>{slide.badge}</span>
+          <span
+            data-private={slide.badgePrivacyCategory}
+            className={cn(BADGE, slide.badgeClassName ?? TONE_BADGE[tone] ?? TONE_BADGE.zinc)}
+          >
+            {slide.badge}
+          </span>
         ) : null}
       </div>
 
       <div className="flex min-h-0 flex-1 items-center min-w-0 relative z-10 pointer-events-none">
         <p
-          data-private
+          data-private={slide.privacyCategory ?? "all"}
           className={cn(
-            "font-black font-outfit tracking-tight truncate block",
-            HEADLINE[headlineSize],
+            "font-display font-bold tracking-tight block",
+            valueFitClass(slide.value, headlineSize),
             valueTone,
             slide.valueClassName,
-            slide.blur && `select-none ${slide.blur}`,
+            slide.blur,
           )}
         >
           {slide.value}
@@ -178,7 +190,13 @@ export function InsightCarousel({
       </div>
 
       <div className="flex items-center justify-between gap-2 relative z-10">
-        {slide.sub ? <p className={cn(SUBLINE, "pointer-events-none")}>{slide.sub}</p> : <span />}
+        {slide.sub ? (
+          <p data-private={slide.subPrivacyCategory} className={cn(SUBLINE, "pointer-events-none")}>
+            {slide.sub}
+          </p>
+        ) : (
+          <span />
+        )}
         <div className="flex items-center gap-2 shrink-0">
           {footerRight}
           {slides.length > 1 ? (
@@ -205,4 +223,10 @@ export function InsightCarousel({
       </div>
     </div>
   );
+}
+
+/** Plain-text name for a slide (its fields may be nodes; numbers and strings only). */
+function slideText(slide: InsightSlide): string {
+  const t = (n: ReactNode) => (typeof n === "string" || typeof n === "number" ? String(n) : "");
+  return [t(slide.label), t(slide.value), t(slide.sub)].filter(Boolean).join(", ") || "Open details";
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { quickPinTabs } from "@/lib/navigation/registry";
 import { syncEngine } from "@/lib/sync-engine";
 import { updatePostHogPersonName } from "@/lib/posthog";
 import { switchApiHost, hasBackupApi, getActiveApiUrl, BACKUP_API_URL, type ApiHostChoice } from "@/lib/fetch-utils";
@@ -11,19 +12,13 @@ import {
   EyeOff,
   User,
   Link2,
-  ExternalLink,
   Database,
   Shield,
   ChevronRight,
   RefreshCcw,
-  Sliders,
-  Info,
   Key,
-  Grid,
   Search,
   Keyboard,
-  Palette,
-  GraduationCap,
   Check,
   Edit3,
   Copy,
@@ -53,21 +48,8 @@ import {
 } from "../shared/primitives";
 // `TILE` was already dead here; `TILE_INTERACTIVE` went with the settings tile
 // grid. `LIST_ROW` is the row shell the course overview uses for the same shape.
-import {
-  FIELD_INPUT,
-  FOCUS_RING,
-  FOCUS_RING_INSET,
-  ICON_WELL,
-  LIST_ROW,
-  PRIMARY_BUTTON,
-  STAT_GRID,
-  TEXT_BLOCK,
-  TILE_CARD,
-  TONE_ICON_TILE,
-} from "@/lib/uiTokens";
+import { LIST_ROW, TILE_CARD, TONE_ICON_TILE, FIELD_INPUT } from "@/lib/uiTokens";
 import { getAssetPath } from "@/lib/utils";
-import { formatSemesterName } from "@/lib/formatSemesterName";
-import { getPinLabel } from "@/lib/navigation/registry";
 import { parentOf } from "@/lib/settingsNav";
 import { RegistrationModalContent, BankDayStatusModal } from "./ProfileModals";
 import config from "../../../../config.json";
@@ -80,147 +62,26 @@ import TeamModal from "./TeamModal";
 import AboutBody from "./AboutBody";
 import ProfileStatusCards from "../profile/ProfileStatusCards";
 import AcknowledgementCards from "../profile/AcknowledgementCards";
+import LocalDataBackupCard from "./LocalDataBackupCard";
 import { useIsMobile } from "../shared";
 import BottomSheet from "../shared/BottomSheet";
 import { effectiveCellDensity } from "../timetable/useTimetableViewMode";
-import SyncModeEditor, { SyncModeEditorContent } from "../shared/SyncModeEditor";
+import { SyncModeEditorContent } from "../shared/SyncModeEditor";
 import SyncCadenceGuide from "../shared/SyncCadenceGuide";
 import { listModes, loadCustomModes, resolveMode, type SyncMode } from "@/lib/sync-engine/sync-modes";
 import { clearApiCache } from "../exams/GenericApiView";
 import { useTheme } from "next-themes";
+import { privacyCategories, setPrivacyMode } from "@/lib/privacyMode";
 
-// Descriptive/meta copy sits at the caption step (14px). 12px is reserved for
-// badges, eyebrows and keyboard keys; the shared token still names 12px, so
-// this page uses its own 14px spelling instead of editing that token.
-const TEXT_META = "text-sm text-text-secondary dark:text-text-muted";
-
-export type SectionId =
-  "profile" | "credentials" | "preferences" | "academic" | "sync" | "sync-modes" | "navigation" | "advanced" | "about";
-
-export interface SectionConfig {
-  id: SectionId;
-  label: string;
-  subtitle: string;
-  icon: any;
-  iconBg: string;
-  iconColor: string;
-}
-
-/**
- * The settings screens: the category hub, then one per section.
- *
- * Module scope so the array is referentially stable — `useSubpageStack` keeps
- * `screens` in a `useMemo`, and a list rebuilt on every render would make the
- * stack's identity churn with it.
- */
-type SettingsScreen = "hub" | SectionId | "storage";
-
-/**
- * Screens that are a drill-down inside a section rather than a section of their
- * own. They are in the back-stack — so `back()` from one lands on the section
- * it was opened from — but they are not in `SECTIONS`, so the hub does not list
- * them as categories. `storage` is the only one so far; it used to be a
- * full-screen overlay with its own header and close button, which meant a
- * second copy of the chrome and a back stack of exactly one entry.
- */
-const DRILLDOWNS: Record<Exclude<SettingsScreen, "hub" | SectionId>, { label: string; subtitle: string }> = {
-  storage: {
-    label: "Local Storage",
-    subtitle: "Every key this browser is holding for the app",
-  },
-};
-
-/**
- * Category icons identify a destination, never a status. Every row uses the
- * same neutral well and the single accent; green / amber / red are reserved for
- * attendance and sync state elsewhere on this page.
- */
-const SECTION_ICON_BG = "bg-zinc-500/10 border-zinc-500/20";
-const SECTION_ICON_COLOR = "text-info";
-
-export const SECTIONS: SectionConfig[] = [
-  {
-    id: "profile",
-    label: "Student Profile",
-    subtitle: "Personal information, mentors, residential status, and records",
-    icon: User,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
-  },
-  {
-    id: "credentials",
-    label: "VTOP Credentials",
-    subtitle: "Portal logins, password change, and stored session keys",
-    icon: Key,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
-  },
-  {
-    id: "preferences",
-    label: "Appearance & Theme",
-    subtitle: "Theme modes, color palettes, dashboard layouts, and privacy",
-    icon: Palette,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
-  },
-  {
-    id: "academic",
-    label: "Academic & Schedule",
-    subtitle: "Active term semesters, target attendance, and residential status",
-    icon: GraduationCap,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
-  },
-  {
-    id: "sync",
-    label: "Data Sync & Cache",
-    subtitle: "Auto-refresh intervals, low data mode, and background sync modules",
-    icon: RefreshCcw,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
-  },
-  {
-    id: "sync-modes",
-    label: "Sync Modes",
-    subtitle: "Quick, balanced and full sweeps plus your own custom modes",
-    icon: Sliders,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
-  },
-  {
-    id: "navigation",
-    label: "Mobile & Navigation",
-    subtitle: "Pinned bottom bar tabs and push notifications",
-    icon: Grid,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
-  },
-  {
-    id: "advanced",
-    label: "Advanced & System",
-    subtitle: "Local storage database, custom API endpoints, backup, and restore",
-    icon: Shield,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
-  },
-  {
-    id: "about",
-    label: "About & Community",
-    subtitle: "Version history, changelog, hall of fame, and useful campus links",
-    icon: Info,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
-  },
-];
-
-const COLOR_PALETTES = [
-  { id: "default", label: "Default", swatches: ["#0ea5e9", "#ffffff", "#f8fafc"] },
-  { id: "neonPink", label: "Neon Pink", swatches: ["#ff2bd6", "#ffffff", "#fff7fd"] },
-  { id: "forest", label: "Forest", swatches: ["#059669", "#ffffff", "#f7fee7"] },
-  { id: "rose", label: "Rose", swatches: ["#e11d48", "#ffffff", "#fff1f2"] },
-  { id: "amber", label: "Amber", swatches: ["#d97706", "#ffffff", "#fffbeb"] },
-  { id: "custom", label: "Custom", swatches: ["#0ea5e9", "#ffffff", "#f8fafc"] },
-];
+import {
+  DRILLDOWNS,
+  SECTIONS,
+  semesterLabel,
+  type SectionConfig,
+  type SectionId,
+  type SettingsScreen,
+} from "./settings/sections";
+export { SECTIONS, type SectionConfig, type SectionId };
 
 export default function ProfilePage({
   currSemesterID,
@@ -347,19 +208,6 @@ export default function ProfilePage({
   // Modals & Credential States
   const [activeModal, setActiveModal] = useState<string | null>(null);
   const closeModal = () => setActiveModal(null);
-  // Destructive sign-out is confirmed explicitly: the sheet lists what goes and
-  // what stays before the one-way action runs.
-  const [forgetConfirmOpen, setForgetConfirmOpen] = useState(false);
-  const [pinNotice, setPinNotice] = useState<string | null>(null);
-  useEffect(() => {
-    if (!pinNotice) return;
-    const id = window.setTimeout(() => setPinNotice(null), 2600);
-    return () => window.clearTimeout(id);
-  }, [pinNotice]);
-  const confirmForgetCredentials = () => {
-    setForgetConfirmOpen(false);
-    handleForgetCredentials();
-  };
   const handleCardClick = (id: string) => {
     setActiveModal(id);
     onCardClick?.(id);
@@ -387,7 +235,6 @@ export default function ProfilePage({
   const [lmsPassword, setLmsPassword] = useState("");
   const [showLmsPassword, setShowLmsPassword] = useState(false);
   const [lmsSaved, setLmsSaved] = useState(false);
-  const [modeEditorOpen, setModeEditorOpen] = useState(false);
   const [customSyncModes, setCustomSyncModes] = useState<SyncMode[]>(() => loadCustomModes());
 
   // `resolvedTheme` is the theme actually rendered — `theme` is undefined until
@@ -395,12 +242,6 @@ export default function ProfilePage({
   // at a dark-mode user on every first paint.
   const { theme, resolvedTheme, setTheme } = useTheme();
 
-  const activePalette = settings?.colorPalette === "ocean" ? "neonPink" : settings?.colorPalette || "default";
-  const customPalette = settings?.customPalette || {
-    accent: "#0ea5e9",
-    background: "#f8fafc",
-    surface: "#ffffff",
-  };
   const displayProfileImage = settings?.showProfilePhoto || mode === "info";
 
   const updateSetting = (key: string, value: any) => {
@@ -436,14 +277,6 @@ export default function ProfilePage({
         syncCourseCompletion: enable,
         syncProfileData: enable,
       };
-      return next;
-    });
-  };
-
-  const updateCustomPalette = (key: "accent" | "background" | "surface", value: string) => {
-    const nextPalette = { ...customPalette, [key]: value };
-    setSettings((prev: any) => {
-      const next = { ...prev, colorPalette: "custom", customPalette: nextPalette };
       return next;
     });
   };
@@ -484,49 +317,10 @@ export default function ProfilePage({
   };
 
   const handleResetCache = () => {
-    if (confirm("Are you sure you want to reset all cached data? You will need to log in again.")) {
+    if (confirm("Clear everything saved on this device? You will need to sign in again.")) {
       localStorage.clear();
       window.location.reload();
     }
-  };
-
-  const handleExportSettings = () => {
-    const data = {
-      settings: localStorage.getItem("settings"),
-      appIcon: localStorage.getItem("app-icon"),
-      friendlyName: localStorage.getItem("friendlyName"),
-    };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "amazecc-settings-backup.json";
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const handleImportSettings = () => {
-    const input = document.createElement("input");
-    input.type = "file";
-    input.accept = ".json";
-    input.onchange = (e: any) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (event: any) => {
-        try {
-          const parsed = JSON.parse(event.target.result);
-          if (parsed.settings) localStorage.setItem("settings", parsed.settings);
-          if (parsed.appIcon) localStorage.setItem("app-icon", parsed.appIcon);
-          if (parsed.friendlyName) localStorage.setItem("friendlyName", parsed.friendlyName);
-          window.location.reload();
-        } catch (err) {
-          alert("Invalid settings backup file.");
-        }
-      };
-      reader.readAsText(file);
-    };
-    input.click();
   };
 
   useEffect(() => {
@@ -826,9 +620,8 @@ export default function ProfilePage({
   }, [profileData]);
 
   // Unified available sections
-  const availableSections = useMemo(() => {
-    return SECTIONS;
-  }, []);
+  // Sync modes live inside Sync (a drill-down), not as a second hub entry.
+  const availableSections = useMemo(() => SECTIONS.filter((s) => s.id !== "sync-modes"), []);
 
   const filteredSections = useMemo(() => {
     if (!searchQuery.trim()) return availableSections;
@@ -850,17 +643,26 @@ export default function ProfilePage({
   const sectionSummary = useMemo((): Record<SectionId, { value: string; tone?: "emerald" | "amber" | "red" }> => {
     const sync = settings?.autoSyncInterval || "off";
     return {
-      profile: { value: unifiedIdentity.programme || profileData?.branch || "—" },
+      profile: { value: unifiedIdentity.programme || profileData?.branch || "" },
       credentials: isLoggedIn ? { value: "Active", tone: "emerald" } : { value: "Signed out", tone: "red" },
       preferences: {
         // A pinned "System" is worth showing as such rather than as the theme
         // the OS happens to be in right now.
         value:
-          (theme ?? resolvedTheme) === "system" ? "System" : (resolvedTheme ?? theme) === "dark" ? "Dark" : "Light",
+          (theme ?? resolvedTheme) === "system"
+            ? "System"
+            : (resolvedTheme ?? theme) === "night"
+              ? "Night"
+              : (resolvedTheme ?? theme) === "dark"
+                ? "Dark"
+                : "Light",
       },
-      academic: { value: currSemesterID ? formatSemesterName(currSemesterID) : "—" },
+      "home-privacy": { value: privacyCategories(settings).length ? "Private" : "Off" },
+      academic: { value: semesterLabel(currSemesterID) },
       sync: {
-        value: sync === "off" ? "Manual" : sync === "15m" ? "15 min" : sync === "30m" ? "30 min" : "1 hour",
+        value: `${(resolveMode(settings?.defaultSyncMode || "quarterly", customSyncModes)?.label ?? "Quarterly").replace(/ Sync$/, "")} · ${
+          sync === "off" ? "manual" : sync === "15m" ? "15 min" : sync === "30m" ? "30 min" : "hourly"
+        }`,
       },
       "sync-modes": {
         value: `${resolveMode(settings?.defaultSyncMode || "quarterly", customSyncModes)?.label ?? "Quarterly Sync"}${customSyncModes.length > 0 ? ` · ${customSyncModes.length} custom` : ""}`,
@@ -869,7 +671,7 @@ export default function ProfilePage({
         value: `${(settings?.pinnedNavTabs ?? []).length} pinned`,
       },
       advanced: {
-        value: apiChoice === "backup" ? "Mirror API" : apiChoice === "custom" ? "Custom API" : "Default API",
+        value: apiChoice === "backup" ? "Backup server" : apiChoice === "custom" ? "Custom server" : "Main server",
       },
       about: { value: "v3.2.0" },
     };
@@ -918,22 +720,36 @@ export default function ProfilePage({
           same `showProfilePhoto` privacy switch, and the Shortcuts / Sign Out
           buttons it carried already exist on the settings hub — so removing it
           lost no action, only the repetition. */}
-      <div className="relative p-5 sm:p-6 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/80">
+      <div className="brutal-card brutal-card-hero relative rounded-[16px] p-5 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0">
           {displayProfileImage && (unifiedIdentity.photo || profileData?.image) ? (
-            <img
-              loading="lazy"
-              decoding="async"
-              src={unifiedIdentity.photo || profileData.image}
-              alt="Profile"
-              className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl object-cover shadow-sm ring-2 ring-indigo-500/20 border border-zinc-200 dark:border-zinc-800 shrink-0"
-            />
+            <div data-private="identity" className="privacy-photo shrink-0">
+              <img
+                loading="lazy"
+                decoding="async"
+                src={unifiedIdentity.photo || profileData.image}
+                alt="Profile"
+                className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl object-cover shadow-sm ring-2 ring-border-ink border-2 border-border-ink"
+              />
+            </div>
           ) : (
-            <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center font-black text-2xl shadow-sm shrink-0">
-              {(resolvedFriendlyName ? resolvedFriendlyName[0] : (resolvedUsername || "A")[0]).toUpperCase()}
+            <div
+              aria-hidden
+              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[14px] border-[3px] border-border-ink bg-ochre font-display text-2xl font-bold text-obsidian shadow-brutal-sm sm:h-18 sm:w-18"
+            >
+              {/* Initials from the name (it showed "2", the first digit of the
+                  registration number, when no nickname was set). */}
+              {(() => {
+                const name = resolvedFriendlyName || unifiedIdentity.name || "";
+                const letters = name
+                  .split(/\s+/)
+                  .filter((w) => /^[A-Za-z]/.test(w))
+                  .map((w) => w[0].toUpperCase());
+                return letters.length ? letters.slice(0, 2).join("") : "ST";
+              })()}
             </div>
           )}
-          <div className={TEXT_BLOCK}>
+          <div className="min-w-0 flex-1">
             {isEditingName ? (
               <div className="flex items-center gap-2">
                 <input
@@ -941,7 +757,7 @@ export default function ProfilePage({
                   value={tempFriendlyName}
                   onChange={(e) => setTempFriendlyName(e.target.value)}
                   placeholder="Preferred name..."
-                  className="px-3 py-1.5 text-sm font-bold border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 rounded-xl text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="px-3 py-1.5 text-sm font-bold border-2 border-border-ink bg-surface rounded-xl text-text-heading focus:outline-none focus:ring-2 focus:ring-border-ink"
                   autoFocus
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
@@ -956,19 +772,22 @@ export default function ProfilePage({
                     setFriendlyName(tempFriendlyName);
                     setIsEditingName(false);
                   }}
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white py-1.5 h-auto rounded-xl"
+                  className="bg-primary hover:brightness-110 text-primary-foreground py-1.5 h-auto rounded-xl"
                 >
                   Save
                 </Button>
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-black text-zinc-900 dark:text-white font-outfit tracking-tight truncate">
+                <h1
+                  data-private="identity"
+                  className="text-xl sm:text-2xl font-bold text-text-heading font-outfit tracking-tight truncate"
+                >
                   {resolvedDisplayName}
                 </h1>
                 <button
                   onClick={() => setIsEditingName(true)}
-                  className={`relative hit-expand p-1 rounded-lg text-zinc-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition-colors cursor-pointer ${FOCUS_RING} active:scale-95`}
+                  className="p-1 rounded-lg text-text-muted text-primary hover:brightness-95 transition-colors cursor-pointer"
                   title="Edit Preferred Name"
                   aria-label="Edit preferred name"
                 >
@@ -976,25 +795,25 @@ export default function ProfilePage({
                 </button>
               </div>
             )}
-            <div className={`flex flex-wrap items-center gap-2 mt-1 ${TEXT_META} font-medium`}>
-              <span className="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 font-mono text-xs font-bold text-zinc-700 dark:text-zinc-300">
+            <div className="flex flex-wrap items-center gap-2 mt-1 text-xs text-text-muted font-medium">
+              <span
+                data-private="id"
+                className="px-2 py-0.5 rounded-md bg-surface-secondary font-mono text-xs font-bold text-text-primary"
+              >
                 {resolvedUsername}
               </span>
               {(unifiedIdentity.programme || profileData?.branch) && (
-                <span
-                  title={unifiedIdentity.programme || profileData.branch}
-                  className="truncate max-w-[200px] sm:max-w-none"
-                >
+                <span className="truncate max-w-[200px] sm:max-w-none">
                   {unifiedIdentity.programme || profileData.branch}
                 </span>
               )}
               {unifiedIdentity.school && (
-                <span className="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+                <span className="px-2 py-0.5 rounded-md bg-surface-secondary text-xs font-semibold text-text-muted">
                   {unifiedIdentity.school}
                 </span>
               )}
               {profileData?.isHosteller !== undefined && (
-                <span className="px-2 py-0.5 rounded-md bg-info/10 text-info font-semibold text-xs">
+                <span className="px-2 py-0.5 rounded-md bg-secondary text-secondary-foreground font-semibold text-xs">
                   {profileData.isHosteller ? "Hosteller" : "Day Scholar"}
                 </span>
               )}
@@ -1006,7 +825,7 @@ export default function ProfilePage({
       {creds && (
         <>
           <div className="space-y-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 px-1">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-text-muted px-1">
               Academic & Identity Status
             </h3>
             <ProfileStatusCards creds={creds} refreshKey={refreshKey} onCardClick={handleCardClick} />
@@ -1015,8 +834,8 @@ export default function ProfilePage({
           <AcknowledgementCards creds={creds} refreshKey={refreshKey} />
 
           {profileImages?.proctor && (
-            <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5 sm:p-6 space-y-4">
-              <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">
+            <div className="bg-surface rounded-2xl border-2 border-border-ink p-5 sm:p-6 space-y-4 shadow-2xs">
+              <h3 className="font-display text-base font-bold uppercase text-text-heading">
                 Faculty Mentors & Leadership
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -1034,42 +853,38 @@ export default function ProfilePage({
                 ].map((person, idx) => (
                   <div
                     key={idx}
-                    className="bg-zinc-50/80 dark:bg-zinc-950/60 p-4 sm:p-5 rounded-2xl border border-zinc-200/70 dark:border-zinc-800/70 flex items-start gap-4"
+                    className="bg-surface-secondary p-4 sm:p-5 rounded-2xl border-2 border-border-ink flex items-start gap-4"
                   >
                     {person.photo ? (
                       <img
                         src={person.photo}
-                        alt={person.details.name ? `${person.details.name} portrait` : "Faculty mentor portrait"}
+                        alt={person.role}
                         loading="lazy"
                         decoding="async"
-                        className="w-14 h-14 rounded-2xl object-cover shadow-xs border border-zinc-200 dark:border-zinc-800 shrink-0"
+                        className="w-14 h-14 rounded-2xl object-cover shadow-xs border-2 border-border-ink shrink-0"
                       />
                     ) : (
-                      <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shadow-xs shrink-0">
+                      <div className="w-14 h-14 rounded-2xl bg-secondary text-secondary-foreground flex items-center justify-center shadow-xs shrink-0">
                         <User size={24} />
                       </div>
                     )}
-                    <div className={TEXT_BLOCK}>
-                      <span className="text-xs font-semibold uppercase tracking-wide text-info block mb-0.5">
-                        {person.role}
-                      </span>
-                      <p className="font-extrabold text-sm text-zinc-900 dark:text-white truncate font-outfit">
+                    <div className="min-w-0 flex-1">
+                      <span className="font-label text-xs font-bold text-primary block mb-0.5">{person.role}</span>
+                      <p className="font-bold text-sm text-text-heading truncate font-outfit">
                         {person.details.name || "N/A"}
                       </p>
                       {person.details.designation && (
-                        <p className={`${TEXT_META} truncate mt-0.5`}>{person.details.designation}</p>
+                        <p className="text-xs text-text-muted truncate mt-0.5">{person.details.designation}</p>
                       )}
-                      <div
-                        className={`mt-3 space-y-1 ${TEXT_META} border-t border-zinc-200/60 dark:border-zinc-800/60 pt-2`}
-                      >
+                      <div className="mt-3 space-y-1 text-xs text-text-muted border-t border-border-ink pt-2">
                         {Object.entries(person.details)
                           .filter(([k]) => k !== "name" && k !== "designation")
                           .map(([k, val]) => (
-                            <div key={k} className="truncate text-sm">
-                              <span className="capitalize font-semibold text-zinc-400 dark:text-zinc-500">
+                            <div key={k} className="truncate text-xs">
+                              <span className="capitalize font-semibold text-text-muted">
                                 {k.replace(/([A-Z])/g, " $1").trim()}:{" "}
                               </span>
-                              <span className="font-medium text-zinc-800 dark:text-zinc-200">{String(val)}</span>
+                              <span className="font-medium text-text-primary">{String(val)}</span>
                             </div>
                           ))}
                       </div>
@@ -1083,7 +898,7 @@ export default function ProfilePage({
       )}
 
       {/* Personal Info Grid */}
-      <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5 sm:p-6 space-y-6">
+      <div className="bg-surface rounded-2xl border-2 border-border-ink p-5 sm:p-6 space-y-6 shadow-2xs">
         {[
           unifiedIdentity.school,
           unifiedIdentity.programme,
@@ -1098,10 +913,10 @@ export default function ProfilePage({
         ].some(Boolean) && (
           <div className="space-y-4">
             <div>
-              <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">Personal Information</h3>
-              <p className={TEXT_META}>Official profile records retrieved from university portal</p>
+              <h3 className="font-display text-base font-bold uppercase text-text-heading">Personal Information</h3>
+              <p className="text-xs text-text-muted">Official profile records retrieved from university portal</p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 text-xs">
               {[
                 ["School", unifiedIdentity.school || profileData?.school],
                 ["Programme", unifiedIdentity.programme || profileData?.branch || profileData?.programme],
@@ -1129,12 +944,13 @@ export default function ProfilePage({
                 .map(([label, val]) => (
                   <div
                     key={String(label)}
-                    className="p-3.5 rounded-2xl bg-zinc-50/80 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800 space-y-1"
+                    className="p-3.5 rounded-2xl bg-surface-secondary border-2 border-border-ink space-y-1"
                   >
-                    <p className="text-xs font-semibold text-zinc-400 dark:text-zinc-500 uppercase tracking-wider">
-                      {String(label)}
-                    </p>
-                    <p className="font-bold text-sm text-zinc-800 dark:text-zinc-200 break-words font-outfit">
+                    <p className="font-label text-xs font-bold text-text-muted">{String(label)}</p>
+                    <p
+                      data-private="identity"
+                      className="font-bold text-xs sm:text-sm text-text-primary break-words font-outfit"
+                    >
                       {String(val)}
                     </p>
                   </div>
@@ -1144,37 +960,37 @@ export default function ProfilePage({
         )}
 
         {(profileData?.currentAddress || profileData?.permanentAddress) && (
-          <div className="space-y-4 border-t border-zinc-100 dark:border-zinc-800/80 pt-5">
+          <div className="space-y-4 border-t border-border-ink pt-5">
             <div>
-              <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">Address Records</h3>
-              <p className={TEXT_META}>Registered residential and communication addresses</p>
+              <h3 className="font-display text-base font-bold uppercase text-text-heading">Address Records</h3>
+              <p className="text-xs text-text-muted">Registered residential and communication addresses</p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {profileData.currentAddress && (
-                <div className="bg-zinc-50/80 dark:bg-zinc-950/60 p-4 sm:p-5 rounded-2xl border border-zinc-200/60 dark:border-zinc-800/60 space-y-3">
-                  <p className="text-xs font-semibold text-info uppercase tracking-wide">Current Address</p>
-                  <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="bg-surface-secondary p-4 sm:p-5 rounded-2xl border-2 border-border-ink space-y-3">
+                  <p className="font-label text-xs font-bold text-primary">Current Address</p>
+                  <div className="grid grid-cols-2 gap-3 text-xs">
                     {Object.entries(profileData.currentAddress)
                       .filter(([, v]) => v)
                       .map(([k, val]) => (
                         <div key={k}>
-                          <p className="text-sm text-zinc-400 capitalize mb-0.5">{k}</p>
-                          <p className="font-bold text-zinc-800 dark:text-zinc-200 break-words">{String(val)}</p>
+                          <p className="text-xs text-text-muted capitalize mb-0.5">{k}</p>
+                          <p className="font-bold text-text-primary break-words">{String(val)}</p>
                         </div>
                       ))}
                   </div>
                 </div>
               )}
               {profileData.permanentAddress && (
-                <div className="bg-zinc-50/80 dark:bg-zinc-950/60 p-4 sm:p-5 rounded-2xl border border-zinc-200/60 dark:border-zinc-800/60 space-y-3">
-                  <p className="text-xs font-semibold text-info uppercase tracking-wide">Permanent Address</p>
-                  <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="bg-surface-secondary p-4 sm:p-5 rounded-2xl border-2 border-border-ink space-y-3">
+                  <p className="font-label text-xs font-bold text-primary">Permanent Address</p>
+                  <div className="grid grid-cols-2 gap-3 text-xs">
                     {Object.entries(profileData.permanentAddress)
                       .filter(([, v]) => v)
                       .map(([k, val]) => (
                         <div key={k}>
-                          <p className="text-sm text-zinc-400 capitalize mb-0.5">{k}</p>
-                          <p className="font-bold text-zinc-800 dark:text-zinc-200 break-words">{String(val)}</p>
+                          <p className="text-xs text-text-muted capitalize mb-0.5">{k}</p>
+                          <p className="font-bold text-text-primary break-words">{String(val)}</p>
                         </div>
                       ))}
                   </div>
@@ -1191,7 +1007,7 @@ export default function ProfilePage({
   const renderCredentialsContent = () => (
     <div className="space-y-6">
       {/* HERO — who is signed in, and how many portals follow */}
-      <div className={STAT_GRID}>
+      <div className="summary-row grid grid-cols-2 gap-3 sm:gap-4">
         <StatTile
           label="Signed in as"
           value={username || "—"}
@@ -1215,16 +1031,15 @@ export default function ProfilePage({
       {/* Stored logins — editable, on this device */}
       <div className="space-y-3">
         <SectionHeader icon={Shield} title="Stored logins" count={3} />
-        <p className="px-1 -mt-1 text-sm leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
-          Saved on this device alone for autofill and auto-login. Nothing here ever leaves your phone.
+        <p className="px-1 -mt-1 text-xs leading-relaxed text-text-muted font-medium">
+          Saved encrypted on this device so you stay signed in. When you sign in or sync, they are sent to VTOP through
+          the AmazeCC server, which does not keep them.
         </p>
         <div className={TILE_CARD}>
           <p className="text-sm font-bold text-text-heading font-outfit tracking-tight mb-3">VTOP portal</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1.5">
-              <span className="text-xs font-bold uppercase tracking-wider text-text-muted block">
-                VTOP registration / username
-              </span>
+              <span className="font-label text-xs font-bold text-text-muted block">VTOP registration / username</span>
               <input
                 type="text"
                 value={changedUsername}
@@ -1234,7 +1049,7 @@ export default function ProfilePage({
             </label>
 
             <label className="block space-y-1.5">
-              <span className="text-xs font-bold uppercase tracking-wider text-text-muted block">VTOP password</span>
+              <span className="font-label text-xs font-bold text-text-muted block">VTOP password</span>
               <span className="relative block">
                 <input
                   type={showAppPassword ? "text" : "password"}
@@ -1246,7 +1061,7 @@ export default function ProfilePage({
                   type="button"
                   onClick={() => setShowAppPassword(!showAppPassword)}
                   title={showAppPassword ? "Hide password" : "Show password"}
-                  className={`absolute right-3 top-1/2 -translate-y-1/2 hit-expand text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300 p-1 cursor-pointer ${FOCUS_RING} active:scale-95`}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-muted p-1 cursor-pointer"
                 >
                   {showAppPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -1262,7 +1077,7 @@ export default function ProfilePage({
                 alert("Credentials saved locally!");
               }}
               disabled={!changedUsername || !changedPassword}
-              className={`${PRIMARY_BUTTON} disabled:opacity-50 cursor-pointer`}
+              className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition-colors hover:brightness-110 disabled:opacity-50 cursor-pointer"
             >
               <Save className="w-3.5 h-3.5" />
               Save stored credentials
@@ -1273,7 +1088,7 @@ export default function ProfilePage({
           <p className="text-sm font-bold text-text-heading font-outfit tracking-tight mb-3">LMS (Moodle)</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1.5">
-              <span className="text-xs font-bold uppercase tracking-wider text-text-muted block">LMS username</span>
+              <span className="font-label text-xs font-bold text-text-muted block">LMS username</span>
               <input
                 type="text"
                 value={lmsUsername}
@@ -1284,7 +1099,7 @@ export default function ProfilePage({
             </label>
 
             <label className="block space-y-1.5">
-              <span className="text-xs font-bold uppercase tracking-wider text-text-muted block">LMS password</span>
+              <span className="font-label text-xs font-bold text-text-muted block">LMS password</span>
               <span className="relative block">
                 <input
                   type={showLmsPassword ? "text" : "password"}
@@ -1296,7 +1111,7 @@ export default function ProfilePage({
                   type="button"
                   onClick={() => setShowLmsPassword(!showLmsPassword)}
                   title={showLmsPassword ? "Hide password" : "Show password"}
-                  className={`absolute right-3 top-1/2 -translate-y-1/2 hit-expand text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300 p-1 cursor-pointer ${FOCUS_RING} active:scale-95`}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-muted p-1 cursor-pointer"
                 >
                   {showLmsPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -1310,7 +1125,7 @@ export default function ProfilePage({
               {lmsSaved ? "Saved!" : "Save LMS credentials"}
             </GhostButton>
           </div>
-          <p className="mt-3 text-sm text-text-secondary dark:text-text-muted font-medium">
+          <p className="mt-3 text-xs text-text-secondary dark:text-text-muted font-medium">
             Used for course materials and deadline tracking. The app reloads once after saving so the new login takes
             effect.
           </p>
@@ -1319,7 +1134,7 @@ export default function ProfilePage({
           <p className="text-sm font-bold text-text-heading font-outfit tracking-tight mb-3">Koha library</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <label className="block space-y-1.5">
-              <span className="text-xs font-bold uppercase tracking-wider text-text-muted block">Card number</span>
+              <span className="font-label text-xs font-bold text-text-muted block">Card number</span>
               <input
                 type="text"
                 value={kohaCard}
@@ -1329,7 +1144,7 @@ export default function ProfilePage({
               />
             </label>
             <label className="block space-y-1.5">
-              <span className="text-xs font-bold uppercase tracking-wider text-text-muted block">Library password</span>
+              <span className="font-label text-xs font-bold text-text-muted block">Library password</span>
               <input
                 type="password"
                 value={kohaPassword}
@@ -1349,7 +1164,7 @@ export default function ProfilePage({
         </div>
       </div>
 
-      <p className="px-1 -mt-3 text-sm leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
+      <p className="px-1 -mt-3 text-xs leading-relaxed text-text-muted font-medium">
         These are the logins VTOP itself reports for your account — read live from your session, never stored.
       </p>
 
@@ -1379,7 +1194,7 @@ export default function ProfilePage({
                 type="button"
                 onClick={handleRefreshCreds}
                 disabled={refreshingCreds}
-                className={`${PRIMARY_BUTTON} disabled:opacity-50 cursor-pointer`}
+                className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition-colors hover:brightness-110 disabled:opacity-50 cursor-pointer"
               >
                 <RefreshCcw className={`h-4 w-4 ${refreshingCreds ? "animate-spin" : ""}`} />
                 Sync portal keys
@@ -1447,7 +1262,7 @@ export default function ProfilePage({
                       href={url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="block text-sm text-info hover:underline font-medium truncate"
+                      className="block text-xs text-primary hover:underline font-medium truncate"
                     >
                       {url}
                     </a>
@@ -1462,7 +1277,7 @@ export default function ProfilePage({
       {/* Sign out */}
       <div className="space-y-3">
         <SectionHeader icon={LogOut} title="Sign out & end session" />
-        <p className="px-1 -mt-1 text-sm leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
+        <p className="px-1 -mt-1 text-xs leading-relaxed text-text-muted font-medium">
           Two ways to sign out of this device. Both remove your saved logins.
         </p>
         <div className={TILE_CARD}>
@@ -1472,9 +1287,9 @@ export default function ProfilePage({
             >
               <KeyRound className="w-5 h-5" />
             </span>
-            <div className={TEXT_BLOCK}>
+            <div className="min-w-0 flex-1">
               <p className="text-sm font-bold text-text-heading font-outfit tracking-tight">Forget my logins</p>
-              <p className="text-sm text-text-secondary dark:text-text-muted font-medium mt-0.5">
+              <p className="text-xs text-text-secondary dark:text-text-muted font-medium mt-0.5">
                 Removes your VTOP, Moodle, library and VITOL logins from this device. Your tasks, FFCS plans, friends
                 and settings stay here for next time.
               </p>
@@ -1483,8 +1298,8 @@ export default function ProfilePage({
           <div className="mt-4">
             <button
               type="button"
-              onClick={() => setForgetConfirmOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-sm font-black text-amber-700 dark:text-amber-300 transition-colors hover:bg-amber-500/20 cursor-pointer"
+              onClick={handleForgetCredentials}
+              className="inline-flex items-center gap-2 rounded-xl border border-border-ink bg-warning-surface px-4 py-2.5 text-sm font-bold text-warning-foreground transition-colors hover:bg-warning-surface cursor-pointer"
             >
               <KeyRound className="w-3.5 h-3.5" />
               Forget logins and sign out
@@ -1498,11 +1313,11 @@ export default function ProfilePage({
             >
               <LogOut className="w-5 h-5" />
             </span>
-            <div className={TEXT_BLOCK}>
+            <div className="min-w-0 flex-1">
               <p className="text-sm font-bold text-text-heading font-outfit tracking-tight">
                 Sign out and clear everything
               </p>
-              <p className="text-sm text-text-secondary dark:text-text-muted font-medium mt-0.5">
+              <p className="text-xs text-text-secondary dark:text-text-muted font-medium mt-0.5">
                 Removes your logins and everything AmazeCC has stored on this device, including tasks and FFCS plans.
                 Only your theme is kept.
               </p>
@@ -1512,7 +1327,7 @@ export default function ProfilePage({
             <button
               type="button"
               onClick={handleLogOutRequest}
-              className="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-black text-white transition-colors hover:bg-red-700 cursor-pointer"
+              className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border-2 border-border-ink bg-danger-surface px-4 py-2.5 text-sm font-bold text-danger-foreground transition-colors hover:brightness-95 cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               Sign out and clear
@@ -1524,64 +1339,119 @@ export default function ProfilePage({
   );
 
   // 2. Appearance & Theme Section
+  const selectedPrivacyCategories = privacyCategories(settings);
+
   const renderPreferencesContent = () => (
     <div className="space-y-6">
-      {/* Theme & Layout Card */}
-      <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5 space-y-5">
-        <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">Theme & Display Mode</h3>
-
+      <div className="bg-surface rounded-[14px] border-2 border-border-ink p-5 space-y-4 shadow-brutal-sm">
+        <div>
+          <h3 className="font-display text-base font-bold uppercase text-text-heading">Look & feel</h3>
+          <p className="text-xs text-text-muted">Theme, sounds and how numbers are shown.</p>
+        </div>
         {/* Theme Mode Switcher */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
           <div>
-            <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Theme Mode</p>
-            <p className={TEXT_META}>Seamlessly switch between Light and Dark aesthetics</p>
+            <p className="text-sm font-bold text-text-primary">Theme</p>
+            <p className="text-xs text-text-muted">Light, Dark, or Night (pitch black, easiest on the eyes at night)</p>
           </div>
-          <div className="flex rounded-xl bg-zinc-200/70 dark:bg-zinc-800 p-1 w-full sm:w-56 shrink-0">
-            <button
-              onClick={() => handleThemeChange("light")}
-              className={`flex-1 min-h-11 py-1.5 text-sm font-semibold rounded-lg transition-all cursor-pointer ${
-                theme === "light"
-                  ? "bg-white dark:bg-zinc-700 text-info shadow-xs"
-                  : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400"
-              }`}
-            >
-              Light
-            </button>
-            <button
-              onClick={() => handleThemeChange("dark")}
-              className={`flex-1 min-h-11 py-1.5 text-sm font-semibold rounded-lg transition-all cursor-pointer ${
-                theme === "dark"
-                  ? "bg-zinc-900 text-info shadow-xs"
-                  : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400"
-              }`}
-            >
-              Dark
-            </button>
-          </div>
+          <SegmentedControl
+            grow
+            className="w-full shrink-0 sm:w-72"
+            value={theme === "night" ? "night" : theme === "dark" ? "dark" : "light"}
+            onChange={(v) => handleThemeChange(v as string)}
+            options={[
+              { value: "light", label: "Light" },
+              { value: "dark", label: "Dark" },
+              { value: "night", label: "Night" },
+            ]}
+          />
         </div>
 
-        {/* Timetable Pill Style */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800">
+        {/* Display size: root font-size via data-ui-size (UiSizeSync). */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
           <div>
-            <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Timetable Class Density</p>
-            <p className={TEXT_META}>Choose between compact 2-line cards or spacious multi-line cards</p>
+            <p className="text-sm font-bold text-text-primary">Display size</p>
+            <p className="text-xs text-text-muted">How big text and buttons are. Compact fits more on screen</p>
+          </div>
+          <SegmentedControl
+            grow
+            className="w-full shrink-0 sm:w-72"
+            value={settings?.uiSize === "compact" || settings?.uiSize === "large" ? settings.uiSize : "default"}
+            onChange={(v) => updateSetting("uiSize", v)}
+            options={[
+              { value: "compact", label: "Compact" },
+              { value: "default", label: "Default" },
+              { value: "large", label: "Large" },
+            ]}
+          />
+        </div>
+
+        {/* Home class rows: moved here from a toggle on Home (owner);
+            Compact by default. */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
+          <div>
+            <p className="text-sm font-bold text-text-primary">Home class rows</p>
+            <p className="text-xs text-text-muted">Compact fits more classes; Detailed shows bigger cards</p>
+          </div>
+          <SegmentedControl
+            grow
+            className="w-full shrink-0 sm:w-72"
+            value={settings?.timetablePillStyle === "detailed" ? "detailed" : "compact"}
+            onChange={(v) => updateSetting("timetablePillStyle", v)}
+            options={[
+              { value: "compact", label: "Compact" },
+              { value: "detailed", label: "Detailed" },
+            ]}
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
+          <div>
+            <p className="text-sm font-bold text-text-primary">Sounds</p>
+            <p className="text-xs text-text-muted">Small sounds when you finish a task or flip a switch</p>
+          </div>
+          <Switch
+            checked={settings?.soundEnabled ?? true}
+            onCheckedChange={(val) => updateSetting("soundEnabled", val)}
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
+          <div>
+            <p className="text-sm font-bold text-text-primary">One decimal place</p>
+            <p className="text-xs text-text-muted">Show 82.5% instead of 82.47%</p>
+          </div>
+          <Switch checked={decimalValues} onCheckedChange={setDecimalValues} />
+        </div>
+      </div>
+
+      <div className="bg-surface rounded-[14px] border-2 border-border-ink p-5 space-y-4 shadow-brutal-sm">
+        <div>
+          <h3 className="font-display text-base font-bold uppercase text-text-heading">Timetable</h3>
+          <p className="text-xs text-text-muted">How the timetable grid draws your classes.</p>
+        </div>
+        {/* Timetable Pill Style */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
+          <div>
+            <p className="text-sm font-bold text-text-primary">Class density</p>
+            <p className="text-xs text-text-muted">Choose between compact 2-line cards or spacious multi-line cards</p>
           </div>
           <SelectField
             value={(settings?.timetablePillStyle as string) || "compact"}
             onChange={(val) => updateSetting("timetablePillStyle", val)}
             options={[
-              { value: "compact", label: "📋 Compact (2-Line Info + Percentage on Right)" },
-              { value: "detailed", label: "🃏 Detailed (Spacious Multi-line Card)" },
+              { value: "compact", label: "Compact (2-Line Info + Percentage on Right)" },
+              { value: "detailed", label: "Detailed (Spacious Multi-line Card)" },
             ]}
             className="shrink-0"
           />
         </div>
 
         {/* Timetable Grid Layout */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
           <div>
-            <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Timetable Grid Layout</p>
-            <p className={TEXT_META}>
+            <p className="text-sm font-bold text-text-primary">Grid layout</p>
+            <p className="text-xs text-text-muted">
               Auto uses the vertical day-by-time heatmap on phones and the full grid on larger screens
             </p>
           </div>
@@ -1589,19 +1459,19 @@ export default function ProfilePage({
             value={(settings?.timetableViewMode as string) || "auto"}
             onChange={(val) => updateSetting("timetableViewMode", val)}
             options={[
-              { value: "auto", label: "✨ Auto (Recommended)" },
-              { value: "vertical", label: "📱 Vertical Heatmap (Days × Times)" },
-              { value: "horizontal", label: "📊 Full Grid (Days × Periods)" },
+              { value: "auto", label: "Auto (recommended)" },
+              { value: "vertical", label: "Vertical Heatmap (Days × Times)" },
+              { value: "horizontal", label: "Full Grid (Days × Periods)" },
             ]}
             className="shrink-0"
           />
         </div>
 
         {/* Vertical Grid Cell Density */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
           <div>
-            <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Vertical Grid Cell Density</p>
-            <p className={TEXT_META}>
+            <p className="text-sm font-bold text-text-primary">Vertical grid density</p>
+            <p className="text-xs text-text-muted">
               Compact shows the slot only and fits the whole week on screen without swiping — phones default to it until
               you pick
             </p>
@@ -1610,18 +1480,42 @@ export default function ProfilePage({
             value={effectiveCellDensity(settings?.timetableCellDensity, settings?.timetableDensityTouched, isMobile)}
             onChange={(val) => setTimetableDensity(val as "full" | "compact")}
             options={[
-              { value: "full", label: "📋 Full (Slot + Course Code)" },
-              { value: "compact", label: "🔹 Compact (Slot Only, Fits Screen)" },
+              { value: "full", label: "Full (Slot + Course Code)" },
+              { value: "compact", label: "Compact (Slot Only, Fits Screen)" },
             ]}
             className="shrink-0"
           />
         </div>
+      </div>
+    </div>
+  );
 
-        {/* Tasks Placement on Home */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800">
+  // Home and privacy: what Home shows, and what is covered when someone is
+  // looking at your screen. Split out of "Appearance & Privacy" (2026-11-20),
+  // where these sat between theme and sound settings.
+  const renderHomePrivacyContent = () => (
+    <div className="space-y-6">
+      <div className="bg-surface rounded-[14px] border-2 border-border-ink p-5 space-y-4 shadow-brutal-sm">
+        <div>
+          <h3 className="font-display text-base font-bold uppercase text-text-heading">Home</h3>
+          <p className="text-xs text-text-muted">What the Home screen shows.</p>
+        </div>
+        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
           <div>
-            <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Home Tasks Placement</p>
-            <p className={TEXT_META}>
+            <p className="text-sm font-bold text-text-primary">Swipe up to open Modules</p>
+            <p className="text-xs text-text-muted">Swipe up on the phone navigation bar to open Modules.</p>
+          </div>
+          <Switch
+            label="Swipe up to open Modules"
+            checked={settings?.swipeUpModules !== false}
+            onCheckedChange={(val) => updateSetting("swipeUpModules", val)}
+          />
+        </div>
+        {/* Tasks Placement on Home */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
+          <div>
+            <p className="text-sm font-bold text-text-primary">Tasks on Home</p>
+            <p className="text-xs text-text-muted">
               Display task badges inline with timetable classes or in a dedicated section below
             </p>
           </div>
@@ -1629,190 +1523,88 @@ export default function ProfilePage({
             value={settings?.tasksInlineOnHome !== false ? "inline" : "separate"}
             onChange={(val) => updateSetting("tasksInlineOnHome", val === "inline")}
             options={[
-              { value: "inline", label: "✨ Unified (Inline 3rd line on classes)" },
-              { value: "separate", label: "📑 Clean classes (Section below timetable)" },
+              { value: "inline", label: "Inline (3rd line on each class)" },
+              { value: "separate", label: "Clean classes (Section below timetable)" },
             ]}
             className="shrink-0"
           />
         </div>
-      </div>
 
-      {/* Privacy & Visibility Toggles Card */}
-      <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5 space-y-4">
-        <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">Privacy & Visibility</h3>
-
-        <div className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
-          <div className="flex items-center justify-between py-3">
-            <div>
-              <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Privacy Mode</p>
-              <p className={TEXT_META}>
-                Blur grades, attendance, marks and fees everywhere, for screen sharing or showing your phone. Hover or
-                tap a value to peek. Shortcut: Alt/Option + P
-              </p>
-            </div>
-            <Switch
-              checked={settings?.privacyMode ?? false}
-              onCheckedChange={(val) => updateSetting("privacyMode", val)}
-            />
-          </div>
-
-          <div className="flex items-center justify-between py-3">
-            <div>
-              <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Grades Anonymizer Mode</p>
-              <p className={TEXT_META}>
-                Blur CGPA, GPA, and course grades to protect privacy in public (hover to reveal)
-              </p>
-            </div>
-            <Switch
-              checked={settings?.blurGrades ?? false}
-              onCheckedChange={(val) => updateSetting("blurGrades", val)}
-            />
-          </div>
-
-          <div className="flex items-center justify-between py-3">
-            <div>
-              <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Show GPA on Dashboard</p>
-              <p className={TEXT_META}>Display cumulative CGPA score cards on the home page and sidebar</p>
-            </div>
-            <Switch checked={settings?.showGpa ?? false} onCheckedChange={(val) => updateSetting("showGpa", val)} />
-          </div>
-
-          <div className="flex items-center justify-between py-3">
-            <div>
-              <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Show Profile Photo</p>
-              <p className={TEXT_META}>Render student avatar in headers, navigation rails, and profile cards</p>
-            </div>
-            <Switch
-              checked={settings?.showProfilePhoto ?? false}
-              onCheckedChange={(val) => updateSetting("showProfilePhoto", val)}
-            />
-          </div>
-
-          <div className="flex items-center justify-between py-3">
-            <div>
-              <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Sound & Action Audio</p>
-              <p className={TEXT_META}>Play subtle audio feedback when completing tasks or toggling states</p>
-            </div>
-            <Switch
-              checked={settings?.soundEnabled ?? true}
-              onCheckedChange={(val) => updateSetting("soundEnabled", val)}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Color Palette Card */}
-      <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5 space-y-4">
-        <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">Color Palette & Accent</h3>
-        <p className={TEXT_META}>Personalize the interface accent colors and gradient accents</p>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
-          {COLOR_PALETTES.map((palette) => (
-            <button
-              key={palette.id}
-              type="button"
-              onClick={() => updateSetting("colorPalette", palette.id)}
-              className={`flex items-center justify-between gap-2 rounded-xl border p-3 text-left transition-all cursor-pointer ${
-                activePalette === palette.id
-                  ? "border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/40 ring-1 ring-indigo-500/20"
-                  : "border-zinc-200/80 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
-              }`}
-            >
-              <span className="text-sm font-bold text-zinc-800 dark:text-zinc-200">{palette.label}</span>
-              <span className="flex -space-x-1">
-                {palette.swatches.map((color) => (
-                  <span
-                    key={color}
-                    className="h-4 w-4 rounded-full border border-white/70 dark:border-zinc-900 shadow-xs"
-                    style={{ backgroundColor: color }}
-                  />
-                ))}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        {activePalette === "custom" && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-xl border border-zinc-200 dark:border-zinc-800 p-3.5 bg-zinc-50/60 dark:bg-zinc-950/40 mt-3">
-            {[
-              ["accent", "Accent Color"],
-              ["background", "Background"],
-              ["surface", "Surface Card"],
-            ].map(([key, label]) => (
-              <label
-                key={key}
-                className="flex items-center justify-between gap-2 text-sm font-bold text-zinc-700 dark:text-zinc-300"
-              >
-                <span>{label}</span>
-                <input
-                  type="color"
-                  value={customPalette[key as "accent" | "background" | "surface"]}
-                  onChange={(e) => updateCustomPalette(key as "accent" | "background" | "surface", e.target.value)}
-                  className="h-8 w-12 cursor-pointer rounded-lg border border-zinc-200 dark:border-zinc-800 bg-transparent p-0.5"
-                />
-              </label>
-            ))}
-          </div>
-        )}
-
-        {/* The card interior toggle: the grade-insights gray everywhere, or the
-            classic translucent zinc glass. Applies app-wide through the
-            `.card-surface` rule the surface tokens ride. */}
-        <div className="flex items-center justify-between border-t border-zinc-100 dark:border-zinc-800/60 pt-4 mt-1">
+        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
           <div>
-            <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Classic Zinc Glass Cards</p>
-            <p className={TEXT_META}>
-              Off — the solid gray card interior the grade insights card uses. On — the older translucent zinc cards
-              with a backdrop blur.
+            <p className="text-sm font-bold text-text-primary">Show GPA on Home</p>
+            <p className="text-xs text-text-muted">Display cumulative CGPA score cards on the home page and sidebar</p>
+          </div>
+          <Switch checked={settings?.showGpa ?? false} onCheckedChange={(val) => updateSetting("showGpa", val)} />
+        </div>
+
+        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
+          <div>
+            <p className="text-sm font-bold text-text-primary">Show my VTOP photo</p>
+            <p className="text-xs text-text-muted">
+              Off: the AmazeCC logo shows instead. On: your VTOP photo shows on Home, the sidebar and your profile
             </p>
           </div>
           <Switch
-            checked={settings?.cardSurfaceZinc ?? false}
-            onCheckedChange={(val) => updateSetting("cardSurfaceZinc", val)}
+            checked={settings?.showProfilePhoto ?? false}
+            onCheckedChange={(val) => {
+              updateSetting("profilePhotoChosen", true);
+              updateSetting("showProfilePhoto", val);
+            }}
           />
         </div>
       </div>
 
-      {/* App Icon Card */}
-      <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5 space-y-4">
-        <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">Application Icon</h3>
-        <p className={TEXT_META}>Choose which icon is displayed across header brandings</p>
+      <div className="bg-surface rounded-[14px] border-2 border-border-ink p-5 space-y-4 shadow-brutal-sm">
+        <div>
+          <h3 className="font-display text-base font-bold uppercase text-text-heading">Privacy</h3>
+          <p className="text-xs text-text-muted">
+            Cover your CGPA and GPA on Home and in the sidebar when someone can see your screen. Every other page shows
+            them. Hover or tap a covered value to peek.
+          </p>
+        </div>
+        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
+          <div>
+            <p className="text-sm font-bold text-text-primary">Privacy mode</p>
+            <p className="text-xs text-text-muted">Hides CGPA and GPA. Shortcut: Alt/Option + P</p>
+          </div>
+          <Switch
+            label="Privacy mode"
+            checked={selectedPrivacyCategories.length > 0}
+            onCheckedChange={(val) => setSettings((prev: any) => setPrivacyMode(prev, val))}
+          />
+        </div>
 
-        <div className="flex gap-4 pt-1">
-          <button
-            onClick={() => handleIconChange("default")}
-            className={`flex flex-col items-center gap-2 p-3 rounded-2xl border transition-all cursor-pointer ${
-              appIcon === "default"
-                ? "border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/40 ring-1 ring-indigo-500/20"
-                : "border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
-            }`}
-          >
-            <img
-              loading="lazy"
-              decoding="async"
-              src={getAssetPath("/logo.png")}
-              alt="Default Icon"
-              className="w-12 h-12 rounded-xl shadow-xs object-cover"
-            />
-            <span className="text-sm font-bold text-zinc-700 dark:text-zinc-300">Default</span>
-          </button>
-          <button
-            onClick={() => handleIconChange("fire")}
-            className={`flex flex-col items-center gap-2 p-3 rounded-2xl border transition-all cursor-pointer ${
-              appIcon === "fire"
-                ? "border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/40 ring-1 ring-indigo-500/20"
-                : "border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
-            }`}
-          >
-            <img
-              loading="lazy"
-              decoding="async"
-              src={getAssetPath("/images/icons/fire.png")}
-              alt="Fire Icon"
-              className="w-12 h-12 rounded-xl shadow-xs object-cover"
-            />
-            <span className="text-sm font-bold text-zinc-700 dark:text-zinc-300">Fire</span>
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
+          <div>
+            <p className="text-sm font-bold text-text-primary">Cover style</p>
+            <p className="mt-0.5 text-xs text-text-muted">Comic is text; Marker is an opaque scribble.</p>
+          </div>
+          <SelectField
+            aria-label="Cover style"
+            value={settings?.privacyCoverStyle ?? "comic"}
+            onChange={(style) => updateSetting("privacyCoverStyle", style as "comic" | "marker")}
+            options={[
+              { value: "comic", label: "Comic  #@%!" },
+              { value: "marker", label: "Marker" },
+            ]}
+            searchable={false}
+            className="w-36 shrink-0"
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
+          <div>
+            <p className="text-sm font-bold text-text-primary">Remove the CGPA card from Home</p>
+            <p className="text-xs text-text-muted">
+              With privacy mode on, Home leaves the card out instead of covering it
+            </p>
+          </div>
+          <Switch
+            label="Remove the CGPA card from Home"
+            checked={settings?.privacyRemoveCgpaCard !== false}
+            onCheckedChange={(val) => updateSetting("privacyRemoveCgpaCard", val)}
+          />
         </div>
       </div>
     </div>
@@ -1821,14 +1613,14 @@ export default function ProfilePage({
   // 3. Academic & Schedule Section
   const renderAcademicContent = () => (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5 space-y-5">
-        <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">Semester & Terms</h3>
+      <div className="bg-surface rounded-2xl border-2 border-border-ink p-5 space-y-5 shadow-2xs">
+        <h3 className="font-display text-base font-bold uppercase text-text-heading">Semester</h3>
 
         {/* Active Semester Selector */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
           <div>
-            <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Active Semester</p>
-            <p className={TEXT_META}>Select term to fetch attendance, marks, and timetable</p>
+            <p className="text-sm font-bold text-text-primary">Semester</p>
+            <p className="text-xs text-text-muted">Select term to fetch attendance, marks, and timetable</p>
           </div>
           <div className="flex gap-2 w-full sm:w-80 shrink-0">
             <SelectField
@@ -1836,7 +1628,7 @@ export default function ProfilePage({
               onChange={(val) => setSelectedSemester(val)}
               options={(config.semesterIDs ?? []).map((id: string) => ({
                 value: id,
-                label: formatSemesterName(id),
+                label: semesterLabel(id),
               }))}
               searchable
               className="flex-1 sm:w-auto"
@@ -1844,7 +1636,7 @@ export default function ProfilePage({
             <Button
               onClick={handleSaveSemester}
               disabled={!selectedSemester || selectedSemester === currSemesterID}
-              className="bg-primary hover:bg-primary/90 text-primary-foreground text-sm px-3.5 py-2 rounded-xl"
+              className="bg-primary hover:brightness-110 text-primary-foreground text-xs px-3.5 py-2 rounded-xl"
             >
               <Save size={14} className="mr-1.5" /> Save
             </Button>
@@ -1852,10 +1644,10 @@ export default function ProfilePage({
         </div>
 
         {/* Academic Calendar Dropdown */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
           <div>
-            <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Academic Calendar</p>
-            <p className={TEXT_META}>Default calendar scheme for exam dates and working days</p>
+            <p className="text-sm font-bold text-text-primary">Academic calendar</p>
+            <p className="text-xs text-text-muted">Default calendar scheme for exam dates and working days</p>
           </div>
           <SelectField
             value={calendarType || "ALL"}
@@ -1875,10 +1667,10 @@ export default function ProfilePage({
         </div>
 
         {/* Target Attendance Threshold */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
           <div>
-            <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Target Attendance Goal</p>
-            <p className={TEXT_META}>Target threshold for safe bunk margin calculations</p>
+            <p className="text-sm font-bold text-text-primary">Attendance goal</p>
+            <p className="text-xs text-text-muted">Target threshold for safe bunk margin calculations</p>
           </div>
           <SelectField
             value={String(settings?.targetAttendance ?? 75)}
@@ -1892,29 +1684,20 @@ export default function ProfilePage({
             className="sm:w-80 shrink-0"
           />
         </div>
-
-        {/* Precision Decimal Toggle */}
-        <div className="flex items-center justify-between py-1">
-          <div>
-            <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Use One Decimal Place</p>
-            <p className={TEXT_META}>Round attendance stats and scores to 1 decimal place instead of 2</p>
-          </div>
-          <Switch checked={decimalValues} onCheckedChange={setDecimalValues} />
-        </div>
       </div>
 
       {/* Pomodoro Focus & Study Defaults */}
-      <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5 space-y-4">
+      <div className="bg-surface rounded-2xl border-2 border-border-ink p-5 space-y-4 shadow-2xs">
         <div>
-          <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">
-            Pomodoro Focus &amp; Study Settings
-          </h3>
-          <p className={TEXT_META}>Customize default work interval, break lengths, and rounds for study sessions</p>
+          <h3 className="font-display text-base font-bold uppercase text-text-heading">Focus timer</h3>
+          <p className="text-xs text-text-muted">
+            Customize default work interval, break lengths, and rounds for study sessions
+          </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800">
-            <label htmlFor="pomodoro-focus" className="block text-xs font-bold text-zinc-800 dark:text-zinc-200 mb-1">
+          <div className="p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
+            <label htmlFor="pomodoro-focus" className="block text-xs font-bold text-text-primary mb-1">
               Focus Duration (min)
             </label>
             <input
@@ -1924,12 +1707,12 @@ export default function ProfilePage({
               max="120"
               value={settings?.taskPomodoroFocus || 25}
               onChange={(e) => updateSetting("taskPomodoroFocus", Math.max(5, Number(e.target.value)))}
-              className="w-full text-xs font-bold rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-2 text-zinc-900 dark:text-white"
+              className="w-full text-xs font-bold rounded-lg bg-surface border-2 border-border-ink p-2 text-text-heading"
             />
           </div>
 
-          <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800">
-            <label htmlFor="pomodoro-break" className="block text-xs font-bold text-zinc-800 dark:text-zinc-200 mb-1">
+          <div className="p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
+            <label htmlFor="pomodoro-break" className="block text-xs font-bold text-text-primary mb-1">
               Break Duration (min)
             </label>
             <input
@@ -1939,12 +1722,12 @@ export default function ProfilePage({
               max="60"
               value={settings?.taskPomodoroBreak || 5}
               onChange={(e) => updateSetting("taskPomodoroBreak", Math.max(1, Number(e.target.value)))}
-              className="w-full text-xs font-bold rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-2 text-zinc-900 dark:text-white"
+              className="w-full text-xs font-bold rounded-lg bg-surface border-2 border-border-ink p-2 text-text-heading"
             />
           </div>
 
-          <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800">
-            <label htmlFor="pomodoro-rounds" className="block text-xs font-bold text-zinc-800 dark:text-zinc-200 mb-1">
+          <div className="p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
+            <label htmlFor="pomodoro-rounds" className="block text-xs font-bold text-text-primary mb-1">
               Default Rounds
             </label>
             <input
@@ -1954,41 +1737,41 @@ export default function ProfilePage({
               max="16"
               value={settings?.taskPomodoroRounds || 4}
               onChange={(e) => updateSetting("taskPomodoroRounds", Math.max(1, Number(e.target.value)))}
-              className="w-full text-xs font-bold rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-2 text-zinc-900 dark:text-white"
+              className="w-full text-xs font-bold rounded-lg bg-surface border-2 border-border-ink p-2 text-text-heading"
             />
           </div>
         </div>
       </div>
 
       {/* Residential & Hostel Card */}
-      <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5 space-y-4">
-        <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">Residential Status & Mess</h3>
+      <div className="bg-surface rounded-2xl border-2 border-border-ink p-5 space-y-4 shadow-2xs">
+        <h3 className="font-display text-base font-bold uppercase text-text-heading">Hostel & mess</h3>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
           <div>
-            <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Hostel vs Day Scholar</p>
-            <p className={TEXT_META}>Affects mess menu shortcuts and gate pass integrations</p>
+            <p className="text-sm font-bold text-text-primary">Hostel or day scholar</p>
+            <p className="text-xs text-text-muted">Affects mess menu shortcuts and gate pass integrations</p>
           </div>
-          <div className="flex rounded-xl bg-zinc-200/70 dark:bg-zinc-800 p-1 w-full sm:w-56 shrink-0">
+          <div className="flex rounded-xl bg-surface-tertiary p-1 w-full sm:w-56 shrink-0">
             <button
               onClick={() => {
                 setResidentialStatus("hosteller");
                 setIsDayscholarWithBus(false);
               }}
-              className={`flex-1 min-h-11 py-1.5 text-sm font-semibold rounded-lg transition-all cursor-pointer ${
+              className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                 residentialStatus === "hosteller"
-                  ? "bg-white dark:bg-zinc-700 text-info shadow-xs"
-                  : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400"
+                  ? "bg-surface text-primary shadow-xs"
+                  : "text-text-muted hover:text-text-primary "
               }`}
             >
               Hosteller
             </button>
             <button
               onClick={() => setResidentialStatus("dayscholar")}
-              className={`flex-1 min-h-11 py-1.5 text-sm font-semibold rounded-lg transition-all cursor-pointer ${
+              className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
                 residentialStatus === "dayscholar"
-                  ? "bg-white dark:bg-zinc-700 text-info shadow-xs"
-                  : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400"
+                  ? "bg-surface text-primary shadow-xs"
+                  : "text-text-muted hover:text-text-primary "
               }`}
             >
               Dayscholar
@@ -1997,23 +1780,21 @@ export default function ProfilePage({
         </div>
 
         {residentialStatus === "dayscholar" && (
-          <label className="flex items-center gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800 cursor-pointer">
+          <label className="flex items-center gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink cursor-pointer">
             <input
               type="checkbox"
               checked={isDayscholarWithBus}
               onChange={(e) => setIsDayscholarWithBus(e.target.checked)}
-              className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500"
+              className="w-4 h-4 rounded text-primary focus:ring-border-ink"
             />
-            <span className="text-sm font-bold text-zinc-800 dark:text-zinc-200">
-              Registered for University Transport / Bus
-            </span>
+            <span className="text-xs font-bold text-text-primary">Registered for University Transport / Bus</span>
           </label>
         )}
 
         <div className="flex items-center justify-between py-1">
           <div>
-            <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Smart Mess Menu Auto-Filter</p>
-            <p className={TEXT_META}>Auto-select meal schedule based on current week of the month</p>
+            <p className="text-sm font-bold text-text-primary">Show only my mess menu</p>
+            <p className="text-xs text-text-muted">Auto-select meal schedule based on current week of the month</p>
           </div>
           <Switch
             checked={settings?.smartMessFilter ?? false}
@@ -2027,14 +1808,14 @@ export default function ProfilePage({
   // 4b. Sync Modes page: default picker plus the full editor inline.
   const renderSyncModesPage = () => (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5">
+      <div className="bg-surface rounded-2xl border-2 border-border-ink p-5 shadow-2xs">
         <SyncCadenceGuide />
       </div>
 
-      <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5 space-y-5">
+      <div className="bg-surface rounded-2xl border-2 border-border-ink p-5 space-y-5 shadow-2xs">
         <div>
-          <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">Default Sync Mode</h3>
-          <p className={`${TEXT_META} mt-0.5`}>
+          <h3 className="font-display text-base font-bold uppercase text-text-heading">Sync mode</h3>
+          <p className="text-xs text-text-muted mt-0.5">
             Used by the reload button, the sync sheet and the command palette. The starred mode below is the current
             default — picking here, starring a row, or tapping a mode in the sync sheet all change it.
           </p>
@@ -2049,7 +1830,7 @@ export default function ProfilePage({
         />
       </div>
 
-      <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5">
+      <div className="bg-surface rounded-2xl border-2 border-border-ink p-5 shadow-2xs">
         <SyncModeEditorContent
           onChanged={setCustomSyncModes}
           defaultId={settings?.defaultSyncMode || "quarterly"}
@@ -2062,39 +1843,18 @@ export default function ProfilePage({
   // 4. Data Sync Section
   const renderSyncContent = () => (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-100 dark:border-zinc-800/80 pb-4">
-          <div>
-            <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">
-              Data Synchronization Policies
-            </h3>
-            <p className={`${TEXT_META} mt-0.5`}>
-              Choose which modules refresh automatically to conserve data and API limits
-            </p>
-          </div>
-          <div className="flex gap-2 shrink-0">
-            <button
-              onClick={() => handleToggleAllSync(true)}
-              className="px-3 py-1.5 text-sm font-bold rounded-xl bg-info/10 text-info border border-info/20 hover:bg-info/15 transition-all cursor-pointer"
-            >
-              Enable All
-            </button>
-            <button
-              onClick={() => handleToggleAllSync(false)}
-              className="px-3 py-1.5 text-sm font-bold rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 transition-all cursor-pointer"
-            >
-              Disable All
-            </button>
-          </div>
+      <div className="bg-surface rounded-[14px] border-2 border-border-ink p-5 space-y-4 shadow-brutal-sm">
+        <div>
+          <h3 className="font-display text-base font-bold uppercase text-text-heading">When to sync</h3>
+          <p className="text-xs text-text-muted">How often AmazeCC refreshes from VTOP, and how much it pulls.</p>
         </div>
 
         {/* Background Sync Frequency */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
           <div>
-            <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Background Auto-Refresh</p>
-            <p className={TEXT_META}>
-              When off, syncing only happens when you tap Sync — nothing hits the server otherwise. When a cadence is
-              set, the sweep runs on that timer and pulls only what has come due (attendance at most once a day).
+            <p className="text-sm font-bold text-text-primary">Refresh in the background</p>
+            <p className="text-xs text-text-muted">
+              Off: only when you tap Sync. On: refreshes on that timer, and only what is due.
             </p>
           </div>
           <SelectField
@@ -2110,53 +1870,73 @@ export default function ProfilePage({
           />
         </div>
 
-        {/* Default Sync Mode */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800">
+        {/* Sync mode: chosen and managed on the Sync modes page (one place). */}
+        <button
+          type="button"
+          onClick={() => setScreen("sync-modes")}
+          className="flex w-full items-center justify-between gap-3 rounded-[12px] border-2 border-border-ink bg-surface-secondary p-3.5 text-left shadow-brutal-sm brutal-press"
+        >
+          <span>
+            <span className="block text-sm font-bold text-text-primary">Sync mode</span>
+            <span className="block text-xs text-text-muted">
+              What a sync pulls: daily, weekly, monthly, quarterly or your own mode.
+            </span>
+          </span>
+          <span className="flex shrink-0 items-center gap-2 font-label text-xs font-bold text-text-primary">
+            {resolveMode(settings?.defaultSyncMode || "quarterly", customSyncModes)?.label ?? "Quarterly Sync"}
+            <ChevronRight className="h-4 w-4" aria-hidden />
+          </span>
+        </button>
+
+        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
           <div>
-            <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Default Sync Mode</p>
-            <p className={TEXT_META}>
-              Daily for attendance-only, Weekly for /ffcs, Monthly for the full monthly set, Quarterly for everything,
-              or one of your custom modes. Manual sync always refreshes the daily tier; deeper tiers fire only when due.
+            <p className="text-sm font-bold text-text-primary">Data saver</p>
+            <p className="text-xs text-text-muted">Skips preloading big files on mobile data</p>
+          </div>
+          <Switch
+            checked={settings?.lowDataMode ?? false}
+            onCheckedChange={(val) => updateSetting("lowDataMode", val)}
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
+          <div>
+            <p className="text-sm font-bold text-text-primary">Full reload when syncing</p>
+            <p className="text-xs text-text-muted">
+              Every Sync pulls everything, past semesters too. Slow; use it if something looks wrong.
             </p>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <SelectField
-              value={settings?.defaultSyncMode || "quarterly"}
-              onChange={(val) => updateSetting("defaultSyncMode", val)}
-              options={listModes(customSyncModes).map((m) => ({
-                value: m.id,
-                label: m.builtIn ? m.label : `${m.label} (custom)`,
-              }))}
-              className="shrink-0"
-            />
+          <Switch checked={reloadAllData} onCheckedChange={setReloadAllData} />
+        </div>
+      </div>
+
+      <div className="bg-surface rounded-[14px] border-2 border-border-ink p-5 space-y-5 shadow-brutal-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border-ink pb-4">
+          <div>
+            <h3 className="font-display text-base font-bold uppercase text-text-heading">What to sync</h3>
+            <p className="text-xs text-text-muted mt-0.5">Pick what gets refreshed. Fewer items sync faster.</p>
+          </div>
+          <div className="flex gap-2 shrink-0">
             <button
-              onClick={() => {
-                setCustomSyncModes(loadCustomModes());
-                setModeEditorOpen(true);
-              }}
-              className="px-3 py-1.5 text-sm font-bold rounded-xl bg-info/10 text-info border border-info/20 hover:bg-info/15 transition-all cursor-pointer whitespace-nowrap"
+              onClick={() => handleToggleAllSync(true)}
+              className="min-h-9 rounded-[8px] border-2 border-border-ink px-3 font-mono text-xs font-bold uppercase tracking-[0.06em] shadow-brutal-sm brutal-press cursor-pointer bg-secondary text-secondary-foreground"
             >
-              Manage
+              Turn all on
+            </button>
+            <button
+              onClick={() => handleToggleAllSync(false)}
+              className="min-h-9 rounded-[8px] border-2 border-border-ink px-3 font-mono text-xs font-bold uppercase tracking-[0.06em] shadow-brutal-sm brutal-press cursor-pointer bg-surface text-text-primary"
+            >
+              Turn all off
             </button>
           </div>
         </div>
-        {modeEditorOpen && (
-          <SyncModeEditor
-            open={modeEditorOpen}
-            onClose={() => setModeEditorOpen(false)}
-            onChanged={setCustomSyncModes}
-            defaultId={settings?.defaultSyncMode || "quarterly"}
-            onSetDefault={(id) => updateSetting("defaultSyncMode", id)}
-            onRun={onRunSyncMode}
-          />
-        )}
 
-        {/* Sync Toggles List */}
-        <div className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
+        <div className="divide-y divide-border-ink ">
           <div className="flex items-center justify-between py-3">
             <div>
-              <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Sync Profile & Hosteller Data</p>
-              <p className={TEXT_META}>Credentials, contact numbers, and hostel room information</p>
+              <p className="text-sm font-bold text-text-primary">Profile & hostel details</p>
+              <p className="text-xs text-text-muted">Your contact details and hostel room</p>
             </div>
             <Switch
               checked={settings?.syncProfileData ?? true}
@@ -2166,10 +1946,8 @@ export default function ProfilePage({
 
           <div className="flex items-center justify-between py-3">
             <div>
-              <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Sync Additional Bulk Data</p>
-              <p className={TEXT_META}>
-                Master switch for background records: EXC, minor/honour and course completions
-              </p>
+              <p className="text-sm font-bold text-text-primary">Extra records</p>
+              <p className="text-xs text-text-muted">Turns the three below on or off together</p>
             </div>
             <Switch
               checked={settings?.syncAdditionalData ?? true}
@@ -2177,57 +1955,51 @@ export default function ProfilePage({
             />
           </div>
 
-          <div className="flex items-center justify-between py-3">
+          <div
+            className={`flex items-center justify-between py-3 pl-5 border-l-2 border-border-ink ml-1 ${
+              (settings?.syncAdditionalData ?? true) ? "" : "opacity-50"
+            }`}
+          >
             <div>
-              <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">
-                Sync Extra-Curricular (EXC) Registration
-              </p>
-              <p className={TEXT_META}>Clubs, chapters, and co-curricular credit allocations</p>
+              <p className="text-sm font-bold text-text-primary">Extra-curricular (EXC)</p>
+              <p className="text-xs text-text-muted">Clubs, chapters, and co-curricular credit allocations</p>
             </div>
             <Switch
               checked={settings?.syncExcRegistration ?? true}
+              disabled={!(settings?.syncAdditionalData ?? true)}
               onCheckedChange={(val) => updateSetting("syncExcRegistration", val)}
             />
           </div>
 
-          <div className="flex items-center justify-between py-3">
+          <div
+            className={`flex items-center justify-between py-3 pl-5 border-l-2 border-border-ink ml-1 ${
+              (settings?.syncAdditionalData ?? true) ? "" : "opacity-50"
+            }`}
+          >
             <div>
-              <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Sync Minor & Honour Registrations</p>
-              <p className={TEXT_META}>Minor degrees and honour program course completions</p>
+              <p className="text-sm font-bold text-text-primary">Minors & honours</p>
+              <p className="text-xs text-text-muted">Minor degrees and honour program course completions</p>
             </div>
             <Switch
               checked={settings?.syncMinorHonour ?? true}
+              disabled={!(settings?.syncAdditionalData ?? true)}
               onCheckedChange={(val) => updateSetting("syncMinorHonour", val)}
             />
           </div>
 
-          <div className="flex items-center justify-between py-3">
+          <div
+            className={`flex items-center justify-between py-3 pl-5 border-l-2 border-border-ink ml-1 ${
+              (settings?.syncAdditionalData ?? true) ? "" : "opacity-50"
+            }`}
+          >
             <div>
-              <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Sync Course Completion Records</p>
-              <p className={TEXT_META}>Completed coursework and credit eligibility records</p>
+              <p className="text-sm font-bold text-text-primary">Course completion</p>
+              <p className="text-xs text-text-muted">Completed coursework and credit eligibility records</p>
             </div>
             <Switch
               checked={settings?.syncCourseCompletion ?? true}
+              disabled={!(settings?.syncAdditionalData ?? true)}
               onCheckedChange={(val) => updateSetting("syncCourseCompletion", val)}
-            />
-          </div>
-
-          <div className="flex items-center justify-between py-3">
-            <div>
-              <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Reload All Data on Global Refresh</p>
-              <p className={TEXT_META}>Refresh button triggers a full multi-module sweep instead of attendance only</p>
-            </div>
-            <Switch checked={reloadAllData} onCheckedChange={setReloadAllData} />
-          </div>
-
-          <div className="flex items-center justify-between py-3">
-            <div>
-              <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Low Data Saver Mode</p>
-              <p className={TEXT_META}>Disables automatic prefetching of heavy assets on metered connections</p>
-            </div>
-            <Switch
-              checked={settings?.lowDataMode ?? false}
-              onCheckedChange={(val) => updateSetting("lowDataMode", val)}
             />
           </div>
         </div>
@@ -2238,71 +2010,49 @@ export default function ProfilePage({
   // 5. Navigation & Mobile Section
   const renderNavigationContent = () => (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5 space-y-5">
-        <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">
-          Mobile Bottom Navigation Bar
-        </h3>
-        <p className={TEXT_META}>
-          Pin up to 4 custom shortcuts to your bottom navigation bar for quick access. Home is always present.
+      <div className="bg-surface rounded-2xl border-2 border-border-ink p-5 space-y-5 shadow-2xs">
+        <h3 className="font-display text-base font-bold uppercase text-text-heading">Bottom bar shortcuts</h3>
+        <p className="text-xs text-text-muted">
+          Pick up to 4 screens for the bottom bar on phones. Home is always there.
         </p>
 
         <div className="flex flex-wrap gap-2 pt-1">
-          {[
-            "attendance",
-            "academics",
-            "tools",
-            "payments",
-            "libraries",
-            "cabshare",
-            "transport",
-            "more",
-            "profile",
-            "credentials",
-          ].map((tabId) => {
+          {quickPinTabs.map((tab) => {
             const pinned = settings?.pinnedNavTabs ?? [];
-            const isPinned = pinned.includes(tabId);
+            const isPinned = pinned.includes(tab.id);
             const atLimit = !isPinned && pinned.length >= 4;
-            const label = getPinLabel(tabId);
 
             return (
               <button
-                key={tabId}
+                key={tab.id}
+                disabled={atLimit}
                 onClick={() => {
-                  if (atLimit) {
-                    setPinNotice("4 of 4 pins used — unpin one first");
-                    return;
-                  }
                   const current = settings?.pinnedNavTabs ?? [];
-                  const next = isPinned ? current.filter((id: string) => id !== tabId) : [...current, tabId];
-                  setPinNotice(null);
+                  const next = isPinned ? current.filter((id: string) => id !== tab.id) : [...current, tab.id];
                   updateSetting("pinnedNavTabs", next);
                 }}
-                className={`hit-expand flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold border transition-all cursor-pointer ${
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
                   isPinned
-                    ? "bg-primary border-primary text-primary-foreground shadow-xs"
+                    ? "bg-primary border-border-ink text-primary-foreground shadow-xs"
                     : atLimit
-                      ? "bg-zinc-100 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-400 dark:text-zinc-600"
-                      : "bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:border-info"
+                      ? "bg-surface-secondary border-border-ink text-text-muted cursor-not-allowed opacity-50"
+                      : "bg-surface-secondary border-border-ink text-text-primary hover:border-border-ink"
                 }`}
-                title={atLimit ? "4 of 4 pins used — unpin one first" : undefined}
               >
                 {isPinned && <Check className="w-3.5 h-3.5" />}
-                <span>{label}</span>
+                <span>{tab.label}</span>
               </button>
             );
           })}
         </div>
-        {pinNotice && (
-          <p role="status" className="text-xs font-bold text-zinc-600 dark:text-zinc-300">
-            {pinNotice}
-          </p>
-        )}
       </div>
 
       {/* Push Notifications Card */}
-      <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5 space-y-4">
-        <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">Push Notifications</h3>
-        <p className={TEXT_META}>Receive exam reminders, attendance alerts, and moodle deadline notifications</p>
+      <div className="bg-surface rounded-2xl border-2 border-border-ink p-5 space-y-4 shadow-2xs">
+        <h3 className="font-display text-base font-bold uppercase text-text-heading">Notifications</h3>
+        <p className="text-xs text-text-muted">
+          Receive exam reminders, attendance alerts, and moodle deadline notifications
+        </p>
         <div className="pt-2">
           <PushNotificationManager />
         </div>
@@ -2316,38 +2066,40 @@ export default function ProfilePage({
   // 6. Advanced & System Section
   const renderAdvancedContent = () => (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 divide-y divide-zinc-100 dark:divide-zinc-800/60 overflow-hidden">
+      <div className="bg-surface rounded-2xl border-2 border-border-ink divide-y divide-border-muted dark:divide-border-muted overflow-hidden shadow-2xs">
         {/* Local Storage — a drill-down, so it pushes a screen on the settings
             stack and inherits this page's header and back button, rather than
             opening an overlay with a second copy of both. */}
         <button
           type="button"
           onClick={() => screens.go("storage")}
-          className="w-full flex items-center justify-between p-4 text-left hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer"
+          className="w-full flex items-center justify-between p-4 text-left hover:bg-surface-hover transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-3.5 min-w-0 pr-4">
-            <div className="p-2.5 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 shrink-0">
+            <div className="p-2.5 rounded-xl bg-secondary text-secondary-foreground shrink-0">
               <Database size={18} />
             </div>
             <div className="min-w-0">
-              <span className="font-bold text-sm text-zinc-900 dark:text-white block">Local Storage Viewer</span>
-              <span className={`${TEXT_META} block truncate mt-0.5`}>
-                Inspect raw client cache entries, tokens, and database keys
+              <span className="font-bold text-xs text-text-heading block">Data on this device</span>
+              <span className="text-xs text-text-muted block truncate mt-0.5">
+                See everything AmazeCC has saved in this browser
               </span>
             </div>
           </div>
-          <ChevronRight size={16} className="text-zinc-400 shrink-0" />
+          <ChevronRight size={16} className="text-text-muted shrink-0" />
         </button>
 
         {/* API Endpoint */}
-        <div className="p-4 space-y-3 bg-zinc-50/50 dark:bg-zinc-950/30">
+        <div className="p-4 space-y-3 bg-surface-secondary">
           <div className="flex items-center gap-3.5 min-w-0">
             <div className={`p-2.5 rounded-xl border shrink-0 ${TONE_ICON_TILE.violet}`}>
               <Link2 size={18} />
             </div>
-            <div className={TEXT_BLOCK}>
-              <span className="font-bold text-sm text-zinc-900 dark:text-white block">API Endpoint</span>
-              <span className={`${TEXT_META} block mt-0.5`}>Switch between the production API and its mirror</span>
+            <div className="min-w-0 flex-1">
+              <span className="font-bold text-xs text-text-heading block">Server</span>
+              <span className="text-xs text-text-muted block mt-0.5">
+                Main server or the backup one, if the main one is down
+              </span>
             </div>
           </div>
 
@@ -2363,8 +2115,8 @@ export default function ProfilePage({
               applyApiChoice(choice);
             }}
             options={[
-              { value: "default", label: "Default" },
-              ...(hasBackupApi() ? [{ value: "backup" as ApiHostChoice, label: "Mirror" }] : []),
+              { value: "default", label: "Main" },
+              ...(hasBackupApi() ? [{ value: "backup" as ApiHostChoice, label: "Backup" }] : []),
               { value: "custom", label: "Custom" },
             ]}
           />
@@ -2382,101 +2134,20 @@ export default function ProfilePage({
                 type="button"
                 onClick={saveCustomApiUrl}
                 disabled={!customApiInput.trim()}
-                className="px-4 py-2 text-sm font-bold text-primary-foreground bg-primary hover:bg-primary/90 rounded-xl transition-all cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 text-xs font-bold text-primary-foreground bg-primary hover:brightness-110 rounded-xl transition-all cursor-pointer shadow-2xs disabled:opacity-50"
               >
                 Save
               </button>
             </div>
           )}
 
-          <p className="text-sm leading-relaxed text-text-secondary dark:text-text-muted font-medium">
+          <p className="text-xs leading-relaxed text-text-secondary dark:text-text-muted font-medium">
             Active: <span className="font-mono">{getActiveApiUrl()}</span>
             {" · "}New requests use it immediately.
           </p>
         </div>
 
-        {/* Backup Settings */}
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={handleExportSettings}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              handleExportSettings();
-            }
-          }}
-          className={`flex items-center justify-between p-4 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer ${FOCUS_RING_INSET}`}
-        >
-          <div className="flex items-center gap-3.5 min-w-0 pr-4">
-            <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 shrink-0">
-              <Save size={18} />
-            </div>
-            <div className="min-w-0">
-              <span className="font-bold text-sm text-zinc-900 dark:text-white block">Backup / Export Settings</span>
-              <span className={`${TEXT_META} block truncate mt-0.5`}>
-                Save application preferences, layout options, and custom name to file
-              </span>
-            </div>
-          </div>
-          <ChevronRight size={16} className="text-zinc-400 shrink-0" />
-        </div>
-
-        {/* Restore Settings */}
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={handleImportSettings}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              handleImportSettings();
-            }
-          }}
-          className={`flex items-center justify-between p-4 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer ${FOCUS_RING_INSET}`}
-        >
-          <div className="flex items-center gap-3.5 min-w-0 pr-4">
-            <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 shrink-0">
-              <ExternalLink size={18} />
-            </div>
-            <div className="min-w-0">
-              <span className="font-bold text-sm text-zinc-900 dark:text-white block">Restore / Import Settings</span>
-              <span className={`${TEXT_META} block truncate mt-0.5`}>
-                Import and restore configuration from a settings backup JSON file
-              </span>
-            </div>
-          </div>
-          <ChevronRight size={16} className="text-zinc-400 shrink-0" />
-        </div>
-
-        {/* Keyboard Shortcuts */}
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={onOpenShortcutsHelp}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              onOpenShortcutsHelp();
-            }
-          }}
-          className={`flex items-center justify-between p-4 hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors cursor-pointer ${FOCUS_RING_INSET}`}
-        >
-          <div className="flex items-center gap-3.5 min-w-0 pr-4">
-            <div className="p-2.5 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 shrink-0">
-              <Keyboard size={18} />
-            </div>
-            <div className="min-w-0">
-              <span className="font-bold text-sm text-zinc-900 dark:text-white block">
-                Keyboard Shortcuts Cheat-Sheet
-              </span>
-              <span className={`${TEXT_META} block truncate mt-0.5`}>
-                View interactive hotkey shortcuts for quick navigation
-              </span>
-            </div>
-          </div>
-          <ChevronRight size={16} className="text-zinc-400 shrink-0" />
-        </div>
+        <LocalDataBackupCard />
 
         {/* Reset Cache */}
         <div
@@ -2489,47 +2160,63 @@ export default function ProfilePage({
               handleResetCache();
             }
           }}
-          className={`flex items-center justify-between p-4 hover:bg-red-500/5 transition-colors cursor-pointer ${FOCUS_RING_INSET}`}
+          className="flex items-center justify-between p-4 hover:bg-danger-surface transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-3.5 min-w-0 pr-4">
-            <div className="p-2.5 rounded-xl bg-red-500/10 text-red-600 shrink-0">
+            <div className="p-2.5 rounded-xl bg-danger-surface text-danger-foreground shrink-0">
               <RefreshCcw size={18} />
             </div>
             <div className="min-w-0">
-              <span className="font-bold text-sm text-red-600 block">Reset Application Cache</span>
-              <span className="text-sm text-red-500/80 block truncate mt-0.5">
-                Clear all stored data, cached timetables, and reload fresh
+              <span className="font-bold text-xs text-danger-foreground block">Clear everything on this device</span>
+              <span className="text-xs text-danger-foreground block truncate mt-0.5">
+                Removes saved data and signs you out
               </span>
             </div>
           </div>
-          <ChevronRight size={16} className="text-red-400 shrink-0" />
+          <ChevronRight size={16} className="text-danger-foreground shrink-0" />
         </div>
+      </div>
 
-        {/* Log Out */}
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={handleLogOutRequest}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              handleLogOutRequest();
-            }
-          }}
-          className={`flex items-center justify-between p-4 hover:bg-red-500/5 transition-colors cursor-pointer ${FOCUS_RING_INSET}`}
-        >
-          <div className="flex items-center gap-3.5 min-w-0 pr-4">
-            <div className="p-2.5 rounded-xl bg-red-500/10 text-red-600 shrink-0">
-              <LogOut size={18} />
-            </div>
-            <div className="min-w-0">
-              <span className="font-bold text-sm text-red-600 block">Sign Out</span>
-              <span className="text-sm text-red-500/80 block truncate mt-0.5">
-                Removes your logins and all data stored on this device
-              </span>
-            </div>
-          </div>
-          <ChevronRight size={16} className="text-red-400 shrink-0" />
+      {/* App Icon Card */}
+      <div className="bg-surface rounded-2xl border-2 border-border-ink p-5 space-y-4 shadow-2xs">
+        <h3 className="font-display text-base font-bold uppercase text-text-heading">App icon</h3>
+        <p className="text-xs text-text-muted">The logo shown in the app header. Most people keep the default.</p>
+
+        <div className="flex gap-4 pt-1">
+          <button
+            onClick={() => handleIconChange("default")}
+            className={`flex flex-col items-center gap-2 p-3 rounded-2xl border transition-all cursor-pointer ${
+              appIcon === "default"
+                ? "border-border-ink bg-secondary ring-1 ring-border-ink"
+                : "border-border-ink hover:bg-surface-hover"
+            }`}
+          >
+            <img
+              loading="lazy"
+              decoding="async"
+              src={getAssetPath("/logo.png")}
+              alt="Default Icon"
+              className="w-12 h-12 rounded-xl shadow-xs object-cover"
+            />
+            <span className="text-xs font-bold text-text-primary">Default</span>
+          </button>
+          <button
+            onClick={() => handleIconChange("fire")}
+            className={`flex flex-col items-center gap-2 p-3 rounded-2xl border transition-all cursor-pointer ${
+              appIcon === "fire"
+                ? "border-border-ink bg-secondary ring-1 ring-border-ink"
+                : "border-border-ink hover:bg-surface-hover"
+            }`}
+          >
+            <img
+              loading="lazy"
+              decoding="async"
+              src={getAssetPath("/images/icons/fire.png")}
+              alt="Fire Icon"
+              className="w-12 h-12 rounded-xl shadow-xs object-cover"
+            />
+            <span className="text-xs font-bold text-text-primary">Fire</span>
+          </button>
         </div>
       </div>
     </div>
@@ -2561,6 +2248,8 @@ export default function ProfilePage({
         return renderCredentialsContent();
       case "preferences":
         return renderPreferencesContent();
+      case "home-privacy":
+        return renderHomePrivacyContent();
       case "academic":
         return renderAcademicContent();
       case "sync":
@@ -2625,13 +2314,12 @@ export default function ProfilePage({
                 w = JSON.parse(localStorage.getItem("cache_whoami") || "null");
               } catch {}
               const ept = w?.eptSchedule;
-              if (!ept)
-                return <p className="text-sm text-zinc-500 dark:text-zinc-400">No EPT schedule data available.</p>;
+              if (!ept) return <p className="text-sm text-text-muted">No EPT schedule data available.</p>;
               const msg = ept.message || ept.messages?.warning || ept.messages?.success;
               const tables = Array.isArray(ept.tables) ? ept.tables : [];
               if (tables.length === 0 && msg) {
                 return (
-                  <div className="p-4 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 text-sm font-medium">
+                  <div className="p-4 rounded-xl bg-warning-surface text-warning-foreground border border-border-ink text-sm font-medium">
                     {msg}
                   </div>
                 );
@@ -2639,44 +2327,38 @@ export default function ProfilePage({
               return (
                 <div className="space-y-4">
                   {msg && (
-                    <div className="p-3 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 text-sm">
+                    <div className="p-3 rounded-xl bg-warning-surface text-warning-foreground border border-border-ink text-sm">
                       {msg}
                     </div>
                   )}
                   {tables.map((t: any, ti: number) => {
                     const headers = t.headers || (t.rows?.[0] ? Object.keys(t.rows[0]) : []);
                     return (
-                      <div
-                        key={ti}
-                        className="rounded-xl border border-zinc-200/80 dark:border-zinc-800 overflow-hidden"
-                      >
+                      <div key={ti} className="rounded-xl border-2 border-border-ink overflow-hidden">
                         {t.caption && (
-                          <div className="px-3 py-2 text-xs font-semibold bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200/80 dark:border-zinc-800">
+                          <div className="px-3 py-2 text-xs font-semibold bg-surface-secondary border-b border-border-ink">
                             {t.caption}
                           </div>
                         )}
                         <div className="overflow-x-auto">
                           <table className="w-full text-xs">
                             <thead>
-                              <tr className="bg-zinc-50 dark:bg-zinc-950/50">
+                              <tr className="bg-surface-secondary">
                                 {headers.map((h: string, i: number) => (
                                   <th
                                     key={i}
-                                    className="px-3 py-2 text-left font-bold text-zinc-500 uppercase tracking-wider"
+                                    className="px-3 py-2 text-left font-bold text-text-muted uppercase tracking-wider"
                                   >
                                     {h}
                                   </th>
                                 ))}
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-zinc-200/60 dark:divide-zinc-800/60">
+                            <tbody className="divide-y divide-border-ink ">
                               {(t.rows || []).map((row: any, ri: number) => (
                                 <tr key={ri}>
                                   {headers.map((h: string, ci: number) => (
-                                    <td
-                                      key={ci}
-                                      className="px-3 py-2 text-zinc-800 dark:text-zinc-200 whitespace-nowrap"
-                                    >
+                                    <td key={ci} className="px-3 py-2 text-text-primary whitespace-nowrap">
                                       {row?.[h] ?? row?.[String(ci)] ?? "-"}
                                     </td>
                                   ))}
@@ -2734,52 +2416,6 @@ export default function ProfilePage({
         </BottomSheet>
       )}
 
-      {forgetConfirmOpen && (
-        <BottomSheet
-          onClose={() => setForgetConfirmOpen(false)}
-          overlayId="profile-forget-credentials"
-          maxWidth="max-w-md"
-          title="Forget logins and sign out?"
-          subtitle="You will need to sign in again to sync."
-          icon={<KeyRound className="w-5 h-5" />}
-          accent="bg-amber-500/10 border-amber-500/20 text-amber-700 dark:text-amber-300"
-          closeLabel="Cancel"
-        >
-          <div className="space-y-4 pb-2">
-            <div className="space-y-2 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">Removed</p>
-              <ul className="list-disc space-y-1 pl-5 text-sm text-zinc-700 dark:text-zinc-200">
-                <li>Saved VTOP, Moodle, library and VITOL logins on this device</li>
-                <li>The active VTOP and EventHub sessions</li>
-              </ul>
-            </div>
-            <div className="space-y-2 rounded-2xl border border-zinc-200 dark:border-zinc-800 p-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">Kept</p>
-              <ul className="list-disc space-y-1 pl-5 text-sm text-zinc-700 dark:text-zinc-200">
-                <li>Tasks, FFCS plans and friends</li>
-                <li>Settings, theme and the cached timetable</li>
-              </ul>
-            </div>
-            <div className="flex justify-end gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => setForgetConfirmOpen(false)}
-                className="rounded-xl border border-zinc-200 dark:border-zinc-700 px-4 py-2.5 text-sm font-bold text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={confirmForgetCredentials}
-                className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-black text-white hover:bg-red-700 cursor-pointer"
-              >
-                Forget logins and sign out
-              </button>
-            </div>
-          </div>
-        </BottomSheet>
-      )}
-
       {/* ── Settings: one hub → section flow for every breakpoint ──────────
           One `PageShell` for the whole flow, so the header — eyebrow, title,
           subtitle, back button — is described in one place and a section is
@@ -2799,7 +2435,7 @@ export default function ProfilePage({
           <PageShell
             eyebrow="Settings"
             title={sec?.label ?? drill?.label ?? "Settings"}
-            subtitle={sec ? sec.subtitle : drill ? drill.subtitle : "Categories, appearance, sync and account"}
+            subtitle={sec ? sec.subtitle : drill ? drill.subtitle : "Your account, how the app looks, sync"}
             onBack={screens.canGoBack ? screens.back : undefined}
           >
             <SubpageScreen id={screens.screen}>
@@ -2822,19 +2458,19 @@ export default function ProfilePage({
                       it appeared over every section too, where typing into it
                       appeared to do nothing. */}
                   <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 dark:text-zinc-500" />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
                     <input
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search all settings, credentials, profile, themes, semesters..."
-                      className="w-full pl-9 pr-4 py-2 text-xs font-medium border border-zinc-200 dark:border-zinc-800 bg-white/60 dark:bg-zinc-900/60 rounded-xl text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                      placeholder="Search settings"
+                      className="w-full pl-9 pr-4 py-2 text-xs font-medium border-2 border-border-ink bg-surface rounded-xl text-text-heading placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-border-ink transition-all"
                     />
                     {searchQuery && (
                       <button
                         onClick={() => setSearchQuery("")}
                         aria-label="Clear search"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 hit-expand p-1 text-zinc-400 hover:text-zinc-600 text-xs"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 hit-expand p-1 text-text-muted hover:text-text-muted text-xs"
                       >
                         <X size={14} />
                       </button>
@@ -2863,47 +2499,62 @@ export default function ProfilePage({
                   to put in it — otherwise a search with no hits drew a bare
                   2px-bordered box above the "no match" panel. */}
                       {filteredSections.length > 0 ? (
-                        <ListShell>
-                          {filteredSections.map((sec) => {
-                            const Icon = sec.icon;
-                            const summary = sectionSummary[sec.id];
+                        <div className="space-y-5">
+                          {(["Account", "App", "Study", "Data"] as const).map((group) => {
+                            const rows = filteredSections.filter((sec) => (sec.group ?? "Data") === group);
+                            if (rows.length === 0) return null;
                             return (
-                              <button
-                                key={sec.id}
-                                type="button"
-                                onClick={() => screens.go(sec.id)}
-                                className={`${LIST_ROW} cursor-pointer active:bg-zinc-100/70 dark:active:bg-zinc-800/60`}
-                              >
-                                <div className={`${ICON_WELL} ${sec.iconBg} ${sec.iconColor}`}>
-                                  <Icon className="w-5 h-5" />
-                                </div>
-                                <ListRowText
-                                  title={sec.label}
-                                  subtitle={sec.subtitle}
-                                  titleTag="h3"
-                                  titleTooltip={sec.label}
-                                />
-                                <div className="flex items-center gap-2 shrink-0">
-                                  <span
-                                    className={cn(
-                                      "text-sm font-black font-outfit tracking-tight leading-none truncate max-w-24 sm:max-w-32",
-                                      summary.tone === "emerald"
-                                        ? "text-emerald-600 dark:text-emerald-400"
-                                        : summary.tone === "red"
-                                          ? "text-red-600 dark:text-red-400"
-                                          : summary.tone === "amber"
-                                            ? "text-amber-600 dark:text-amber-400"
-                                            : "text-zinc-700 dark:text-zinc-200",
-                                    )}
-                                  >
-                                    {summary.value}
-                                  </span>
-                                  <ChevronRight className="w-4 h-4 text-zinc-400" />
-                                </div>
-                              </button>
+                              <section key={group} aria-label={group} className="space-y-2">
+                                <p className="px-1 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-muted">
+                                  {group}
+                                </p>
+                                <ListShell>
+                                  {rows.map((sec) => {
+                                    const Icon = sec.icon;
+                                    const summary = sectionSummary[sec.id];
+                                    return (
+                                      <button
+                                        key={sec.id}
+                                        type="button"
+                                        onClick={() => screens.go(sec.id)}
+                                        className={`${LIST_ROW} cursor-pointer active:bg-surface-secondary `}
+                                      >
+                                        <div
+                                          className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border ${sec.iconBg} ${sec.iconColor}`}
+                                        >
+                                          <Icon className="w-5 h-5" />
+                                        </div>
+                                        <ListRowText
+                                          title={sec.label}
+                                          subtitle={sec.subtitle}
+                                          titleTag="h3"
+                                          titleTooltip={sec.label}
+                                        />
+                                        <div className="flex items-center gap-2 shrink-0">
+                                          <span
+                                            className={cn(
+                                              "text-sm font-bold font-outfit tracking-tight leading-none truncate max-w-24 sm:max-w-32",
+                                              summary.tone === "emerald"
+                                                ? "text-success-foreground"
+                                                : summary.tone === "red"
+                                                  ? "text-danger-foreground"
+                                                  : summary.tone === "amber"
+                                                    ? "text-warning-foreground"
+                                                    : "text-text-primary",
+                                            )}
+                                          >
+                                            {summary.value}
+                                          </span>
+                                          <ChevronRight className="w-4 h-4 text-text-muted" />
+                                        </div>
+                                      </button>
+                                    );
+                                  })}
+                                </ListShell>
+                              </section>
                             );
                           })}
-                        </ListShell>
+                        </div>
                       ) : (
                         <EmptyPanel
                           icon={<Search className="h-7 w-7" />}
@@ -2915,12 +2566,12 @@ export default function ProfilePage({
                       {/* Quick actions */}
                       <div className="space-y-2">
                         <GhostButton onClick={onOpenShortcutsHelp} className="w-full justify-center py-2.5">
-                          <Keyboard size={14} className="text-indigo-500" />
+                          <Keyboard size={14} className="text-primary" />
                           <span>Keyboard Hotkeys &amp; Shortcuts</span>
                         </GhostButton>
                         <button
                           onClick={handleLogOutRequest}
-                          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200/80 dark:border-red-900/40 text-sm font-bold text-red-600 dark:text-red-400 transition-colors cursor-pointer"
+                          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-danger-surface border border-border-ink text-xs font-bold text-danger-foreground transition-colors cursor-pointer"
                         >
                           <LogOut size={14} />
                           <span>Sign Out of Account</span>

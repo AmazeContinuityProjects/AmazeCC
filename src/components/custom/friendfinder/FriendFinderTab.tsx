@@ -42,7 +42,14 @@ import {
   UserX,
   X,
 } from "lucide-react";
-import { activeTabAtom, credentialsAtom, demoModeAtom, isLoggedInAtom } from "@/store";
+import {
+  activeRegNumberAtom,
+  activeTabAtom,
+  credentialsAtom,
+  demoModeAtom,
+  isLoggedInAtom,
+  unifiedIdentityAtom,
+} from "@/store";
 import { getTypedStorageItem, setTypedStorageItem, removeTypedStorageItem } from "@/lib/storage";
 import {
   callClassmates,
@@ -63,30 +70,17 @@ import { storage } from "@/lib/storage";
 import { hasStoredVtopCredentials } from "@/components/custom/app/readBootstrapSnapshot";
 import { getAssetPath } from "@/lib/utils";
 import { syncCurrentUserPostHogIdentity, trackFeatureUsage } from "@/lib/posthog";
-import posthog from "posthog-js";
+import posthog from "@/lib/posthogClient";
 import { forgetStoredCredentials, SIGNED_OUT_EVENT } from "@/lib/forgetDevice";
 import { getActiveRegNumber } from "@/lib/social/identity";
 import ThemeToggle from "@/components/custom/ThemeToggle";
-import {
-  FOCUS_RING,
-  FOCUS_RING_INSET,
-  FOCUS_RING_OFFSET,
-  GHOST_BUTTON,
-  LIST_ROW,
-  LIST_SHELL,
-  SPINNER_ICON,
-  TEXT_BLOCK,
-  TILE_CARD,
-  TONE_ICON_TILE,
-} from "@/lib/uiTokens";
+import { GHOST_BUTTON, LIST_ROW, LIST_SHELL, TILE_CARD, TONE_ICON_TILE } from "@/lib/uiTokens";
 import {
   IconButton,
   ListSkeleton,
   PageShell,
-  RadioGroup,
   SectionHeader,
   SegmentedControl,
-  StatTile,
   Switch,
   ToneBadge,
 } from "../shared/primitives";
@@ -103,7 +97,6 @@ export interface FriendFinderTabProps {
   onRequestSignIn?: () => void;
 }
 
-const REGISTERED = "registered";
 const CLASSMATES_PATH = "/?open=friend-finder";
 const FRIEND_FINDER_CACHE_KEY_PREFIX = "amaze_friend_finder_cache_";
 
@@ -127,8 +120,12 @@ export function setCachedFriendFinderState(sem: string, state: ClassmatesState |
   } catch {}
 }
 
-const PRIMARY_BUTTON = `inline-flex items-center justify-center gap-2 rounded-2xl bg-primary hover:bg-primary/90 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 text-primary-foreground font-bold px-5 py-3 text-sm shadow-xs transition-all cursor-pointer ${FOCUS_RING} ${FOCUS_RING_OFFSET}`;
-const ACTION_BUTTON = `${GHOST_BUTTON} justify-center py-2.5 text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed ${FOCUS_RING}`;
+const PRIMARY_BUTTON =
+  "inline-flex items-center justify-center gap-2 rounded-2xl bg-primary hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 text-primary-foreground font-bold px-5 py-3 text-sm shadow-brutal-sm border-2 border-border-ink transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-ink focus-visible:ring-offset-2 focus-visible:ring-offset-background";
+const ACTION_BUTTON = `${GHOST_BUTTON} justify-center py-2.5 text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-ink`;
+
+/** Classmates shown per section row before "+N more". */
+const PREVIEW_PEOPLE = 6;
 
 const AVATAR_TONES = ["indigo", "emerald", "amber", "violet", "sky", "red"] as const;
 
@@ -148,7 +145,7 @@ function Avatar({ person, size = "md" }: { person: Pick<ClassmatePerson, "handle
   return (
     <span
       aria-hidden
-      className={`${dims} ${avatarTone(person.handle)} rounded-full border flex items-center justify-center shrink-0 font-black font-outfit`}
+      className={`${dims} ${avatarTone(person.handle)} rounded-full border flex items-center justify-center shrink-0 font-bold font-outfit`}
     >
       {initials(person.name)}
     </span>
@@ -156,7 +153,7 @@ function Avatar({ person, size = "md" }: { person: Pick<ClassmatePerson, "handle
 }
 
 function VerifiedTick({ className = "w-4 h-4" }: { className?: string }) {
-  return <BadgeCheck className={`${className} text-emerald-500 shrink-0`} aria-label="Registered in VTOP" />;
+  return <BadgeCheck className={`${className} text-success-foreground shrink-0`} aria-label="Registered in VTOP" />;
 }
 
 /**
@@ -455,8 +452,8 @@ function PersonChip({
             }
           : undefined
       }
-      className={`inline-flex items-center gap-1.5 rounded-2xl border border-border-strong dark:border-border bg-surface pl-1 pr-2.5 py-1 text-xs font-semibold text-text-heading max-w-full ${FOCUS_RING} ${
-        onClick ? "cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors active:scale-95" : ""
+      className={`inline-flex items-center gap-1.5 rounded-2xl border border-border-strong dark:border-border bg-surface pl-1 pr-2.5 py-1 text-xs font-semibold text-text-heading max-w-full ${
+        onClick ? "cursor-pointer hover:bg-surface-hover transition-colors" : ""
       }`}
     >
       <Avatar person={person} size="sm" />
@@ -465,7 +462,7 @@ function PersonChip({
         {person.regNo && isVitRegistrationNumber(person.regNo) ? ` (${person.regNo})` : ""}
       </span>
       {isMarked && markLabel ? (
-        <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20">
+        <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-warning-surface text-warning-foreground border border-border-ink">
           {markLabel}
         </span>
       ) : null}
@@ -493,10 +490,7 @@ function TrustPoints() {
         </li>
       ))}
       <li className="pt-1 text-xs text-muted-foreground pl-11">
-        <Link
-          href="/friend-finder/disclaimer"
-          className="text-indigo-600 dark:text-indigo-400 underline hover:opacity-80 font-medium"
-        >
+        <Link href="/friend-finder/disclaimer" className="text-primary underline hover:opacity-80 font-medium">
           Read Sharing & Liability Disclaimer →
         </Link>
       </li>
@@ -515,8 +509,8 @@ function Notice({
 }) {
   const palette =
     tone === "red"
-      ? "border-red-500/25 bg-red-500/10 text-red-700 dark:text-red-300"
-      : "border-amber-500/25 bg-amber-500/10 text-amber-800 dark:text-amber-200";
+      ? "border-border-ink bg-danger-surface text-danger-foreground"
+      : "border-border-ink bg-warning-surface text-amber-800 dark:text-amber-200";
   return (
     <div
       role="alert"
@@ -550,7 +544,7 @@ function InviteButton({ className = "" }: { className?: string }) {
   };
   return (
     <button type="button" onClick={() => void invite()} className={`${ACTION_BUTTON} ${className}`}>
-      {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Share2 className="w-3.5 h-3.5" />}
+      {copied ? <Check className="w-3.5 h-3.5 text-success-foreground" /> : <Share2 className="w-3.5 h-3.5" />}
       {copied ? "Link copied" : "Invite friends"}
     </button>
   );
@@ -577,7 +571,7 @@ function SectionCard({
           onClick();
         }
       }}
-      className={`px-4 py-4 space-y-3 ${FOCUS_RING_INSET} ${onClick ? "cursor-pointer hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40 active:scale-[0.99] transition-all" : ""}`}
+      className={`px-4 py-4 space-y-3 ${onClick ? "cursor-pointer hover:bg-surface-hover active:scale-[0.99] transition-all" : ""}`}
     >
       <div className="flex items-start gap-3">
         <span
@@ -585,9 +579,9 @@ function SectionCard({
         >
           <BookOpen className="w-4 h-4" />
         </span>
-        <div className={TEXT_BLOCK}>
+        <div className="min-w-0 flex-1">
           <p className="text-sm font-bold text-text-heading leading-snug">
-            <span className="font-outfit font-black tracking-tight">{entry.code}</span>
+            <span className="font-outfit font-bold tracking-tight">{entry.code}</span>
             <span className="text-muted-foreground font-medium"> · </span>
             {entry.title.replace(/\s+-\s*|-\s+/g, "-")}
           </p>
@@ -599,25 +593,27 @@ function SectionCard({
               <UserRound className="w-3 h-3 shrink-0" />
               <span className="truncate">{displayName(entry.faculty)}</span>
             </span>
-            <span className="uppercase tracking-wide text-xs font-bold">{entry.type}</span>
+            <span className="font-label text-xs font-bold">{entry.type}</span>
           </p>
         </div>
         <div className="flex items-center gap-1.5 shrink-0 self-center pl-1">
           <span
             aria-label={`${count} ${count === 1 ? "classmate" : "classmates"}`}
             title={`${count} ${count === 1 ? "classmate" : "classmates"}`}
-            className={`text-2xl sm:text-[32px] font-black font-outfit tracking-tight leading-none tabular-nums ${
-              count ? "text-indigo-600 dark:text-indigo-400" : "text-zinc-300 dark:text-zinc-600"
+            className={`text-2xl sm:text-3xl font-bold font-outfit tracking-tight leading-none ${
+              count ? "text-primary" : "text-text-muted "
             }`}
           >
             {count}
           </span>
-          {onClick && <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />}
+          {onClick && <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />}
         </div>
       </div>
       {count ? (
+        // List rows show the first 6 (owner: "compact it"); the rest are a
+        // "+N more" chip that opens the section. The section page shows all.
         <div className="flex flex-wrap gap-1.5 sm:pl-[52px]">
-          {entry.people.map((p) => {
+          {(onClick ? entry.people.slice(0, PREVIEW_PEOPLE) : entry.people).map((p) => {
             const isMarked = p.enrollmentRole === "theory" || p.enrollmentRole === "lab";
             const markLabel =
               p.enrollmentRole === "theory" ? "ETH only" : p.enrollmentRole === "lab" ? "ELA only" : undefined;
@@ -639,6 +635,11 @@ function SectionCard({
               />
             );
           })}
+          {onClick && count > PREVIEW_PEOPLE && (
+            <span className="inline-flex items-center rounded-2xl border-2 border-border-ink bg-surface-secondary px-2.5 py-1 font-mono text-xs font-bold text-text-heading">
+              +{count - PREVIEW_PEOPLE} more
+            </span>
+          )}
         </div>
       ) : null}
     </div>
@@ -659,7 +660,7 @@ function AmazeCCLogoLeading() {
   return (
     <Link
       href="/"
-      className="inline-flex items-center transition-transform active:scale-95 py-0.5"
+      className="inline-flex items-center transition-transform py-0.5"
       title="AmazeCC Home"
       aria-label="AmazeCC Home"
     >
@@ -719,9 +720,54 @@ export default function FriendFinderTab({
   const [openedFromHome, setOpenedFromHome] = useState(false);
   const launchSourceRead = useRef(false);
 
-  const [state, setState] = useState<ClassmatesState | null>(() => {
+  const [rawState, setState] = useState<ClassmatesState | null>(() => {
     return vtopSemester ? getCachedFriendFinderState(vtopSemester) : null;
   });
+
+  // Only classmates from your own batch by default (user: a 2nd year was
+  // shown 1st-year "classmates"). The batch is the two-digit year a VIT
+  // registration number starts with (25BCE... = 2025). People with no
+  // registration number are kept: their year is unknown, not different.
+  const activeReg = useAtomValue(activeRegNumberAtom);
+  const vtopUsername = useAtomValue(credentialsAtom)?.VtopUsername;
+  // The registration number comes from the synced identity first: the VTOP
+  // login lives in the encrypted vault, and activeRegNumberAtom is only set
+  // by some flows (with a real account both were empty, so the batch filter
+  // never switched on and 26B freshers showed up; seen 2026-11-20).
+  const identityReg = useAtomValue(unifiedIdentityAtom)?.regNumber;
+  // getActiveRegNumber() also reads the session, payments, profile and
+  // attendance caches, so it finds the number when the atoms are empty.
+  // First candidate that really is a VIT registration number (25BCE1234):
+  // with a real account the identity "regNumber" held a non-reg value, so
+  // taking the first non-empty one left the batch unknown.
+  const myRegNo = useMemo(
+    () =>
+      [identityReg, activeReg, vtopUsername, getActiveRegNumber()]
+        .map((v) =>
+          String(v ?? "")
+            .trim()
+            .toUpperCase(),
+        )
+        .find((v) => /^\d{2}[A-Z]{3}\d{4}$/.test(v)) ?? "",
+    // rawState: re-read once classmates load, after the caches are filled
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [identityReg, activeReg, vtopUsername, rawState],
+  );
+  const myBatch = /^\d{2}[A-Z]/.test(myRegNo) ? myRegNo.slice(0, 2) : "";
+  const [includeOtherBatches, setIncludeOtherBatches] = useState(false);
+  const state = useMemo<ClassmatesState | null>(() => {
+    if (!rawState || !myBatch || includeOtherBatches) return rawState;
+    const sameBatch = (reg?: string) => !reg || !/^\d{2}[A-Z]/i.test(reg) || reg.slice(0, 2) === myBatch;
+    return {
+      ...rawState,
+      overlaps: (rawState.overlaps ?? []).filter((o) => sameBatch(o.regNo)),
+      sections: (rawState.sections ?? []).map((sec) => ({
+        ...sec,
+        people: (sec.people ?? []).filter((p) => sameBatch(p.regNo)),
+        registerNos: sec.registerNos?.filter((r) => sameBatch(r)),
+      })),
+    };
+  }, [rawState, myBatch, includeOtherBatches]);
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -1065,10 +1111,10 @@ export default function FriendFinderTab({
       >
         <div className="space-y-4 p-1">
           {/* User Details Card */}
-          <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-800/50 border border-border-subtle space-y-3">
+          <div className="p-4 rounded-2xl bg-surface-secondary border border-border-subtle space-y-3">
             <div className="flex items-center gap-3">
               <Avatar person={{ handle: me.handle, name: me.name }} size="md" />
-              <div className={TEXT_BLOCK}>
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <h4 className="text-base font-bold text-text-heading truncate">{displayName(me.name)}</h4>
                   {me.source === "registered" ? <VerifiedTick /> : null}
@@ -1080,13 +1126,13 @@ export default function FriendFinderTab({
             </div>
 
             <div className="grid grid-cols-2 gap-2 pt-1">
-              <div className="p-2.5 rounded-xl bg-white dark:bg-zinc-900/60 border border-border-subtle/60">
+              <div className="p-2.5 rounded-xl bg-surface border border-border-subtle/60">
                 <span className="block text-xs font-medium text-muted-foreground">Classes Shared</span>
                 <span className="text-xs font-bold text-text-heading">
                   {me.classIds.length} {me.classIds.length === 1 ? "class" : "classes"}
                 </span>
               </div>
-              <div className="p-2.5 rounded-xl bg-white dark:bg-zinc-900/60 border border-border-subtle/60">
+              <div className="p-2.5 rounded-xl bg-surface border border-border-subtle/60">
                 <span className="block text-xs font-medium text-muted-foreground">Status</span>
                 <div className="flex items-center gap-1 mt-0.5">
                   <ToneBadge size="sm" tone={me.source === "registered" ? "emerald" : "indigo"}>
@@ -1103,7 +1149,7 @@ export default function FriendFinderTab({
                   {state.handles.map((handle) => (
                     <span
                       key={handle}
-                      className="px-2 py-1 rounded-lg bg-white dark:bg-zinc-900/60 border border-border-subtle/60 text-xs font-mono text-text-heading"
+                      className="px-2 py-1 rounded-lg bg-surface border border-border-subtle/60 text-xs font-mono text-text-heading"
                     >
                       {handle}
                     </span>
@@ -1113,7 +1159,7 @@ export default function FriendFinderTab({
             ) : null}
           </div>
           {/* Visibility Switch */}
-          <div className="flex items-center justify-between p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-800/40 border border-border-subtle">
+          <div className="flex items-center justify-between p-3.5 rounded-2xl bg-surface-secondary border border-border-subtle">
             <div>
               <p className="text-xs font-bold text-text-heading">Visible to classmates</p>
               <p className="text-xs text-muted-foreground">
@@ -1146,7 +1192,7 @@ export default function FriendFinderTab({
               className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
                 confirmingRemove
                   ? "!bg-red-500 !text-white hover:!bg-red-600 shadow-sm"
-                  : "!bg-red-500/10 !text-red-600 dark:!text-red-400 hover:!bg-red-500/15 border border-red-500/20"
+                  : "!bg-danger-surface !text-danger-foreground dark:!text-danger-foreground hover:!bg-danger-surface border border-border-ink"
               }`}
             >
               <span className="flex items-center gap-2">
@@ -1173,11 +1219,11 @@ export default function FriendFinderTab({
               className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
                 confirmingLogout
                   ? "!bg-rose-600 !text-white hover:!bg-rose-700 shadow-sm"
-                  : "bg-zinc-100 hover:bg-zinc-200/80 dark:bg-zinc-800/80 dark:hover:bg-zinc-700/80 text-zinc-700 dark:text-zinc-200 border border-border-subtle"
+                  : "bg-surface-secondary hover:bg-surface-tertiary text-text-primary border border-border-subtle"
               }`}
             >
               <span className="flex items-center gap-2">
-                <LogOut className="w-4 h-4 text-rose-500" />
+                <LogOut className="w-4 h-4 text-danger-foreground" />
                 {confirmingLogout ? "Tap again to log out" : "Log out"}
               </span>
               <ChevronRight className="w-4 h-4 opacity-70" />
@@ -1283,14 +1329,14 @@ export default function FriendFinderTab({
                       setSelectedClassId(entry.id);
                     }
                   }}
-                  className={`${LIST_ROW} cursor-pointer hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40 transition-all active:scale-[0.99] ${FOCUS_RING_INSET}`}
+                  className={`${LIST_ROW} cursor-pointer hover:bg-surface-hover transition-all`}
                 >
                   <span
                     className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${TONE_ICON_TILE.indigo}`}
                   >
                     <BookOpen className="w-4 h-4" />
                   </span>
-                  <div className={TEXT_BLOCK}>
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <p className="text-sm font-bold text-text-heading truncate">
                         {`${entry.code} · ${entry.title.replace(/\s+-\s*|-\s+/g, "-")}`}
@@ -1309,7 +1355,7 @@ export default function FriendFinderTab({
                       ) : null}
                     </p>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
                 </div>
               );
             })}
@@ -1349,7 +1395,7 @@ export default function FriendFinderTab({
     e.needsAmazeIdSignIn ? (
       <button
         type="button"
-        className={`${ACTION_BUTTON} !bg-indigo-500 !text-white hover:!bg-indigo-600`}
+        className={`${ACTION_BUTTON} !bg-primary !text-primary-foreground hover:!bg-primary`}
         onClick={signInInteractive}
       >
         <LogIn className="w-3.5 h-3.5" /> Sign in with Amaze ID
@@ -1357,7 +1403,7 @@ export default function FriendFinderTab({
     ) : e.needsSignIn ? (
       <button
         type="button"
-        className={`${ACTION_BUTTON} !bg-indigo-500 !text-white hover:!bg-indigo-600`}
+        className={`${ACTION_BUTTON} !bg-primary !text-primary-foreground hover:!bg-primary`}
         disabled={reauthing}
         onClick={() => void reauthenticate(e.retry)}
       >
@@ -1386,7 +1432,7 @@ export default function FriendFinderTab({
             <span className={`w-14 h-14 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.indigo}`}>
               <UsersRound className="w-7 h-7" />
             </span>
-            <h3 className="text-xl font-black font-outfit tracking-tight text-text-heading">
+            <h3 className="text-lg sm:text-xl font-bold font-outfit tracking-tight text-text-heading">
               {isDemo ? "Sign in to find your classmates" : "Find who's in your classes"}
             </h3>
             <p className="text-sm text-muted-foreground max-w-sm">
@@ -1450,7 +1496,7 @@ export default function FriendFinderTab({
           >
             <AlertTriangle className="w-7 h-7" />
           </span>
-          <h3 className="text-xl font-black font-outfit tracking-tight text-text-heading">
+          <h3 className="text-lg font-bold font-outfit tracking-tight text-text-heading">
             Switch to the upcoming winter course list
           </h3>
           <p className="text-sm text-muted-foreground max-w-sm mx-auto">
@@ -1541,7 +1587,7 @@ export default function FriendFinderTab({
                       const fac = selectedEntry.theorySection?.offering?.faculty || selectedEntry.faculty;
                       openFacultyReview({ name: fac, courseCode: selectedEntry.code });
                     }}
-                    className={`${ACTION_BUTTON} !border !border-indigo-500/30 !bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 hover:!bg-indigo-500/20`}
+                    className={`${ACTION_BUTTON} !border !border-border-ink !bg-secondary text-secondary-foreground hover:!bg-secondary`}
                   >
                     <Star className="w-3.5 h-3.5 fill-current" />
                     Faculty reviews
@@ -1551,7 +1597,7 @@ export default function FriendFinderTab({
 
               {/* Theory and Lab components breakdown */}
               {isSameFaculty(selectedEntry.theorySection?.offering, selectedEntry.labSection?.offering) ? (
-                <div className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-800/40 border border-border-subtle space-y-2.5 pt-2 border-t border-border-strong dark:border-border">
+                <div className="p-3.5 rounded-2xl bg-surface-secondary border border-border-subtle space-y-2.5 pt-2 border-t border-border-strong dark:border-border">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <ToneBadge size="sm" tone="indigo">
@@ -1570,7 +1616,7 @@ export default function FriendFinderTab({
                           courseCode: selectedEntry.code,
                         })
                       }
-                      className={`${ACTION_BUTTON} !py-1 !px-2 !text-xs !border !border-indigo-500/30 !bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 hover:!bg-indigo-500/20`}
+                      className={`${ACTION_BUTTON} !py-1 !px-2 !text-xs !border !border-border-ink !bg-secondary text-secondary-foreground hover:!bg-secondary`}
                     >
                       <Star className="w-3 h-3 fill-current" />
                       Review
@@ -1597,7 +1643,7 @@ export default function FriendFinderTab({
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-border-strong dark:border-border">
                   {/* Theory (ETH) */}
-                  <div className="p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/40 border border-border-subtle space-y-2">
+                  <div className="p-3 rounded-2xl bg-surface-secondary border border-border-subtle space-y-2">
                     <div className="flex items-center justify-between">
                       <ToneBadge size="sm" tone="indigo">
                         Theory (ETH)
@@ -1610,7 +1656,7 @@ export default function FriendFinderTab({
                             courseCode: selectedEntry.theorySection!.offering!.code,
                           })
                         }
-                        className={`${ACTION_BUTTON} !py-1 !px-2 !text-xs !border !border-indigo-500/30 !bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 hover:!bg-indigo-500/20`}
+                        className={`${ACTION_BUTTON} !py-1 !px-2 !text-xs !border !border-border-ink !bg-secondary text-secondary-foreground hover:!bg-secondary`}
                       >
                         <Star className="w-3 h-3 fill-current" />
                         Review
@@ -1635,7 +1681,7 @@ export default function FriendFinderTab({
                   </div>
 
                   {/* Lab (ELA) */}
-                  <div className="p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/40 border border-border-subtle space-y-2">
+                  <div className="p-3 rounded-2xl bg-surface-secondary border border-border-subtle space-y-2">
                     <div className="flex items-center justify-between">
                       <ToneBadge size="sm" tone="emerald">
                         Lab (ELA)
@@ -1648,7 +1694,7 @@ export default function FriendFinderTab({
                             courseCode: selectedEntry.labSection!.offering!.code,
                           })
                         }
-                        className={`${ACTION_BUTTON} !py-1 !px-2 !text-xs !border !border-indigo-500/30 !bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 hover:!bg-indigo-500/20`}
+                        className={`${ACTION_BUTTON} !py-1 !px-2 !text-xs !border !border-border-ink !bg-secondary text-secondary-foreground hover:!bg-secondary`}
                       >
                         <Star className="w-3 h-3 fill-current" />
                         Review
@@ -1675,19 +1721,19 @@ export default function FriendFinderTab({
               )}
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-border-strong dark:border-border">
-                <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/50">
+                <div className="p-2.5 rounded-xl bg-surface-secondary">
                   <span className="block text-xs font-medium text-muted-foreground">Course Code</span>
                   <span className="text-xs font-bold text-text-heading">{selectedEntry.code}</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/50">
+                <div className="p-2.5 rounded-xl bg-surface-secondary">
                   <span className="block text-xs font-medium text-muted-foreground">Total Credits</span>
                   <span className="text-xs font-bold text-text-heading">{selectedEntry.credits}</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/50">
+                <div className="p-2.5 rounded-xl bg-surface-secondary">
                   <span className="block text-xs font-medium text-muted-foreground">Type</span>
                   <span className="text-xs font-bold text-text-heading uppercase">Embedded</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/50">
+                <div className="p-2.5 rounded-xl bg-surface-secondary">
                   <span className="block text-xs font-medium text-muted-foreground">
                     {selectedEntry.classIds.length > 1 ? "Class Numbers" : "Class Number"}
                   </span>
@@ -1723,7 +1769,7 @@ export default function FriendFinderTab({
                 <button
                   type="button"
                   onClick={() => openFacultyReview({ name: selectedEntry.faculty, courseCode: selectedEntry.code })}
-                  className={`${ACTION_BUTTON} !border !border-indigo-500/30 !bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 hover:!bg-indigo-500/20`}
+                  className={`${ACTION_BUTTON} !border !border-border-ink !bg-secondary text-secondary-foreground hover:!bg-secondary`}
                 >
                   <Star className="w-3.5 h-3.5 fill-current" />
                   Faculty reviews
@@ -1731,19 +1777,19 @@ export default function FriendFinderTab({
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-border-strong dark:border-border">
-                <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/50">
+                <div className="p-2.5 rounded-xl bg-surface-secondary">
                   <span className="block text-xs font-medium text-muted-foreground">Course Code</span>
                   <span className="text-xs font-bold text-text-heading">{selectedEntry.code}</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/50">
+                <div className="p-2.5 rounded-xl bg-surface-secondary">
                   <span className="block text-xs font-medium text-muted-foreground">Credits</span>
                   <span className="text-xs font-bold text-text-heading">{selectedEntry.credits}</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/50">
+                <div className="p-2.5 rounded-xl bg-surface-secondary">
                   <span className="block text-xs font-medium text-muted-foreground">Type</span>
                   <span className="text-xs font-bold text-text-heading uppercase">{selectedEntry.type}</span>
                 </div>
-                <div className="p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/50">
+                <div className="p-2.5 rounded-xl bg-surface-secondary">
                   <span className="block text-xs font-medium text-muted-foreground">Class Number</span>
                   <span className="text-xs font-mono font-bold text-text-heading break-all whitespace-normal select-all">
                     {selectedEntry.id}
@@ -1774,10 +1820,10 @@ export default function FriendFinderTab({
                           handlePersonClick(p);
                         }
                       }}
-                      className={`flex items-center gap-3 px-4 py-3 border-b last:border-b-0 border-border-subtle cursor-pointer hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40 active:scale-[0.99] transition-all ${FOCUS_RING_INSET}`}
+                      className="flex items-center gap-3 px-4 py-3 border-b last:border-b-0 border-border-subtle cursor-pointer hover:bg-surface-hover active:scale-[0.99] transition-all"
                     >
                       <Avatar person={p} />
-                      <div className={TEXT_BLOCK}>
+                      <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="text-sm font-bold text-text-heading truncate">
                             {displayName(p.name) || p.handle}
@@ -1804,7 +1850,7 @@ export default function FriendFinderTab({
                             Verified
                           </ToneBadge>
                         )}
-                        <ChevronRight className="w-4 h-4 text-zinc-400" />
+                        <ChevronRight className="w-4 h-4 text-text-muted" />
                       </div>
                     </div>
                   );
@@ -1831,14 +1877,6 @@ export default function FriendFinderTab({
     const publish = () => {
       void run({ op: "publish", source: "registered" }, "action");
     };
-    const options = [
-      {
-        value: REGISTERED,
-        label: "My registered timetable",
-        icon: <BadgeCheck className="w-4 h-4" />,
-        description: "Read from VTOP after registration. Others see you as verified.",
-      },
-    ];
 
     return (
       <PageShell
@@ -1865,7 +1903,7 @@ export default function FriendFinderTab({
                 >
                   <Sparkles className="w-6 h-6" />
                 </span>
-                <h3 className="text-xl font-black font-outfit tracking-tight text-text-heading">
+                <h3 className="text-lg sm:text-xl font-bold font-outfit tracking-tight text-text-heading">
                   {editing ? "Change what you share" : "See who's in your classes"}
                 </h3>
                 <p className="text-sm text-muted-foreground">
@@ -1873,9 +1911,9 @@ export default function FriendFinderTab({
                 </p>
               </div>
               <TrustPoints />
-              <div className="flex items-center gap-2 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 px-3 py-2.5">
-                <UsersRound className="w-4 h-4 text-indigo-500 shrink-0" />
-                <span className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+              <div className="flex items-center gap-2 rounded-2xl bg-secondary border border-border-ink px-3 py-2.5">
+                <UsersRound className="w-4 h-4 text-primary shrink-0" />
+                <span className="text-xs font-semibold text-primary">
                   {state.participants.toLocaleString()} {state.participants === 1 ? "student has" : "students have"}{" "}
                   joined this semester
                 </span>
@@ -1883,8 +1921,10 @@ export default function FriendFinderTab({
             </div>
 
             <div className={`${TILE_CARD} space-y-4`}>
-              <SectionHeader title="What to share" />
-              <RadioGroup name="friend-finder-source" options={options} value={REGISTERED} onChange={() => {}} />
+              <SectionHeader title="My registered timetable" />
+              <p className="text-sm text-muted-foreground">
+                Your registered timetable from VTOP is shared. Others see you as verified.
+              </p>
               <div className="flex flex-col-reverse sm:flex-row gap-2 pt-1">
                 {editing ? (
                   <button
@@ -1904,7 +1944,7 @@ export default function FriendFinderTab({
                   disabled={busy}
                   onClick={publish}
                 >
-                  {busy ? <Loader2 className={SPINNER_ICON} /> : <UsersRound className="w-4 h-4" />}
+                  {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <UsersRound className="w-4 h-4" />}
                   {busy ? "Sharing…" : editing ? "Save and update matches" : "Share and find classmates"}
                 </button>
               </div>
@@ -1929,8 +1969,8 @@ export default function FriendFinderTab({
       leading={standaloneLogo ? <AmazeCCLogoLeading /> : undefined}
       onBack={standaloneLogo ? undefined : (onBack ?? (openedFromHome ? () => setActiveTab("home") : undefined))}
       eyebrow={
-        <span className="font-black tracking-tight text-zinc-700 dark:text-zinc-200">
-          Amaze<span className="text-indigo-600 dark:text-indigo-400">CC</span>
+        <span className="font-bold tracking-tight text-text-primary">
+          Amaze<span className="text-primary">CC</span>
         </span>
       }
       title="Find your friend"
@@ -1950,7 +1990,7 @@ export default function FriendFinderTab({
             title={copied ? "Link copied" : "Share with friends"}
             aria-label="Share"
           >
-            {copied ? <Check className="w-4 h-4 text-emerald-500" /> : <Share2 className="w-4 h-4" />}
+            {copied ? <Check className="w-4 h-4 text-success-foreground" /> : <Share2 className="w-4 h-4" />}
           </IconButton>
           <IconButton onClick={() => setIsProfileOpen(true)} title="Profile" aria-label="Profile">
             <UserRound className="w-4 h-4" />
@@ -1974,6 +2014,20 @@ export default function FriendFinderTab({
           />
         </div>
 
+        {myBatch && (
+          <label className="flex items-center justify-between gap-3 rounded-[10px] border-2 border-border-ink bg-surface-secondary px-3 py-2">
+            <span className="text-sm text-text-primary">
+              <span className="font-bold">Only my batch (20{myBatch})</span>
+              <span className="block text-xs text-text-muted">Turn off to include students from other years</span>
+            </span>
+            <Switch
+              label="Only my batch"
+              checked={!includeOtherBatches}
+              onCheckedChange={(on) => setIncludeOtherBatches(!on)}
+            />
+          </label>
+        )}
+
         {!me.discoverable ? (
           <div className={`${TILE_CARD} text-center space-y-3`}>
             <span
@@ -1981,7 +2035,7 @@ export default function FriendFinderTab({
             >
               <EyeOff className="w-7 h-7" />
             </span>
-            <h3 className="text-xl font-black font-outfit tracking-tight text-text-heading">You&apos;re hidden</h3>
+            <h3 className="text-lg font-bold font-outfit tracking-tight text-text-heading">You&apos;re hidden</h3>
             <p className="text-sm text-muted-foreground max-w-sm mx-auto">
               Nobody can see you, and you can&apos;t see anyone either. Your classes are still saved.
             </p>
@@ -1996,22 +2050,13 @@ export default function FriendFinderTab({
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 gap-2 sm:gap-3">
-              <StatTile
-                label="Classmates"
-                value={uniqueClassmates}
-                sub={<span className="text-xs text-muted-foreground">found</span>}
-                tone="indigo"
-                height="h-24 sm:h-28"
-              />
-              <StatTile
-                label="Joined"
-                value={state.participants.toLocaleString()}
-                sub={<span className="text-xs text-muted-foreground">students</span>}
-                tone="neutral"
-                height="h-24 sm:h-28"
-              />
-            </div>
+            {/* One line, not two cramped tiles (owner). */}
+            <p className="px-1 text-sm text-text-muted">
+              <span className="font-mono font-bold text-text-heading">{uniqueClassmates}</span>{" "}
+              {uniqueClassmates === 1 ? "classmate" : "classmates"} found ·{" "}
+              <span className="font-mono font-bold text-text-heading">{state.participants.toLocaleString()}</span>{" "}
+              students joined
+            </p>
 
             {grouping === "classes" ? (
               <section className="space-y-3">
@@ -2038,7 +2083,7 @@ export default function FriendFinderTab({
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search friends by name, reg no, or course…"
                     aria-label="Search friends"
-                    className="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-surface border border-border-strong dark:border-border text-sm text-text-heading placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-indigo-500/50 transition-all font-medium"
+                    className="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-surface border border-border-strong dark:border-border text-sm text-text-heading placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-border-ink transition-all font-medium"
                   />
                   {searchQuery ? (
                     <button
@@ -2088,10 +2133,10 @@ export default function FriendFinderTab({
                               setSelectedFriend(o);
                             }
                           }}
-                          className={`${LIST_ROW} cursor-pointer hover:bg-zinc-50/70 dark:hover:bg-zinc-800/40 active:scale-[0.99] transition-all ${FOCUS_RING_INSET}`}
+                          className={`${LIST_ROW} cursor-pointer hover:bg-surface-hover active:scale-[0.99] transition-all`}
                         >
                           <Avatar person={o} />
-                          <div className={TEXT_BLOCK}>
+                          <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 flex-wrap">
                               <span className="text-sm font-bold text-text-heading truncate">
                                 {displayName(o.name) || o.handle}
@@ -2124,11 +2169,11 @@ export default function FriendFinderTab({
                             <span
                               aria-label={`${o.shared} ${o.shared === 1 ? "class" : "classes"} shared`}
                               title={`${o.shared} ${o.shared === 1 ? "class" : "classes"} shared`}
-                              className="text-2xl sm:text-[32px] font-black font-outfit tracking-tight leading-none tabular-nums text-indigo-600 dark:text-indigo-400 min-w-[24px] text-right"
+                              className="text-2xl sm:text-3xl font-bold font-outfit tracking-tight leading-none text-primary min-w-[24px] text-right"
                             >
                               {o.shared}
                             </span>
-                            <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+                            <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
                           </div>
                         </div>
                       );
@@ -2145,7 +2190,7 @@ export default function FriendFinderTab({
                     <button
                       type="button"
                       onClick={() => setSearchQuery("")}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface border border-border-strong text-xs font-semibold text-text-heading hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors mt-2 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface border border-border-strong text-xs font-semibold text-text-heading hover:bg-surface-hover transition-colors mt-2 cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" /> Clear search
                     </button>
