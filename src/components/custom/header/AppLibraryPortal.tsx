@@ -371,7 +371,7 @@ const AppLibraryPortal = memo(
                 <button
                   key={tab.id}
                   onClick={() => togglePin(tab.id)}
-                  className={`hit-expand flex items-center gap-1 px-3 py-1.5 rounded-xl text-sm font-semibold border transition-all cursor-pointer select-none ${
+                  className={`relative hit-expand flex items-center gap-1 px-3 py-1.5 rounded-xl text-sm font-semibold border transition-all cursor-pointer select-none ${
                     isPinned
                       ? "bg-primary border-primary text-primary-foreground shadow-xs"
                       : atLimit
@@ -393,7 +393,7 @@ const AppLibraryPortal = memo(
             type="button"
             onClick={() => setEditingPins((value) => !value)}
             aria-expanded={editingPins}
-            className="hit-expand flex items-center gap-1 py-1 text-sm font-bold text-info hover:underline cursor-pointer"
+            className="relative hit-expand flex items-center gap-1 py-1 text-sm font-bold text-info hover:underline cursor-pointer"
           >
             {editingPins ? "Done editing pins" : "Edit pins"}
             <ChevronRight className={`h-3.5 w-3.5 transition-transform ${editingPins ? "rotate-90" : ""}`} />
@@ -412,7 +412,7 @@ const AppLibraryPortal = memo(
               <button
                 key={t}
                 onClick={(e) => handleThemeChange(t, e)}
-                className={`hit-expand flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold capitalize transition-all cursor-pointer ${
+                className={`relative hit-expand flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold capitalize transition-all cursor-pointer ${
                   theme === t
                     ? "bg-white text-info shadow-xs dark:bg-black dark:text-info"
                     : "text-gray-500 hover:text-gray-950 dark:text-gray-400 dark:hover:text-white"
