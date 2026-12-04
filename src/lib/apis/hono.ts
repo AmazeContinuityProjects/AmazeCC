@@ -27,10 +27,16 @@ export const honoDefinition: ApiDefinition = {
   auth: ["vtop", "eventhub", "amazeId", "none"],
   routeFor(op) {
     // Services live under /api/services/* on hono (legacy has them at /api/<op>).
-    const services = new Set(["curves", "marks/tokens", "enroll", "faculty/scrape", "faculty/schools"]);
+    if (op === "faculty/schools") return { method: "GET", path: "/api/services/faculty/schools" };
+    const services = new Set(["curves", "marks/tokens", "enroll", "faculty/scrape"]);
     if (services.has(op)) return { method: "POST", path: `/api/services/${op}` };
     // Public batch cohort stats: Hono exposes them at services/curves.
     if (op === "marks/stats") return { method: "POST", path: "/api/services/curves", auth: "none" };
+
+    // Events and public buses/fresher-resources live on legacy/cache, not on Hono.
+    if (op === "buses" || op === "fresher-resources" || op === "events" || op.startsWith("events/")) {
+      return null;
+    }
 
     // New first-party routes are mounted directly under /api/* and carry the
     // DPoP/AmazeID auth contract rather than the older VTOP credential flow.
@@ -52,7 +58,7 @@ export const honoDefinition: ApiDefinition = {
       "social/grant/revoke",
       "social/grant/visibility",
       "social/semester",
-      "social/ffc-match",
+      "social/ffcs-match",
       "profile/phone",
     ]);
     if (amazeIdRoutes.has(op) || op.startsWith("cabshare/") || op.startsWith("profile/") || op.startsWith("social/")) {

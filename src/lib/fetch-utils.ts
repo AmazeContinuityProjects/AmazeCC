@@ -448,19 +448,27 @@ export async function fetchWithFailover(input: RequestInfo | URL, init?: Request
   const requestAuthorization =
     new Headers(init?.headers).get("Authorization") ??
     (input instanceof Request ? input.headers.get("Authorization") : null);
-  const hasAmazeIdAuth = /^DPoP\s/i.test(requestAuthorization ?? "") || Boolean(getAccessTokenSync());
   let targetUrl = rewriteUrlIfNeeded(urlStr);
-  const targetOrigin = new URL(targetUrl).origin;
-  const isAmazeIdRequest = hasAmazeIdAuth && AMAZEID_HOSTS.has(targetOrigin);
+  const parsedTarget = new URL(targetUrl);
+  const targetOrigin = parsedTarget.origin;
+  const isAmazeIdPath =
+    parsedTarget.pathname.startsWith("/api/cabshare/") ||
+    parsedTarget.pathname.startsWith("/api/social/") ||
+    parsedTarget.pathname.startsWith("/api/profile/") ||
+    parsedTarget.pathname.startsWith("/api/admin/") ||
+    parsedTarget.pathname.startsWith("/api/services/enroll");
+  const hasExplicitDpop = /^DPoP\s/i.test(requestAuthorization ?? "");
+  const isAmazeIdRequest =
+    (hasExplicitDpop || (isAmazeIdPath && Boolean(getAccessTokenSync()))) && AMAZEID_HOSTS.has(targetOrigin);
   if (isAmazeIdRequest) {
-    // DPoP-bound tokens are only supported by the primary Worker, not the legacy backup.
-    const target = new URL(targetUrl);
-    const primary = new URL(PRIMARY_API_URL);
-    target.protocol = primary.protocol;
-    target.hostname = primary.hostname;
-    target.port = primary.port;
-    targetUrl = target.toString();
-    if (activeApiUrl !== PRIMARY_API_URL) setActiveApiUrl(PRIMARY_API_URL);
+    // DPoP-bound Amaze ID routes are served by the Cloudflare Worker (hono.amazecc.com),
+    // not api.amazecc.com. Route only this request there without mutating global activeApiUrl.
+    const workerUrl = (process.env.NEXT_PUBLIC_HONO_API_URL || "https://hono.amazecc.com").replace(/\/+$/, "");
+    const worker = new URL(workerUrl);
+    parsedTarget.protocol = worker.protocol;
+    parsedTarget.hostname = worker.hostname;
+    parsedTarget.port = worker.port;
+    targetUrl = parsedTarget.toString();
   }
 
   const prepareInput = (newUrl: string): RequestInfo | URL => {
