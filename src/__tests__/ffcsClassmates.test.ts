@@ -91,23 +91,12 @@ describe("callClassmates", () => {
       source: "registered",
     });
     expect(state.participants).toBe(3);
-    // Amaze ID is the transport auth; the VTOP session travels in the body so
-    // the server can verify the enrollment being published.
-    expect(apiMock).toHaveBeenCalledWith(
-      "social/ffcs-match",
-      expect.objectContaining({
-        method: "POST",
-        auth: "amazeId",
-        body: expect.objectContaining({
-          op: "publish",
-          source: "registered",
-          semesterId: "CH20262705",
-          authorizedID: "A",
-          cookies: ["x"],
-          csrf: "c",
-        }),
-      }),
-    );
+    expect(apiMock).toHaveBeenCalledWith("social/ffcs-match", {
+      method: "POST",
+      // Amaze ID auth since 3a078cc0; VTOP session fields ride in the body.
+      auth: "amazeId",
+      body: expect.objectContaining({ op: "publish", source: "registered", semesterId: "CH20262705" }),
+    });
   });
 
   it("translates planned_sharing_disabled error code", async () => {

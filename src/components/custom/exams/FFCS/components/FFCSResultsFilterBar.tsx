@@ -35,10 +35,6 @@ const SESSION_OPTIONS: readonly { value: TheorySession | "all"; label: string; t
   { value: "mixed", label: "Mixed", title: "Theory on both sides of the lunch break" },
 ];
 
-// Local (not a DS token): the /50 ring belongs to this bar's chips and text
-// actions, and no canonical FILTER_CHIP token exists. Written once here.
-const CHIP_FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50";
-
 export default function FFCSResultsFilterBar({
   filters,
   onChange,
@@ -64,11 +60,11 @@ export default function FFCSResultsFilterBar({
           onClick={() => onChange({ ...filters, sameBuilding: !filters.sameBuilding })}
           aria-pressed={filters.sameBuilding}
           title="Only plans whose courses share one building"
-          className={`relative hit-expand flex items-center gap-1.5 text-[12px] font-bold px-2.5 py-1 rounded-full border transition-colors cursor-pointer active:scale-[0.97] ${CHIP_FOCUS_RING} ${
+          className={`flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-[10px] border transition-colors cursor-pointer ${
             filters.sameBuilding
-              ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-500"
+              ? "bg-success-surface border-border-ink text-success-foreground"
               : "bg-surface border-border-strong text-muted-foreground hover:text-text-heading"
-          }`}
+          } min-h-9`}
         >
           <Building2 className="w-3 h-3" /> Same Building
         </button>
@@ -77,11 +73,11 @@ export default function FFCSResultsFilterBar({
           onClick={() => onChange({ ...filters, groupBySlot: !filters.groupBySlot })}
           aria-pressed={filters.groupBySlot}
           title="One row per distinct slot layout"
-          className={`relative hit-expand flex items-center gap-1.5 text-[12px] font-bold px-2.5 py-1 rounded-full border transition-colors cursor-pointer active:scale-[0.97] ${CHIP_FOCUS_RING} ${
+          className={`flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-[10px] border transition-colors cursor-pointer ${
             filters.groupBySlot
-              ? "bg-indigo-500/15 border-indigo-500/30 text-indigo-400"
+              ? "bg-secondary border-border-ink text-secondary-foreground"
               : "bg-surface border-border-strong text-muted-foreground hover:text-text-heading"
-          }`}
+          } min-h-9`}
         >
           <Layers className="w-3 h-3" /> Group by slot
         </button>
@@ -93,22 +89,22 @@ export default function FFCSResultsFilterBar({
             value={filters.facultyQuery}
             onChange={(event) => onChange({ ...filters, facultyQuery: event.target.value })}
             placeholder="Filter by faculty or code…"
-            className="w-full min-w-0 h-10 pl-2 pr-2 rounded-lg bg-surface border border-border-strong text-xs text-text-heading placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+            className="w-full min-w-0 h-8 pl-1 pr-2 rounded-lg bg-surface border border-border-strong text-xs text-text-heading placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-border-ink"
           />
           {filters.facultyQuery && (
             <button
               type="button"
               onClick={() => onChange({ ...filters, facultyQuery: "" })}
               aria-label="Clear faculty filter"
-              className={`relative hit-expand p-1.5 rounded-md text-muted-foreground hover:text-text-heading active:scale-95 transition-colors shrink-0 ${CHIP_FOCUS_RING}`}
+              className="p-1 rounded-md text-muted-foreground hover:text-text-heading transition-colors shrink-0"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           )}
         </label>
       </div>
-      <div className="flex items-center justify-between gap-2 text-[12px] font-semibold">
-        <span className={cut ? "text-amber-500" : "text-muted-foreground"} aria-live="polite">
+      <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+        <span className={cut ? "text-warning-foreground" : "text-muted-foreground"} aria-live="polite">
           {cut
             ? `${visibleCount.toLocaleString()} of ${totalCount.toLocaleString()} plans match`
             : `${totalCount.toLocaleString()} plan${totalCount === 1 ? "" : "s"}`}
@@ -117,7 +113,7 @@ export default function FFCSResultsFilterBar({
           <button
             type="button"
             onClick={() => onChange({ ...DEFAULT_RESULT_FILTERS })}
-            className={`relative hit-expand text-indigo-400 hover:text-indigo-300 active:text-indigo-200 font-bold transition-colors cursor-pointer rounded ${CHIP_FOCUS_RING}`}
+            className="text-primary hover:text-primary font-bold transition-colors cursor-pointer"
           >
             Clear filters
           </button>

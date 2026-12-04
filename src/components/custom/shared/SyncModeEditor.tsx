@@ -1,5 +1,6 @@
 "use client";
 
+import { plainErrorMessage } from "@/lib/plainError";
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Copy, Pencil, Play, Plus, Star, Trash2 } from "lucide-react";
 import BottomSheet from "./BottomSheet";
@@ -32,15 +33,15 @@ const CATEGORY_LABEL: Record<SyncOpCategory, string> = {
 };
 
 const COST_CHIP: Record<string, string> = {
-  light: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  medium: "bg-blue-500/10 text-blue-700 dark:text-blue-400",
-  heavy: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
+  light: "bg-success-surface text-success-foreground",
+  medium: "bg-secondary text-secondary-foreground",
+  heavy: "bg-warning-surface text-warning-foreground",
 };
 
 const AUTH_BADGE: Record<string, string> = {
-  vtop: "bg-violet-500/10 text-violet-700 dark:text-violet-400",
+  vtop: "bg-secondary text-secondary-foreground",
   eventhub: "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400",
-  none: "bg-zinc-500/10 text-zinc-500 dark:text-zinc-400",
+  none: "bg-surface-secondary text-text-muted",
 };
 
 const AUTH_LABEL: Record<string, string> = {
@@ -192,7 +193,7 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
       setError(null);
       refresh();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save mode");
+      setError(plainErrorMessage(e, "Could not save mode."));
     }
   };
 
@@ -293,7 +294,7 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
       <button
         onClick={() => onSetDefault(m.id)}
         className={`p-1.5 rounded-lg cursor-pointer ${
-          isDefault ? "text-amber-500" : "text-slate-300 dark:text-zinc-600 hover:text-amber-500"
+          isDefault ? "text-warning-foreground" : "text-text-muted hover:text-warning-foreground"
         }`}
         title={isDefault ? "Default sync mode" : "Set as default"}
       >
@@ -307,7 +308,7 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
       <div className="flex justify-end">
         <button
           onClick={startCreate}
-          className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
+          className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-primary hover:brightness-110 text-primary-foreground text-xs font-bold transition-colors cursor-pointer shrink-0"
         >
           <Plus size={12} /> New
         </button>
@@ -338,9 +339,7 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
           <div className="max-h-[220px] overflow-y-auto space-y-3 pr-0.5">
             {grouped.map(([cat, list]) => (
               <div key={cat}>
-                <p className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-gray-500 mb-1">
-                  {CATEGORY_LABEL[cat]}
-                </p>
+                <p className="font-label text-xs font-bold text-text-muted mb-1">{CATEGORY_LABEL[cat]}</p>
                 <div className="space-y-1">
                   {list.map((o) => {
                     const checked = stepSet.has(o.name);
@@ -349,38 +348,32 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
                         key={o.name}
                         onClick={() => toggleStepOp(o.name)}
                         className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left transition-colors cursor-pointer ${
-                          checked
-                            ? "bg-blue-500/10 border-blue-500/30"
-                            : "bg-slate-50 dark:bg-zinc-900 border-slate-200 dark:border-zinc-800"
+                          checked ? "bg-secondary border-border-ink" : "bg-surface-secondary border-border-ink"
                         }`}
                       >
                         <span
-                          className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 text-xs font-black ${
+                          className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 text-xs font-bold ${
                             checked
-                              ? "bg-blue-600 border-blue-600 text-white"
-                              : "border-slate-300 dark:border-zinc-700 text-transparent"
+                              ? "bg-primary border-border-ink text-primary-foreground"
+                              : "border-border-ink text-transparent"
                           }`}
                         >
                           ✓
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-1.5">
-                            <span className="text-xs font-bold text-slate-800 dark:text-zinc-200 truncate">
-                              {o.label}
-                            </span>
-                            <code className="text-xs font-mono px-1 py-px rounded bg-slate-200/70 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 shrink-0">
+                            <span className="text-xs font-bold text-text-primary truncate">{o.label}</span>
+                            <code className="text-xs font-mono px-1 py-px rounded bg-surface-tertiary text-text-muted shrink-0">
                               {o.name}
                             </code>
-                            <span className={`text-xs font-black px-1 py-px rounded shrink-0 ${AUTH_BADGE[o.auth]}`}>
+                            <span className={`text-xs font-bold px-1 py-px rounded shrink-0 ${AUTH_BADGE[o.auth]}`}>
                               {AUTH_LABEL[o.auth]}
                             </span>
                           </span>
-                          <span className="block text-xs text-slate-500 dark:text-gray-500 truncate">
-                            {o.description}
-                          </span>
+                          <span className="block text-xs text-text-muted truncate">{o.description}</span>
                         </span>
                         <span
-                          className={`text-xs font-black uppercase tracking-wide px-1.5 py-0.5 rounded-md shrink-0 ${COST_CHIP[o.cost]}`}
+                          className={`text-xs font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-md shrink-0 ${COST_CHIP[o.cost]}`}
                         >
                           {o.cost}
                         </span>
@@ -394,19 +387,19 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
             {visibleEndpoints.length > 0 && (
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <p className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-gray-500">
+                  <p className="font-label text-xs font-bold text-text-muted">
                     Additional records · bulk endpoints ({bulkSet.size}/{BULK_ENDPOINT_META.length})
                   </p>
                   <div className="flex gap-1">
                     <button
                       onClick={selectAllEndpoints}
-                      className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                      className="text-xs font-bold text-primary hover:underline cursor-pointer"
                     >
                       All
                     </button>
                     <button
                       onClick={clearEndpoints}
-                      className="text-xs font-bold text-slate-400 hover:underline cursor-pointer"
+                      className="text-xs font-bold text-text-muted hover:underline cursor-pointer"
                     >
                       Clear
                     </button>
@@ -420,32 +413,26 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
                         key={m.endpoint}
                         onClick={() => toggleEndpoint(m.endpoint)}
                         className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left transition-colors cursor-pointer ${
-                          checked
-                            ? "bg-violet-500/10 border-violet-500/30"
-                            : "bg-slate-50 dark:bg-zinc-900 border-slate-200 dark:border-zinc-800"
+                          checked ? "bg-secondary border-border-ink" : "bg-surface-secondary border-border-ink"
                         }`}
                       >
                         <span
-                          className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 text-xs font-black ${
+                          className={`w-4 h-4 rounded-md border flex items-center justify-center shrink-0 text-xs font-bold ${
                             checked
-                              ? "bg-violet-600 border-violet-600 text-white"
-                              : "border-slate-300 dark:border-zinc-700 text-transparent"
+                              ? "bg-primary border-border-ink text-primary-foreground"
+                              : "border-border-ink text-transparent"
                           }`}
                         >
                           ✓
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-center gap-1.5">
-                            <span className="text-xs font-bold text-slate-800 dark:text-zinc-200 truncate">
-                              {m.label}
-                            </span>
-                            <code className="text-xs font-mono px-1 py-px rounded bg-slate-200/70 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400 shrink-0">
+                            <span className="text-xs font-bold text-text-primary truncate">{m.label}</span>
+                            <code className="text-xs font-mono px-1 py-px rounded bg-surface-tertiary text-text-muted shrink-0">
                               bulk:{m.endpoint}
                             </code>
                           </span>
-                          <span className="block text-xs text-slate-500 dark:text-gray-500 truncate">
-                            {m.description}
-                          </span>
+                          <span className="block text-xs text-text-muted truncate">{m.description}</span>
                         </span>
                       </button>
                     );
@@ -457,7 +444,7 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
 
           {ordered.length > 0 && (
             <div>
-              <p className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-gray-500 mb-1">
+              <p className="font-label text-xs font-bold text-text-muted mb-1">
                 Order & background ({ordered.length} steps ·{" "}
                 {
                   estimateModeCost({
@@ -475,18 +462,18 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
                   row.kind === "bulk" ? (
                     <div
                       key={row.key}
-                      className="flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-violet-500/5 border border-violet-500/20"
+                      className="flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-secondary border border-border-ink"
                     >
-                      <span className="text-xs font-black text-slate-400 w-4 shrink-0">{i + 1}</span>
-                      <span className="text-xs font-bold text-slate-700 dark:text-zinc-300 flex-1 truncate">
+                      <span className="text-xs font-bold text-text-muted w-4 shrink-0">{i + 1}</span>
+                      <span className="text-xs font-bold text-text-primary flex-1 truncate">
                         Additional records ({draft.bulkSel.length} endpoints)
                       </span>
-                      <span className="text-xs font-bold text-slate-400 uppercase">bg</span>
+                      <span className="text-xs font-bold text-text-muted uppercase">bg</span>
                       <Switch checked={draft.bulkBg} onCheckedChange={(v) => setDraft({ ...draft, bulkBg: !!v })} />
                       <button
                         onClick={() => moveRow(i, -1)}
                         disabled={i === 0}
-                        className="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 disabled:opacity-30 cursor-pointer"
+                        className="p-1 rounded-md text-text-muted hover:text-text-primary disabled:opacity-30 cursor-pointer"
                         aria-label="Move up"
                       >
                         <ArrowUp size={12} />
@@ -494,7 +481,7 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
                       <button
                         onClick={() => moveRow(i, 1)}
                         disabled={i === ordered.length - 1}
-                        className="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 disabled:opacity-30 cursor-pointer"
+                        className="p-1 rounded-md text-text-muted hover:text-text-primary disabled:opacity-30 cursor-pointer"
                         aria-label="Move down"
                       >
                         <ArrowDown size={12} />
@@ -503,13 +490,13 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
                   ) : (
                     <div
                       key={row.key}
-                      className="flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800"
+                      className="flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-surface-secondary border-2 border-border-ink"
                     >
-                      <span className="text-xs font-black text-slate-400 w-4 shrink-0">{i + 1}</span>
-                      <span className="text-xs font-bold text-slate-700 dark:text-zinc-300 flex-1 truncate">
+                      <span className="text-xs font-bold text-text-muted w-4 shrink-0">{i + 1}</span>
+                      <span className="text-xs font-bold text-text-primary flex-1 truncate">
                         {getOpLabel(row.step!.op)}
                       </span>
-                      <span className="text-xs font-bold text-slate-400 uppercase">bg</span>
+                      <span className="text-xs font-bold text-text-muted uppercase">bg</span>
                       <Switch
                         checked={!!row.step!.background}
                         onCheckedChange={(v) => {
@@ -521,7 +508,7 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
                       <button
                         onClick={() => moveRow(i, -1)}
                         disabled={i === 0}
-                        className="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 disabled:opacity-30 cursor-pointer"
+                        className="p-1 rounded-md text-text-muted hover:text-text-primary disabled:opacity-30 cursor-pointer"
                         aria-label="Move up"
                       >
                         <ArrowUp size={12} />
@@ -529,7 +516,7 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
                       <button
                         onClick={() => moveRow(i, 1)}
                         disabled={i === ordered.length - 1}
-                        className="p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 disabled:opacity-30 cursor-pointer"
+                        className="p-1 rounded-md text-text-muted hover:text-text-primary disabled:opacity-30 cursor-pointer"
                         aria-label="Move down"
                       >
                         <ArrowDown size={12} />
@@ -541,7 +528,7 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
             </div>
           )}
 
-          {error && <p className="text-xs font-bold text-rose-600 dark:text-rose-400">{error}</p>}
+          {error && <p className="text-xs font-bold text-danger-foreground">{error}</p>}
 
           <div className="flex gap-2">
             <button
@@ -549,13 +536,13 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
                 setDraft(null);
                 setError(null);
               }}
-              className="flex-1 py-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 text-xs font-bold cursor-pointer"
+              className="flex-1 py-2.5 rounded-xl bg-surface-secondary text-text-primary text-xs font-bold cursor-pointer"
             >
               Cancel
             </button>
             <button
               onClick={saveDraft}
-              className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer"
+              className="flex-1 py-2.5 rounded-xl bg-primary hover:brightness-110 text-primary-foreground text-xs font-bold cursor-pointer"
             >
               {draft.id ? "Save" : "Create"}
             </button>
@@ -565,18 +552,16 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
         <div className="flex flex-col gap-3 max-h-[50vh] overflow-y-auto">
           {customs.length > 0 && (
             <div>
-              <p className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-gray-500 mb-1">
-                Custom
-              </p>
+              <p className="font-label text-xs font-bold text-text-muted mb-1">Custom</p>
               <div className="space-y-1.5">
                 {customs.map((m) => (
                   <div
                     key={m.id}
-                    className="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-indigo-500/5 border border-indigo-500/20"
+                    className="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-secondary border border-border-ink"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold text-slate-800 dark:text-zinc-200 truncate">{m.label}</p>
-                      <p className="text-xs text-slate-500 dark:text-gray-500 truncate">
+                      <p className="text-xs font-bold text-text-primary truncate">{m.label}</p>
+                      <p className="text-xs text-text-muted truncate">
                         {m.steps.length} ops · {estimateModeCost(m).label}
                       </p>
                     </div>
@@ -584,7 +569,7 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
                     {onRun && (
                       <button
                         onClick={() => onRun(m.id)}
-                        className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-500/10 cursor-pointer"
+                        className="p-1.5 rounded-lg text-success-foreground hover:bg-success-surface cursor-pointer"
                         title="Run now"
                       >
                         <Play size={13} />
@@ -592,7 +577,7 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
                     )}
                     <button
                       onClick={() => startEdit(m)}
-                      className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-500/10 cursor-pointer"
+                      className="p-1.5 rounded-lg text-text-muted hover:bg-surface-secondary cursor-pointer"
                       title="Edit"
                     >
                       <Pencil size={13} />
@@ -602,7 +587,7 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
                         deleteCustomMode(m.id);
                         refresh();
                       }}
-                      className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 cursor-pointer"
+                      className="p-1.5 rounded-lg text-danger-foreground hover:bg-danger-surface cursor-pointer"
                       title="Delete"
                     >
                       <Trash2 size={13} />
@@ -614,18 +599,16 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
           )}
 
           <div>
-            <p className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-gray-500 mb-1">
-              Built-in
-            </p>
+            <p className="font-label text-xs font-bold text-text-muted mb-1">Built-in</p>
             <div className="space-y-1.5">
               {BUILT_IN_MODES.map((m) => (
                 <div
                   key={m.id}
-                  className="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800"
+                  className="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-surface-secondary border-2 border-border-ink"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold text-slate-800 dark:text-zinc-200 truncate">{m.label}</p>
-                    <p className="text-xs text-slate-500 dark:text-gray-500 truncate">
+                    <p className="text-xs font-bold text-text-primary truncate">{m.label}</p>
+                    <p className="text-xs text-text-muted truncate">
                       {m.description} · {m.steps.length} ops
                     </p>
                   </div>
@@ -633,7 +616,7 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
                   {onRun && (
                     <button
                       onClick={() => onRun(m.id)}
-                      className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-500/10 cursor-pointer"
+                      className="p-1.5 rounded-lg text-success-foreground hover:bg-success-surface cursor-pointer"
                       title="Run now"
                     >
                       <Play size={13} />
@@ -644,7 +627,7 @@ export function SyncModeEditorContent({ onChanged, onRun, defaultId, onSetDefaul
                       duplicateMode(m);
                       refresh();
                     }}
-                    className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-500/10 cursor-pointer"
+                    className="p-1.5 rounded-lg text-text-muted hover:bg-surface-secondary cursor-pointer"
                     title="Duplicate as custom"
                   >
                     <Copy size={13} />

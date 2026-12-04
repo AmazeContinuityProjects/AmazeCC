@@ -35,7 +35,7 @@ import {
   ToneBadge,
   ToneDot,
 } from "../../shared/primitives";
-import { FOCUS_RING, LIST_ROW, TILE_CARD, TONE_ICON_TILE } from "@/lib/uiTokens";
+import { LIST_ROW, TILE_CARD, TONE_ICON_TILE } from "@/lib/uiTokens";
 
 /** The three states a request can be in, as tone-map keys. */
 const REQUEST_TONE: Record<string, string> = {
@@ -134,7 +134,7 @@ export default function MyTrips({
   const renderTripMeta = (trip: CabShareTrip | CabShareJoinedTrip) => (
     <div className="mt-2 flex flex-wrap gap-2">
       <ToneBadge tone="zinc" icon={<Calendar className="h-3 w-3" />}>
-        {new Date(trip.travel_date).toLocaleDateString()}
+        {new Date(trip.travel_date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
       </ToneBadge>
       <ToneBadge tone="zinc" icon={<Clock className="h-3 w-3" />}>
         {trip.preferred_time}
@@ -224,14 +224,14 @@ export default function MyTrips({
                                     <IconButton
                                       title="Accept request"
                                       onClick={() => handleMatchAction(req.match_id, "accept")}
-                                      className={`relative hit-expand ${FOCUS_RING} hover:bg-emerald-500/10`}
+                                      className="hover:bg-emerald-500/10"
                                     >
                                       <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                                     </IconButton>
                                     <IconButton
                                       title="Reject request"
                                       onClick={() => handleMatchAction(req.match_id, "reject")}
-                                      className={`relative hit-expand ${FOCUS_RING} hover:bg-red-500/10`}
+                                      className="hover:bg-red-500/10"
                                     >
                                       <X className="h-4 w-4 text-red-600 dark:text-red-400" />
                                     </IconButton>

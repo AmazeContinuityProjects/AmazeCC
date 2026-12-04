@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import "./globals.css";
+import posthog from "@/lib/posthogClient";
 import ErrorDiagnosticCard from "@/components/custom/ErrorDiagnosticCard";
 import { isChunkLoadError, recoverFromChunkLoad } from "@/lib/chunkRecovery";
 
@@ -8,20 +10,7 @@ type ErrorWithDigest = Error & { digest?: string };
 
 export default function GlobalError({ error, reset }: { error: ErrorWithDigest; reset: () => void }) {
   useEffect(() => {
-    // PostHog stays out of the initial bundle. Error capture itself must never
-    // depend on the telemetry chunk loading, so failures are swallowed here.
-    void import("posthog-js")
-      .then(({ default: posthog }) => {
-        try {
-          posthog.captureException(error);
-        } catch {
-          // Telemetry is best-effort on an error page.
-        }
-      })
-      .catch(() => {
-        // No PostHog (offline / blocked / chunk failure) — console.error below
-        // still records the error for diagnosis.
-      });
+    posthog.captureException(error);
     console.error("[AmazeCC global app error]", error);
     if (!isChunkLoadError(error)) return;
 
@@ -37,10 +26,10 @@ export default function GlobalError({ error, reset }: { error: ErrorWithDigest; 
 
   return (
     <html lang="en">
-      <body className="bg-gray-100 text-foreground transition-colors duration-300  dark:bg-black">
+      <body className="bg-background font-sans text-text-primary antialiased">
         <ErrorDiagnosticCard
-          title="A critical app error occurred"
-          description="The app shell failed to render. Copy the full report and send it to support for root-cause analysis."
+          title="AmazeCC couldn't start"
+          description="The app failed to load. Your data is safe on this device. Reload, and if it keeps happening, send us a report."
           error={error}
           onRetry={reset}
         />

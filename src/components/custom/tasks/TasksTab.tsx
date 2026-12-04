@@ -1,19 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import {
-  Columns,
-  List,
-  Calendar,
-  Timer,
-  Plus,
-  Download,
-  Clock,
-  AlertCircle,
-  CheckCircle2,
-  ListTodo,
-} from "lucide-react";
+import { Plus, Download, Clock, AlertCircle, CheckCircle2 } from "lucide-react";
 import { tasksAtom } from "@/store/dataAtoms";
 import { tasksQuickAddRequestAtom } from "@/store/uiAtoms";
 import {
@@ -27,27 +16,25 @@ import {
 import { subscribeReminders } from "@/lib/taskReminders";
 import { isDueOnDay } from "@/lib/taskMatch";
 import { getTodayAttendanceDay } from "@/lib/attendanceTimetable";
-import type { Task } from "@/types/tasks";
+import type { Task, TaskStatus } from "@/types/tasks";
 import { isTaskOverdue } from "@/types/tasks";
-import posthog from "posthog-js";
-import { InsightCarousel, PageShell, useCarousel, type InsightSlide } from "../shared/primitives";
+import posthog from "@/lib/posthogClient";
 import {
-  BADGE_MD,
-  MICRO_LABEL,
-  SECTION_TITLE,
-  STAT_GRID,
-  TEXT_CAPTION,
-  TILE,
-  TONE_BADGE as CANON_TONE_BADGE,
-  TONE_TEXT as CANON_TONE_TEXT,
-} from "@/lib/uiTokens";
+  ChipTabs,
+  InsightCarousel,
+  PageShell,
+  SegmentedControl,
+  useCarousel,
+  type InsightSlide,
+} from "../shared/primitives";
+import Button from "../shared/Button";
+import { TILE } from "@/lib/uiTokens";
 import KanbanView from "./KanbanView";
 import TaskListView from "./TaskListView";
 import TaskWeekView from "./TaskWeekView";
 import FocusPage from "./FocusPage";
 import TaskEditSheet from "./TaskEditSheet";
 import MoodleImportModal from "./MoodleImportModal";
-import { useCarouselAutoplayPolicy } from "./useCarouselAutoplayPolicy";
 
 const posthogConfigured = Boolean(
   process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN && process.env.NEXT_PUBLIC_POSTHOG_HOST,
@@ -62,29 +49,30 @@ interface TasksTabProps {
   onBack?: () => void;
 }
 
-// The red/amber/emerald/indigo entries are byte-identical to the canonical
-// maps; spread those and keep the diverging zinc step as a local override.
+// Tone tokens mirror the course pages (CourseDetailSubpage STATUS_/TONE_ maps)
 const TONE_TEXT: Record<string, string> = {
-  ...CANON_TONE_TEXT,
-  zinc: "text-zinc-400 dark:text-zinc-500",
+  red: "text-danger-foreground",
+  amber: "text-warning-foreground",
+  emerald: "text-success-foreground",
+  indigo: "text-primary",
+  zinc: "text-text-muted",
 };
 
 const TONE_BADGE: Record<string, string> = {
-  ...CANON_TONE_BADGE,
-  zinc: "bg-zinc-500/10 text-zinc-500 dark:text-zinc-400 border-zinc-500/20",
+  red: "bg-danger-surface text-danger-foreground border-border-ink",
+  amber: "bg-warning-surface text-warning-foreground border-border-ink",
+  emerald: "bg-success-surface text-success-foreground border-border-ink",
+  indigo: "bg-secondary text-secondary-foreground border-border-ink",
+  zinc: "bg-surface-secondary text-text-muted border-border-muted",
 };
 
 const CARD_BASE = `${TILE} min-h-36 sm:min-h-40`;
 
-const SEG_ACTIVE = "bg-indigo-600 text-white shadow-xs";
-const SEG_IDLE =
-  "bg-white/80 dark:bg-zinc-900/80 border border-zinc-200/80 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white";
-
-const VIEW_META: Record<TasksViewMode, { label: string; icon: React.ElementType; section: string }> = {
-  kanban: { label: "Kanban", icon: Columns, section: "Board" },
-  list: { label: "List", icon: List, section: "Timeline" },
-  week: { label: "Week", icon: Calendar, section: "Week plan" },
-  focus: { label: "Focus", icon: Timer, section: "Focus" },
+const VIEW_META: Record<TasksViewMode, { label: string; section: string }> = {
+  kanban: { label: "Board", section: "Board" },
+  list: { label: "List", section: "Timeline" },
+  week: { label: "Week", section: "Week plan" },
+  focus: { label: "Focus", section: "Focus" },
 };
 
 export default function TasksTab({ initialView = "kanban", initialCourseCode, onBack }: TasksTabProps) {
@@ -99,6 +87,7 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
   const [isEditSheetOpen, setIsEditSheetOpen] = useState(false);
   const [prefilledCourseCode, setPrefilledCourseCode] = useState<string | undefined>(initialCourseCode);
   const [prefilledTitle, setPrefilledTitle] = useState<string>("");
+  const [prefilledStatus, setPrefilledStatus] = useState<TaskStatus>("pending");
 
   // Moodle modal state
   const [isMoodleModalOpen, setIsMoodleModalOpen] = useState(false);
@@ -130,6 +119,7 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
     if (!quickAddRequest) return;
     setEditingTask(null);
     setPrefilledTitle(quickAddRequest.title || "");
+    setPrefilledStatus("pending");
     setPrefilledCourseCode(undefined);
     setIsEditSheetOpen(true);
     setQuickAddRequest(null);
@@ -183,9 +173,10 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
     }
   };
 
-  const handleOpenNewTask = () => {
+  const handleOpenNewTask = (status: TaskStatus = "pending") => {
     setEditingTask(null);
     setPrefilledTitle("");
+    setPrefilledStatus(status);
     setPrefilledCourseCode(initialCourseCode);
     setIsEditSheetOpen(true);
   };
@@ -226,7 +217,7 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
         id: "today",
         title: "Today",
         headline: String(todayTasks),
-        subline: todayTasks > 0 ? "session or due today" : "nothing scheduled today",
+        subline: todayTasks > 0 ? "Due or scheduled" : "Nothing scheduled",
         badge: "Today",
         tone: todayTasks > 0 ? "red" : "zinc",
         onClick: () => setViewMode("week"),
@@ -235,7 +226,7 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
         id: "overdue",
         title: "Overdue",
         headline: String(overdueTasks.length),
-        subline: overdueTasks.length > 0 ? "past due, still open" : "nothing past due",
+        subline: overdueTasks.length > 0 ? "Still open" : "None overdue",
         badge: overdueTasks.length > 0 ? "Overdue" : "Clear",
         tone: overdueTasks.length > 0 ? "red" : "emerald",
         onClick: () => setViewMode("list"),
@@ -244,7 +235,7 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
         id: "focus",
         title: "Focus",
         headline: String(scheduledChunks),
-        subline: scheduledChunks > 0 ? "weekly session chunks planned" : "no chunks scheduled yet",
+        subline: scheduledChunks > 0 ? "Sessions planned" : "No sessions planned",
         badge: "Focus",
         tone: "indigo",
         onClick: () => setViewMode("focus"),
@@ -253,7 +244,7 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
         id: "done",
         title: "Completed",
         headline: String(doneCount),
-        subline: doneCount > 0 ? "tasks finished" : "nothing finished yet",
+        subline: doneCount > 0 ? "Tasks finished" : "None finished yet",
         badge: "Done",
         tone: doneCount > 0 ? "emerald" : "zinc",
         onClick: () => setViewMode("kanban"),
@@ -262,8 +253,7 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
     [todayTasks, overdueTasks.length, scheduledChunks, doneCount],
   );
 
-  const autoplayMs = useCarouselAutoplayPolicy();
-  const carousel = useCarousel(slides.length, autoplayMs);
+  const carousel = useCarousel(slides.length);
   const insightSlides = useMemo<InsightSlide[]>(
     () =>
       slides.map((s) => ({
@@ -288,42 +278,40 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
     >
       {/* ── ACTIONS ── */}
       <div className="flex items-center gap-2 flex-wrap">
-        <button
-          type="button"
+        <Button onClick={() => handleOpenNewTask()} icon={<Plus className="w-4 h-4" aria-hidden="true" />}>
+          New task
+        </Button>
+        <Button
+          variant="outline"
           onClick={() => setIsMoodleModalOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/20 text-xs font-black transition-all cursor-pointer shadow-2xs active:scale-[0.98]"
+          icon={<Download className="w-4 h-4" aria-hidden="true" />}
         >
-          <Download className="w-3.5 h-3.5" />
-          <span>Import LMS</span>
-        </button>
-        <button
-          type="button"
-          onClick={handleOpenNewTask}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black transition-colors cursor-pointer active:scale-[0.98]"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>New Task</span>
-        </button>
+          Import LMS
+        </Button>
       </div>
 
       {/* ── STAT CARDS (static hero + rotating carousel) ── */}
-      <div className={STAT_GRID}>
+      <div className="summary-row grid grid-cols-2 gap-3 sm:gap-4">
         {/* CARD 1: OPEN TASKS */}
         <div className={CARD_BASE}>
           <div className="flex items-center justify-between gap-1">
-            <span className={`${MICRO_LABEL} font-outfit truncate`}>Open tasks</span>
-            <span className={`${BADGE_MD} shrink-0 ${TONE_BADGE[overdueTasks.length > 0 ? "red" : "emerald"]}`}>
+            <span className="font-label text-xs sm:text-xs font-bold text-text-muted truncate">Open tasks</span>
+            <span
+              className={`text-xs font-bold uppercase px-1 py-0 sm:px-2 sm:py-0.5 rounded-md shrink-0 border ${
+                TONE_BADGE[overdueTasks.length > 0 ? "red" : "emerald"]
+              }`}
+            >
               {overdueTasks.length > 0 ? "Overdue" : "On track"}
             </span>
           </div>
           <div className="my-auto py-1">
             <span
-              className={`text-3xl sm:text-4xl font-black font-outfit tracking-tight leading-none block ${TONE_TEXT[openTone]}`}
+              className={`text-3xl sm:text-4xl font-bold font-outfit tracking-tight leading-none block ${TONE_TEXT[openTone]}`}
             >
               {openTasks.length}
             </span>
           </div>
-          <p className={`${TEXT_CAPTION} font-medium truncate`}>
+          <p className="text-xs sm:text-xs text-text-muted font-medium">
             {dueThisWeek} due this week · {doneCount} done
           </p>
         </div>
@@ -340,48 +328,25 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
 
       {/* ── VIEW SEGMENTS + COURSE FILTER ── */}
       <div className="space-y-3">
-        {/* One unwrapped track: labels collapse to icons below `sm`, and every
-            icon button keeps an accessible name for the narrow layout. */}
-        <div className="flex items-center gap-1.5 bg-zinc-100/80 dark:bg-zinc-900/60 p-1.5 rounded-2xl border border-zinc-200/50 dark:border-zinc-800 max-w-full overflow-x-auto no-scrollbar">
-          {(Object.keys(VIEW_META) as TasksViewMode[]).map((mode) => {
-            const Icon = VIEW_META[mode].icon;
-            const isActive = viewMode === mode;
-            return (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => setViewMode(mode)}
-                aria-label={`${VIEW_META[mode].label} view`}
-                title={VIEW_META[mode].label}
-                className={`flex shrink-0 items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-black whitespace-nowrap transition-all cursor-pointer ${
-                  isActive ? SEG_ACTIVE : SEG_IDLE
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" aria-hidden />
-                <span className="hidden sm:inline">{VIEW_META[mode].label}</span>
-              </button>
-            );
-          })}
-        </div>
+        <SegmentedControl
+          options={(Object.keys(VIEW_META) as TasksViewMode[]).map((mode) => ({
+            value: mode,
+            label: VIEW_META[mode].label,
+          }))}
+          value={viewMode}
+          onChange={setViewMode}
+          className="w-fit"
+        />
 
         {uniqueCourseCodes.length > 0 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1">
-            {[{ id: "all", label: "All courses" }, ...uniqueCourseCodes.map((c) => ({ id: c, label: c }))].map((f) => {
-              const isActive = selectedCourseFilter === f.id;
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  onClick={() => setSelectedCourseFilter(f.id)}
-                  className={`px-3 py-2 rounded-xl text-xs font-black whitespace-nowrap transition-all cursor-pointer ${
-                    isActive ? SEG_ACTIVE : SEG_IDLE
-                  }`}
-                >
-                  {f.label}
-                </button>
-              );
-            })}
-          </div>
+          <ChipTabs
+            options={[
+              { value: "all", label: "All courses" },
+              ...uniqueCourseCodes.map((c) => ({ value: c, label: c })),
+            ]}
+            value={selectedCourseFilter}
+            onChange={setSelectedCourseFilter}
+          />
         )}
       </div>
 
@@ -389,17 +354,10 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
       <div className="space-y-4">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
-            {viewMode === "kanban" ? (
-              <ListTodo className="w-4 h-4 text-indigo-500" />
-            ) : viewMode === "list" ? (
-              <List className="w-4 h-4 text-indigo-500" />
-            ) : viewMode === "week" ? (
-              <Calendar className="w-4 h-4 text-indigo-500" />
-            ) : (
-              <Timer className="w-4 h-4 text-indigo-500" />
-            )}
-            <h2 className={SECTION_TITLE}>{VIEW_META[viewMode].section}</h2>
-            <span className="text-xs font-extrabold uppercase px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 border border-zinc-200/60 dark:border-zinc-700/60">
+            <h2 className="text-sm font-bold text-text-heading font-outfit tracking-tight">
+              {VIEW_META[viewMode].section}
+            </h2>
+            <span className="text-xs font-bold uppercase px-2 py-0.5 rounded-md bg-surface-secondary text-text-muted border-2 border-border-ink">
               {filteredTasks.length}
             </span>
           </div>
@@ -407,19 +365,25 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
           {/* Slide shortcuts mirror the carousel headline colours */}
           <div className="flex items-center gap-2">
             {overdueTasks.length > 0 && (
-              <span className={`inline-flex items-center gap-1 ${BADGE_MD} ${TONE_BADGE.red}`}>
+              <span
+                className={`inline-flex items-center gap-1 text-xs font-bold uppercase px-2 py-0.5 rounded-md border ${TONE_BADGE.red}`}
+              >
                 <AlertCircle className="w-3 h-3" />
                 {overdueTasks.length} overdue
               </span>
             )}
             {todayTasks > 0 && (
-              <span className={`inline-flex items-center gap-1 ${BADGE_MD} ${TONE_BADGE.indigo}`}>
+              <span
+                className={`inline-flex items-center gap-1 text-xs font-bold uppercase px-2 py-0.5 rounded-md border ${TONE_BADGE.indigo}`}
+              >
                 <Clock className="w-3 h-3" />
                 {todayTasks} today
               </span>
             )}
             {doneCount > 0 && (
-              <span className={`hidden sm:inline-flex items-center gap-1 ${BADGE_MD} ${TONE_BADGE.emerald}`}>
+              <span
+                className={`hidden sm:inline-flex items-center gap-1 text-xs font-bold uppercase px-2 py-0.5 rounded-md border ${TONE_BADGE.emerald}`}
+              >
                 <CheckCircle2 className="w-3 h-3" />
                 {doneCount} done
               </span>
@@ -448,7 +412,7 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
         )}
 
         {viewMode === "week" && (
-          <TaskWeekView tasks={filteredTasks} onEdit={handleOpenEdit} onNewTask={handleOpenNewTask} />
+          <TaskWeekView tasks={filteredTasks} onEdit={handleOpenEdit} onNewTask={() => handleOpenNewTask()} />
         )}
 
         {viewMode === "focus" && (
@@ -460,6 +424,7 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
       <TaskEditSheet
         task={editingTask}
         initialTitle={prefilledTitle}
+        initialStatus={prefilledStatus}
         initialCourseCode={prefilledCourseCode}
         isOpen={isEditSheetOpen}
         onClose={() => {

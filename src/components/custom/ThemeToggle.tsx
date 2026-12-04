@@ -3,8 +3,21 @@
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { motion } from "framer-motion";
-import { Sun, Moon } from "lucide-react";
+import { Sun, Moon, MoonStar } from "lucide-react";
+import { nextTheme } from "@/lib/shortcuts";
 
+/**
+ * Light <-> dark switch: a soft cross-fade (CSS in globals.css, view
+ * transitions); instant where unsupported or under reduced motion.
+ *
+ * Two things made the old switch look wrong: hundreds of elements carry
+ * `transition-all`/`transition-colors`, so after the reveal every surface
+ * faded again at its own speed (a staggered, muddy second animation); and
+ * reduced-motion users got the full circle anyway. Now CSS transitions are
+ * paused for the swap (`.theme-switching`, brand.css), the root class flips
+ * synchronously inside the view transition, and reduced motion is an instant
+ * swap.
+ */
 export function animateThemeCircularExpansion(
   event: React.MouseEvent<HTMLElement> | MouseEvent | null,
   newTheme: string,
@@ -14,39 +27,39 @@ export function animateThemeCircularExpansion(
     setTheme(newTheme);
     return;
   }
+  const root = document.documentElement;
+  const applyRootClass = () => {
+    // "night" is the super-dark theme: it keeps the dark class (all dark:
+    // styles) and adds `night` for its own tokens (brand.css).
+    const dark = newTheme === "dark" || newTheme === "night";
+    root.classList.toggle("dark", dark);
+    root.classList.toggle("night", newTheme === "night");
+    root.style.colorScheme = dark ? "dark" : "light";
+  };
+  const pauseTransitions = () => root.classList.add("theme-switching");
+  const resumeTransitions = () => {
+    // Two frames: let the new colours paint before transitions come back.
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-switching")));
+  };
 
-  // Fallback for browsers without View Transitions API
-  if (!(document as any).startViewTransition) {
+  const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const supportsVT = typeof (document as any).startViewTransition === "function";
+
+  if (reduceMotion || !supportsVT) {
+    pauseTransitions();
+    applyRootClass();
     setTheme(newTheme);
+    resumeTransitions();
     return;
   }
 
-  // Calculate click coordinates or default to screen center
-  const x = event && "clientX" in event && event.clientX > 0 ? event.clientX : window.innerWidth / 2;
-  const y = event && "clientY" in event && event.clientY > 0 ? event.clientY : window.innerHeight / 2;
-
-  const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-
+  pauseTransitions();
   const transition = (document as any).startViewTransition(() => {
-    // Synchronously mutate DOM root class before screenshot capture to prevent 1ms flash
-    if (newTheme === "dark") {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
+    applyRootClass();
     setTheme(newTheme);
   });
 
-  transition.ready.then(() => {
-    document.documentElement.animate(
-      [{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${endRadius}px at ${x}px ${y}px)` }],
-      {
-        duration: 420,
-        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-        pseudoElement: "::view-transition-new(root)",
-      },
-    );
-  });
+  transition.finished.finally(resumeTransitions);
 }
 
 interface ThemeToggleProps {
@@ -64,44 +77,37 @@ export default function ThemeToggle({ className = "", showLabel = false }: Theme
 
   // next-themes only knows the saved theme in the browser. Keep the first
   // client render identical to the server render, then show the actual theme.
-  const isDark = mounted && theme === "dark";
+  // Cycles light -> dark -> night (user: Night on every page, not only the app).
+  const current = mounted ? (theme === "night" ? "night" : theme === "dark" ? "dark" : "light") : "light";
+  const target = nextTheme(current);
+  const targetLabel = target === "night" ? "Night" : target === "dark" ? "Dark" : "Light";
+  const Icon = target === "night" ? MoonStar : target === "dark" ? Moon : Sun;
 
   const handleToggle = (e: React.MouseEvent<HTMLButtonElement>) => {
-    const targetTheme = isDark ? "light" : "dark";
-    animateThemeCircularExpansion(e, targetTheme, setTheme);
+    animateThemeCircularExpansion(e, target, setTheme);
   };
 
   return (
     <motion.button
-      whileTap={{ scale: 0.9 }}
-      whileHover={{ scale: 1.05 }}
       onClick={handleToggle}
       disabled={!mounted}
-      className={`relative hit-expand inline-flex items-center justify-center p-2 rounded-2xl border transition-all cursor-pointer select-none group focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
-        isDark
-          ? "bg-zinc-900/90 border-zinc-800 text-amber-300 shadow-md hover:bg-zinc-800 hover:border-amber-400/40"
-          : "bg-white border-zinc-200 text-indigo-600 shadow-sm hover:bg-zinc-50 hover:border-indigo-300"
-      } ${className}`}
-      title={`Switch to ${isDark ? "Light" : "Dark"} mode`}
+      className={`relative inline-flex min-h-11 min-w-11 items-center justify-center p-2 rounded-[10px] border-2 border-border-ink bg-surface text-text-primary shadow-brutal-sm brutal-press cursor-pointer select-none group ${className}`}
+      title={`Switch to ${targetLabel} mode`}
+      aria-label={`Switch to ${targetLabel.toLowerCase()} mode`}
     >
       <div className="relative flex items-center justify-center gap-2 px-0.5">
         <motion.div
           key={theme}
-          initial={{ rotate: -90, scale: 0.6, opacity: 0 }}
-          animate={{ rotate: 0, scale: 1, opacity: 1 }}
-          transition={{ type: "spring", stiffness: 300, damping: 20 }}
+          initial={{ rotate: -45, opacity: 0 }}
+          animate={{ rotate: 0, opacity: 1 }}
+          transition={{ duration: 0.18, ease: "easeOut" }}
           className="flex items-center justify-center"
         >
-          {isDark ? (
-            <Sun className="h-4.5 w-4.5 stroke-[2.2] text-amber-300 drop-shadow-[0_0_6px_rgba(251,191,36,0.6)]" />
-          ) : (
-            <Moon className="h-4.5 w-4.5 stroke-[2.2] text-indigo-600" />
-          )}
+          {/* Inherits the button colour: primary teal vanished on teal headers (FFCS). */}
+          <Icon className="h-4.5 w-4.5 stroke-[2.2] text-current" aria-hidden />
         </motion.div>
 
-        {showLabel && (
-          <span className="text-xs font-bold capitalize tracking-wide pr-1">{isDark ? "Light Mode" : "Dark Mode"}</span>
-        )}
+        {showLabel && <span className="font-label text-xs font-semibold pr-1">{targetLabel} Mode</span>}
       </div>
     </motion.button>
   );

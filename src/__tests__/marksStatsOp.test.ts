@@ -97,16 +97,18 @@ describe("marksStats op", () => {
     expect(getOp("marksStats")?.name).toBe("marksStats");
   });
 
-  it("reads current-semester stats without an attendance fallback", async () => {
+  it("fetches only current-semester classes and sends the semester", async () => {
     const op = getOp("marksStats")!;
     const { ctx, calls } = fakeCtx();
-    const out = (await op.run(ctx, { semesterId: "CH20262701" })) as { stats: Record<string, unknown> };
-    // Cohort stats are public now: the read goes through cache.amazecc.com
-    // first, so the engine need not call /curves with VTOP credentials, and a
-    // complete response must not trigger the /attendance enrollment fallback.
-    expect(calls.some((c) => c.path === "attendance")).toBe(false);
-    // The historical C3 entry is never requested and the codeless course is skipped.
-    expect(out.stats).not.toHaveProperty("C3");
+    await op.run(ctx, { semesterId: "CH20262701" });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].path).toBe("curves");
+    expect(calls[0].body).toEqual({
+      classIds: expect.arrayContaining(["C1", "C2"]),
+      semesterId: "CH20262701",
+    });
+    // The historical C3 entry is ignored, and the codeless course is skipped.
+    expect((calls[0].body as { classIds: string[] }).classIds).toHaveLength(2);
   });
 
   it("persists and bridges the merged result", async () => {

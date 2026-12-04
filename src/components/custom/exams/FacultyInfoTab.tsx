@@ -1,4 +1,5 @@
 "use client";
+import { plainErrorMessage } from "@/lib/plainError";
 import { useState, useEffect, useMemo, memo } from "react";
 import { api } from "@/lib/sync-engine";
 import { loadFacultyRoster, getFacultyDirectoryProfile, getFacultyReview } from "@/lib/vitfacService";
@@ -28,16 +29,7 @@ import {
   ToneBadge,
   useSubpageStack,
 } from "../shared/primitives";
-import {
-  CHIP,
-  LIST_ROW,
-  LIST_SHELL,
-  SEARCH_FIELD,
-  TILE_CARD,
-  TONE_ICON_TILE,
-  PRIMARY_BUTTON,
-  ICON_WELL,
-} from "@/lib/uiTokens";
+import { CHIP, LIST_ROW, LIST_SHELL, SEARCH_FIELD, TILE_CARD, TONE_ICON_TILE } from "@/lib/uiTokens";
 import FacultyScheduleModal from "./FFCS/components/modals/FacultyScheduleModal";
 import { VitfacReviewPill, FacultyAvatar } from "./FFCS/components/FacultyReviewSheet";
 import FacultyReviewSheetHost from "./FFCS/components/FacultyReviewSheetHost";
@@ -186,7 +178,7 @@ const FacultyCard = memo(
                   rel="noopener noreferrer"
                   title={`Open ${profile.name}'s public profile`}
                   aria-label={`Open ${profile.name}'s public profile`}
-                  className="shrink-0 text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                  className="shrink-0 text-text-muted hover:text-primary transition-colors"
                 >
                   <ExternalLink className="w-4 h-4" />
                 </a>
@@ -208,7 +200,7 @@ const FacultyCard = memo(
             <a
               href={`mailto:${profile.email}`}
               onClick={(e) => e.stopPropagation()}
-              className="flex items-center gap-2 min-w-0 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
+              className="flex items-center gap-2 min-w-0 text-xs font-bold text-primary hover:underline"
             >
               <Mail className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">{profile.email}</span>
@@ -235,7 +227,7 @@ const FacultyCard = memo(
               e.stopPropagation();
               onViewSchedule?.();
             }}
-            className="mt-3 w-full flex items-center justify-center gap-2 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 border border-indigo-500/20 py-2 text-xs font-bold text-indigo-600 dark:text-indigo-400 transition-colors cursor-pointer"
+            className="mt-3 w-full flex items-center justify-center gap-2 rounded-xl bg-secondary hover:bg-secondary border border-border-ink py-2 text-xs font-bold text-secondary-foreground transition-colors cursor-pointer"
           >
             <CalendarDays className="w-3.5 h-3.5" />
             <span>View full schedule</span>
@@ -248,7 +240,7 @@ const FacultyCard = memo(
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
-          className="mt-3 w-full flex items-center justify-between gap-2 border-t border-border-muted pt-3 text-xs font-bold text-zinc-500 dark:text-zinc-400 hover:text-text-heading transition-colors"
+          className="mt-3 w-full flex items-center justify-between gap-2 border-t border-border-muted pt-3 text-xs font-bold text-text-muted hover:text-text-heading transition-colors"
         >
           <span>{expanded ? "Show less" : "View full details"}</span>
           {loading ? (
@@ -259,7 +251,7 @@ const FacultyCard = memo(
         </button>
 
         {expanded && !loading && !profile.email && !profile.intercom && (
-          <p className="mt-2 text-sm text-text-muted">
+          <p className="mt-2 text-xs text-text-muted">
             Additional contact details are not published on the public portal.
           </p>
         )}
@@ -329,7 +321,7 @@ export default function FacultyInfoTab({
         if (!cancelled && roster && roster.length > 0) {
           const schools = [...new Set(roster.map((r) => r.school))].sort().map((s) => ({
             id: s,
-            school_name: s.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()),
+            school_name: prettySchoolName(s),
           }));
           setSchools(schools);
           setLoadingSchools(false);
@@ -356,7 +348,7 @@ export default function FacultyInfoTab({
           }
         })
         .catch((err) => {
-          if (!cancelled) setError(err.message);
+          if (!cancelled) setError(plainErrorMessage(err));
         })
         .finally(() => {
           if (!cancelled) setLoadingSchools(false);
@@ -438,7 +430,7 @@ export default function FacultyInfoTab({
         setFaculties(data.faculties || []);
       }
     } catch (err: any) {
-      setError(err.message);
+      setError(plainErrorMessage(err));
     } finally {
       setLoadingFaculties(false);
     }
@@ -485,12 +477,12 @@ export default function FacultyInfoTab({
           </span>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-black text-text-heading font-outfit tracking-tight">
+              <h2 className="text-base font-bold text-text-heading font-outfit tracking-tight">
                 Select a school or department
               </h2>
               <ToneBadge tone="indigo">Directory</ToneBadge>
             </div>
-            <p className="mt-1 text-sm text-pretty font-medium leading-relaxed text-text-secondary dark:text-text-muted">
+            <p className="mt-1 text-xs font-medium leading-relaxed text-text-secondary dark:text-text-muted">
               Pick a department to load its faculty list, designations, employee IDs and intercom numbers.
             </p>
           </div>
@@ -526,7 +518,11 @@ export default function FacultyInfoTab({
             }
             action={
               schoolSearchTerm ? (
-                <button type="button" onClick={() => setSchoolSearchTerm("")} className={PRIMARY_BUTTON}>
+                <button
+                  type="button"
+                  onClick={() => setSchoolSearchTerm("")}
+                  className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition-colors hover:brightness-110"
+                >
                   Clear search
                 </button>
               ) : null
@@ -546,11 +542,13 @@ export default function FacultyInfoTab({
                   }}
                   className={`${LIST_ROW} cursor-pointer`}
                 >
-                  <span className={`${ICON_WELL} ${TONE_ICON_TILE.sky}`}>
+                  <span
+                    className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border ${TONE_ICON_TILE.sky}`}
+                  >
                     <GraduationCap className="w-4.5 h-4.5" />
                   </span>
                   <ListRowText title={cleanName} subtitle={acronym || undefined} titleTooltip={school.school_name} />
-                  <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
                 </button>
               );
             })}
@@ -603,7 +601,11 @@ export default function FacultyInfoTab({
           }
           action={
             searchTerm ? (
-              <button type="button" onClick={() => setSearchTerm("")} className={PRIMARY_BUTTON}>
+              <button
+                type="button"
+                onClick={() => setSearchTerm("")}
+                className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition-colors hover:brightness-110"
+              >
                 Clear search
               </button>
             ) : null
@@ -646,7 +648,7 @@ export default function FacultyInfoTab({
         onBack={() => (isRoot ? stack.back() : handleBackToSchools())}
       >
         {error && (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-xs font-semibold text-red-600 dark:text-red-400">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-border-ink bg-danger-surface p-4 text-xs font-semibold text-danger-foreground">
             <div className="flex items-center gap-2 min-w-0">
               <XCircle className="w-4 h-4 shrink-0" />
               <span className="truncate">{error}</span>
@@ -655,7 +657,7 @@ export default function FacultyInfoTab({
               <button
                 type="button"
                 onClick={() => handleSelectSchool(selectedSchool)}
-                className="shrink-0 rounded-xl bg-red-600 px-3 py-1 min-h-11 text-xs font-bold text-white hover:bg-red-700 active:bg-red-800 transition-colors cursor-pointer"
+                className="shrink-0 rounded-xl bg-red-600 px-3 py-1 text-xs font-bold text-white hover:bg-red-700 transition-colors cursor-pointer"
               >
                 Retry
               </button>
@@ -681,4 +683,38 @@ export default function FacultyInfoTab({
       <FacultyReviewSheetHost target={reviewFaculty} onClose={() => setReviewFaculty(null)} />
     </>
   );
+}
+
+/**
+ * Roster school ids look like "cdmm-centers" or "industrial_design". Show
+ * them as words: spaces for - and _, title case, and vowel-less short words
+ * (CDMM, CNR, SSL) in capitals, since those are acronyms.
+ */
+const VIT_ACRONYMS = new Set([
+  "VIT",
+  "SCOPE",
+  "SENSE",
+  "SELECT",
+  "SMEC",
+  "SAS",
+  "SSL",
+  "SCE",
+  "SBST",
+  "VITBS",
+  "SHINE",
+  "VISH",
+  "VAIAL",
+]);
+
+function prettySchoolName(id: string): string {
+  return id
+    .replace(/[-_]+/g, " ")
+    .trim()
+    .split(/\s+/)
+    .map((w) =>
+      VIT_ACRONYMS.has(w.toUpperCase()) || /^[^aeiou]{2,5}$/i.test(w) || /^[A-Z]{2,}$/.test(w)
+        ? w.toUpperCase()
+        : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase(),
+    )
+    .join(" ");
 }

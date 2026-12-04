@@ -57,7 +57,7 @@ export default function ToolsTab({
   handleReloadRequest,
 }: ToolsTabProps) {
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-4 md:pb-8">
+    <div className="animate-fadeIn w-full max-w-7xl mx-auto space-y-4 md:pb-8">
       {/* Main View Router */}
       <div>
         {activeToolsSubTab === "overview" && (
@@ -74,13 +74,13 @@ export default function ToolsTab({
         )}
 
         {activeToolsSubTab === "faculty-info" && (
-          <div>
+          <div className="animate-fadeIn">
             <FacultyInfoTab loginToVTOP={loginToVTOP} setActiveSubTab={setActiveToolsSubTab} />
           </div>
         )}
 
         {activeToolsSubTab === "marks-predictor" && (
-          <div>
+          <div className="animate-fadeIn">
             <MarksPredictorTab
               marksData={marksData}
               marksStats={marksStats}
@@ -91,19 +91,19 @@ export default function ToolsTab({
         )}
 
         {activeToolsSubTab === "social" && (
-          <div>
+          <div className="animate-fadeIn">
             <SocialTab attendanceData={attendanceData} isDemo={IDs?.VtopUsername === "demo"} />
           </div>
         )}
 
         {activeToolsSubTab === "cabshare" && (
-          <div>
+          <div className="animate-fadeIn">
             <CabShareTab onBack={() => setActiveToolsSubTab("overview")} />
           </div>
         )}
 
         {activeToolsSubTab === "free-class" && (
-          <div>
+          <div className="animate-fadeIn">
             <FreeClassroomsTab
               onBack={() => setActiveToolsSubTab("overview")}
               handleReloadRequest={handleReloadRequest}
@@ -112,7 +112,7 @@ export default function ToolsTab({
         )}
 
         {activeToolsSubTab === "attendance-predictor" && (
-          <div>
+          <div className="animate-fadeIn">
             {(() => {
               // Without the calendar the predictor has no working days, no
               // milestones and therefore no locks — every course showed "no
@@ -140,13 +140,13 @@ export default function ToolsTab({
         )}
 
         {activeToolsSubTab === "ffcs" && (
-          <div>
+          <div className="animate-fadeIn">
             <FFCSTimetableTab />
           </div>
         )}
 
         {activeToolsSubTab === "tasks" && (
-          <div>
+          <div className="animate-fadeIn">
             <TasksTab onBack={() => setActiveToolsSubTab("overview")} />
           </div>
         )}

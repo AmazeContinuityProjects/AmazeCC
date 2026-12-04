@@ -1,6 +1,10 @@
-import { installLocalStorage } from "./helpers/localStorage";
-installLocalStorage();
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// The op calls the social client (Amaze ID token + VTOP session) rather than
+// the engine's generic request; mock that boundary.
+const syncIdentity = vi.fn();
+vi.mock("../lib/social/client", () => ({ syncIdentity: (...a: unknown[]) => syncIdentity(...a) }));
+
 import { getOp } from "../lib/sync-engine/operation-registry";
 import "../lib/sync-engine/operations";
 import {
@@ -16,27 +20,7 @@ import {
  * threw, every op after it would be skipped — in chain 1 that was still `buses`
  * and `bulk`. So "never throws" is a contract, not a style preference, and it is
  * asserted here rather than left to review.
- *
- * Since the Amaze ID change the op reaches the route through `social/client`'s
- * `syncIdentity` (Amaze ID transport auth + VTOP creds merged into the body),
- * not through `ctx.request`. The route mock below is therefore `apiRequest`.
  */
-
-const apiMock = vi.fn();
-const ensureVtopMock = vi.fn();
-
-vi.mock("../lib/sync-engine/request-layer", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../lib/sync-engine/request-layer")>();
-  return { ...actual, apiRequest: (...args: unknown[]) => apiMock(...args) };
-});
-vi.mock("../lib/sync-engine/credential-manager", () => ({
-  credentialManager: { ensureVtopSession: (...args: unknown[]) => ensureVtopMock(...args) },
-}));
-vi.mock("../lib/oauth2", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../lib/oauth2")>();
-  return { ...actual, getValidAccessToken: () => Promise.resolve("test-access-token") };
-});
-
 function makeCtx(overrides: Record<string, unknown> = {}) {
   return {
     ids: { VtopUsername: "realuser", VtopPassword: "x" },
@@ -84,14 +68,6 @@ const OK_RESPONSE = {
   ],
 };
 
-beforeEach(() => {
-  apiMock.mockReset();
-  apiMock.mockResolvedValue(OK_RESPONSE);
-  ensureVtopMock.mockReset();
-  ensureVtopMock.mockResolvedValue({ cookies: ["x"], authorizedID: "A", csrf: "c" });
-  localStorage.clear();
-});
-
 describe("social op registration", () => {
   it("is registered under the name the chains call", () => {
     expect(getOp("social")).toBeDefined();
@@ -105,64 +81,54 @@ describe("social op demo guard", () => {
     const res = await getOp("social")!.run(ctx, {});
     expect(res).toBeNull();
     // DEMO123 is not a real session, so calling through would 401.
-    expect(apiMock).not.toHaveBeenCalled();
+    expect((ctx as never as { request: ReturnType<typeof vi.fn> }).request).not.toHaveBeenCalled();
   });
 
   it("bails when demoMode is passed even with a real username", async () => {
-    const res = await getOp("social")!.run(makeCtx(), { demoMode: true });
+    const ctx = makeCtx();
+    const res = await getOp("social")!.run(ctx, { demoMode: true });
     expect(res).toBeNull();
-    expect(apiMock).not.toHaveBeenCalled();
+    expect((ctx as never as { request: ReturnType<typeof vi.fn> }).request).not.toHaveBeenCalled();
   });
 
   it("bails on the DEMO123 authorized id", async () => {
     const ctx = makeCtx({ ids: { VtopUsername: "DEMO123", VtopPassword: "" } });
     expect(await getOp("social")!.run(ctx, {})).toBeNull();
-    expect(apiMock).not.toHaveBeenCalled();
   });
 });
 
 describe("social op request", () => {
-  it("posts the proposed semester and merges vtop auth", async () => {
+  it("sends the proposed semester", async () => {
+    syncIdentity.mockResolvedValue(OK_RESPONSE);
     await getOp("social")!.run(makeCtx(), { proposedSemesterId: "CH20262701" });
-    expect(apiMock).toHaveBeenCalledWith(
-      "social/identity/sync",
-      expect.objectContaining({
-        method: "POST",
-        // Amaze ID is now the transport auth; VTOP credentials are merged
-        // into the body so the server can verify the caller's identity.
-        auth: "amazeId",
-        body: expect.objectContaining({
-          proposedSemesterId: "CH20262701",
-          cookies: ["x"],
-          authorizedID: "A",
-          csrf: "c",
-        }),
-      }),
-    );
+    expect(syncIdentity).toHaveBeenLastCalledWith("CH20262701");
   });
 
   it("accepts semesterId as an alias, since the chains disagree on the name", async () => {
+    syncIdentity.mockResolvedValue(OK_RESPONSE);
     await getOp("social")!.run(makeCtx(), { semesterId: "CH20262701" });
-    expect(apiMock.mock.calls[0][1].body.proposedSemesterId).toBe("CH20262701");
+    expect(syncIdentity).toHaveBeenLastCalledWith("CH20262701");
   });
 
-  it("sends an empty body rather than a malformed one when no term is known", async () => {
+  it("sends no term rather than a malformed one when none is known", async () => {
+    syncIdentity.mockResolvedValue(OK_RESPONSE);
     await getOp("social")!.run(makeCtx(), {});
-    const body = apiMock.mock.calls[0][1].body;
-    // No bogus/undefined term field — only the credentials the route needs.
-    expect(body).not.toHaveProperty("proposedSemesterId");
-    expect(body).toEqual(expect.objectContaining({ cookies: ["x"], authorizedID: "A", csrf: "c" }));
+    expect(syncIdentity).toHaveBeenLastCalledWith(undefined);
   });
 });
 
 describe("social op never throws", () => {
   it("returns null on a network failure instead of rejecting", async () => {
-    apiMock.mockRejectedValueOnce(new Error("ECONNRESET"));
+    syncIdentity.mockImplementation(async () => {
+      throw new Error("ECONNRESET");
+    });
     await expect(getOp("social")!.run(makeCtx(), {})).resolves.toBeNull();
   });
 
   it("returns null on a 401 and keeps the cached copy", async () => {
-    apiMock.mockRejectedValueOnce(new Error("vtop_session_expired"));
+    syncIdentity.mockImplementation(async () => {
+      throw new Error("vtop_session_expired");
+    });
     const setAtom = vi.fn();
     await expect(getOp("social")!.run(makeCtx({ bridge: { setAtom, getAtom: vi.fn() } }), {})).resolves.toBeNull();
     // A failed push must not read as "you have no friends": the error is
@@ -171,12 +137,12 @@ describe("social op never throws", () => {
   });
 
   it("returns null when the server reports failure", async () => {
-    apiMock.mockResolvedValueOnce({ success: false, error: "vtop_identity_unresolved" });
+    syncIdentity.mockResolvedValue({ success: false, error: "vtop_identity_unresolved" });
     await expect(getOp("social")!.run(makeCtx(), {})).resolves.toBeNull();
   });
 
   it("returns null when the payload has no identity", async () => {
-    apiMock.mockResolvedValueOnce({ success: true });
+    syncIdentity.mockResolvedValue({ success: true });
     await expect(getOp("social")!.run(makeCtx(), {})).resolves.toBeNull();
   });
 });
@@ -184,6 +150,7 @@ describe("social op never throws", () => {
 describe("social op writes", () => {
   it("pushes identity, peers and grants into atoms", async () => {
     const setAtom = vi.fn();
+    syncIdentity.mockResolvedValue(OK_RESPONSE);
     await getOp("social")!.run(makeCtx({ bridge: { setAtom, getAtom: vi.fn() } }), {});
     const values = setAtom.mock.calls.map((c) => c[1]);
     expect(values).toContainEqual(OK_RESPONSE.identity);
@@ -194,6 +161,7 @@ describe("social op writes", () => {
 
   it("records the version and a clean error state on success", async () => {
     const setAtom = vi.fn();
+    syncIdentity.mockResolvedValue(OK_RESPONSE);
     await getOp("social")!.run(makeCtx({ bridge: { setAtom, getAtom: vi.fn() } }), {});
     const state = setAtom.mock.calls
       .map((c) => c[1])

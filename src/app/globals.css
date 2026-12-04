@@ -1,14 +1,12 @@
 @import "@amazecontinuityprojects/amazeui/tailwind.css";
+@import "./brand.css";
 @source "../node_modules/@amazecontinuityprojects/amazeui/dist";
 
 @theme {
   --font-sans:
     var(--font-geist), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
-  --font-outfit: var(--font-dm-sans), sans-serif;
-  --font-mono:
-    var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
-    monospace;
+  /* --font-mono: see brand.css (Space Mono). */
 }
 
 /*
@@ -59,38 +57,104 @@
 }
 
 /*
- * The border steps, pushed a full step darker.
+ * Off-scale zinc steps, aliased to the nearest stock step.
  *
- * amazeui ships `--border-muted` at oklch 0.93 and `--border-strong` at 0.84 in
- * light. On a `--surface` of pure white sitting on a `--background` of oklch
- * 0.982, a 1px line at those values is invisible — so every tile, list shell,
- * chip and input collapses into one undifferentiated wash, which is the flat,
- * greyed-out look this reverts.
- *
- * Both are darkened here rather than at each call site, because
- * `--neutral-200` / `--neutral-300` alias `--border-muted` / `--border-strong`:
- * the `border-zinc-200` / `border-zinc-300` classes written across the ~95 zinc
- * files strengthen with the same two declarations, and stay palette-following.
- *
- * Only the two border tokens move. In dark, `--neutral-200`/`--neutral-300` also
- * carry `dark:text-zinc-200` / `dark:text-zinc-300` (they alias
- * `--text-secondary`), so their dark values are deliberately left alone and only
- * these tokens' alphas rise — a border can get more visible without a line of
- * text getting dimmer.
- *
- * `Main.tsx` writes its own `--border-muted`/`--border-strong` onto
- * `documentElement` for a non-default accent palette, so its literals are raised
- * to match; otherwise switching palette would silently undo this.
+ * `zinc-55`, `zinc-150`, `zinc-850` and friends are not stock Tailwind and were
+ * not defined in any theme, so Tailwind emitted no rule for them and they
+ * rendered as nothing — a silent hole, not a near-miss colour. 219 occurrences
+ * across 40 files. Defining them here makes the existing markup paint; the
+ * source-level normalisation is Phase 0 of the UI plan, and until then this is
+ * the safety net. They alias to the stock step below them, never above, so a
+ * border never gets darker than intended.
  */
-:root {
-  --border-muted: oklch(0.88 0.008 247);
-  --border-strong: oklch(0.78 0.011 247);
+@theme inline {
+  --color-zinc-55: var(--neutral-50);
+  --color-zinc-150: var(--neutral-100);
+  --color-zinc-250: var(--neutral-200);
+  --color-zinc-350: var(--neutral-300);
+  --color-zinc-405: var(--neutral-400);
+  --color-zinc-450: var(--neutral-400);
+  --color-zinc-455: var(--neutral-400);
+  --color-zinc-550: var(--neutral-500);
+  --color-zinc-555: var(--neutral-500);
+  --color-zinc-650: var(--neutral-600);
+  --color-zinc-655: var(--neutral-600);
+  --color-zinc-750: var(--neutral-700);
+  --color-zinc-850: var(--neutral-800);
+
+  /* gray / slate / neutral — same silent-hole story as zinc above: Tailwind
+   * emits nothing for `gray-150` or `slate-850`, so 100+ call sites across
+   * the hostel, laundry, leave, attendance and landing views were painting
+   * transparent backgrounds and over-dark borders. Aliased to the same
+   * `--neutral-*` vars amazeui maps the stock gray/slate steps to, so dark
+   * mode follows for free. */
+  --color-gray-55: var(--neutral-50);
+  --color-gray-150: var(--neutral-100);
+  --color-gray-205: var(--neutral-200);
+  --color-gray-250: var(--neutral-200);
+  --color-gray-350: var(--neutral-300);
+  --color-gray-405: var(--neutral-400);
+  --color-gray-450: var(--neutral-400);
+  --color-gray-455: var(--neutral-400);
+  --color-gray-550: var(--neutral-500);
+  --color-gray-555: var(--neutral-500);
+  --color-gray-650: var(--neutral-600);
+  --color-gray-655: var(--neutral-600);
+  --color-gray-750: var(--neutral-700);
+  --color-gray-850: var(--neutral-800);
+  --color-gray-955: var(--neutral-950);
+  --color-slate-205: var(--neutral-200);
+  --color-slate-405: var(--neutral-400);
+  --color-slate-455: var(--neutral-400);
+  --color-slate-650: var(--neutral-600);
+  --color-slate-655: var(--neutral-600);
+  --color-slate-850: var(--neutral-800);
+  --color-slate-855: var(--neutral-800);
+  --color-neutral-850: var(--neutral-800);
+
+  /* Accent families: off-scale steps aliased to the nearest stock step
+   * below, never above, so nothing renders darker than written. These
+   * reference the stock scale vars, so they stay palette-following if the
+   * accent is ever redefined. (amazeui itself ships `emerald-450`; it is
+   * deliberately absent here.) */
+  --color-indigo-505: var(--color-indigo-500);
+  --color-indigo-550: var(--color-indigo-500);
+  --color-indigo-605: var(--color-indigo-600);
+  --color-indigo-650: var(--color-indigo-600);
+  --color-indigo-655: var(--color-indigo-600);
+  --color-indigo-750: var(--color-indigo-700);
+  --color-indigo-850: var(--color-indigo-800);
+  --color-blue-105: var(--color-blue-100);
+  --color-blue-550: var(--color-blue-500);
+  --color-blue-605: var(--color-blue-600);
+  --color-blue-650: var(--color-blue-600);
+  --color-blue-655: var(--color-blue-600);
+  --color-blue-955: var(--color-blue-950);
+  --color-red-450: var(--color-red-400);
+  --color-red-455: var(--color-red-400);
+  --color-red-505: var(--color-red-500);
+  --color-red-550: var(--color-red-500);
+  --color-red-650: var(--color-red-600);
+  --color-red-655: var(--color-red-600);
+  --color-rose-450: var(--color-rose-400);
+  --color-rose-455: var(--color-rose-400);
+  --color-amber-450: var(--color-amber-400);
+  --color-amber-455: var(--color-amber-400);
+  --color-amber-605: var(--color-amber-600);
+  --color-amber-650: var(--color-amber-600);
+  --color-amber-655: var(--color-amber-600);
+  --color-amber-955: var(--color-amber-950);
+  --color-emerald-55: var(--color-emerald-50);
+  --color-emerald-550: var(--color-emerald-500);
+  --color-emerald-605: var(--color-emerald-600);
+  --color-emerald-650: var(--color-emerald-600);
+  --color-emerald-655: var(--color-emerald-600);
+  --color-sky-450: var(--color-sky-400);
+  --color-sky-605: var(--color-sky-600);
+  --color-purple-650: var(--color-purple-600);
 }
 
-.dark {
-  --border-muted: oklch(0.98 0.004 247 / 0.22);
-  --border-strong: oklch(0.98 0.004 247 / 0.36);
-}
+/* Border, surface and accent values: see brand.css. */
 
 @layer base {
   * {
@@ -99,65 +163,14 @@
   body {
     @apply bg-background text-foreground;
   }
-  h1,
-  h2,
-  h3,
   h4,
   h5,
   h6 {
-    font-family: var(--font-dm-sans), var(--font-outfit), sans-serif;
+    font-family: var(--font-sans);
   }
 }
 
 /* ── Design System Utilities ── */
-
-[data-color-palette]:not([data-color-palette="default"]) [class*="border-sky-"],
-[data-color-palette]:not([data-color-palette="default"]) [class*="border-blue-"],
-[data-color-palette]:not([data-color-palette="default"]) [class*="border-indigo-"] {
-  border-color: color-mix(in oklab, var(--theme-accent) 42%, transparent) !important;
-}
-
-[data-color-palette]:not([data-color-palette="default"]) [class*="ring-sky-"],
-[data-color-palette]:not([data-color-palette="default"]) [class*="ring-blue-"],
-[data-color-palette]:not([data-color-palette="default"]) [class*="ring-indigo-"],
-[data-color-palette]:not([data-color-palette="default"]) [class*="focus:ring-sky-"],
-[data-color-palette]:not([data-color-palette="default"]) [class*="focus:ring-blue-"],
-[data-color-palette]:not([data-color-palette="default"]) [class*="focus-visible:ring-sky-"] {
-  --tw-ring-color: color-mix(in oklab, var(--theme-accent) 42%, transparent) !important;
-}
-
-[data-color-palette]:not([data-color-palette="default"]) [class~="bg-sky-400"],
-[data-color-palette]:not([data-color-palette="default"]) [class~="bg-sky-500"],
-[data-color-palette]:not([data-color-palette="default"]) [class~="bg-sky-600"],
-[data-color-palette]:not([data-color-palette="default"]) [class~="bg-blue-400"],
-[data-color-palette]:not([data-color-palette="default"]) [class~="bg-blue-500"],
-[data-color-palette]:not([data-color-palette="default"]) [class~="bg-blue-600"],
-[data-color-palette]:not([data-color-palette="default"]) [class~="bg-indigo-500"],
-[data-color-palette]:not([data-color-palette="default"]) [class~="bg-indigo-600"],
-[data-color-palette]:not([data-color-palette="default"]) [class~="hover:bg-sky-600"]:hover,
-[data-color-palette]:not([data-color-palette="default"]) [class~="hover:bg-blue-600"]:hover,
-[data-color-palette]:not([data-color-palette="default"]) [class~="hover:bg-indigo-600"]:hover {
-  background-color: var(--theme-accent) !important;
-  color: white !important;
-}
-
-[data-color-palette]:not([data-color-palette="default"]) [class*="from-sky-"],
-[data-color-palette]:not([data-color-palette="default"]) [class*="from-blue-"],
-[data-color-palette]:not([data-color-palette="default"]) [class*="from-indigo-"] {
-  --tw-gradient-from: var(--theme-accent) var(--tw-gradient-from-position) !important;
-  --tw-gradient-stops: var(
-    --tw-gradient-via-stops,
-    var(--tw-gradient-position),
-    var(--tw-gradient-from) var(--tw-gradient-from-position),
-    var(--tw-gradient-to) var(--tw-gradient-to-position)
-  ) !important;
-}
-
-[data-color-palette]:not([data-color-palette="default"]) [class*="to-sky-"],
-[data-color-palette]:not([data-color-palette="default"]) [class*="to-blue-"],
-[data-color-palette]:not([data-color-palette="default"]) [class*="to-indigo-"] {
-  --tw-gradient-to: color-mix(in oklab, var(--theme-accent) 74%, #111827) var(--tw-gradient-to-position) !important;
-}
 
 .solid-card {
   background: var(--surface);
@@ -167,13 +180,11 @@
   color: var(--text-primary);
 }
 
-/* One banner shape, three semantic hues. The geometry lives once; a banner
-   only names which status surface and foreground it paints. */
-.error-banner,
-.success-banner,
-.warning-banner {
+.error-banner {
   padding: 1rem;
   border-radius: 1rem;
+  background: var(--danger-surface);
+  color: var(--danger-foreground);
   font-size: 0.875rem;
   line-height: 1.25rem;
   font-weight: 500;
@@ -182,19 +193,30 @@
   gap: 0.5rem;
 }
 
-.error-banner {
-  background: var(--danger-surface);
-  color: var(--danger-foreground);
-}
-
 .success-banner {
+  padding: 1rem;
+  border-radius: 1rem;
   background: var(--success-surface);
   color: var(--success-foreground);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .warning-banner {
+  padding: 1rem;
+  border-radius: 1rem;
   background: var(--warning-surface);
   color: var(--warning-foreground);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 /* Apply to everything */
@@ -206,15 +228,13 @@
 
 body {
   overscroll-behavior-y: none; /* Prevent pull-to-refresh and bounce on mobile */
+  user-select: none; /* Make text unselectable to feel like a native app */
 }
 
-/* Text stays selectable app-wide so students can copy course codes, dates and
-   notes. Only genuine gesture surfaces opt out: the slider below, and the
-   scanner/drag surfaces that already carry Tailwind's `select-none`
-   (ScannerEditor.tsx) and `touch-none`. */
-input[type="range"].m3-range {
-  user-select: none;
-  -webkit-user-select: none;
+input,
+textarea,
+[contenteditable] {
+  user-select: auto; /* Keep text fields selectable */
 }
 
 /*
@@ -309,6 +329,18 @@ input:-webkit-autofill:focus {
   background-color: var(--text-secondary);
 }
 
+@keyframes pageEnter {
+  /* Brand motion: short, no blur, no scale. Things arrive, they do not float. */
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .animate-fadeIn {
   /* Instant display without motion blur, scale bounce, or transition delays */
   opacity: 1;
@@ -317,35 +349,31 @@ input:-webkit-autofill:focus {
 @keyframes slideUp {
   from {
     opacity: 0;
-    transform: translateY(14px);
-    filter: blur(3px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
-    filter: blur(0px);
   }
 }
 
 .animate-slide-up {
-  animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: slideUp 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @keyframes scaleIn {
   from {
     opacity: 0;
-    transform: scale(0.94);
-    filter: blur(3px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
-    transform: scale(1);
-    filter: blur(0px);
+    transform: translateY(0);
   }
 }
 
 .animate-scale-in {
-  animation: scaleIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: scaleIn 0.16s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 @keyframes shimmer {
@@ -369,102 +397,68 @@ input:-webkit-autofill:focus {
 }
 
 .stagger-enter {
-  animation: slideUp 0.35s ease-out both;
+  animation: slideUp 0.2s ease-out both;
 }
 
 .stagger-enter:nth-child(1) {
   animation-delay: 0ms;
 }
 .stagger-enter:nth-child(2) {
-  animation-delay: 50ms;
+  animation-delay: 25ms;
 }
 .stagger-enter:nth-child(3) {
-  animation-delay: 100ms;
+  animation-delay: 50ms;
 }
 .stagger-enter:nth-child(4) {
-  animation-delay: 150ms;
+  animation-delay: 75ms;
 }
 .stagger-enter:nth-child(5) {
-  animation-delay: 200ms;
+  animation-delay: 100ms;
 }
 .stagger-enter:nth-child(6) {
-  animation-delay: 250ms;
+  animation-delay: 125ms;
 }
 .stagger-enter:nth-child(7) {
-  animation-delay: 300ms;
+  animation-delay: 150ms;
 }
 .stagger-enter:nth-child(8) {
-  animation-delay: 350ms;
+  animation-delay: 175ms;
 }
 .stagger-enter:nth-child(9) {
-  animation-delay: 400ms;
+  animation-delay: 200ms;
 }
 .stagger-enter:nth-child(10) {
-  animation-delay: 450ms;
+  animation-delay: 225ms;
 }
 
 @keyframes pillPop {
   0% {
-    transform: scale(0.92);
-  }
-  50% {
-    transform: scale(1.05);
+    transform: translate(2px, 2px);
   }
   100% {
-    transform: scale(1);
+    transform: translate(0, 0);
   }
 }
 
 .animate-pill-pop {
-  animation: pillPop 0.3s ease-out;
+  animation: pillPop 0.12s ease-out;
 }
 
-/* ── Clean Card & Surface Utilities ── */
+/* ── Card surfaces ──
+ * `.surface-card` and `.card-surface` are older names for the brand card
+ * interior. Both are plain `--surface` now (the glass "Card look" option was
+ * removed with the redesign). New code: `.brutal-card` from brand.css, or the
+ * `TILE` token in src/lib/uiTokens.ts.
+ */
 .surface-card {
   background-color: var(--surface);
-  border: 1px solid var(--border-muted);
-  border-radius: 1rem;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  transition:
-    transform 0.15s ease,
-    box-shadow 0.15s ease,
-    border-color 0.15s ease;
+  border: 2px solid var(--border-ink);
+  border-radius: 14px;
+  box-shadow: var(--shadow-brutal-sm);
 }
 
-.surface-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-/*
- * The card interior the surface tokens paint — the grade-insights card's gray
- * on the course predictor (the surface at full strength, `--surface-secondary`
- * in dark), or the classic translucent zinc glass the tiles shipped with,
- * chosen by the "Card look" setting in the profile page.
- *
- * `Main.tsx` writes `data-card-surface` (`"gray"` by default, `"zinc"` for the
- * classic look) onto `documentElement`; absence reads as the gray. The class
- * carries only the interior, so a riding call site keeps supplying its own
- * radius, border and shadow, and colour-tinted cards that paint their own
- * background never touch it. The zinc glass follows the cfg values the
- * glassy era used: `--surface` at 80% over the light page, 70% in dark, with
- * Tailwind's `backdrop-blur-xl` depth.
- */
 .card-surface {
   background-color: var(--surface);
-}
-
-.dark .card-surface {
-  background-color: var(--surface-secondary);
-}
-
-[data-card-surface="zinc"] .card-surface {
-  background-color: color-mix(in oklab, var(--surface) 80%, transparent);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-}
-
-.dark[data-card-surface="zinc"] .card-surface {
-  background-color: color-mix(in oklab, var(--surface) 70%, transparent);
 }
 
 /* Optimize AppLibrary sheet overlay performance on mobile by disabling heavy backdrop-blur */
@@ -478,10 +472,11 @@ input:-webkit-autofill:focus {
     -webkit-backdrop-filter: none !important;
   }
 
-  /* Backdrop blur is disabled for this sheet above, so the scroll container no
-     longer needs a permanent GPU hint. Keep native momentum scrolling only. */
+  /* GPU Hardware accelerate and smooth the overflow-y scrolling in the AppLibrary sheet drawer */
   .fixed.bottom-0.left-0.right-0.z-\[60\] div.overflow-y-auto {
+    will-change: scroll-position, transform;
     -webkit-overflow-scrolling: touch;
+    transform: translate3d(0, 0, 0);
     overscroll-behavior-y: contain;
   }
 }
@@ -516,21 +511,34 @@ input:-webkit-autofill:focus {
   border-radius: inherit;
 }
 
-/* Compact toggle switches (a 20px-tall track) need a wider invisible ring than
-   `hit-expand` to reach the 44px touch minimum. Same mechanism, one extra step:
-   no layout or visual change, just a larger tappable region. */
-.hit-expand-lg::after {
-  content: "";
-  position: absolute;
-  inset: -0.75rem;
-  border-radius: inherit;
-}
-
 /* ── Circular Wave View Transition for Theme Switch ── */
+/* Light <-> dark: a soft cross-fade (ThemeToggle.tsx). The circular reveal it
+   replaced felt mechanical; this reads like a lamp being switched. */
+@keyframes theme-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes theme-fade-in {
+  from {
+    opacity: 0;
+  }
+}
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation: none;
   mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  animation: theme-fade-out 320ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+::view-transition-new(root) {
+  animation: theme-fade-in 320ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
 }
 
 ::view-transition-old(root) {
@@ -671,23 +679,291 @@ html.has-stored-session .opening-screen-fallback {
 }
 
 /*
- * Privacy mode (Settings → Privacy mode, Alt/Option+P, or the command palette).
- * Blurs every value marked `data-private`: CGPA, attendance, marks, fees.
- * Hovering or focusing a value reveals it, so a student can peek without
- * turning the mode off. Unlayered so it wins over Tailwind utilities.
+ * Hidden values: the text goes transparent and is covered instead of
+ * blurred (user: a blurred CGPA could still be read). Default cover is a
+ * comic "#@%!" tag (user's first choice); `html.hide-marker` switches to a
+ * hand-drawn marker blackout. See docs/redesign/PRIVACY_MODE.md. Unlayered so it wins over Tailwind utilities.
+ *
+ * - `.crayon-hide`: an explicit hide (CGPA toggle, sensitive storage values);
+ *   no peek, you turn it off where you turned it on.
+ * - Privacy mode (Settings → Privacy, Alt/Option+P, command palette) applies
+ *   the same scribble to `[data-private]` values: CGPA, attendance, marks,
+ *   fees. Only inside a `[data-privacy-zone]` (Home and the sidebar, the
+ *   screens on show to people nearby): opening Grade History or any other
+ *   page means you want to see it, so values there always show (owner).
+ *   Hover, focus or tap peeks, as before.
  */
-.privacy-mode [data-private] {
-  filter: blur(6px);
+.crayon-hide,
+.privacy-mode [data-privacy-zone] [data-private],
+html.privacy-hide-cgpa [data-privacy-zone] [data-private~="cgpa"],
+html.privacy-hide-attendance [data-privacy-zone] [data-private~="attendance"],
+html.privacy-hide-marks [data-privacy-zone] [data-private~="marks"],
+html.privacy-hide-fees [data-privacy-zone] [data-private~="fees"],
+html.privacy-hide-credits [data-privacy-zone] [data-private~="credits"],
+html.privacy-hide-id [data-privacy-zone] [data-private~="id"],
+html.privacy-hide-identity [data-privacy-zone] [data-private~="identity"] {
+  position: relative;
+  display: inline-block;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  text-shadow: none !important;
   user-select: none;
-  transition: filter 150ms ease;
 }
-.privacy-mode [data-private]:hover,
+.crayon-hide *,
+.privacy-mode [data-privacy-zone] [data-private] *,
+html.privacy-hide-cgpa [data-privacy-zone] [data-private~="cgpa"] *,
+html.privacy-hide-attendance [data-privacy-zone] [data-private~="attendance"] *,
+html.privacy-hide-marks [data-privacy-zone] [data-private~="marks"] *,
+html.privacy-hide-fees [data-privacy-zone] [data-private~="fees"] *,
+html.privacy-hide-credits [data-privacy-zone] [data-private~="credits"] *,
+html.privacy-hide-id [data-privacy-zone] [data-private~="id"] *,
+html.privacy-hide-identity [data-privacy-zone] [data-private~="identity"] * {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+html.privacy-hide-identity [data-privacy-zone] [data-private~="identity"] img,
+.privacy-mode [data-privacy-zone] [data-private~="identity"] img {
+  opacity: 0;
+}
+html.privacy-hide-identity [data-privacy-zone] [data-private~="identity"]:hover img,
+.privacy-mode [data-privacy-zone] [data-private~="identity"]:hover img {
+  opacity: 1;
+}
+.crayon-hide::after,
+.privacy-mode [data-privacy-zone] [data-private]::after,
+html.privacy-hide-cgpa [data-privacy-zone] [data-private~="cgpa"]::after,
+html.privacy-hide-attendance [data-privacy-zone] [data-private~="attendance"]::after,
+html.privacy-hide-marks [data-privacy-zone] [data-private~="marks"]::after,
+html.privacy-hide-fees [data-privacy-zone] [data-private~="fees"]::after,
+html.privacy-hide-credits [data-privacy-zone] [data-private~="credits"]::after,
+html.privacy-hide-id [data-privacy-zone] [data-private~="id"]::after,
+html.privacy-hide-identity [data-privacy-zone] [data-private~="identity"]::after {
+  /* Default style: plain comic "grawlix" text (#@%!) in the value's ink,
+     like a cartoon censoring a word. Plain text only (user): no chip, no
+     image. Left-aligned and unclipped so short values ("79%") show it all. */
+  content: "#@%!";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%) rotate(-3deg);
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--crayon-ink, var(--text-heading));
+  -webkit-text-fill-color: var(--crayon-ink, var(--text-heading));
+  pointer-events: none;
+  visibility: visible;
+}
+/* Alternative style (html.hide-marker): a hand-drawn marker blackout. */
+.hide-marker
+  :is(
+    .crayon-hide,
+    .privacy-mode [data-privacy-zone] [data-private],
+    .privacy-hide-cgpa [data-privacy-zone] [data-private~="cgpa"],
+    .privacy-hide-attendance [data-privacy-zone] [data-private~="attendance"],
+    .privacy-hide-marks [data-privacy-zone] [data-private~="marks"],
+    .privacy-hide-fees [data-privacy-zone] [data-private~="fees"],
+    .privacy-hide-credits [data-privacy-zone] [data-private~="credits"],
+    .privacy-hide-id [data-privacy-zone] [data-private~="id"],
+    .privacy-hide-identity [data-privacy-zone] [data-private~="identity"]
+  )::after,
+html.hide-marker.privacy-hide-cgpa [data-privacy-zone] [data-private~="cgpa"]::after,
+html.hide-marker.privacy-hide-attendance [data-privacy-zone] [data-private~="attendance"]::after,
+html.hide-marker.privacy-hide-marks [data-privacy-zone] [data-private~="marks"]::after,
+html.hide-marker.privacy-hide-fees [data-privacy-zone] [data-private~="fees"]::after,
+html.hide-marker.privacy-hide-credits [data-privacy-zone] [data-private~="credits"]::after,
+html.hide-marker.privacy-hide-id [data-privacy-zone] [data-private~="id"]::after,
+html.hide-marker.privacy-hide-identity [data-privacy-zone] [data-private~="identity"]::after {
+  content: "" !important;
+  left: -0.45em;
+  right: -0.45em;
+  top: -0.3em;
+  bottom: -0.3em;
+  inset: -0.3em -0.45em;
+  background: var(--crayon-ink, var(--text-heading));
+  border: 0;
+  box-shadow: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' preserveAspectRatio='none'%3E%3Cg fill='black'%3E%3Cpath d='M13.2 4.0 L31.3 4.0 L49.4 3.0 L67.5 4.7 L85.6 5.1 L103.7 4.2 L121.8 3.9 L139.9 3.2 L158.0 3.7 L176.1 4.2 L194.2 3.7 L204.2 8.8 L193.5 11.7 L176.1 11.4 L159.0 11.6 L138.5 12.0 L120.5 11.9 L102.7 12.0 L87.0 13.0 L68.1 11.1 L48.8 10.7 L31.7 11.9 L13.5 10.0 L4.9 7.9Z'/%3E%3Cpath d='M3.4 11.8 L22.1 11.8 L40.8 11.9 L59.5 10.6 L78.2 11.4 L96.9 10.3 L115.6 9.7 L134.3 9.5 L153.0 10.7 L171.7 11.0 L190.4 9.5 L196.0 15.4 L190.2 15.9 L170.6 17.4 L152.8 16.8 L135.2 17.3 L114.8 17.7 L98.3 19.8 L77.5 17.8 L58.2 18.7 L40.7 19.1 L20.6 16.8 L3.1 18.2 L-5.4 14.6Z'/%3E%3Cpath d='M9.9 17.8 L28.1 18.3 L46.4 18.5 L64.7 19.2 L82.9 18.8 L101.2 19.2 L119.5 18.5 L137.7 20.2 L156.0 20.1 L174.2 20.6 L192.5 19.5 L202.3 22.0 L191.3 24.4 L175.4 26.1 L157.3 25.5 L137.0 25.8 L118.4 27.9 L101.4 28.2 L82.8 27.8 L63.9 26.5 L45.1 24.7 L29.0 24.8 L11.4 23.9 L1.7 22.0Z'/%3E%3Cpath d='M7.9 25.1 L24.7 27.1 L41.5 27.4 L58.4 25.9 L75.2 25.8 L92.0 25.9 L108.9 28.0 L125.7 27.2 L142.5 26.0 L159.4 28.4 L176.2 27.4 L186.2 29.7 L176.9 34.2 L157.9 35.4 L143.8 36.0 L124.6 34.8 L109.3 36.8 L91.6 37.7 L74.8 36.2 L58.2 34.3 L40.6 33.5 L25.0 33.5 L7.1 33.5 L0.6 32.0Z'/%3E%3Cpath d='M16.1 35.0 L33.6 36.5 L51.1 36.7 L68.6 35.8 L86.1 35.3 L103.6 37.5 L121.1 37.4 L138.5 37.9 L156.0 36.2 L173.5 36.9 L191.0 38.1 L195.1 41.2 L192.3 45.0 L174.1 45.9 L156.3 46.2 L137.3 47.2 L121.3 46.8 L104.2 47.0 L86.5 47.6 L68.8 45.8 L51.3 45.0 L33.3 44.6 L16.6 44.0 L8.0 39.4Z'/%3E%3Cpath d='M15.2 42.8 L31.9 43.3 L48.7 44.6 L65.4 43.5 L82.2 45.0 L98.9 45.5 L115.6 44.5 L132.4 44.7 L149.1 44.7 L165.9 45.3 L182.6 46.5 L190.0 49.3 L181.2 54.5 L164.6 53.2 L150.1 55.9 L132.8 55.1 L115.0 54.9 L98.2 55.2 L83.2 55.6 L64.3 54.2 L48.3 53.6 L32.9 53.5 L15.7 50.9 L6.5 46.8Z'/%3E%3Cpath d='M2.5 50.9 L21.4 51.4 L40.4 52.1 L59.3 50.5 L78.3 49.9 L97.2 50.2 L116.1 51.2 L135.1 51.2 L154.0 51.4 L173.0 50.8 L191.9 50.4 L199.3 55.3 L193.1 56.6 L171.9 57.4 L152.8 59.2 L134.8 59.6 L116.2 59.8 L96.5 59.8 L78.2 60.4 L59.2 58.7 L41.8 59.6 L21.8 59.2 L1.1 58.8 L-6.3 58.0Z'/%3E%3Cpath d='M20.0 36.2 L37.8 36.6 L55.5 36.5 L73.3 36.7 L91.1 36.4 L108.8 36.5 L126.6 36.2 L144.3 36.6 L162.1 36.5 L179.9 37.3 L197.6 37.1 L203.0 37.9 L199.0 38.0 L180.4 38.9 L162.2 38.6 L145.2 38.0 L127.5 38.1 L107.4 38.7 L91.2 38.4 L72.8 37.5 L55.0 38.1 L39.2 37.6 L19.1 37.7 L14.2 37.1Z'/%3E%3Cpath d='M24.4 35.3 L40.5 34.9 L56.6 35.1 L72.8 35.0 L88.9 34.3 L105.1 34.5 L121.2 34.5 L137.3 34.4 L153.5 34.6 L169.6 33.7 L185.8 34.3 L190.9 34.9 L185.7 35.3 L169.4 36.1 L152.8 36.0 L137.1 36.8 L121.8 36.2 L106.0 36.9 L90.3 36.9 L72.8 37.0 L56.9 36.6 L41.6 37.4 L25.4 37.4 L14.8 36.2Z'/%3E%3Cpath d='M1.0 41.7 L17.9 41.6 L34.9 42.2 L51.8 42.3 L68.8 42.4 L85.7 42.3 L102.7 42.8 L119.6 43.3 L136.6 43.4 L153.5 43.0 L170.5 43.8 L175.9 44.1 L171.6 44.2 L154.8 44.2 L137.8 44.2 L118.8 44.6 L103.7 44.4 L86.1 44.4 L68.9 43.6 L51.6 43.6 L34.1 43.2 L18.6 42.9 L0.6 43.1 L-4.6 42.4Z'/%3E%3Cpath d='M22.4 44.5 L36.8 44.4 L51.1 43.7 L65.4 44.0 L79.8 43.5 L94.1 43.9 L108.5 43.5 L122.8 44.1 L137.1 43.3 L151.5 43.5 L165.8 43.5 L173.4 43.9 L165.8 45.0 L152.3 45.0 L135.8 45.9 L124.3 46.0 L107.5 45.5 L94.2 46.1 L78.6 45.5 L66.0 45.6 L51.1 46.1 L38.0 46.3 L21.0 45.5 L14.2 45.6Z'/%3E%3C/g%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 60' preserveAspectRatio='none'%3E%3Cg fill='black'%3E%3Cpath d='M13.2 4.0 L31.3 4.0 L49.4 3.0 L67.5 4.7 L85.6 5.1 L103.7 4.2 L121.8 3.9 L139.9 3.2 L158.0 3.7 L176.1 4.2 L194.2 3.7 L204.2 8.8 L193.5 11.7 L176.1 11.4 L159.0 11.6 L138.5 12.0 L120.5 11.9 L102.7 12.0 L87.0 13.0 L68.1 11.1 L48.8 10.7 L31.7 11.9 L13.5 10.0 L4.9 7.9Z'/%3E%3Cpath d='M3.4 11.8 L22.1 11.8 L40.8 11.9 L59.5 10.6 L78.2 11.4 L96.9 10.3 L115.6 9.7 L134.3 9.5 L153.0 10.7 L171.7 11.0 L190.4 9.5 L196.0 15.4 L190.2 15.9 L170.6 17.4 L152.8 16.8 L135.2 17.3 L114.8 17.7 L98.3 19.8 L77.5 17.8 L58.2 18.7 L40.7 19.1 L20.6 16.8 L3.1 18.2 L-5.4 14.6Z'/%3E%3Cpath d='M9.9 17.8 L28.1 18.3 L46.4 18.5 L64.7 19.2 L82.9 18.8 L101.2 19.2 L119.5 18.5 L137.7 20.2 L156.0 20.1 L174.2 20.6 L192.5 19.5 L202.3 22.0 L191.3 24.4 L175.4 26.1 L157.3 25.5 L137.0 25.8 L118.4 27.9 L101.4 28.2 L82.8 27.8 L63.9 26.5 L45.1 24.7 L29.0 24.8 L11.4 23.9 L1.7 22.0Z'/%3E%3Cpath d='M7.9 25.1 L24.7 27.1 L41.5 27.4 L58.4 25.9 L75.2 25.8 L92.0 25.9 L108.9 28.0 L125.7 27.2 L142.5 26.0 L159.4 28.4 L176.2 27.4 L186.2 29.7 L176.9 34.2 L157.9 35.4 L143.8 36.0 L124.6 34.8 L109.3 36.8 L91.6 37.7 L74.8 36.2 L58.2 34.3 L40.6 33.5 L25.0 33.5 L7.1 33.5 L0.6 32.0Z'/%3E%3Cpath d='M16.1 35.0 L33.6 36.5 L51.1 36.7 L68.6 35.8 L86.1 35.3 L103.6 37.5 L121.1 37.4 L138.5 37.9 L156.0 36.2 L173.5 36.9 L191.0 38.1 L195.1 41.2 L192.3 45.0 L174.1 45.9 L156.3 46.2 L137.3 47.2 L121.3 46.8 L104.2 47.0 L86.5 47.6 L68.8 45.8 L51.3 45.0 L33.3 44.6 L16.6 44.0 L8.0 39.4Z'/%3E%3Cpath d='M15.2 42.8 L31.9 43.3 L48.7 44.6 L65.4 43.5 L82.2 45.0 L98.9 45.5 L115.6 44.5 L132.4 44.7 L149.1 44.7 L165.9 45.3 L182.6 46.5 L190.0 49.3 L181.2 54.5 L164.6 53.2 L150.1 55.9 L132.8 55.1 L115.0 54.9 L98.2 55.2 L83.2 55.6 L64.3 54.2 L48.3 53.6 L32.9 53.5 L15.7 50.9 L6.5 46.8Z'/%3E%3Cpath d='M2.5 50.9 L21.4 51.4 L40.4 52.1 L59.3 50.5 L78.3 49.9 L97.2 50.2 L116.1 51.2 L135.1 51.2 L154.0 51.4 L173.0 50.8 L191.9 50.4 L199.3 55.3 L193.1 56.6 L171.9 57.4 L152.8 59.2 L134.8 59.6 L116.2 59.8 L96.5 59.8 L78.2 60.4 L59.2 58.7 L41.8 59.6 L21.8 59.2 L1.1 58.8 L-6.3 58.0Z'/%3E%3Cpath d='M20.0 36.2 L37.8 36.6 L55.5 36.5 L73.3 36.7 L91.1 36.4 L108.8 36.5 L126.6 36.2 L144.3 36.6 L162.1 36.5 L179.9 37.3 L197.6 37.1 L203.0 37.9 L199.0 38.0 L180.4 38.9 L162.2 38.6 L145.2 38.0 L127.5 38.1 L107.4 38.7 L91.2 38.4 L72.8 37.5 L55.0 38.1 L39.2 37.6 L19.1 37.7 L14.2 37.1Z'/%3E%3Cpath d='M24.4 35.3 L40.5 34.9 L56.6 35.1 L72.8 35.0 L88.9 34.3 L105.1 34.5 L121.2 34.5 L137.3 34.4 L153.5 34.6 L169.6 33.7 L185.8 34.3 L190.9 34.9 L185.7 35.3 L169.4 36.1 L152.8 36.0 L137.1 36.8 L121.8 36.2 L106.0 36.9 L90.3 36.9 L72.8 37.0 L56.9 36.6 L41.6 37.4 L25.4 37.4 L14.8 36.2Z'/%3E%3Cpath d='M1.0 41.7 L17.9 41.6 L34.9 42.2 L51.8 42.3 L68.8 42.4 L85.7 42.3 L102.7 42.8 L119.6 43.3 L136.6 43.4 L153.5 43.0 L170.5 43.8 L175.9 44.1 L171.6 44.2 L154.8 44.2 L137.8 44.2 L118.8 44.6 L103.7 44.4 L86.1 44.4 L68.9 43.6 L51.6 43.6 L34.1 43.2 L18.6 42.9 L0.6 43.1 L-4.6 42.4Z'/%3E%3Cpath d='M22.4 44.5 L36.8 44.4 L51.1 43.7 L65.4 44.0 L79.8 43.5 L94.1 43.9 L108.5 43.5 L122.8 44.1 L137.1 43.3 L151.5 43.5 L165.8 43.5 L173.4 43.9 L165.8 45.0 L152.3 45.0 L135.8 45.9 L124.3 46.0 L107.5 45.5 L94.2 46.1 L78.6 45.5 L66.0 45.6 L51.1 46.1 L38.0 46.3 L21.0 45.5 L14.2 45.6Z'/%3E%3C/g%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+  transform: rotate(-1deg);
+}
+/* Inside ochre/sage/mint cards the scribble uses that card's ink. */
+:is(
+    [class~="bg-highlight"],
+    [class~="!bg-highlight"],
+    [class~="bg-secondary"],
+    [class~="bg-ochre"],
+    [class~="bg-mint"],
+    [class~="bg-sage"],
+    .summary-row > :first-child
+  )
+  :is(.crayon-hide, [data-private]) {
+  --crayon-ink: var(--color-obsidian, #001e1d);
+}
+.privacy-mode [data-privacy-zone] [data-private]:hover,
 .privacy-mode :focus-within > [data-private],
-.privacy-mode [data-private]:focus-within {
-  filter: none;
+.privacy-mode [data-privacy-zone] [data-private]:focus-within,
+html.privacy-hide-cgpa [data-privacy-zone] [data-private~="cgpa"]:hover,
+html.privacy-hide-attendance [data-privacy-zone] [data-private~="attendance"]:hover,
+html.privacy-hide-marks [data-privacy-zone] [data-private~="marks"]:hover,
+html.privacy-hide-fees [data-privacy-zone] [data-private~="fees"]:hover,
+html.privacy-hide-credits [data-privacy-zone] [data-private~="credits"]:hover,
+html.privacy-hide-id [data-privacy-zone] [data-private~="id"]:hover,
+html.privacy-hide-identity [data-privacy-zone] [data-private~="identity"]:hover,
+html.privacy-hide-cgpa [data-privacy-zone] [data-private~="cgpa"]:focus-within,
+html.privacy-hide-attendance [data-privacy-zone] [data-private~="attendance"]:focus-within,
+html.privacy-hide-marks [data-privacy-zone] [data-private~="marks"]:focus-within,
+html.privacy-hide-fees [data-privacy-zone] [data-private~="fees"]:focus-within,
+html.privacy-hide-credits [data-privacy-zone] [data-private~="credits"]:focus-within,
+html.privacy-hide-id [data-privacy-zone] [data-private~="id"]:focus-within,
+html.privacy-hide-identity [data-privacy-zone] [data-private~="identity"]:focus-within {
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor !important;
+  user-select: auto;
+}
+.privacy-mode [data-privacy-zone] [data-private]:hover *,
+.privacy-mode [data-privacy-zone] [data-private]:focus-within *,
+html.privacy-hide-cgpa [data-privacy-zone] [data-private~="cgpa"]:hover *,
+html.privacy-hide-attendance [data-privacy-zone] [data-private~="attendance"]:hover *,
+html.privacy-hide-marks [data-privacy-zone] [data-private~="marks"]:hover *,
+html.privacy-hide-fees [data-privacy-zone] [data-private~="fees"]:hover *,
+html.privacy-hide-credits [data-privacy-zone] [data-private~="credits"]:hover *,
+html.privacy-hide-id [data-privacy-zone] [data-private~="id"]:hover *,
+html.privacy-hide-identity [data-privacy-zone] [data-private~="identity"]:hover * {
+  color: inherit !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+.privacy-mode [data-privacy-zone] [data-private]:hover::after,
+.privacy-mode :focus-within > [data-private]::after,
+.privacy-mode [data-privacy-zone] [data-private]:focus-within::after,
+html.privacy-hide-cgpa [data-privacy-zone] [data-private~="cgpa"]:hover::after,
+html.privacy-hide-attendance [data-privacy-zone] [data-private~="attendance"]:hover::after,
+html.privacy-hide-marks [data-privacy-zone] [data-private~="marks"]:hover::after,
+html.privacy-hide-fees [data-privacy-zone] [data-private~="fees"]:hover::after,
+html.privacy-hide-credits [data-privacy-zone] [data-private~="credits"]:hover::after,
+html.privacy-hide-id [data-privacy-zone] [data-private~="id"]:hover::after,
+html.privacy-hide-identity [data-privacy-zone] [data-private~="identity"]:hover::after,
+html.privacy-hide-cgpa [data-privacy-zone] [data-private~="cgpa"]:focus-within::after,
+html.privacy-hide-attendance [data-privacy-zone] [data-private~="attendance"]:focus-within::after,
+html.privacy-hide-marks [data-privacy-zone] [data-private~="marks"]:focus-within::after,
+html.privacy-hide-fees [data-privacy-zone] [data-private~="fees"]:focus-within::after,
+html.privacy-hide-credits [data-privacy-zone] [data-private~="credits"]:focus-within::after,
+html.privacy-hide-id [data-privacy-zone] [data-private~="id"]:focus-within::after,
+html.privacy-hide-identity [data-privacy-zone] [data-private~="identity"]:focus-within::after {
+  display: none;
 }
 @media print {
-  .privacy-mode [data-private] {
-    filter: none;
+  .privacy-mode [data-privacy-zone] [data-private] {
+    color: inherit !important;
+    -webkit-text-fill-color: currentColor;
   }
+  .privacy-mode [data-privacy-zone] [data-private]::after {
+    display: none;
+  }
+}
+
+/* Grawlix variants (user: different symbols and colours per value).
+   GrawlixTagger (components/custom/theme) sets data-g="0..4" on each hidden
+   element. Colours are theme tokens with readable contrast. */
+:is(
+  .crayon-hide[data-g="1"],
+  .privacy-mode [data-g="1"],
+  .privacy-hide-cgpa [data-privacy-zone] [data-private~="cgpa"][data-g="1"],
+  .privacy-hide-attendance [data-privacy-zone] [data-private~="attendance"][data-g="1"],
+  .privacy-hide-marks [data-privacy-zone] [data-private~="marks"][data-g="1"],
+  .privacy-hide-fees [data-privacy-zone] [data-private~="fees"][data-g="1"],
+  .privacy-hide-credits [data-privacy-zone] [data-private~="credits"][data-g="1"],
+  .privacy-hide-id [data-privacy-zone] [data-private~="id"][data-g="1"],
+  .privacy-hide-identity [data-privacy-zone] [data-private~="identity"][data-g="1"]
+)::after {
+  content: "$!*?" !important;
+  --crayon-ink: var(--danger-foreground);
+}
+:is(
+  .crayon-hide[data-g="2"],
+  .privacy-mode [data-g="2"],
+  .privacy-hide-cgpa [data-privacy-zone] [data-private~="cgpa"][data-g="2"],
+  .privacy-hide-attendance [data-privacy-zone] [data-private~="attendance"][data-g="2"],
+  .privacy-hide-marks [data-privacy-zone] [data-private~="marks"][data-g="2"],
+  .privacy-hide-fees [data-privacy-zone] [data-private~="fees"][data-g="2"],
+  .privacy-hide-credits [data-privacy-zone] [data-private~="credits"][data-g="2"],
+  .privacy-hide-id [data-privacy-zone] [data-private~="id"][data-g="2"],
+  .privacy-hide-identity [data-privacy-zone] [data-private~="identity"][data-g="2"]
+)::after {
+  content: "&%#@" !important;
+  --crayon-ink: var(--primary);
+}
+:is(
+  .crayon-hide[data-g="3"],
+  .privacy-mode [data-g="3"],
+  .privacy-hide-cgpa [data-privacy-zone] [data-private~="cgpa"][data-g="3"],
+  .privacy-hide-attendance [data-privacy-zone] [data-private~="attendance"][data-g="3"],
+  .privacy-hide-marks [data-privacy-zone] [data-private~="marks"][data-g="3"],
+  .privacy-hide-fees [data-privacy-zone] [data-private~="fees"][data-g="3"],
+  .privacy-hide-credits [data-privacy-zone] [data-private~="credits"][data-g="3"],
+  .privacy-hide-id [data-privacy-zone] [data-private~="id"][data-g="3"],
+  .privacy-hide-identity [data-privacy-zone] [data-private~="identity"][data-g="3"]
+)::after {
+  content: "*#!$" !important;
+  --crayon-ink: var(--success-foreground);
+}
+:is(
+  .crayon-hide[data-g="4"],
+  .privacy-mode [data-g="4"],
+  .privacy-hide-cgpa [data-privacy-zone] [data-private~="cgpa"][data-g="4"],
+  .privacy-hide-attendance [data-privacy-zone] [data-private~="attendance"][data-g="4"],
+  .privacy-hide-marks [data-privacy-zone] [data-private~="marks"][data-g="4"],
+  .privacy-hide-fees [data-privacy-zone] [data-private~="fees"][data-g="4"],
+  .privacy-hide-credits [data-privacy-zone] [data-private~="credits"][data-g="4"],
+  .privacy-hide-id [data-privacy-zone] [data-private~="id"][data-g="4"],
+  .privacy-hide-identity [data-privacy-zone] [data-private~="identity"][data-g="4"]
+)::after {
+  content: "@$%&" !important;
+  --crayon-ink: var(--warning-foreground);
+}
+
+/* A hidden value inside another hidden value draws one cover, not two
+   (the CGPA tile is both .crayon-hide and [data-private]: symbols stacked). */
+:is(.crayon-hide, .privacy-mode [data-privacy-zone] [data-private]) :is(.crayon-hide, [data-private])::after {
+  display: none !important;
+}
+:is(.crayon-hide, .privacy-mode [data-privacy-zone] [data-private]) :is(.crayon-hide, [data-private]) {
+  position: static;
+}
+/* On the teal sidebar panel the variant colours (teal, red) vanish; use the
+   panel's readable cream / ochre / sage instead. */
+.brand-sidebar [data-g]::after {
+  --crayon-ink: #f7f1e6;
+}
+.brand-sidebar [data-g="1"]::after,
+.brand-sidebar [data-g="3"]::after {
+  --crayon-ink: #f9bc60;
+}
+.brand-sidebar [data-g="2"]::after {
+  --crayon-ink: #abd1c6;
+}
+/* Inside coloured cards (ochre/sage/mint, the summary-row hero) every
+   variant uses ink: a coloured cover on a coloured card can vanish. */
+:is(
+    [class~="bg-highlight"],
+    [class~="!bg-highlight"],
+    [class~="bg-secondary"],
+    [class~="bg-ochre"],
+    [class~="bg-mint"],
+    [class~="bg-sage"],
+    [class~="bg-coral"],
+    .summary-row > :first-child
+  )
+  [data-g]::after {
+  --crayon-ink: #001e1d;
+}
+/* Sidebar panel: readable cover colour, set directly (the variant custom
+   property did not win inside the panel). */
+.brand-sidebar :is(.crayon-hide, [data-private])::after {
+  color: #f9bc60 !important;
+  -webkit-text-fill-color: #f9bc60 !important;
 }

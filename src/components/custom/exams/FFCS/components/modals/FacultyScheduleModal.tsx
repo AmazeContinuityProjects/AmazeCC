@@ -16,8 +16,8 @@ import {
 } from "../../logic/facultyGroups";
 import { sameSlotFacultyAlternatives, splitSlots } from "@/lib/ffcsGenerate";
 import type { ParsedCourse } from "@/lib/ffcsTypes";
-import { EmptyPanel, IconButton, ListSkeleton } from "../../../../shared/primitives";
-import { PRIMARY_BUTTON } from "@/lib/uiTokens";
+import { EmptyPanel, IconButton, ListSkeleton, SegmentedControl } from "../../../../shared/primitives";
+import FacultyDayView from "./FacultyDayView";
 import { VitfacReviewPill, FacultyAvatar } from "../FacultyAvatar";
 import FacultyReviewSheetHost from "../FacultyReviewSheetHost";
 import { ENABLE_VITFAC_INTEGRATION, useVitfacDirectoryProfile } from "@/lib/vitfacService";
@@ -115,6 +115,9 @@ export function FacultyScheduleModal({
   }, [open, initialFaculty, initialErpId, groups, selectedKey]);
 
   const periods = useMemo(() => facultySchedulePeriods(), []);
+  const [scheduleView, setScheduleView] = useState<"day" | "week">(() =>
+    typeof window !== "undefined" && window.innerWidth < 640 ? "day" : "week",
+  );
   const selected = groups.find((group) => group.key === selectedKey) ?? null;
   const selectedEmpId = selected?.erpId || selected?.offerings.find((o) => o.ERP_ID)?.ERP_ID;
   const { profile: directoryProfile } = useVitfacDirectoryProfile(selectedEmpId);
@@ -169,17 +172,17 @@ export function FacultyScheduleModal({
                     tone="blue"
                   />
                 ) : (
-                  <div className="p-2 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-500 shrink-0">
+                  <div className="p-2 rounded-2xl bg-secondary border border-border-ink text-secondary-foreground shrink-0">
                     <CalendarDays className="w-5 h-5" />
                   </div>
                 )}
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-base font-black text-text-heading truncate">
+                    <h2 className="text-base font-bold text-text-heading truncate">
                       {selected ? `${selected.canonical}'s Schedule` : "Faculty Schedule"}
                     </h2>
                     {selected && selectedEmpId && (
-                      <span className="text-[12px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-surface-secondary border border-border-strong text-text-muted shrink-0">
+                      <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded-md bg-surface-secondary border border-border-strong text-text-muted shrink-0">
                         #{selectedEmpId}
                       </span>
                     )}
@@ -204,7 +207,7 @@ export function FacultyScheduleModal({
                   </p>
                   {selected &&
                   (directoryProfile?.designation || directoryProfile?.email || directoryProfile?.intercom) ? (
-                    <p className="text-[12px] text-muted-foreground truncate">
+                    <p className="text-xs text-muted-foreground truncate">
                       {directoryProfile?.designation ? `${directoryProfile.designation} · ` : ""}
                       {directoryProfile?.email
                         ? directoryProfile.email
@@ -217,7 +220,7 @@ export function FacultyScheduleModal({
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="ml-1.5 inline-flex items-center gap-0.5 text-blue-500 hover:underline"
+                          className="ml-1.5 inline-flex items-center gap-0.5 text-primary hover:underline"
                         >
                           directory <ExternalLink className="w-3 h-3" />
                         </a>
@@ -244,13 +247,11 @@ export function FacultyScheduleModal({
 
                 {selected.names.length > 1 && (
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground">
-                      Also listed as
-                    </span>
+                    <span className="font-label text-xs font-bold text-muted-foreground">Also listed as</span>
                     {selected.names.map((name) => (
                       <span
                         key={name}
-                        className="text-[12px] font-bold px-2 py-0.5 rounded-md bg-surface-secondary text-text-heading border border-border-strong"
+                        className="text-xs font-bold px-2 py-0.5 rounded-md bg-surface-secondary text-text-heading border border-border-strong"
                       >
                         {name}
                       </span>
@@ -264,16 +265,30 @@ export function FacultyScheduleModal({
               portals to <body> at its own z-55/60, which would sit behind this
               modal's z-300, so the z-index pair is raised to 400.
             */}
-                <VerticalTimetableGrid
-                  courses={courses}
-                  theoryPeriods={periods.theory}
-                  labPeriods={periods.lab}
-                  days={DAYS}
-                  blockedSlots={new Set()}
-                  selectedGapDetails={null}
-                  backdropZIndex={400}
-                  panelZIndex={400}
+                {/* Day list by default on phones (no sideways scroll); the week
+                    grid is one tap away (teammate review 2026-11-28). */}
+                <SegmentedControl
+                  options={[
+                    { value: "day", label: "Day" },
+                    { value: "week", label: "Week" },
+                  ]}
+                  value={scheduleView}
+                  onChange={(v) => setScheduleView(v as "day" | "week")}
                 />
+                {scheduleView === "day" ? (
+                  <FacultyDayView courses={courses} periods={periods} />
+                ) : (
+                  <VerticalTimetableGrid
+                    courses={courses}
+                    theoryPeriods={periods.theory}
+                    labPeriods={periods.lab}
+                    days={DAYS}
+                    blockedSlots={new Set()}
+                    selectedGapDetails={null}
+                    backdropZIndex={400}
+                    panelZIndex={400}
+                  />
+                )}
 
                 <div className="overflow-x-auto rounded-xl border border-border-strong custom-scrollbar">
                   <table className="w-full text-left text-sm min-w-[520px]">
@@ -314,22 +329,22 @@ export function FacultyScheduleModal({
                             className="hover:bg-surface-secondary/20 transition-colors"
                           >
                             <td className="py-2.5 px-3">
-                              <span className="font-bold text-xs text-text-heading tabular-nums">{offering.CODE}</span>
-                              <span className="block text-xs text-muted-foreground truncate max-w-[220px] tabular-nums">
+                              <span className="font-bold text-xs text-text-heading">{offering.CODE}</span>
+                              <span className="block text-xs text-muted-foreground truncate max-w-[220px]">
                                 {offering.TITLE}
                               </span>
                             </td>
                             <td className="py-2.5 px-3 text-xs text-text-heading/80">{offering.TYPE}</td>
-                            <td className="py-2.5 px-3 font-mono text-xs text-text-heading/80 tabular-nums">
+                            <td className="py-2.5 px-3 font-mono text-xs text-text-heading/80">
                               <div className="flex items-center gap-1.5 flex-wrap">
                                 <span>{offering.SLOT}</span>
                                 <button
                                   type="button"
                                   onClick={() => setSelectedSwapOffering(offering)}
                                   title={countTitle}
-                                  className="relative hit-expand inline-flex items-center gap-1 text-[12px] font-semibold px-1.5 py-0.5 rounded-md bg-surface-secondary/70 border border-border-strong/70 text-muted-foreground hover:text-amber-500 hover:border-amber-500/40 transition-colors shrink-0 cursor-pointer"
+                                  className="relative hit-expand inline-flex items-center gap-1 text-xs font-semibold px-1.5 py-0.5 rounded-md bg-surface-secondary/70 border border-border-strong/70 text-muted-foreground hover:text-warning-foreground hover:border-border-ink transition-colors shrink-0 cursor-pointer"
                                 >
-                                  <Users className="w-3.5 h-3.5 text-muted-foreground/60 hover:text-amber-500 shrink-0" />
+                                  <Users className="w-3.5 h-3.5 text-muted-foreground/60 hover:text-warning-foreground shrink-0" />
                                   <span>{count}</span>
                                 </button>
                               </div>
@@ -354,7 +369,7 @@ export function FacultyScheduleModal({
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder="Search faculty by name…"
                     aria-label="Search faculty"
-                    className="w-full bg-surface border border-border-strong rounded-xl pl-11 pr-4 py-2.5 text-sm text-text-heading focus:outline-none focus:border-blue-500/50 transition-colors"
+                    className="w-full bg-surface border border-border-strong rounded-xl pl-11 pr-4 py-2.5 text-sm text-text-heading focus:outline-none focus:border-border-ink transition-colors"
                   />
                 </div>
 
@@ -375,7 +390,7 @@ export function FacultyScheduleModal({
                         <button
                           type="button"
                           onClick={() => setQuery("")}
-                          className={`${PRIMARY_BUTTON} cursor-pointer`}
+                          className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition-colors hover:brightness-110 cursor-pointer"
                         >
                           Clear search
                         </button>
@@ -437,7 +452,7 @@ export function FacultyScheduleModal({
                   </div>
                 )}
 
-                <div className="flex items-center justify-between text-[12px] text-muted-foreground flex-wrap gap-2">
+                <div className="flex items-center justify-between text-xs text-muted-foreground flex-wrap gap-2">
                   <span>
                     Schedules come from the FFCS course report. A faculty member appears here only if they teach a class
                     in it.
@@ -447,7 +462,7 @@ export function FacultyScheduleModal({
                       href="https://vitfac.pages.dev"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold hover:underline"
+                      className="inline-flex items-center gap-1 text-success-foreground font-semibold hover:underline"
                     >
                       <span>Leave a review on vitfac</span>
                       <ExternalLink className="w-3 h-3" />
@@ -476,7 +491,7 @@ export function FacultyScheduleModal({
                     venue: selectedSwapOffering.ROOM || selectedSwapOffering.VENUE || "TBA",
                     faculty: selectedSwapOffering.FACULTY,
                     employeeId: selectedSwapOffering.ERP_ID,
-                    color: "bg-blue-500",
+                    color: "bg-primary",
                   },
                 ]}
                 masterCourses={allMasterCourses}

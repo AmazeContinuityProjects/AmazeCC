@@ -1,12 +1,15 @@
 "use client";
 
+import { plainErrorMessage } from "@/lib/plainError";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { CabShareUser } from "@/types/storage";
 import { api } from "@/lib/sync-engine";
 import { getValidAccessToken, signInInteractive } from "@/lib/oauth2";
 import { AlertCircle, ArrowRight, Car, ExternalLink, Loader2, Phone, Shield } from "lucide-react";
 import { ListRowText, ListShell, SectionHeader } from "../../shared/primitives";
-import { FIELD_INPUT, FIELD_LABEL, LIST_ROW, TILE_CARD, TONE_ICON_TILE } from "@/lib/uiTokens";
+import { FIELD_INPUT, LIST_ROW, TILE_CARD, TONE_ICON_TILE } from "@/lib/uiTokens";
+
+const FIELD_LABEL = "font-label block text-xs font-bold text-text-muted";
 const AUTH_BASE = process.env.NEXT_PUBLIC_AUTH_URL ?? "https://auth.amazecc.com";
 
 const STEPS = [
@@ -92,7 +95,7 @@ export default function CabShareAuthModal({
       await loadCabShareUser();
     } catch (cause) {
       setStep("error");
-      setError(cause instanceof Error ? cause.message : "Could not connect to Cab Share.");
+      setError(plainErrorMessage(cause, "Could not connect to Cab Share."));
     } finally {
       setLoading(false);
     }
@@ -131,7 +134,7 @@ export default function CabShareAuthModal({
       await loadCabShareUser();
     } catch (cause) {
       setStep("error");
-      setError(cause instanceof Error ? cause.message : "Could not save your phone number.");
+      setError(plainErrorMessage(cause, "Could not save your phone number."));
     } finally {
       setLoading(false);
     }
@@ -140,18 +143,20 @@ export default function CabShareAuthModal({
   if (!isOpen) return null;
 
   return (
-    <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div className={TILE_CARD}>
+    // minmax(0,1fr) on phones too: a plain grid column grows to its longest
+    // line, which pushed this card past the screen edge at 360px.
+    <section className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className={`${TILE_CARD} min-w-0`}>
         <div className="flex items-start gap-3">
           <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${TONE_ICON_TILE.indigo}`}>
             <Car className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-black uppercase tracking-wider text-text-muted">One-time setup</p>
-            <h2 className="text-balance mt-1 text-xl font-black font-outfit tracking-tight text-text-heading">
+            <p className="font-label text-xs font-bold text-text-muted">One-time setup</p>
+            <h2 className="mt-1 text-lg font-bold font-outfit tracking-tight text-text-heading">
               Start using Cab Share
             </h2>
-            <p className="text-pretty mt-1 text-xs font-medium leading-relaxed text-text-secondary dark:text-text-muted">
+            <p className="mt-1 text-xs font-medium leading-relaxed text-text-secondary dark:text-text-muted">
               Sign in with Amaze ID, link your VTOP account, and register a reachable phone number.
             </p>
           </div>
@@ -159,7 +164,7 @@ export default function CabShareAuthModal({
 
         <div className="mt-5 space-y-4">
           {error && (
-            <div className="flex items-center gap-2 rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-sm font-semibold text-red-600 dark:text-red-400">
+            <div className="flex items-center gap-2 rounded-2xl border border-border-ink bg-danger-surface p-4 text-sm font-semibold text-danger-foreground">
               <AlertCircle className="h-5 w-5 shrink-0" />
               <span>{error}</span>
             </div>
@@ -181,9 +186,10 @@ export default function CabShareAuthModal({
               <button
                 type="button"
                 onClick={signInInteractive}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-4 py-3 text-sm font-black text-white transition-colors hover:bg-indigo-700"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3 text-center text-sm font-bold text-primary-foreground transition-colors hover:brightness-110"
               >
-                Sign up or sign in with Amaze ID <ArrowRight className="h-4 w-4" />
+                <span className="min-w-0 break-words">Sign up or sign in with Amaze ID</span>
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </button>
             </div>
           )}
@@ -197,7 +203,7 @@ export default function CabShareAuthModal({
                 href={`${AUTH_BASE}/account`}
                 target="_blank"
                 rel="noreferrer"
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-4 py-3 text-sm font-black text-white transition-colors hover:bg-indigo-700"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground transition-colors hover:brightness-110"
               >
                 Link VTOP in Amaze ID <ExternalLink className="h-4 w-4" />
               </a>
@@ -235,7 +241,7 @@ export default function CabShareAuthModal({
               <button
                 type="submit"
                 disabled={loading}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-4 py-3 text-sm font-black text-white transition-colors hover:bg-indigo-700 disabled:opacity-70"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground transition-colors hover:brightness-110 disabled:opacity-70"
               >
                 {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Register phone & continue"}
               </button>
@@ -259,7 +265,7 @@ export default function CabShareAuthModal({
         <ListShell>
           {STEPS.map(([title, description], index) => (
             <div key={title} className={LIST_ROW}>
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-surface-secondary border border-border-muted text-xs font-black text-indigo-600 dark:text-indigo-400">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-surface-secondary border border-border-muted text-xs font-bold text-primary">
                 {index + 1}
               </span>
               <ListRowText title={title} subtitle={description} />

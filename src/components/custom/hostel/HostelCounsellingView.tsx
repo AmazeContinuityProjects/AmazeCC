@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import GenericApiView from "../exams/GenericApiView";
 import { Skeleton } from "@amazecontinuityprojects/amazeui";
 import { Sparkles } from "lucide-react";
-import { ICON_WELL, SECTION_TITLE, TEXT_CAPTION, TILE_CARD, TONE_ICON_TILE } from "@/lib/uiTokens";
 
 interface CounsellingProps {
   loginToVTOP: () => Promise<any>;
@@ -37,23 +36,23 @@ export default function HostelCounsellingView({ loginToVTOP, refreshKey }: Couns
     <div className="space-y-6">
       {/* Title Header */}
       <div>
-        <h1 className="text-xl md:text-3xl font-black font-outfit tracking-tight text-text-heading">
-          Hostel Counselling
-        </h1>
-        <p className={`${TEXT_CAPTION} font-medium mt-1`}>
-          Monitor your room selection registration status, friend grouping requests, basket allocations, and leader
-          validation OTPs.
+        <p className="inline-flex items-center rounded-[6px] border-2 border-border-ink bg-secondary px-2 py-0.5 mb-2 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-secondary-foreground leading-none">
+          Hostel · Rooms
         </p>
+        <h1 className="font-title text-[28px] sm:text-[36px] font-extrabold text-text-heading tracking-tight leading-[1.05] break-words">
+          Room counselling
+        </h1>
+        <p className="text-xs text-text-muted mt-1">Your room selection status, group requests and leader OTPs.</p>
       </div>
 
       {/* Info card */}
-      <div className={`${TILE_CARD} flex items-start gap-4`}>
-        <span className={`${ICON_WELL} ${TONE_ICON_TILE.sky}`}>
+      <div className="bg-secondary border border-border-ink rounded-2xl p-5 flex items-start gap-4">
+        <div className="p-3 bg-secondary text-secondary-foreground rounded-full shrink-0">
           <Sparkles size={20} />
-        </span>
+        </div>
         <div className="space-y-1 text-xs">
-          <h2 className={SECTION_TITLE}>Room Selection Information</h2>
-          <p className={`${TEXT_CAPTION} text-pretty leading-relaxed`}>
+          <h2 className="font-bold text-text-heading">Room Selection Information</h2>
+          <p className="text-text-muted leading-relaxed">
             Ensure your group leader validates the registered OTP to complete your room basket selection. Once
             confirmed, your room allocation will be locked.
           </p>
@@ -61,7 +60,7 @@ export default function HostelCounsellingView({ loginToVTOP, refreshKey }: Couns
       </div>
 
       {/* VTOP Counselling Live Table wrapper */}
-      <div className={TILE_CARD}>
+      <div className="bg-surface border-2 border-border-ink rounded-2xl p-5 shadow-2xs">
         <GenericApiView endpoint="hostel-counselling" title="" creds={creds} refreshKey={refreshKey} />
       </div>
     </div>

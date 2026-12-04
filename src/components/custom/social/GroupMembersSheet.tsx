@@ -1,6 +1,5 @@
 "use client";
 
-import { TEXT_BLOCK } from "@/lib/uiTokens";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, FolderPlus, Users, X } from "lucide-react";
 import BottomSheet from "../shared/BottomSheet";
@@ -91,10 +90,7 @@ export default function GroupMembersSheet({
     >
       <div className="space-y-5">
         <div className="space-y-1.5">
-          <label
-            htmlFor="group-name"
-            className="text-xs font-extrabold uppercase tracking-wider text-zinc-400 dark:text-zinc-500"
-          >
+          <label htmlFor="group-name" className="font-label text-xs font-bold text-text-muted">
             Name
           </label>
           <input
@@ -110,7 +106,7 @@ export default function GroupMembersSheet({
         <SectionHeader icon={Users} title={`Members (${selected.length}/${known.length})`} />
 
         {known.length === 0 ? (
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="text-sm text-text-muted">
             Pair with someone first — a group is made from people you already share with.
           </p>
         ) : (
@@ -123,23 +119,21 @@ export default function GroupMembersSheet({
                   type="button"
                   onClick={() => toggle(p.handle)}
                   aria-pressed={on}
-                  className="w-full flex items-center gap-3 text-left p-2.5 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/40 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition-colors"
+                  className="w-full flex items-center gap-3 text-left p-2.5 rounded-2xl border-2 border-border-ink bg-surface hover:bg-surface-hover transition-colors"
                 >
-                  <span className="w-9 h-9 rounded-xl flex items-center justify-center text-xs font-black font-outfit bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 shrink-0">
+                  <span className="w-9 h-9 rounded-xl flex items-center justify-center text-xs font-bold font-outfit bg-surface-secondary text-text-muted shrink-0">
                     {initials(p.name)}
                   </span>
-                  <span className={TEXT_BLOCK}>
-                    <span className="block text-sm font-bold text-zinc-900 dark:text-white truncate">{p.name}</span>
-                    <span className="block text-xs font-mono text-zinc-400 dark:text-zinc-500 truncate">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-bold text-text-heading truncate">{p.name}</span>
+                    <span className="block text-xs font-mono text-text-muted truncate">
                       {p.handle}
                       {!p.loaded && " · loading"}
                     </span>
                   </span>
                   <span
                     className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border ${
-                      on
-                        ? "bg-indigo-500 border-indigo-500 text-white"
-                        : "border-zinc-300 dark:border-zinc-700 text-transparent"
+                      on ? "bg-primary border-border-ink text-primary-foreground" : "border-border-ink text-transparent"
                     }`}
                   >
                     <Check className="w-3.5 h-3.5" />
@@ -160,7 +154,7 @@ export default function GroupMembersSheet({
           <button
             type="button"
             onClick={save}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold px-4 py-3 transition-colors"
+            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-2xl bg-primary hover:brightness-110 text-primary-foreground text-sm font-bold px-4 py-3 transition-colors"
           >
             {existing ? "Save group" : "Create group"}
           </button>
@@ -170,7 +164,7 @@ export default function GroupMembersSheet({
               onClick={() => onOpenGrid(existing.id)}
               title="Open this group's grid"
               aria-label="Open this group's grid"
-              className="p-3 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+              className="p-3 rounded-2xl border-2 border-border-ink text-text-muted hover:bg-surface-hover transition-colors"
             >
               <FolderPlus className="w-4 h-4" />
             </button>
@@ -180,7 +174,7 @@ export default function GroupMembersSheet({
             onClick={onClose}
             title="Close"
             aria-label="Close"
-            className="p-3 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            className="p-3 rounded-2xl border-2 border-border-ink text-text-muted hover:bg-surface-hover transition-colors"
           >
             <X className="w-4 h-4" />
           </button>

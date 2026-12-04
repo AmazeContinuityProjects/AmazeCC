@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import posthog from "@/lib/posthogClient";
 import ErrorDiagnosticCard from "@/components/custom/ErrorDiagnosticCard";
 import { isChunkLoadError, recoverFromChunkLoad } from "@/lib/chunkRecovery";
 
@@ -8,20 +9,7 @@ type ErrorWithDigest = Error & { digest?: string };
 
 export default function ErrorPage({ error, reset }: { error: ErrorWithDigest; reset: () => void }) {
   useEffect(() => {
-    // PostHog stays out of the initial bundle. Error capture itself must never
-    // depend on the telemetry chunk loading, so failures are swallowed here.
-    void import("posthog-js")
-      .then(({ default: posthog }) => {
-        try {
-          posthog.captureException(error);
-        } catch {
-          // Telemetry is best-effort on an error page.
-        }
-      })
-      .catch(() => {
-        // No PostHog (offline / blocked / chunk failure) — console.error below
-        // still records the error for diagnosis.
-      });
+    posthog.captureException(error);
     console.error("[AmazeCC client route error]", error);
     if (!isChunkLoadError(error)) return;
 
@@ -37,8 +25,8 @@ export default function ErrorPage({ error, reset }: { error: ErrorWithDigest; re
 
   return (
     <ErrorDiagnosticCard
-      title="Something failed while loading this page"
-      description="Share this report with the developer to diagnose user-specific crashes that are difficult to reproduce."
+      title="This page crashed"
+      description="That's a bug on our side, not something you did. Your data is safe on this device. Try again, and if it keeps happening, send us a report."
       error={error}
       onRetry={reset}
     />
