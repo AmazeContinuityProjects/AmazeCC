@@ -57,7 +57,7 @@ describe("API registry", () => {
 
   it("never puts UniCC in front of an AmazeCC host; allowlist only", () => {
     const chain = resolveOperation("events", "vtop");
-    expect(chain.map((r) => r.mount.id)).toEqual(["legacy", "hono"]);
+    expect(chain.map((r) => r.mount.id)).toEqual(["legacy"]);
     expect(chain.find((r) => r.mount.id === "unicc")).toBeUndefined();
   });
 
