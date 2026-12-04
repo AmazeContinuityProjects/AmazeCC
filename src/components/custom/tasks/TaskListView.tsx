@@ -58,7 +58,7 @@ export default function TaskListView({ tasks, onEdit, onStatusCycle, onDelete, o
       title: "Overdue",
       icon: AlertCircle,
       tasks: overdue,
-      color: "text-danger-foreground",
+      color: "text-red-500",
       hideIfEmpty: true,
     },
     {
@@ -66,7 +66,7 @@ export default function TaskListView({ tasks, onEdit, onStatusCycle, onDelete, o
       title: "Due Today",
       icon: Clock,
       tasks: today,
-      color: "text-warning-foreground",
+      color: "text-amber-500",
       hideIfEmpty: false,
     },
     {
@@ -74,7 +74,7 @@ export default function TaskListView({ tasks, onEdit, onStatusCycle, onDelete, o
       title: "This Week",
       icon: Calendar,
       tasks: thisWeek,
-      color: "text-primary",
+      color: "text-indigo-500",
       hideIfEmpty: false,
     },
     {
@@ -82,7 +82,7 @@ export default function TaskListView({ tasks, onEdit, onStatusCycle, onDelete, o
       title: "Upcoming",
       icon: CalendarDays,
       tasks: later,
-      color: "text-primary",
+      color: "text-blue-500",
       hideIfEmpty: false,
     },
     {
@@ -90,7 +90,7 @@ export default function TaskListView({ tasks, onEdit, onStatusCycle, onDelete, o
       title: "No Due Date",
       icon: CalendarCheck,
       tasks: noDueDate,
-      color: "text-text-muted",
+      color: "text-zinc-400",
       hideIfEmpty: false,
     },
     {
@@ -98,7 +98,7 @@ export default function TaskListView({ tasks, onEdit, onStatusCycle, onDelete, o
       title: "Completed",
       icon: CheckCircle2,
       tasks: completed,
-      color: "text-success-foreground",
+      color: "text-emerald-500",
       hideIfEmpty: true,
     },
   ];
@@ -114,15 +114,17 @@ export default function TaskListView({ tasks, onEdit, onStatusCycle, onDelete, o
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-2">
                 <Icon className={`w-4 h-4 ${grp.color}`} />
-                <h3 className="font-outfit font-bold text-sm text-text-heading">{grp.title}</h3>
-                <span className="text-xs font-bold px-2 py-0.5 rounded-[6px] bg-surface-secondary text-text-muted border-2 border-border-ink">
+                <h3 className="text-balance font-outfit font-black text-sm text-zinc-900 dark:text-white">
+                  {grp.title}
+                </h3>
+                <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border border-zinc-200/60 dark:border-zinc-700/60">
                   {grp.tasks.length}
                 </span>
               </div>
             </div>
 
             {grp.tasks.length === 0 ? (
-              <div className="py-4 px-4 rounded-2xl bg-surface-secondary border-2 border-border-ink text-xs font-medium text-text-muted text-center">
+              <div className="py-4 px-4 rounded-2xl bg-zinc-50/60 dark:bg-zinc-900/30 border border-zinc-200/50 dark:border-zinc-800 text-xs font-medium text-zinc-400 text-center">
                 No tasks {grp.title.toLowerCase()}
               </div>
             ) : (

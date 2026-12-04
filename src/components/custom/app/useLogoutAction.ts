@@ -5,7 +5,7 @@ import { clearEventHubSession } from "@/lib/sync-engine";
 import { defaultCredentials } from "@/store/authAtoms";
 import { defaultSettings } from "@/store/settingsAtoms";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
-import posthog from "@/lib/posthogClient";
+import posthog from "posthog-js";
 
 interface LogoutActionOptions {
   theme: string | undefined;

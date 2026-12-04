@@ -5,6 +5,7 @@ import { Layers } from "lucide-react";
 import type { ClassTaskSummary } from "@/lib/taskMatch";
 import { KIND_CONFIG } from "./TaskCard";
 import { clickable } from "@/lib/a11y";
+import { FOCUS_RING } from "@/lib/uiTokens";
 
 interface TaskBadgeProps {
   summary: ClassTaskSummary;
@@ -12,8 +13,6 @@ interface TaskBadgeProps {
   className?: string;
   /** Shorten labels ("DA today") for cramped cards */
   compact?: boolean;
-  /** Plain coloured text with an icon, no box: for a card's status line. */
-  quiet?: boolean;
 }
 
 /**
@@ -24,13 +23,7 @@ interface TaskBadgeProps {
  * `summary.today` is zeroed for non-current days, so browsing another weekday
  * can never show a "today" claim.
  */
-export default function TaskBadge({
-  summary,
-  onClick,
-  className = "",
-  compact = false,
-  quiet = false,
-}: TaskBadgeProps) {
+export default function TaskBadge({ summary, onClick, className = "", compact = false }: TaskBadgeProps) {
   if (!summary || summary.total === 0) return null;
 
   const today = summary.today;
@@ -42,37 +35,23 @@ export default function TaskBadge({
   if (today.total > 0 && today.tests > 0) {
     text = "Test today";
     count = today.tests;
-    colorClass = "text-danger-foreground bg-danger-surface border-border-ink";
+    colorClass = "text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/30 border-red-200/60 dark:border-red-900/30";
     Icon = KIND_CONFIG.test.icon;
   } else if (today.total > 0 && today.das > 0) {
     text = compact ? "DA today" : "Digital assignment today";
     count = today.das;
-    colorClass = "text-warning-foreground bg-warning-surface border-border-ink";
+    colorClass =
+      "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 border-amber-200/60 dark:border-amber-900/30";
     Icon = KIND_CONFIG["digital-assignment"].icon;
   } else {
     text = "Task pending";
     count = summary.total;
-    colorClass = "text-warning-foreground bg-warning-surface border-border-ink";
+    colorClass =
+      "text-amber-700/90 dark:text-amber-300/90 bg-amber-50/70 dark:bg-amber-950/20 border-amber-200/50 dark:border-amber-900/25";
     Icon = Layers;
   }
 
   const label = count > 1 ? `${text} · ${count}` : text;
-
-  if (quiet) {
-    const tone = text === "Test today" ? "text-danger-foreground" : "text-warning-foreground";
-    return (
-      <span
-        {...clickable((e) => {
-          e.stopPropagation();
-          onClick?.(e);
-        })}
-        className={`inline-flex min-w-0 items-center gap-1 text-xs font-semibold underline-offset-2 hover:underline ${tone} ${className}`}
-      >
-        <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
-        <span className="truncate">{count > 1 ? `${count} tasks` : text === "Task pending" ? "1 task" : text}</span>
-      </span>
-    );
-  }
 
   return (
     <span
@@ -80,7 +59,7 @@ export default function TaskBadge({
         e.stopPropagation();
         onClick?.(e);
       })}
-      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold border shrink-0 transition-all ${colorClass} ${className}`}
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold border shrink-0 transition-all cursor-pointer ${FOCUS_RING} ${colorClass} ${className}`}
     >
       <Icon className="w-3 h-3 shrink-0" />
       <span className="truncate">{label}</span>

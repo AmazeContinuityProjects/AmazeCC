@@ -1,12 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useAtom, useAtomValue } from "jotai";
+import { useAtom } from "jotai";
 import { ChevronRight, GraduationCap, Search, Users } from "lucide-react";
 import { attendanceDataAtom, marksDataAtom } from "@/store/dataAtoms";
 import { settingsAtom } from "@/store/settingsAtoms";
-import { EmptyPanel, ListShell, ListSkeleton, PageShell, SectionHeader, ToneBadge } from "../shared/primitives";
-import { LIST_ROW, SEARCH_FIELD } from "@/lib/uiTokens";
+import {
+  EmptyPanel,
+  ListShell,
+  ListSkeleton,
+  PageShell,
+  SectionHeader,
+  SegmentedControl,
+  ToneBadge,
+} from "../shared/primitives";
+import { LIST_ROW, SEARCH_FIELD, PRIMARY_BUTTON } from "@/lib/uiTokens";
 import FacultyScheduleModal from "./FFCS/components/modals/FacultyScheduleModal";
 import { VitfacReviewPill, FacultyAvatar } from "./FFCS/components/FacultyReviewSheet";
 import {
@@ -18,7 +26,10 @@ import {
 } from "./FFCS/logic/facultyGroups";
 import type { TimetableState } from "@/lib/ffcsTypes";
 import {
+  FINAL_FFCS_REPORTS,
   GLOBAL_SEMESTER_CHANGE_EVENT,
+  broadcastGlobalSemesterChange,
+  finalSemesterToVtopId,
   getSelectedFinalSemesterId,
   mapToFinalSemesterId,
   type FinalFFCSSemesterId,
@@ -120,6 +131,7 @@ function courseSummary(group: FacultyNameGroup): string {
  */
 export default function FacultyScheduleTab({
   onBack,
+  handleReloadRequest,
 }: {
   onBack?: () => void;
   /**
@@ -130,7 +142,7 @@ export default function FacultyScheduleTab({
    */
   handleReloadRequest?: (semesterId?: string, modeId?: string) => Promise<void>;
 }) {
-  const settings = useAtomValue(settingsAtom);
+  const [settings, setSettings] = useAtom(settingsAtom);
   const globalFinalSemester = useMemo(
     () => mapToFinalSemesterId(settings?.currSemesterID) ?? getSelectedFinalSemesterId(),
     [settings?.currSemesterID],
@@ -158,8 +170,10 @@ export default function FacultyScheduleTab({
 
   // Sync when global semester changes in settingsAtom
   useEffect(() => {
-    if (globalFinalSemester) setSemesterId(globalFinalSemester);
-  }, [globalFinalSemester]);
+    if (globalFinalSemester && globalFinalSemester !== semesterId) {
+      setSemesterId(globalFinalSemester);
+    }
+  }, [globalFinalSemester, semesterId]);
 
   // Sync on window event or storage event
   useEffect(() => {
@@ -179,8 +193,21 @@ export default function FacultyScheduleTab({
     };
   }, [semesterId]);
 
-  // No semester picker (owner): the page follows the semester chosen in the
-  // sidebar or bottom bar (globalFinalSemester, synced above).
+  const handleSemesterSwitch = useCallback(
+    (next: FinalFFCSSemesterId) => {
+      if (next === semesterId) return;
+      setSemesterId(next);
+      if (handleReloadRequest) {
+        // The reload owns the global semester write, the broadcast, and the
+        // full sync the new term's caches need — this page only tracks it.
+        void handleReloadRequest(finalSemesterToVtopId(next));
+      } else {
+        broadcastGlobalSemesterChange(next);
+        setSettings((prev) => ({ ...prev, currSemesterID: finalSemesterToVtopId(next) }));
+      }
+    },
+    [semesterId, handleReloadRequest, setSettings],
+  );
 
   // The current timetable (attendance) and the current semester's enrolled
   // courses (marks) are global jotai atoms, so this page reads them directly
@@ -434,7 +461,7 @@ export default function FacultyScheduleTab({
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-sm font-bold text-text-heading truncate">{group.canonical}</span>
             {empId && (
-              <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-surface-secondary text-text-muted shrink-0">
+              <span className="text-xs tabular-nums font-mono font-bold px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 shrink-0">
                 #{empId}
               </span>
             )}
@@ -451,7 +478,7 @@ export default function FacultyScheduleTab({
             {group.names.length > 1 ? ` · ${group.names.length} spelling${group.names.length === 1 ? "" : "s"}` : ""}
           </span>
         </span>
-        <ChevronRight className="h-4 w-4 text-text-muted shrink-0" />
+        <ChevronRight className="h-4 w-4 text-zinc-400 shrink-0" />
       </div>
     );
   };
@@ -463,7 +490,7 @@ export default function FacultyScheduleTab({
       icon={<GraduationCap className="h-7 w-7" />}
       tone="indigo"
       title="No faculty report yet"
-      description="The FFCS course list could not be loaded. Open the FFCS planner once so it saves on this device, then come back."
+      description="The FFCS course report could not be loaded. Open the FFCS planner once to cache it, then come back."
     />
   ) : (
     <div className="space-y-6">
@@ -490,11 +517,7 @@ export default function FacultyScheduleTab({
               title="No faculty found"
               description={`Nothing matches “${search.trim()}”. Try a full name (PARTHIBAN V) or a course code (BCSE101).`}
               action={
-                <button
-                  type="button"
-                  onClick={() => setSearch("")}
-                  className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition-colors hover:brightness-110"
-                >
+                <button type="button" onClick={() => setSearch("")} className={PRIMARY_BUTTON}>
                   Clear search
                 </button>
               }
@@ -520,7 +543,7 @@ export default function FacultyScheduleTab({
                wondering where their own professors went. Name the two ways in:
                a synced timetable/semester, or an FFCS draft (the latter only
                when the planner's picks are being counted at all). */
-            <div className="rounded-2xl border border-dashed border-border-muted p-4 text-xs leading-relaxed font-medium text-text-secondary dark:text-text-muted">
+            <div className="rounded-2xl border border-dashed border-border-muted p-4 text-sm text-pretty leading-relaxed font-medium text-text-secondary dark:text-text-muted">
               Once your timetable and marks are synced
               {openedFromHome ? "" : " — or you add courses in the FFCS planner"} — the faculties teaching{" "}
               <span className="font-bold text-text-heading">your</span> courses will be listed here first.
@@ -555,6 +578,15 @@ export default function FacultyScheduleTab({
         eyebrow="Faculty Schedule"
         title="Find a faculty's classes"
         subtitle="Your professors first, then every faculty on the FFCS report."
+        actions={
+          <SegmentedControl
+            options={FINAL_FFCS_REPORTS.map((r) => ({ value: r.id, label: r.label }))}
+            value={semesterId}
+            onChange={(val) => {
+              handleSemesterSwitch(val as FinalFFCSSemesterId);
+            }}
+          />
+        }
         selectable
       >
         {content}

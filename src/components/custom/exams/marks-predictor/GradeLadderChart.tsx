@@ -1,7 +1,7 @@
 "use client";
 
 import { TONE_TEXT } from "@/lib/uiTokens";
-import { toneForGrade } from "@/lib/gradeHistory";
+import { GRADE_BAR, toneForGrade } from "@/lib/gradeHistory";
 
 /**
  * The single grade-ladder visual.
@@ -13,28 +13,16 @@ import { toneForGrade } from "@/lib/gradeHistory";
  * render the engine's ladder through this, so the two screens cannot disagree
  * about where a band starts again.
  */
-const GRADE_BAR: Record<string, string> = {
-  S: "bg-amber-500",
-  A: "bg-emerald-500",
-  B: "bg-primary",
-  C: "bg-cyan-500",
-  D: "bg-primary",
-  E: "bg-red-500",
-  F: "bg-red-600",
-  N: "bg-border-muted",
-  P: "bg-primary",
-};
-
 const GRADE_TINT: Record<string, string> = {
-  S: "bg-warning-surface",
-  A: "bg-success-surface",
-  B: "bg-secondary",
+  S: "bg-amber-500/15",
+  A: "bg-emerald-500/15",
+  B: "bg-blue-500/15",
   C: "bg-cyan-500/15",
-  D: "bg-secondary",
-  E: "bg-danger-surface",
-  F: "bg-danger-surface",
-  N: "bg-surface-secondary",
-  P: "bg-secondary",
+  D: "bg-violet-500/15",
+  E: "bg-red-500/15",
+  F: "bg-red-500/10",
+  N: "bg-zinc-500/10",
+  P: "bg-violet-500/15",
 };
 
 export interface LadderBand {
@@ -68,10 +56,10 @@ export default function GradeLadderChart({
             title={`Grade ${b.grade} · ${b.range}`}
             style={{ flexGrow: Math.max(b.width, 1.5), flexBasis: 0, flexShrink: 1 }}
             className={`min-w-0 flex items-center justify-center rounded-lg ${
-              GRADE_TINT[b.grade] ?? "bg-surface-secondary"
-            } ${standingGrade === b.grade && !dimmed ? "ring-2 ring-inset ring-border-ink" : ""}`}
+              GRADE_TINT[b.grade] ?? "bg-zinc-500/10"
+            } ${standingGrade === b.grade && !dimmed ? "ring-2 ring-inset ring-indigo-500" : ""}`}
           >
-            <span className={`text-xs font-bold font-outfit ${TONE_TEXT[toneForGrade(b.grade)]}`}>{b.grade}</span>
+            <span className={`text-xs font-black font-outfit ${TONE_TEXT[toneForGrade(b.grade)]}`}>{b.grade}</span>
           </div>
         ))}
       </div>
@@ -79,7 +67,7 @@ export default function GradeLadderChart({
       <div className="mt-2.5 flex flex-wrap gap-x-3.5 gap-y-1">
         {bands.map((b) => (
           <span key={b.grade} className="inline-flex items-center gap-1.5 text-xs font-bold text-text-muted">
-            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${GRADE_BAR[b.grade] ?? "bg-border-muted"}`} />
+            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${GRADE_BAR[b.grade] ?? "bg-zinc-400"}`} />
             {b.grade} {b.range}
           </span>
         ))}

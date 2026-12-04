@@ -1,5 +1,4 @@
 "use client";
-import { Loader2 } from "lucide-react";
 
 import React, { useState } from "react";
 import { ENABLE_VITFAC_INTEGRATION, useVitfacReview, useChennaiImage } from "@/lib/vitfacService";
@@ -20,7 +19,7 @@ export function VitfacReviewPill({
 }: {
   employeeId?: string | null;
   name?: string | null;
-  onClick?: (e: React.SyntheticEvent) => void;
+  onClick?: (e: React.MouseEvent) => void;
   className?: string;
 }) {
   if (!ENABLE_VITFAC_INTEGRATION) return null;
@@ -31,32 +30,21 @@ export function VitfacReviewPill({
   const isAmber = review.wPct >= 40 && review.wPct < 70;
 
   const colorClass = isGreen
-    ? "bg-success-surface text-success-foreground border-border-ink hover:bg-success-surface"
+    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20"
     : isAmber
-      ? "bg-warning-surface text-warning-foreground border-border-ink hover:bg-warning-surface"
-      : "bg-danger-surface text-danger-foreground border-border-ink hover:bg-danger-surface";
+      ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 hover:bg-amber-500/20"
+      : "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30 hover:bg-red-500/20";
 
   return (
-    // A span with button semantics, not a <button>: the pill sits inside
-    // clickable rows that are themselves buttons (the FFCS faculty swap
-    // sheet), and <button> in <button> is invalid HTML (hydration error).
-    <span
-      role="button"
-      tabIndex={0}
+    <button
+      type="button"
       onClick={onClick}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          e.stopPropagation();
-          onClick?.(e);
-        }
-      }}
       title={`vitfac rating: ${review.wPct}% W (${review.reviews} reviews). Click to view breakdown.`}
-      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-xs font-bold transition-all cursor-pointer shrink-0 relative hit-expand touch-press ${colorClass} ${className}`.trim()}
+      className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md border text-[12px] font-bold transition-all cursor-pointer shrink-0 relative hit-expand touch-press active:scale-[0.97] ${colorClass} ${className}`.trim()}
     >
       <span>{review.wPct}% W</span>
-      <span className="text-xs opacity-70">({review.reviews})</span>
-    </span>
+      <span className="text-[12px] opacity-70 tabular-nums">({review.reviews})</span>
+    </button>
   );
 }
 
@@ -90,9 +78,8 @@ export function FacultyAvatar({
   className = "",
   alt,
 }: FacultyAvatarProps) {
-  const { review, loading: reviewLoading } = useVitfacReview(employeeId, name);
+  const { review } = useVitfacReview(employeeId, name);
   const [failedUrls, setFailedUrls] = useState<string[]>([]);
-  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
 
   // Resolve employee ID from prop OR from review match (e.g. when only faculty name was passed)
   const resolvedEmpId = employeeId || review?.employeeId || null;
@@ -118,7 +105,7 @@ export function FacultyAvatar({
   const effectiveUrl = sourceUrl && !failedUrls.includes(sourceUrl) ? sourceUrl : null;
 
   const sizeClasses = {
-    xs: "w-6 h-6 rounded-md text-xs",
+    xs: "w-6 h-6 rounded-md text-[12px]",
     sm: "w-9 h-9 rounded-xl text-xs",
     md: "w-11 h-11 rounded-2xl text-sm",
     lg: "w-14 h-14 rounded-2xl text-base",
@@ -126,44 +113,31 @@ export function FacultyAvatar({
   }[size];
 
   const toneClasses = {
-    blue: "bg-secondary border-border-ink text-secondary-foreground",
-    amber: "bg-warning-surface border-border-ink text-warning-foreground",
-    indigo: "bg-secondary border-border-ink text-secondary-foreground",
-    zinc: "bg-surface-secondary border-border-ink text-text-muted",
+    blue: "bg-blue-500/10 border-blue-500/20 text-blue-500",
+    amber: "bg-amber-500/10 border-amber-500/20 text-amber-500",
+    indigo: "bg-indigo-500/10 border-indigo-500/20 text-indigo-500",
+    zinc: "bg-zinc-800/40 border-zinc-700/40 text-zinc-500",
   }[tone];
 
   const initials = getFacultyInitials(name, review?.avatar);
-  // Spinner while the photo is being looked up or downloaded (owner: show a
-  // loader, not an empty tile); initials only once we know there is none.
-  const spinner = (
-    <span aria-hidden="true" className={`absolute inset-0 flex items-center justify-center ${toneClasses}`}>
-      <Loader2 className="h-1/2 w-1/2 max-h-5 max-w-5 animate-spin motion-reduce:animate-none opacity-70" />
-    </span>
-  );
 
   return (
     <div
-      aria-busy={(effectiveUrl ? loadedUrl !== effectiveUrl : reviewLoading) || undefined}
       className={`relative shrink-0 overflow-hidden flex items-center justify-center font-bold select-none border border-border-strong/60 ${sizeClasses} ${className}`}
     >
       {effectiveUrl ? (
-        <>
-          {loadedUrl !== effectiveUrl && spinner}
-          <img
-            src={effectiveUrl}
-            alt={alt || name || "Faculty"}
-            decoding="async"
-            onLoad={() => setLoadedUrl(effectiveUrl)}
-            onError={() => {
-              if (effectiveUrl) {
-                setFailedUrls((prev) => [...prev, effectiveUrl]);
-              }
-            }}
-            className={`w-full h-full object-cover rounded-[inherit] ${loadedUrl === effectiveUrl ? "opacity-100" : "opacity-0"}`}
-          />
-        </>
-      ) : reviewLoading ? (
-        spinner
+        <img
+          src={effectiveUrl}
+          alt={alt || name || "Faculty"}
+          loading="lazy"
+          decoding="async"
+          onError={() => {
+            if (effectiveUrl) {
+              setFailedUrls((prev) => [...prev, effectiveUrl]);
+            }
+          }}
+          className="w-full h-full object-cover rounded-[inherit]"
+        />
       ) : (
         <span className={`w-full h-full flex items-center justify-center font-bold ${toneClasses}`}>{initials}</span>
       )}

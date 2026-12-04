@@ -3,16 +3,13 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/sync-engine";
 import { getTypedStorageItem } from "@/lib/storage";
-import { isFresherRegNo } from "@/lib/fresher";
 
 interface DashboardWelcomeStateOptions {
   demoMode: boolean;
   interfaceChosen?: boolean;
-  /** Registration number; only first-years (see `isFresherRegNo`) get the hub. */
-  regNumber?: string;
 }
 
-export function useDashboardWelcomeState({ demoMode, interfaceChosen, regNumber }: DashboardWelcomeStateOptions) {
+export function useDashboardWelcomeState({ demoMode, interfaceChosen }: DashboardWelcomeStateOptions) {
   const [showFresherWelcome, setShowFresherWelcome] = useState(false);
   const [fresherEptData, setFresherEptData] = useState<any>(null);
   const [fresherAckData, setFresherAckData] = useState<any>(null);
@@ -33,9 +30,8 @@ export function useDashboardWelcomeState({ demoMode, interfaceChosen, regNumber 
   }, []);
 
   useEffect(() => {
-    // Demo is a 22BCE senior, so it no longer opens on the fresher hub.
-    if (demoMode || !isFresherRegNo(regNumber)) {
-      setShowFresherWelcome(false);
+    if (demoMode) {
+      setShowFresherWelcome(true);
       return;
     }
 
@@ -74,7 +70,7 @@ export function useDashboardWelcomeState({ demoMode, interfaceChosen, regNumber 
     } catch (error) {
       console.error("Failed to load fresher data from typed storage", error);
     }
-  }, [demoMode, regNumber]);
+  }, [demoMode]);
 
   useEffect(() => {
     api("fresher-resources")

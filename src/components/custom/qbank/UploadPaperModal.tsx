@@ -4,7 +4,7 @@ import { uploadQBankPaper } from "@/lib/qbankApi";
 import BottomSheet from "../shared/BottomSheet";
 import { Input, Select, Button } from "@amazecontinuityprojects/amazeui";
 import { QBankCourse } from "@/types/qbank.types";
-import posthog from "@/lib/posthogClient";
+import posthog from "posthog-js";
 
 const posthogConfigured = Boolean(
   process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN && process.env.NEXT_PUBLIC_POSTHOG_HOST,
@@ -91,7 +91,7 @@ export default function UploadPaperModal({
       title="Upload Past Paper Link"
       subtitle={
         isAdmin ? (
-          <span className="bg-success-surface text-success-foreground text-xs uppercase font-bold px-2 py-0.5 rounded-[6px]">
+          <span className="bg-green-100 text-green-700 text-xs uppercase font-bold px-2 py-0.5 rounded-full dark:bg-green-900/30 dark:text-green-400">
             Admin Mode
           </span>
         ) : undefined
@@ -100,10 +100,12 @@ export default function UploadPaperModal({
     >
       {success ? (
         <div className="py-8 text-center flex flex-col items-center">
-          <div className="w-16 h-16 bg-green-100 text-success-foreground rounded-full flex items-center justify-center mb-4">
+          <div className="w-16 h-16 bg-green-100  dark:bg-green-900/30 text-green-500 rounded-full flex items-center justify-center mb-4">
             <UploadCloud className="w-8 h-8" />
           </div>
-          <h3 className="text-lg font-bold text-foreground mb-2">Upload Successful!</h3>
+          <h3 className="text-xl font-bold font-outfit text-foreground leading-[1.3] text-balance mb-2">
+            Upload Successful!
+          </h3>
           <p className="text-muted-foreground text-sm">
             Your paper has been sent to the Admin queue for question extraction and approval.
           </p>
@@ -111,7 +113,7 @@ export default function UploadPaperModal({
       ) : (
         <form onSubmit={handleUpload} className="space-y-5 pt-1">
           {error && (
-            <div className="p-3 rounded-lg bg-danger-surface text-danger-foreground text-sm border border-border-ink flex items-start gap-2">
+            <div className="p-3 rounded-lg bg-red-50 text-red-700 text-sm border border-red-200 flex items-start gap-2">
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
               <span>{error}</span>
             </div>
@@ -124,7 +126,7 @@ export default function UploadPaperModal({
               <button
                 type="button"
                 onClick={() => setUseCustomCode(!useCustomCode)}
-                className="flex items-center gap-1 text-xs text-accent hover:underline"
+                className="flex items-center gap-1 min-h-11 text-xs text-accent hover:underline active:underline"
               >
                 <Plus className="w-3 h-3" />
                 {useCustomCode ? "Select from list" : "Enter custom code"}
@@ -214,9 +216,9 @@ export default function UploadPaperModal({
             />
           </div>
 
-          <div className="bg-warning-surface border border-border-ink rounded-lg p-3 flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-warning-foreground mt-0.5 shrink-0" />
-            <div className="text-sm text-warning-foreground">
+          <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-3 flex items-start gap-3">
+            <AlertCircle className="w-5 h-5 text-yellow-500 mt-0.5 shrink-0" />
+            <div className="text-sm text-yellow-600 dark:text-yellow-400">
               <strong>Important:</strong> Please ensure the link is set to "Anyone with the link can view" before
               submitting. Your paper will be reviewed by an admin before being published to the Q-Bank.
             </div>

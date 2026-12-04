@@ -1,6 +1,5 @@
 "use client";
 
-import { useFocusTrap } from "@/lib/useFocusTrap";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
@@ -8,8 +7,10 @@ import { X } from "lucide-react";
 import { isTopOverlay, useOverlayBack } from "@/lib/overlayStack";
 import { acquireBodyScrollLock } from "@/lib/bodyScrollLock";
 import { useKeyboardInset } from "@/lib/useKeyboardInset";
-import { SHEET_ENTER, SHEET_EXIT, useSheetDrag } from "@/lib/useSheetDrag";
 import { IconButton } from "./primitives/Controls";
+
+/** Pull distance past which releasing the grabber dismisses the sheet. */
+const SWIPE_DISMISS_PX = 120;
 
 interface BottomSheetProps {
   onClose: () => void;
@@ -191,11 +192,90 @@ export default function BottomSheet({
 
   useEffect(() => acquireBodyScrollLock(), []);
 
-  // Grabber-initiated swipe-down to dismiss (content keeps native scrolling)
+  // Grabber-initiated swipe-down to dismiss (content keeps native scrolling).
+  //
+  // A drag belongs to exactly one pointer from down to up. Losing that
+  // exclusivity is how gestures break on real touch screens: a second finger
+  // landing mid-drag used to re-anchor `startY` and snap the panel to the new
+  // finger, and a pointerup from an unrelated pointer could end someone else's
+  // drag. Cancel, lost capture and a window blur end an in-flight gesture
+  // without dismissing — only a completed swipe past the threshold closes it.
   const panelRef = useRef<HTMLDivElement>(null);
-  useFocusTrap(panelRef, true);
-  // Drag-to-dismiss from the grabber and the header (see useSheetDrag).
-  const { y: sheetY, scrimOpacity, startDrag, dragProps } = useSheetDrag(handleSwipeDown, dismissable);
+  const dragState = useRef({
+    active: false,
+    pointerId: -1,
+    startY: 0,
+    dy: 0,
+  });
+
+  /**
+   * Ends the gesture and resets the panel. `commit` is false for every
+   * interrupted path (pointercancel, lost capture, blur): those restore the
+   * sheet but must never be read as "the user swiped to dismiss".
+   *
+   * `e` is absent for the blur path, which ends whichever gesture is in
+   * flight. When present, only the pointer that started the drag may end it.
+   */
+  const endGrabberDrag = useCallback(
+    (e?: { pointerId: number }, commit = true) => {
+      const s = dragState.current;
+      if (!s.active || (e && e.pointerId !== s.pointerId)) return;
+      const dy = s.dy;
+      s.active = false;
+      s.pointerId = -1;
+      s.startY = 0;
+      s.dy = 0;
+      if (panelRef.current) {
+        panelRef.current.style.transition = "";
+        panelRef.current.style.transform = "";
+      }
+      if (commit && dy > SWIPE_DISMISS_PX) handleSwipeDown();
+    },
+    [handleSwipeDown],
+  );
+
+  const onGrabberPointerDown = (e: React.PointerEvent) => {
+    if (!dismissable) return;
+    // A second finger is not a new gesture. Ignoring it keeps the first
+    // pointer's start point, so the panel never jumps to the new finger.
+    if (dragState.current.active) return;
+    // Never hijack presses that start on interactive elements (e.g. the X
+    // button): capturing the pointer would retarget pointer-up and kill
+    // their click, which breaks the X on mouse-driven viewports.
+    if ((e.target as HTMLElement).closest("button, a, input, textarea, select, [role='button']")) return;
+    dragState.current = { active: true, pointerId: e.pointerId, startY: e.clientY, dy: 0 };
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+  };
+
+  const onGrabberPointerMove = (e: React.PointerEvent) => {
+    const s = dragState.current;
+    if (!s.active || e.pointerId !== s.pointerId || !panelRef.current) return;
+    s.dy = Math.max(0, e.clientY - s.startY);
+    panelRef.current.style.transition = "none";
+    panelRef.current.style.transform = `translateY(${s.dy}px)`;
+  };
+
+  // Losing window focus mid-drag stops pointer events from arriving. Without
+  // this the panel would stay translated with `transition: none` until the
+  // user came back and happened to press the grabber again.
+  //
+  // The window pointer listeners are a safety net for engines without pointer
+  // capture: a release outside the grabber would then never reach its handler
+  // and would leave the panel translated. The pointerId guard makes the
+  // duplicate delivery (grabber handler first, window second) a no-op.
+  useEffect(() => {
+    const onBlur = () => endGrabberDrag(undefined, false);
+    const onWindowPointerUp = (e: PointerEvent) => endGrabberDrag(e, true);
+    const onWindowPointerCancel = (e: PointerEvent) => endGrabberDrag(e, false);
+    window.addEventListener("blur", onBlur);
+    window.addEventListener("pointerup", onWindowPointerUp);
+    window.addEventListener("pointercancel", onWindowPointerCancel);
+    return () => {
+      window.removeEventListener("blur", onBlur);
+      window.removeEventListener("pointerup", onWindowPointerUp);
+      window.removeEventListener("pointercancel", onWindowPointerCancel);
+    };
+  }, [endGrabberDrag]);
 
   if (!portalReady) return null;
 
@@ -217,33 +297,31 @@ export default function BottomSheet({
   // of its own, which keeps it optically centred *and* keeps the X out of the
   // drag subtree entirely.
   const chrome = (
-    <div
-      className="relative flex w-full shrink-0 touch-none items-center justify-between gap-3 px-4 pt-3 pb-2"
-      onPointerDown={startDrag}
-    >
-      <span className="w-10 shrink-0" aria-hidden />
+    <div className="relative flex w-full shrink-0 items-center justify-between gap-3 px-4 pt-3 pb-2">
+      {showClose && dismissable && !hasTitleCard ? (
+        <button
+          onClick={onClose}
+          aria-label="Close"
+          className="relative z-10 shrink-0 rounded-full bg-zinc-100 p-2 text-zinc-500 transition-colors hover:bg-zinc-200 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 cursor-pointer hit-expand"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      ) : (
+        <span className="w-9 shrink-0" aria-hidden />
+      )}
 
       <div
         className="absolute inset-x-0 top-0 flex cursor-grab justify-center pt-3 active:cursor-grabbing touch-none select-none"
-        onPointerDown={startDrag}
+        onPointerDown={onGrabberPointerDown}
+        onPointerMove={onGrabberPointerMove}
+        onPointerUp={(e) => endGrabberDrag(e, true)}
+        onPointerCancel={(e) => endGrabberDrag(e, false)}
+        onLostPointerCapture={(e) => endGrabberDrag(e, false)}
       >
-        <div className="h-1 w-12 rounded-full bg-surface-tertiary" />
+        <div className="h-1 w-12 rounded-full bg-zinc-300 dark:bg-zinc-700" />
       </div>
 
-      {/* Close sits top right in the brand style (owner: the grey circle on
-          the left was not a proper close button). */}
-      {showClose && dismissable && !hasTitleCard ? (
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="relative z-10 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border-2 border-border-ink bg-surface text-text-heading shadow-brutal-sm brutal-press cursor-pointer"
-        >
-          <X className="h-5 w-5" />
-        </button>
-      ) : (
-        <span className="w-10 shrink-0" aria-hidden />
-      )}
+      <span className="w-9 shrink-0" aria-hidden />
     </div>
   );
 
@@ -259,25 +337,23 @@ export default function BottomSheet({
         style={{ WebkitOverflowScrolling: "touch" }}
       >
         {hasTitleCard && (
-          // The header is a drag handle too (a bigger target than the grabber).
-          <div className="touch-none" onPointerDown={startDrag}>
-            <TitleCard
-              title={title}
-              subtitle={subtitle}
-              icon={icon}
-              accent={accent}
-              trailing={trailing}
-              closeLabel={closeLabel}
-              onClose={onClose}
-            />
-          </div>
+          <TitleCard
+            title={title}
+            subtitle={subtitle}
+            icon={icon}
+            accent={accent}
+            trailing={trailing}
+            closeLabel={closeLabel}
+            onClose={onClose}
+          />
         )}
         {children}
       </div>
     </>
   );
 
-  const surface = "flex flex-col overflow-hidden bg-surface border-2 border-border-ink";
+  const surface =
+    "flex flex-col overflow-hidden bg-white dark:bg-zinc-950 border border-zinc-200/70 dark:border-zinc-800/80";
 
   // Shared by both placements: bottom-anchored, so both keep the safe-area
   // inset and both slide up out of the bottom edge. The only difference is the
@@ -308,32 +384,26 @@ export default function BottomSheet({
     // phone, which is the thing this placement exists to avoid.
     <motion.div
       ref={panelRef}
-      role="dialog"
-      aria-modal="true"
-      aria-label={typeof title === "string" ? title : undefined}
       initial={{ y: "100%" }}
-      animate={{ y: 0, transition: SHEET_ENTER }}
-      exit={{ y: "100%", transition: SHEET_EXIT }}
-      {...dragProps}
+      animate={{ y: 0 }}
+      exit={{ y: "100%" }}
+      transition={{ type: "spring", damping: 30, stiffness: 300, mass: 0.8 }}
       data-prevent-swipe="true"
-      className={`${anchoredBottom}w-[calc(100%-2rem)] ${maxWidth} ${surface} rounded-[14px] shadow-[0_-15px_40px_-15px_rgba(0,0,0,0.3)] ${className}`}
-      style={{ ...panelStyle, y: sheetY }}
+      className={`${anchoredBottom}w-[calc(100%-2rem)] ${maxWidth} ${surface} rounded-[28px] shadow-[0_-15px_40px_-15px_rgba(0,0,0,0.3)] ${className}`}
+      style={panelStyle}
     >
       {panelBody}
     </motion.div>
   ) : (
     <motion.div
       ref={panelRef}
-      role="dialog"
-      aria-modal="true"
-      aria-label={typeof title === "string" ? title : undefined}
       initial={{ y: "100%" }}
-      animate={{ y: 0, transition: SHEET_ENTER }}
-      exit={{ y: "100%", transition: SHEET_EXIT }}
-      {...dragProps}
+      animate={{ y: 0 }}
+      exit={{ y: "100%" }}
+      transition={{ type: "spring", damping: 30, stiffness: 300, mass: 0.8 }}
       data-prevent-swipe="true"
-      className={`${anchoredBottom}w-full ${maxWidth} ${surface} rounded-t-[28px] sm:rounded-[14px] shadow-[0_-15px_40px_-15px_rgba(0,0,0,0.3)] ${className}`}
-      style={{ ...panelStyle, y: sheetY }}
+      className={`${anchoredBottom}w-full ${maxWidth} ${surface} rounded-t-[28px] sm:rounded-[28px] shadow-[0_-15px_40px_-15px_rgba(0,0,0,0.3)] ${className}`}
+      style={panelStyle}
     >
       {panelBody}
     </motion.div>
@@ -388,13 +458,9 @@ export default function BottomSheet({
         exit={{ opacity: 0 }}
         transition={{ duration: 0.2 }}
         onClick={dismissable ? handleBackdropClick : undefined}
-        data-sheet-backdrop=""
-        className="fixed inset-0"
+        className="fixed inset-0 bg-black/45 backdrop-blur-xs"
         style={{ willChange: "opacity", zIndex: backdropZIndex }}
-      >
-        {/* Fades as the sheet is pulled down. */}
-        <motion.div className="absolute inset-0 bg-black/45" style={{ opacity: scrimOpacity }} />
-      </motion.div>
+      />
       {panel}
     </>,
     document.body,
@@ -416,7 +482,7 @@ function TitleCard({
   title,
   subtitle,
   icon,
-  accent = "bg-secondary text-secondary-foreground border-border-ink",
+  accent = "bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border-indigo-100 dark:border-indigo-900/30",
   trailing,
   closeLabel,
   onClose,
@@ -430,12 +496,12 @@ function TitleCard({
   onClose: () => void;
 }) {
   return (
-    <div className="p-4 sm:p-5 mb-4 border-2 border-border-ink rounded-2xl flex items-center justify-between gap-3 bg-surface-secondary">
+    <div className="p-4 sm:p-5 mb-4 border border-zinc-200/70 dark:border-zinc-800/80 rounded-2xl flex items-center justify-between gap-3 bg-zinc-50/80 dark:bg-zinc-900/70">
       <div className="flex items-center gap-3 min-w-0">
         {icon && <div className={`p-2 rounded-2xl border shrink-0 ${accent}`}>{icon}</div>}
         <div className="min-w-0">
-          <h2 className="text-base font-bold text-text-heading truncate">{title}</h2>
-          {subtitle && <p className="text-xs text-text-muted leading-snug">{subtitle}</p>}
+          <h2 className="text-base font-black text-zinc-900 dark:text-white truncate">{title}</h2>
+          {subtitle && <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-snug">{subtitle}</p>}
         </div>
       </div>
       <div className="flex items-center gap-2 shrink-0">

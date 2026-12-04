@@ -1,14 +1,26 @@
 import { installLocalStorage } from "./helpers/localStorage";
 installLocalStorage();
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const syncIdentity = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/social/client", () => ({ syncIdentity }));
-
 import { getOp } from "../lib/sync-engine/operation-registry";
 import "../lib/sync-engine/operations";
-import { syncIdentity as syncIdentityMock } from "@/lib/social/client";
 import { PEER_CACHE_MAX_AGE_MS, peerNeedsFetch } from "../lib/social/usePeerTimetables";
+
+// The social op goes through `social/client` (Amaze ID transport + VTOP creds
+// in the body). Stub those prerequisites so the sync-state assertions below see
+// the errors this suite injects, not a missing token.
+const apiMock = vi.fn();
+const ensureVtopMock = vi.fn();
+vi.mock("../lib/sync-engine/request-layer", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../lib/sync-engine/request-layer")>();
+  return { ...actual, apiRequest: (...args: unknown[]) => apiMock(...args) };
+});
+vi.mock("../lib/sync-engine/credential-manager", () => ({
+  credentialManager: { ensureVtopSession: (...args: unknown[]) => ensureVtopMock(...args) },
+}));
+vi.mock("../lib/oauth2", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../lib/oauth2")>();
+  return { ...actual, getValidAccessToken: () => Promise.resolve("test-access-token") };
+});
 
 const NOW = Date.parse("2026-11-10T12:00:00.000Z");
 
@@ -63,16 +75,19 @@ describe("peerNeedsFetch", () => {
 
 describe("social op sync state", () => {
   beforeEach(() => {
+    apiMock.mockReset();
+    ensureVtopMock.mockReset();
+    ensureVtopMock.mockResolvedValue({ cookies: ["x"], authorizedID: "A", csrf: "c" });
     localStorage.clear();
-    vi.mocked(syncIdentityMock).mockReset();
   });
 
-  function ctxWith(prev: unknown) {
+  function ctxWith(request: ReturnType<typeof vi.fn>, prev: unknown) {
     const setAtom = vi.fn();
     const ctx = {
       ids: { VtopUsername: "realuser", VtopPassword: "x" },
       emit: vi.fn(),
       bridge: { setAtom, getAtom: vi.fn(() => prev) },
+      request,
     } as never;
     return { ctx, setAtom };
   }
@@ -81,17 +96,17 @@ describe("social op sync state", () => {
     setAtom.mock.calls.map((c) => c[1]).filter((v) => v && typeof v === "object" && "syncing" in v);
 
   it("flags syncing while the request runs", async () => {
-    vi.mocked(syncIdentityMock).mockResolvedValue({ success: false, message: "nope" } as never);
-    const { ctx, setAtom } = ctxWith({ version: 3, lastSyncedAt: null, lastError: null, syncing: false });
+    apiMock.mockResolvedValueOnce({ success: false, message: "nope" });
+    const { ctx, setAtom } = ctxWith(apiMock, { version: 3, lastSyncedAt: null, lastError: null, syncing: false });
     await getOp("social")!.run(ctx, {});
     expect(states(setAtom)[0].syncing).toBe(true);
     expect(states(setAtom).at(-1).syncing).toBe(false);
   });
 
   it("keeps the last good sync time and version when a sync fails", async () => {
-    vi.mocked(syncIdentityMock).mockRejectedValue(new Error("VTOP down"));
+    apiMock.mockRejectedValueOnce(new Error("VTOP down"));
     const prev = { version: 7, lastSyncedAt: "2026-11-10T11:55:00.000Z", lastError: null, syncing: false };
-    const { ctx, setAtom } = ctxWith(prev);
+    const { ctx, setAtom } = ctxWith(apiMock, prev);
     await getOp("social")!.run(ctx, {});
     const last = states(setAtom).at(-1);
     expect(last.lastSyncedAt).toBe(prev.lastSyncedAt);

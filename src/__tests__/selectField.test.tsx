@@ -47,10 +47,9 @@ describe("SelectField", () => {
     expect(screen.getByTestId("value").textContent).toBe("a");
   });
 
-  it("names both the group and the interactive trigger", () => {
+  it("passes an aria-label through to the wrapper, since OptionPicker cannot", () => {
     render(<SelectField value="a" options={OPTIONS} onChange={() => {}} role="group" aria-label="Pick one" />);
-    expect(screen.getByRole("group", { name: "Pick one" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Pick one" })).toBeTruthy();
+    expect(screen.getByLabelText("Pick one")).toBeTruthy();
   });
 
   it("keeps the trigger focusable", () => {
@@ -145,6 +144,6 @@ describe("SelectField", () => {
     const trigger = screen.getByRole("button");
     const wrapper = trigger.parentElement as HTMLElement;
     expect(wrapper.className).toContain("first-child]:h-6");
-    expect(wrapper.className).toContain("first-child_span]:text-xs");
+    expect(wrapper.className).toContain("first-child_span]:text-[12px]");
   });
 });

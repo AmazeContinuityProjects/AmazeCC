@@ -156,9 +156,7 @@ const LABELED_CODE = new RegExp(
 );
 
 const TITLE_PATTERNS: RegExp[] = [
-  // "Course Title" is the label VIT papers print (it fell through to the
-  // heading fallback, which picked the "Course Code: …" line as the title).
-  /(?:course|subject)\s*(?:name|title)\b[^a-z0-9]{0,10}[:.+=\-–—]*\s*([^\n]{1,80})/i,
+  /(?:course|subject)\s*name\b[^a-z0-9]{0,10}[:.+=\-–—]*\s*([^\n]{1,80})/i,
   new RegExp(String.raw`(?:course|subject)\s*code\s*[,;:]\s*(${COURSE_CODE})\s*[,;:\-–—]\s*([^\n]{1,80})`, "i"),
   /(?:^|\n)[^\S\n]*(?:course|subject)\s*[:.+=\-–—]+\s*([^\n]{1,80})/i,
 ];
@@ -181,8 +179,6 @@ function headingLine(text: string): string | null {
     if (
       trimmed.length >= 4 &&
       trimmed.length <= 80 &&
-      // A "Course Code: X" line names the code, not the paper.
-      !/^(?:course|subject)\s*code\b/i.test(trimmed) &&
       /(course|subject|unit|chapter|assignment|lecture|tutorial)/i.test(trimmed)
     ) {
       return trimmed;
@@ -421,7 +417,7 @@ export async function processScan(
 
   /* 4. PDF — the artifact the whole feature exists to produce */
   emit("pdf", 0, 1);
-  const pdf = await buildScanPdf(cleaned, { title, jpegQuality: 0.85 });
+  const pdf = await buildScanPdf(cleaned, { title });
   emit("pdf", 1, 1);
 
   /* 5. thumbnail — display sugar; its absence is a note, not a failure */

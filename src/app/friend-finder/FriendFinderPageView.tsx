@@ -30,7 +30,7 @@ const FriendFinderTab = dynamic(() => import("@/components/custom/friendfinder/F
   ssr: false,
   loading: () => (
     <div className="flex min-h-[40vh] items-center justify-center" aria-busy="true">
-      <span className="animate-pulse text-sm text-text-muted">Loading Friend Finder…</span>
+      <span className="animate-pulse text-sm text-slate-500 dark:text-gray-400">Loading Friend Finder…</span>
     </div>
   ),
 });
@@ -52,29 +52,29 @@ export default function FriendFinderPageView() {
   if (isLoggedIn) {
     return (
       <AppHousing route="friend_finder" semester="CH20262705">
-        <div className="min-h-[100dvh] w-full max-w-full overflow-x-clip bg-surface-secondary text-text-primary dark:bg-[#03060F] flex flex-col font-sans transition-colors duration-300">
+        <div className="min-h-[100dvh] w-full max-w-full overflow-x-clip bg-slate-50 text-slate-800 dark:bg-background dark:text-gray-100 flex flex-col font-sans transition-colors duration-300">
           <main className="flex-1 w-full px-3 sm:px-6 py-4 sm:py-6 overflow-x-clip">
             <FriendFinderTab standaloneLogo />
           </main>
 
           {/* Footer */}
-          <footer className="border-t border-border-ink py-6 text-center text-xs text-text-muted">
+          <footer className="border-t border-slate-200/80 dark:border-white/[0.08] py-6 text-center text-xs text-slate-500 dark:text-gray-500">
             <div className="max-w-7xl mx-auto px-4 flex flex-wrap items-center justify-between gap-4">
               <p>© {new Date().getFullYear()} Amaze Continuity Projects. Independent Student Timetable Tools.</p>
               <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-                <Link href="/" className="hover:text-primary transition-colors">
+                <Link href="/" className="hover:text-info transition-colors">
                   Home
                 </Link>
-                <Link href="/ffcs" className="hover:text-primary transition-colors">
+                <Link href="/ffcs" className="hover:text-info transition-colors">
                   FFCS Planner
                 </Link>
-                <Link href="/friend-finder/disclaimer" className="hover:text-primary transition-colors">
+                <Link href="/friend-finder/disclaimer" className="hover:text-info transition-colors">
                   Disclaimer
                 </Link>
-                <Link href="/privacy" className="hover:text-primary transition-colors">
+                <Link href="/privacy" className="hover:text-info transition-colors">
                   Privacy
                 </Link>
-                <Link href="/terms" className="hover:text-primary transition-colors">
+                <Link href="/terms" className="hover:text-info transition-colors">
                   Terms
                 </Link>
               </div>
@@ -91,15 +91,19 @@ export default function FriendFinderPageView() {
   ───────────────────────────────────────────────────────────── */
   return (
     <AppHousing route="friend_finder" semester="CH20262705">
-      <div className="min-h-[100dvh] w-full max-w-full overflow-x-clip bg-surface-secondary text-text-primary dark:bg-[#03060F] flex flex-col font-sans transition-colors duration-300">
+      <div className="min-h-[100dvh] w-full max-w-full overflow-x-clip bg-slate-50 text-slate-800 dark:bg-background dark:text-gray-100 flex flex-col font-sans transition-colors duration-300">
         {/* Top Navigation Bar */}
         <nav
-          className="w-full bg-white/85 dark:bg-[#03060F]/85 border-b border-border-ink sticky top-0 z-40 transition-colors"
+          className="w-full bg-white/85 dark:bg-background/85 backdrop-blur-md border-b border-slate-200/80 dark:border-white/[0.08] sticky top-0 z-40 transition-colors"
           style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <Link href="/" className="flex items-center gap-2.5 group transition-transform" title="AmazeCC Home">
+              <Link
+                href="/"
+                className="flex items-center gap-2.5 group transition-transform active:scale-95"
+                title="AmazeCC Home"
+              >
                 <img
                   loading="lazy"
                   decoding="async"
@@ -108,10 +112,10 @@ export default function FriendFinderPageView() {
                   className="h-8 w-8 object-contain"
                 />
                 <div className="flex items-center gap-2">
-                  <span className="text-base sm:text-lg font-bold tracking-tight font-outfit text-text-heading">
-                    AmazeCC <span className="text-primary">Friend Finder</span>
+                  <span className="text-base sm:text-xl font-black tracking-tight font-outfit text-zinc-900 dark:text-white">
+                    AmazeCC <span className="text-info">Friend Finder</span>
                   </span>
-                  <span className="hidden md:inline-flex items-center text-xs font-bold uppercase px-2 py-0.5 rounded-[6px] bg-secondary text-secondary-foreground border border-border-ink">
+                  <span className="hidden md:inline-flex items-center text-xs font-extrabold uppercase px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20">
                     Winter 26-27
                   </span>
                 </div>
@@ -121,14 +125,14 @@ export default function FriendFinderPageView() {
             <div className="flex items-center gap-2 sm:gap-3">
               <Link
                 href="/ffcs"
-                className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-text-muted hover:text-primary transition-colors px-3 py-2 rounded-xl"
+                className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-zinc-300 hover:text-info transition-colors px-3 py-2 rounded-xl"
               >
                 <BookOpen size={13} />
                 <span>FFCS Planner</span>
               </Link>
               <Link
                 href="/friend-finder/disclaimer"
-                className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-text-muted hover:text-primary transition-colors px-3 py-2 rounded-xl"
+                className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-zinc-300 hover:text-info transition-colors px-3 py-2 rounded-xl"
               >
                 <ShieldAlert size={13} />
                 <span>Disclaimer</span>
@@ -139,7 +143,7 @@ export default function FriendFinderPageView() {
                 onClick={() => openLoginSyncSession()}
                 title="Login with VTOP"
                 aria-label="Login with VTOP"
-                className="inline-flex items-center gap-1.5 text-xs font-bold text-text-primary hover:text-primary transition-colors p-2 sm:px-3 sm:py-2 rounded-xl bg-surface-secondary hover:bg-surface-tertiary border-2 border-border-ink shadow-2xs cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-zinc-200 hover:text-info transition-colors p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-slate-200/80 dark:border-zinc-800 shadow-2xs active:scale-95 cursor-pointer"
               >
                 <LogIn size={14} className="shrink-0" />
                 <span className="hidden sm:inline">Login with VTOP</span>
@@ -150,28 +154,22 @@ export default function FriendFinderPageView() {
         </nav>
 
         {/* Hero Onboarding Section */}
-        <section className="relative overflow-hidden pt-10 sm:pt-16 pb-12 sm:pb-20 border-b border-border-ink">
-          {/* Glow gradients */}
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-6xl h-96 pointer-events-none -z-10 overflow-hidden opacity-60 dark:opacity-40">
-            <div className="absolute top-[-10%] left-[20%] w-[450px] h-[350px] rounded-full bg-secondary blur-[100px]" />
-            <div className="absolute top-[10%] right-[20%] w-[400px] h-[320px] rounded-full bg-secondary blur-[110px]" />
-          </div>
-
+        <section className="relative overflow-hidden pt-10 sm:pt-16 pb-12 sm:pb-20 border-b border-slate-200/80 dark:border-white/[0.08]">
           <div className="max-w-5xl mx-auto px-4 sm:px-6 text-center space-y-6">
             {/* Semester Badge */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-[10px] bg-secondary border-2 border-border-ink shadow-2xs min-h-9">
-              <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-              <span className="text-xs font-bold font-outfit text-primary">Winter Semester 2026-2027 · CH20262705</span>
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-info/10 border border-info/20 shadow-2xs">
+              <span className="w-2 h-2 rounded-full bg-info animate-pulse" />
+              <span className="text-xs font-bold font-outfit text-info">Winter Semester 2026-2027 · CH20262705</span>
             </div>
 
             {/* Main Headline */}
-            <h1 className="text-3xl sm:text-5xl md:text-6xl font-bold font-outfit tracking-tight text-text-heading leading-[1.15]">
+            <h1 className="text-2xl sm:text-[32px] font-black font-outfit tracking-tight text-slate-900 dark:text-white leading-[1.15] text-balance">
               Find Your Friends & Classmates <br className="hidden sm:inline" />
-              <span className="bg-clip-text text-transparent">In Every Section</span>
+              <span className="text-info">In Every Section</span>
             </h1>
 
             {/* Subtitle */}
-            <p className="max-w-2xl mx-auto text-sm sm:text-base text-text-muted leading-relaxed">
+            <p className="max-w-2xl mx-auto text-sm sm:text-base text-slate-600 dark:text-zinc-300 leading-relaxed text-pretty">
               See who picked the same course slots, faculties, and classroom sections as you for next semester. Verified
               through VTOP with strict reciprocal privacy and complete opt-in control.
             </p>
@@ -181,7 +179,7 @@ export default function FriendFinderPageView() {
               <button
                 type="button"
                 onClick={() => openLoginSyncSession()}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-primary hover:brightness-110 text-primary-foreground font-bold px-7 py-3.5 text-sm shadow-brutal-sm border-2 border-border-ink transition-all cursor-pointer"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-primary hover:bg-primary/90 active:scale-[0.98] text-primary-foreground font-bold px-7 py-3.5 text-sm shadow-2xl transition-all cursor-pointer"
               >
                 <LogIn className="w-4 h-4" />
                 <span>Sign in with VTOP to Discover</span>
@@ -189,43 +187,47 @@ export default function FriendFinderPageView() {
 
               <Link
                 href="/friend-finder/disclaimer"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-surface-secondary hover:bg-surface-tertiary text-text-primary font-bold px-6 py-3.5 text-sm border-2 border-border-ink transition-all"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-slate-100 hover:bg-slate-200/80 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-800 dark:text-zinc-200 font-bold px-6 py-3.5 text-sm border border-slate-200/80 dark:border-zinc-800 transition-all"
               >
-                <ShieldAlert className="w-4 h-4 text-warning-foreground" />
+                <ShieldAlert className="w-4 h-4 text-amber-500" />
                 <span>Sharing Disclaimer</span>
               </Link>
             </div>
 
             {/* Trust Highlights */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-6 max-w-4xl mx-auto text-left">
-              <div className="p-4 rounded-2xl bg-surface border border-border-ink space-y-1.5 shadow-2xs">
-                <div className="flex items-center gap-2 text-primary">
+              <div className="p-4 rounded-2xl bg-white/70 dark:bg-zinc-900/60 border border-slate-200/80 dark:border-white/[0.06] backdrop-blur-sm space-y-1.5 shadow-2xs">
+                <div className="flex items-center gap-2 text-info">
                   <BadgeCheck className="w-5 h-5 shrink-0" />
-                  <span className="font-bold text-xs sm:text-sm font-outfit text-text-heading">
+                  <span className="font-bold text-xs sm:text-sm font-outfit text-slate-900 dark:text-white">
                     VTOP-Verified Students
                   </span>
                 </div>
-                <p className="text-xs text-text-muted leading-normal">
+                <p className="text-xs text-slate-500 dark:text-zinc-400 leading-normal">
                   No impostors or fake signups. Every classmate is verified with their university registration.
                 </p>
               </div>
 
-              <div className="p-4 rounded-2xl bg-surface border border-border-ink space-y-1.5 shadow-2xs">
-                <div className="flex items-center gap-2 text-success-foreground">
+              <div className="p-4 rounded-2xl bg-white/70 dark:bg-zinc-900/60 border border-slate-200/80 dark:border-white/[0.06] backdrop-blur-sm space-y-1.5 shadow-2xs">
+                <div className="flex items-center gap-2 text-info">
                   <ShieldCheck className="w-5 h-5 shrink-0" />
-                  <span className="font-bold text-xs sm:text-sm font-outfit text-text-heading">Reciprocal Privacy</span>
+                  <span className="font-bold text-xs sm:text-sm font-outfit text-slate-900 dark:text-white">
+                    Reciprocal Privacy
+                  </span>
                 </div>
-                <p className="text-xs text-text-muted leading-normal">
+                <p className="text-xs text-slate-500 dark:text-zinc-400 leading-normal">
                   Only students registered in your exact section can see you. No public or universal directory.
                 </p>
               </div>
 
-              <div className="p-4 rounded-2xl bg-surface border border-border-ink space-y-1.5 shadow-2xs">
-                <div className="flex items-center gap-2 text-primary">
+              <div className="p-4 rounded-2xl bg-white/70 dark:bg-zinc-900/60 border border-slate-200/80 dark:border-white/[0.06] backdrop-blur-sm space-y-1.5 shadow-2xs">
+                <div className="flex items-center gap-2 text-info">
                   <EyeOff className="w-5 h-5 shrink-0" />
-                  <span className="font-bold text-xs sm:text-sm font-outfit text-text-heading">Instant Opt-Out</span>
+                  <span className="font-bold text-xs sm:text-sm font-outfit text-slate-900 dark:text-white">
+                    Instant Opt-Out
+                  </span>
                 </div>
-                <p className="text-xs text-text-muted leading-normal">
+                <p className="text-xs text-slate-500 dark:text-zinc-400 leading-normal">
                   Toggle &ldquo;Hidden&rdquo; or delete your data at any time with a single tap. You stay in control.
                 </p>
               </div>
@@ -237,44 +239,48 @@ export default function FriendFinderPageView() {
         <main className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-12">
           <div className="space-y-10">
             <div className="text-center max-w-xl mx-auto space-y-2">
-              <span className="text-xs font-mono font-bold text-primary uppercase tracking-wider">
-                Interface Preview
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-bold font-outfit text-text-heading">How Friend Finder Works</h2>
-              <p className="text-xs sm:text-sm text-text-muted">
+              <span className="text-xs font-mono font-bold text-info uppercase tracking-wider">Interface Preview</span>
+              <h2 className="text-2xl sm:text-[32px] font-black font-outfit text-slate-900 dark:text-white text-balance">
+                How Friend Finder Works
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400">
                 Here is an illustrative example of what your section roster looks like when you sync your registered
                 timetable:
               </p>
             </div>
 
             {/* Illustrative Mock Section Card */}
-            <div className="max-w-2xl mx-auto rounded-[14px] border border-border-ink bg-surface shadow-xl overflow-hidden p-6 space-y-5">
-              <div className="flex items-start justify-between gap-3 border-b border-border-ink pb-4">
+            <div className="max-w-2xl mx-auto rounded-[24px] border border-slate-200/90 dark:border-white/[0.08] bg-white/95 dark:bg-zinc-900/90 overflow-hidden p-6 space-y-5">
+              <div className="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-white/[0.06] pb-4">
                 <div className="flex items-start gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-secondary border-2 border-border-ink flex items-center justify-center shrink-0 text-secondary-foreground">
+                  <div className="w-12 h-12 rounded-2xl bg-zinc-500/10 text-info border border-zinc-500/20 flex items-center justify-center shrink-0">
                     <BookOpen className="w-5 h-5" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-outfit font-bold text-base sm:text-lg text-text-heading">BCSE202L</span>
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-surface-secondary text-text-muted">
+                      <span className="font-outfit font-black text-base sm:text-xl text-slate-900 dark:text-white">
+                        BCSE202L
+                      </span>
+                      <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
                         Theory
                       </span>
                     </div>
-                    <p className="text-xs sm:text-sm font-medium text-text-muted">Data Structures and Algorithms</p>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-text-muted">
+                    <p className="text-xs sm:text-sm font-medium text-slate-600 dark:text-zinc-300">
+                      Data Structures and Algorithms
+                    </p>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-slate-500 dark:text-zinc-400">
                       <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-primary" /> Slot A1+TA1
+                        <Clock className="w-3.5 h-3.5 text-info" /> Slot A1+TA1
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <UserRound className="w-3.5 h-3.5 text-primary" /> Prof. Faculty Member
+                        <UserRound className="w-3.5 h-3.5 text-info" /> Prof. Faculty Member
                       </span>
                     </div>
                   </div>
                 </div>
 
                 <div className="text-right shrink-0">
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-secondary text-secondary-foreground border border-border-ink text-xs font-bold">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-info/10 text-info border border-info/20 text-xs font-bold">
                     <UsersRound className="w-3.5 h-3.5" /> 3 classmates
                   </span>
                 </div>
@@ -282,41 +288,41 @@ export default function FriendFinderPageView() {
 
               {/* Generic Classmate Placeholders - NO actual student names or numbers */}
               <div className="space-y-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-text-muted">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
                   Classmates in this section (Illustrative)
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <div className="inline-flex items-center gap-2 rounded-2xl border-2 border-border-ink bg-surface-secondary pl-1.5 pr-3 py-1.5 text-xs font-semibold text-text-primary">
-                    <span className="w-7 h-7 rounded-full bg-success-surface text-success-foreground border border-border-ink flex items-center justify-center font-bold font-outfit text-xs">
+                  <div className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-800/60 pl-1.5 pr-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-zinc-200">
+                    <span className="w-7 h-7 rounded-full bg-zinc-500/10 text-info border border-zinc-500/20 flex items-center justify-center font-bold font-outfit text-xs">
                       SA
                     </span>
                     <span>Student A</span>
-                    <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-surface-tertiary text-text-primary">
+                    <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-zinc-200/80 dark:bg-zinc-700/80 text-zinc-700 dark:text-zinc-300">
                       25BXX0001
                     </span>
-                    <BadgeCheck className="w-4 h-4 text-success-foreground" />
+                    <BadgeCheck className="w-4 h-4 text-emerald-500" />
                   </div>
 
-                  <div className="inline-flex items-center gap-2 rounded-2xl border-2 border-border-ink bg-surface-secondary pl-1.5 pr-3 py-1.5 text-xs font-semibold text-text-primary">
-                    <span className="w-7 h-7 rounded-full bg-secondary text-secondary-foreground border border-border-ink flex items-center justify-center font-bold font-outfit text-xs">
+                  <div className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-800/60 pl-1.5 pr-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-zinc-200">
+                    <span className="w-7 h-7 rounded-full bg-zinc-500/10 text-info border border-zinc-500/20 flex items-center justify-center font-bold font-outfit text-xs">
                       SB
                     </span>
                     <span>Student B</span>
-                    <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-surface-tertiary text-text-primary">
+                    <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-zinc-200/80 dark:bg-zinc-700/80 text-zinc-700 dark:text-zinc-300">
                       25BXX0002
                     </span>
-                    <BadgeCheck className="w-4 h-4 text-success-foreground" />
+                    <BadgeCheck className="w-4 h-4 text-emerald-500" />
                   </div>
 
-                  <div className="inline-flex items-center gap-2 rounded-2xl border-2 border-border-ink bg-surface-secondary pl-1.5 pr-3 py-1.5 text-xs font-semibold text-text-primary">
-                    <span className="w-7 h-7 rounded-full bg-secondary text-secondary-foreground border border-border-ink flex items-center justify-center font-bold font-outfit text-xs">
+                  <div className="inline-flex items-center gap-2 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-800/60 pl-1.5 pr-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-zinc-200">
+                    <span className="w-7 h-7 rounded-full bg-zinc-500/10 text-info border border-zinc-500/20 flex items-center justify-center font-bold font-outfit text-xs">
                       SC
                     </span>
                     <span>Student C</span>
-                    <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-surface-tertiary text-text-primary">
+                    <span className="text-xs font-mono font-bold px-1.5 py-0.5 rounded bg-zinc-200/80 dark:bg-zinc-700/80 text-zinc-700 dark:text-zinc-300">
                       25BXX0003
                     </span>
-                    <BadgeCheck className="w-4 h-4 text-success-foreground" />
+                    <BadgeCheck className="w-4 h-4 text-emerald-500" />
                   </div>
                 </div>
               </div>
@@ -326,7 +332,7 @@ export default function FriendFinderPageView() {
                 <button
                   type="button"
                   onClick={() => openLoginSyncSession()}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-primary hover:brightness-110 text-primary-foreground font-bold py-3 text-xs shadow-brutal-sm border-2 border-border-ink transition-all cursor-pointer"
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-primary hover:bg-primary/90 active:scale-[0.98] text-primary-foreground font-bold py-3 text-sm shadow-2xl transition-all cursor-pointer"
                 >
                   <LogIn className="w-4 h-4" />
                   <span>Sign in with VTOP to see your actual classmates</span>
@@ -338,41 +344,47 @@ export default function FriendFinderPageView() {
           {/* Feature Grid */}
           <section className="space-y-6 pt-6">
             <div className="text-center max-w-xl mx-auto space-y-1.5">
-              <h2 className="text-2xl font-bold font-outfit text-text-heading">Why Use AmazeCC Friend Finder?</h2>
-              <p className="text-xs sm:text-sm text-text-muted">
+              <h2 className="text-2xl font-black font-outfit text-slate-900 dark:text-white">
+                Why Use AmazeCC Friend Finder?
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-zinc-400">
                 Built by VIT students for VIT students to coordinate classes effortlessly.
               </p>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="p-6 rounded-[14px] bg-surface border border-border-ink space-y-3">
-                <span className="w-10 h-10 rounded-2xl bg-secondary text-secondary-foreground flex items-center justify-center">
+              <div className="p-6 rounded-[24px] bg-white/80 dark:bg-zinc-900/60 border border-slate-200/80 dark:border-white/[0.06] space-y-3">
+                <span className="w-10 h-10 rounded-2xl bg-zinc-500/10 text-info border border-zinc-500/20 flex items-center justify-center">
                   <BookOpen className="w-5 h-5" />
                 </span>
-                <h3 className="font-bold font-outfit text-base text-text-heading">Course & Slot Grouping</h3>
-                <p className="text-xs text-text-muted leading-relaxed">
+                <h3 className="font-bold font-outfit text-base text-slate-900 dark:text-white">
+                  Course & Slot Grouping
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 leading-relaxed">
                   Browse classmates grouped by specific courses or view friends to see how many total hours you share
                   across the week.
                 </p>
               </div>
 
-              <div className="p-6 rounded-[14px] bg-surface border border-border-ink space-y-3">
-                <span className="w-10 h-10 rounded-2xl bg-secondary text-secondary-foreground flex items-center justify-center">
+              <div className="p-6 rounded-[24px] bg-white/80 dark:bg-zinc-900/60 border border-slate-200/80 dark:border-white/[0.06] space-y-3">
+                <span className="w-10 h-10 rounded-2xl bg-zinc-500/10 text-info border border-zinc-500/20 flex items-center justify-center">
                   <Star className="w-5 h-5" />
                 </span>
-                <h3 className="font-bold font-outfit text-base text-text-heading">Faculty Reviews & Ratings</h3>
-                <p className="text-xs text-text-muted leading-relaxed">
+                <h3 className="font-bold font-outfit text-base text-slate-900 dark:text-white">
+                  Faculty Reviews & Ratings
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 leading-relaxed">
                   Drill down into any registered course to read real student reviews and ratings for your assigned
                   professors.
                 </p>
               </div>
 
-              <div className="p-6 rounded-[14px] bg-surface border border-border-ink space-y-3">
-                <span className="w-10 h-10 rounded-2xl bg-success-surface text-success-foreground flex items-center justify-center">
+              <div className="p-6 rounded-[24px] bg-white/80 dark:bg-zinc-900/60 border border-slate-200/80 dark:border-white/[0.06] space-y-3">
+                <span className="w-10 h-10 rounded-2xl bg-zinc-500/10 text-info border border-zinc-500/20 flex items-center justify-center">
                   <ShieldCheck className="w-5 h-5" />
                 </span>
-                <h3 className="font-bold font-outfit text-base text-text-heading">Zero Impersonation</h3>
-                <p className="text-xs text-text-muted leading-relaxed">
+                <h3 className="font-bold font-outfit text-base text-slate-900 dark:text-white">Zero Impersonation</h3>
+                <p className="text-xs text-slate-500 dark:text-zinc-400 leading-relaxed">
                   Timetable matching is verified against authentic VTOP session snapshots. No one can register with fake
                   credentials.
                 </p>
@@ -381,20 +393,20 @@ export default function FriendFinderPageView() {
           </section>
 
           {/* Disclaimer Callout Box */}
-          <section className="rounded-[14px] border border-border-ink bg-warning-surface p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
+          <section className="rounded-[24px] border border-amber-500/25 bg-amber-500/5 dark:bg-amber-500/10 p-6 sm:p-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
             <div className="space-y-1.5 max-w-2xl">
-              <div className="flex items-center gap-2 text-warning-foreground font-bold font-outfit text-base">
+              <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-bold font-outfit text-base">
                 <ShieldAlert className="w-5 h-5 shrink-0" />
                 <h3>Data Sharing & Liability Disclaimer</h3>
               </div>
-              <p className="text-xs text-text-muted leading-relaxed">
+              <p className="text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
                 Sharing your timetable is 100% voluntary and opt-in. Amaze Continuity Projects is not liable for data
                 voluntarily shared with peers. You can toggle Hidden or delete your data at any moment.
               </p>
             </div>
             <Link
               href="/friend-finder/disclaimer"
-              className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-warning-surface hover:bg-amber-500/25 text-amber-800 dark:text-warning-foreground border border-border-ink text-xs font-bold transition-colors"
+              className="shrink-0 inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-800 dark:text-amber-300 border border-amber-500/30 text-xs font-bold transition-colors"
             >
               <span>Read full disclaimer</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -403,23 +415,23 @@ export default function FriendFinderPageView() {
         </main>
 
         {/* Footer */}
-        <footer className="border-t border-border-ink py-8 text-center text-xs text-text-muted">
+        <footer className="border-t border-slate-200/80 dark:border-white/[0.08] py-8 text-center text-xs text-slate-500 dark:text-gray-500">
           <div className="max-w-7xl mx-auto px-4 flex flex-wrap items-center justify-between gap-4">
             <p>© {new Date().getFullYear()} Amaze Continuity Projects. Independent Student Timetable Tools.</p>
             <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-              <Link href="/" className="hover:text-primary transition-colors">
+              <Link href="/" className="hover:text-info transition-colors">
                 Home
               </Link>
-              <Link href="/ffcs" className="hover:text-primary transition-colors">
+              <Link href="/ffcs" className="hover:text-info transition-colors">
                 FFCS Planner
               </Link>
-              <Link href="/friend-finder/disclaimer" className="hover:text-primary transition-colors">
+              <Link href="/friend-finder/disclaimer" className="hover:text-info transition-colors">
                 Disclaimer
               </Link>
-              <Link href="/privacy" className="hover:text-primary transition-colors">
+              <Link href="/privacy" className="hover:text-info transition-colors">
                 Privacy
               </Link>
-              <Link href="/terms" className="hover:text-primary transition-colors">
+              <Link href="/terms" className="hover:text-info transition-colors">
                 Terms
               </Link>
             </div>

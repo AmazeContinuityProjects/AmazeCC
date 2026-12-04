@@ -28,9 +28,17 @@ import {
 import type { CabShareTrip, CabShareUser } from "@/types/storage";
 import SelectField from "../../shared/primitives/SelectField";
 import { EmptyPanel, ListRowText, ListSkeleton, SectionHeader, ToneBadge } from "../../shared/primitives";
-import { FIELD_INPUT, TILE_CARD, TONE_ICON_TILE } from "@/lib/uiTokens";
+import {
+  FIELD_INPUT,
+  FIELD_LABEL as FIELD_LABEL_BASE,
+  PRIMARY_BUTTON,
+  SPINNER_ICON,
+  TILE_CARD,
+  TONE_ICON_TILE,
+} from "@/lib/uiTokens";
 
-const FIELD_LABEL = "font-label block text-xs font-bold text-text-muted mb-1";
+// This surface adds `mb-1`; keep the spacing local, build it from the token.
+const FIELD_LABEL = `${FIELD_LABEL_BASE} mb-1`;
 
 export default function SearchTrips({ cabShareUser }: { cabShareUser: CabShareUser }) {
   const [hubs, setHubs] = useState<CabShareHub[]>([]);
@@ -204,7 +212,9 @@ export default function SearchTrips({ cabShareUser }: { cabShareUser: CabShareUs
             <Route className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <h2 className="text-base font-bold text-text-heading font-outfit tracking-tight">Find a matching ride</h2>
+            <h2 className="text-balance text-base font-black text-text-heading font-outfit tracking-tight">
+              Find a matching ride
+            </h2>
             <p className="text-xs text-text-secondary dark:text-text-muted font-medium mt-0.5">
               Search by hub and date, then request to join a posted ride.
             </p>
@@ -248,10 +258,10 @@ export default function SearchTrips({ cabShareUser }: { cabShareUser: CabShareUs
             <button
               type="submit"
               disabled={loading}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary px-4 text-sm font-bold text-primary-foreground transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-70"
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-4 text-sm font-black text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-70"
             >
               {loading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Loader2 className={SPINNER_ICON} />
               ) : (
                 <>
                   <Search className="w-4 h-4" /> Search
@@ -266,8 +276,8 @@ export default function SearchTrips({ cabShareUser }: { cabShareUser: CabShareUs
         <div
           className={`flex items-center gap-3 rounded-2xl border p-4 text-sm font-semibold ${
             message.type === "success"
-              ? "border-border-ink bg-success-surface text-success-foreground"
-              : "border-border-ink bg-danger-surface text-danger-foreground"
+              ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+              : "border-red-500/20 bg-red-500/10 text-red-600 dark:text-red-400"
           }`}
         >
           <AlertCircle className="h-5 w-5 shrink-0" />
@@ -284,11 +294,7 @@ export default function SearchTrips({ cabShareUser }: { cabShareUser: CabShareUs
             title="No active rides found"
             description="Create an alert for this hub and date so you know when someone posts a matching ride."
             action={
-              <button
-                type="button"
-                onClick={handleAlertMe}
-                className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition-colors hover:brightness-110"
-              >
+              <button type="button" onClick={handleAlertMe} className={PRIMARY_BUTTON}>
                 <Bell className="w-4 h-4" /> Alert Me
               </button>
             }
@@ -327,11 +333,7 @@ export default function SearchTrips({ cabShareUser }: { cabShareUser: CabShareUs
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <ToneBadge tone="zinc" icon={<CalendarIcon className="h-3 w-3" />}>
-                      {new Date(trip.travel_date).toLocaleDateString("en-GB", {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                      })}
+                      {new Date(trip.travel_date).toLocaleDateString()}
                     </ToneBadge>
                     <ToneBadge tone="zinc" icon={<Clock className="h-3 w-3" />}>
                       {trip.preferred_time} (±{trip.tolerance_hours}h)
@@ -341,7 +343,7 @@ export default function SearchTrips({ cabShareUser }: { cabShareUser: CabShareUs
                     </ToneBadge>
                   </div>
                   {trip.notes && (
-                    <p className="text-xs font-medium leading-relaxed text-text-secondary dark:text-text-muted">
+                    <p className="text-pretty text-xs font-medium leading-relaxed text-text-secondary dark:text-text-muted">
                       {trip.notes}
                     </p>
                   )}
@@ -350,7 +352,7 @@ export default function SearchTrips({ cabShareUser }: { cabShareUser: CabShareUs
                 <button
                   type="button"
                   onClick={() => handleJoinRequest(trip.trip_id)}
-                  className="flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-emerald-700"
+                  className="flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3 text-sm font-black text-white transition-colors hover:bg-emerald-700"
                 >
                   <Send className="w-4 h-4" /> Request Join
                 </button>
@@ -364,17 +366,17 @@ export default function SearchTrips({ cabShareUser }: { cabShareUser: CabShareUs
         {showPendingModal && (
           <BottomSheet onClose={() => setShowPendingModal(false)} overlayId="cabshare-pending" maxWidth="max-w-sm">
             <div className="flex flex-col items-center text-center py-2">
-              <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-warning-surface border border-border-ink text-warning-foreground">
+              <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400">
                 <Clock3 className="h-8 w-8" />
               </span>
-              <h3 className="mt-5 text-xl font-bold text-text-heading font-outfit">Request Pending</h3>
-              <p className="mt-2 text-sm font-medium leading-relaxed text-text-secondary dark:text-text-muted">
+              <h3 className="text-balance mt-5 text-xl font-black text-text-heading font-outfit">Request Pending</h3>
+              <p className="text-pretty mt-2 text-sm font-medium leading-relaxed text-text-secondary dark:text-text-muted">
                 The host will see your request and respond soon. You can check the status in My Trips.
               </p>
               <button
                 type="button"
                 onClick={() => setShowPendingModal(false)}
-                className="mt-6 w-full rounded-2xl bg-surface px-4 py-3 text-sm font-bold text-white transition-colors hover:bg-surface-hover dark:bg-surface cursor-pointer"
+                className="mt-6 w-full rounded-2xl bg-zinc-900 px-4 py-3 text-sm font-black text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200 cursor-pointer active:scale-[0.98]"
               >
                 Got it
               </button>

@@ -213,7 +213,7 @@ export default function CourseWeeklySchedule({
         count={totalClassesCount || undefined}
         right={
           todayClassesCount > 0 ? (
-            <span className="text-xs font-bold uppercase px-2 py-0.5 rounded-md border bg-success-surface text-success-foreground border-border-ink">
+            <span className="text-xs font-extrabold uppercase px-2 py-0.5 rounded-md border bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20">
               {todayClassesCount} today
             </span>
           ) : undefined
@@ -235,9 +235,11 @@ export default function CourseWeeklySchedule({
               <div key={dayKey} className="space-y-2">
                 <div className="flex items-center justify-between px-1">
                   <div className="flex items-center gap-2">
-                    <span className="font-label text-xs font-bold text-text-muted">{full}</span>
+                    <span className="text-xs font-bold uppercase tracking-wider text-text-muted font-outfit">
+                      {full}
+                    </span>
                     {isToday && (
-                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-xs font-bold uppercase bg-success-surface text-success-foreground border border-border-ink">
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-xs font-extrabold uppercase bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                         Today
                       </span>
@@ -285,7 +287,7 @@ export default function CourseWeeklySchedule({
                           titleTag="span"
                           title={
                             <span className="flex items-center gap-2">
-                              <span className="font-outfit font-bold text-text-heading">{cls.time}</span>
+                              <span className="font-outfit font-black text-text-heading">{cls.time}</span>
                               <ToneBadge tone={isLab ? "emerald" : "blue"}>
                                 {cls.courseType || (isLab ? "Lab" : "Theory")}
                               </ToneBadge>
@@ -313,7 +315,7 @@ export default function CourseWeeklySchedule({
                         {/* Right Side Badges */}
                         <div className="flex items-center gap-2 shrink-0">
                           {isLive ? (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-xs font-bold uppercase bg-success-surface text-success-foreground border border-border-ink">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-xs font-extrabold uppercase bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                               Live
                             </span>

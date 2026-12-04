@@ -1,5 +1,6 @@
 "use client";
 
+import { MICRO_LABEL, TEXT_BLOCK } from "@/lib/uiTokens";
 import { useMemo } from "react";
 import {
   BookOpen,
@@ -32,6 +33,7 @@ import {
   ToneBadge,
   ToneDot,
 } from "../shared/primitives";
+import { resolveSlot } from "@/lib/generated/timetable";
 import { minutesToTimeStr, slotRange } from "@/lib/social/schedule";
 import { resolveTeachingDay, type AttendanceDayCardsMap } from "@/lib/attendanceTimetable";
 import type { NormalizedCourse } from "@/types/course";
@@ -48,6 +50,7 @@ import {
   type CalendarDayModel,
   type CalendarDayEvent,
   type DayAttendance,
+  type DayType,
 } from "@/lib/calendarDay";
 import { downloadDay } from "./calendarIcs";
 
@@ -66,6 +69,22 @@ import { downloadDay } from "./calendarIcs";
  * useless; showing the real slots with a recorded status overlaid where one
  * exists makes the sheet useful in both directions.
  */
+
+/**
+ * The day-type pill.
+ *
+ * "No classes" and "Holiday" are different claims and must not read the same:
+ * a non-instructional day is a working day at a college that is open, and
+ * calling it a holiday is the error the old page made. `null` means the day is
+ * outside the published calendar, which deserves no badge at all.
+ */
+const DAY_TYPE_META: Record<DayType, { label: string; tone: string } | null> = {
+  instructional: { label: "Instructional day", tone: "emerald" },
+  semiholiday: { label: "Shortened day", tone: "amber" },
+  nonInstructional: { label: "No classes", tone: "sky" },
+  holiday: { label: "Holiday", tone: "red" },
+  other: null,
+};
 
 const STATUS_TONE: Record<string, string> = {
   present: "emerald",
@@ -98,7 +117,6 @@ export default function DayDetailSheet({
   isMoodleConnected,
   onConnectMoodle,
   onOpenCourse,
-  hideAttendance = false,
 }: {
   day: CalendarDayModel | null;
   onClose: () => void;
@@ -116,7 +134,6 @@ export default function DayDetailSheet({
    * is worse than a row that does not.
    */
   onOpenCourse?: (courseCode: string) => void;
-  hideAttendance?: boolean;
 }) {
   const isToday = day ? day.dateKey === todayKey() : false;
 
@@ -213,6 +230,7 @@ export default function DayDetailSheet({
 
   if (!day) return null;
 
+  const dayType = DAY_TYPE_META[day.dayType];
   const { attendance, events } = day;
   const classesToday = hasClasses(day);
   const papers = examsOn(day).length;
@@ -228,7 +246,7 @@ export default function DayDetailSheet({
         : day.dayType === "nonInstructional"
           ? "No classes · college open"
           : "No classes"
-    : !hideAttendance && attendance.held > 0
+    : attendance.held > 0
       ? `${attendance.held} class${attendance.held === 1 ? "" : "es"} · ${attendance.present} present${
           attendance.absent ? ` · ${attendance.absent} absent` : ""
         }${attendance.onDuty ? ` · ${attendance.onDuty} on duty` : ""}`
@@ -246,14 +264,17 @@ export default function DayDetailSheet({
       closeLabel="Close day detail"
     >
       <div className="space-y-6">
-        {/* Only what the header does not already say (owner: the sheet
-            repeated "Holiday" three times). */}
-        {papers > 0 || isToday ? (
-          <div className="flex items-center gap-2 flex-wrap">
-            {papers > 0 ? <ToneBadge tone="amber">Exam day</ToneBadge> : null}
-            {isToday ? <ToneBadge tone="indigo">Today</ToneBadge> : null}
-          </div>
-        ) : null}
+        <div className="flex items-center gap-2 flex-wrap">
+          {dayType ? <DotPill tone={dayType.tone}>{dayType.label}</DotPill> : null}
+          {papers > 0 ? <ToneBadge tone="amber">Exam day</ToneBadge> : null}
+          {day.dayType === "nonInstructional" ? <ToneBadge tone="sky">College open</ToneBadge> : null}
+          {isToday ? <ToneBadge tone="indigo">Today</ToneBadge> : null}
+          {day.taskCount > 0 ? (
+            <ToneBadge tone="violet">
+              {day.taskCount} task{day.taskCount === 1 ? "" : "s"}
+            </ToneBadge>
+          ) : null}
+        </div>
 
         {/*
          * The timetable's slot in the sheet. The live weekly timetable is only
@@ -271,7 +292,9 @@ export default function DayDetailSheet({
                 note names both days, because "which timetable?" and "which day
                 is it?" are the two things that have just changed. */}
             {orderNote && (
-              <p className="px-1 text-xs font-semibold leading-relaxed text-warning-foreground">{orderNote}</p>
+              <p className="px-1 text-sm text-pretty font-semibold leading-relaxed text-amber-600 dark:text-amber-400">
+                {orderNote}
+              </p>
             )}
             {schedule.length === 0 ? (
               <EmptyPanel
@@ -290,7 +313,19 @@ export default function DayDetailSheet({
                     typeof cls.faculty === "object" ? cls.faculty?.name || cls.faculty?.raw || "" : cls.faculty || "";
                   const { start, end } = slotRange(cls.time);
                   const status = statusForClass(attendanceByDate, day.dateKey, courseCode);
-                  const isLab = cls.isLab !== undefined ? cls.isLab : String(slotName ?? "").startsWith("L");
+                  // Prefer the canonical slot's kind from the unified timetable.
+                  // The L-prefix stays as the fallback for legacy/unknown tokens,
+                  // so a record the vocabulary cannot resolve still renders.
+                  const firstToken = String(slotName ?? "")
+                    .split("+")[0]
+                    ?.trim();
+                  const canonicalSlot = firstToken ? resolveSlot(teachingDay, firstToken) : undefined;
+                  const isLab =
+                    cls.isLab !== undefined
+                      ? cls.isLab
+                      : canonicalSlot
+                        ? canonicalSlot.kind === "lab"
+                        : String(slotName ?? "").startsWith("L");
                   // A course with no code has no page to open, so it stays a
                   // plain row rather than a button that does nothing.
                   const canOpen = Boolean(onOpenCourse && courseCode);
@@ -303,14 +338,14 @@ export default function DayDetailSheet({
                       onClick={() => onOpenCourse?.(courseCode)}
                       className={`flex w-full items-center gap-3 py-3 px-4 text-left ${
                         canOpen
-                          ? "transition-colors hover:bg-surface-secondary focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500/50 "
+                          ? "transition-colors hover:bg-zinc-50/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-500/50 dark:hover:bg-white/[0.03]"
                           : "cursor-default"
                       }`}
                     >
                       <span
-                        className={cn("w-1.5 h-1.5 rounded-full shrink-0", isLab ? "bg-emerald-500" : "bg-primary")}
+                        className={cn("w-1.5 h-1.5 rounded-full shrink-0", isLab ? "bg-emerald-500" : "bg-indigo-500")}
                       />
-                      <div className="min-w-0 flex-1">
+                      <div className={TEXT_BLOCK}>
                         <ListRowText
                           title={courseTitle}
                           subtitle={[
@@ -323,16 +358,16 @@ export default function DayDetailSheet({
                           titleTag="h4"
                         />
                       </div>
-                      {status && !hideAttendance ? (
+                      {status ? (
                         <ToneBadge tone={STATUS_TONE[status.toLowerCase()] ?? "zinc"}>
                           {STATUS_LABEL[status.toLowerCase()] ?? status}
                         </ToneBadge>
-                      ) : !status ? (
+                      ) : (
                         <ToneBadge tone="zinc">Scheduled</ToneBadge>
-                      ) : null}
+                      )}
                       {/* The same affordance the Upcoming rows use, so a
                           tappable row looks the same wherever it appears. */}
-                      {canOpen ? <ChevronRight className="w-4 h-4 shrink-0 text-text-muted" /> : null}
+                      {canOpen ? <ChevronRight className="w-4 h-4 shrink-0 text-zinc-300 dark:text-zinc-600" /> : null}
                     </button>
                   );
                 })}
@@ -378,9 +413,10 @@ export default function DayDetailSheet({
          * today" in the sheet.
          */}
         <section className="space-y-2.5">
-          {/* No tasks: just the add / connect buttons, no empty box. */}
-          {assignments.length > 0 ? <SectionHeader icon={ListChecks} title="Tasks" count={assignments.length} /> : null}
-          {assignments.length === 0 ? null : (
+          <SectionHeader icon={ListChecks} title="Tasks" count={assignments.length} />
+          {assignments.length === 0 ? (
+            <EmptyPanel variant="dashed" title={isToday ? "Nothing due today." : "Nothing due on this day."} />
+          ) : (
             <ListShell>
               {assignments.map((event, i) => {
                 const isOverdue = Boolean(event.dueAt && event.dueAt.getTime() < Date.now());
@@ -393,7 +429,7 @@ export default function DayDetailSheet({
                     key={`${event.taskId ?? event.url ?? event.title}-${i}`}
                     className="flex items-center gap-3 py-3 px-4"
                   >
-                    <div className="min-w-0 flex-1">
+                    <div className={TEXT_BLOCK}>
                       <ListRowText
                         title={event.title}
                         titleTag="h4"
@@ -405,7 +441,7 @@ export default function DayDetailSheet({
                                 href={event.url}
                                 title="Open in Moodle"
                                 ariaLabel={`Open ${event.title} in Moodle`}
-                                className="p-2"
+                                className="p-2.5 min-h-11 min-w-11 flex items-center justify-center"
                               >
                                 <ExternalLink className="w-3.5 h-3.5" />
                               </IconLink>
@@ -416,7 +452,7 @@ export default function DayDetailSheet({
                               <IconButton
                                 onClick={() => onCycleTask(event.taskId!)}
                                 title="Cycle status"
-                                className="p-2"
+                                className="p-2.5 min-h-11 min-w-11 flex items-center justify-center"
                               >
                                 <CheckCircle2 className="w-3.5 h-3.5" />
                               </IconButton>
@@ -446,7 +482,7 @@ export default function DayDetailSheet({
               </GhostButton>
             ) : null}
             {overdue.length > 0 ? (
-              <span className="text-xs font-bold text-danger-foreground">{overdue.length} overdue</span>
+              <span className="text-xs font-bold text-red-600 dark:text-red-400">{overdue.length} overdue</span>
             ) : null}
           </div>
         </section>
@@ -473,14 +509,14 @@ export default function DayDetailSheet({
         ) : null}
 
         {/* ── Notes ── */}
-        {!hideAttendance && missed.length > 0 ? (
+        {missed.length > 0 ? (
           <section className="space-y-2.5">
             <SectionHeader
               icon={StickyNote}
               title="Get notes"
               count={missed.filter((c) => notes.hasNotes(c.courseCode, c.rawDate)).length}
               right={
-                <span className="text-xs font-bold uppercase px-2 py-0.5 rounded-md bg-danger-surface text-danger-foreground border border-border-ink">
+                <span className="text-xs font-extrabold uppercase px-2 py-0.5 rounded-md bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">
                   {missed.length} missed
                 </span>
               }
@@ -490,7 +526,7 @@ export default function DayDetailSheet({
                 const secured = notes.hasNotes(c.courseCode, c.rawDate);
                 return (
                   <div key={c.courseCode} className="flex items-center gap-3 py-3 px-4">
-                    <div className="min-w-0 flex-1">
+                    <div className={TEXT_BLOCK}>
                       <ListRowText
                         title={c.courseTitle || c.courseCode}
                         titleTag="h4"
@@ -501,10 +537,10 @@ export default function DayDetailSheet({
                       type="button"
                       onClick={() => notes.onToggleNotes(c.courseCode, c.rawDate)}
                       className={cn(
-                        "shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer",
+                        "shrink-0 flex items-center gap-1.5 px-3 py-1.5 min-h-11 rounded-lg border text-xs font-semibold transition-all cursor-pointer active:scale-95",
                         secured
-                          ? "bg-success-surface border-border-ink text-success-foreground dark:border-emerald-800/50 dark:text-success-foreground"
-                          : "bg-surface border-border-ink text-text-muted hover:bg-surface-secondary",
+                          ? "bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-900/20 dark:border-emerald-800/50 dark:text-emerald-400"
+                          : "bg-white border-zinc-200 text-zinc-600 hover:bg-zinc-50 dark:bg-zinc-900 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-800",
                       )}
                     >
                       {secured ? <CheckCircle2 size={14} /> : <FileText size={14} />}
@@ -523,6 +559,7 @@ export default function DayDetailSheet({
             <Download className="w-3.5 h-3.5" />
             Add to calendar
           </GhostButton>
+          <span className={MICRO_LABEL}>{day.dateKey}</span>
         </div>
       </div>
     </BottomSheet>
@@ -554,39 +591,34 @@ function EventSection({
   /** Line under the header — e.g. why the timetable is absent. */
   note?: string;
 }) {
-  // VTOP files many holidays under a bare category ("General"); a row that
-  // says only that adds nothing under a "Holiday" heading.
-  const shown = events.filter((e) => !/^(general|holiday|other)$/i.test(e.title.trim()));
   return (
     <section className="space-y-2.5">
-      <SectionHeader icon={icon} title={title} count={shown.length > 1 ? shown.length : undefined} />
-      {note ? <p className="px-1 -mt-1 text-sm text-text-muted">{note}</p> : null}
-      {shown.length === 0 ? null : (
-        <ListShell>
-          {shown.map((event, i) => (
-            <div key={`${event.kind}-${event.title}-${i}`}>
-              <EventRow event={event} />
-              {event.papers?.length ? (
-                <div className="border-t border-border-ink bg-surface-secondary">
-                  {event.papers.map((paper, j) => (
-                    <div key={`${paper.title}-${j}`} className="flex items-center gap-3 py-2.5 pl-8 pr-4">
-                      <ToneDot tone="amber" />
-                      <div className="min-w-0 flex-1">
-                        <ListRowText
-                          title={paper.title}
-                          titleTag="h4"
-                          subtitle={paper.detail}
-                          className="[&_p:first-child]:text-[13px]"
-                        />
-                      </div>
+      <SectionHeader icon={icon} title={title} count={events.length} />
+      {note ? <p className="px-1 -mt-1 text-sm font-medium text-zinc-500 dark:text-zinc-400">{note}</p> : null}
+      <ListShell>
+        {events.map((event, i) => (
+          <div key={`${event.kind}-${event.title}-${i}`}>
+            <EventRow event={event} />
+            {event.papers?.length ? (
+              <div className="border-t border-zinc-100 dark:border-zinc-800/80 bg-zinc-50/50 dark:bg-zinc-900/30">
+                {event.papers.map((paper, j) => (
+                  <div key={`${paper.title}-${j}`} className="flex items-center gap-3 py-2.5 pl-8 pr-4">
+                    <ToneDot tone="amber" />
+                    <div className={TEXT_BLOCK}>
+                      <ListRowText
+                        title={paper.title}
+                        titleTag="h4"
+                        subtitle={paper.detail}
+                        className="[&_p:first-child]:text-sm"
+                      />
                     </div>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          ))}
-        </ListShell>
-      )}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </ListShell>
     </section>
   );
 }
@@ -594,30 +626,24 @@ function EventSection({
 /** One event: its kind pill, its title, and an optional external link. */
 function EventRow({ event }: { event: CalendarDayEvent }) {
   return (
-    // A dot, not a kind pill: the section heading already names the kind.
     <div className="flex items-center gap-3 py-3 px-4">
-      <ToneDot tone={event.tone} size="md" />
+      <DotPill tone={event.tone}>{kindLabel(event.kind)}</DotPill>
       {/* Only events the user registered for carry a photo, and only when their
           photo-visibility setting allows it — both decided before the event was
           built, so there is nothing to check here. */}
       <AvatarDot src={event.avatarUrl} />
-      <div className="min-w-0 flex-1">
+      <div className={TEXT_BLOCK}>
         <ListRowText
           title={event.title}
           titleTag="h4"
-          // "Deepavali (Deepavali)": skip a detail that only repeats the title.
-          subtitle={
-            event.detail && event.detail.replace(/[()]/g, "").trim().toLowerCase() !== event.title.trim().toLowerCase()
-              ? event.detail
-              : undefined
-          }
+          subtitle={event.detail}
           right={
             event.url ? (
               <IconLink
                 href={event.url}
                 title="Open in Moodle"
                 ariaLabel={`Open ${event.title} in Moodle`}
-                className="p-2"
+                className="p-2.5 min-h-11 min-w-11 flex items-center justify-center"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
               </IconLink>

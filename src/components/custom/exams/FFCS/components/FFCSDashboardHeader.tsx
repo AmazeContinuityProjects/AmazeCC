@@ -37,10 +37,11 @@ import {
   type InsightSlide,
 } from "../../../shared/primitives";
 import Switch from "../../../shared/primitives/Switch";
+import { FOCUS_RING_INSET, ICON_WELL, LIST_ROW_BUTTON } from "@/lib/uiTokens";
 import type { AddedCourse, ParsedCourse, TimetableState, Friend, FriendGroup } from "@/lib/ffcsTypes";
 import { periodsForSlot, findPeriodClash, splitSlots } from "@/lib/slots";
 import { freeHalfDays } from "@/lib/timetableMetrics";
-import { getTimetableSchema } from "@/lib/campusSchema";
+import { FFCS_SCHEMA } from "@/lib/ffcsTimetableData";
 import { FacultyAvatar, VitfacReviewPill } from "./FacultyAvatar";
 import ExportDossierWidget from "./ExportDossierWidget";
 import { getFacultyReview, loadVitfacCatalog } from "@/lib/vitfacService";
@@ -168,14 +169,14 @@ const COURSE_MENU_ACTIONS: Array<{
     label: "Manually Add Course",
     description: "Search the catalog, choose a slot, and add it to this plan.",
     Icon: Search,
-    iconClass: "bg-secondary dark:bg-secondary text-secondary-foreground border-border-ink",
+    iconClass: "bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border-blue-500/20",
   },
   {
     value: "target-courses",
     label: "Target Courses",
     description: "Choose required courses and lock preferred slots.",
     Icon: Lock,
-    iconClass: "bg-secondary dark:bg-secondary text-secondary-foreground border-border-ink",
+    iconClass: "bg-purple-500/10 dark:bg-purple-500/20 text-purple-600 dark:text-purple-400 border-purple-500/20",
     tourTarget: "ffcs-add-course",
   },
   {
@@ -183,7 +184,7 @@ const COURSE_MENU_ACTIONS: Array<{
     label: "Auto-Generate",
     description: "Build timetable combinations from your course targets.",
     Icon: Wand2,
-    iconClass: "bg-warning-surface text-warning-foreground border-border-ink",
+    iconClass: "bg-amber-500/10 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-500/20",
     tourTarget: "ffcs-generate",
   },
   {
@@ -191,7 +192,7 @@ const COURSE_MENU_ACTIONS: Array<{
     label: "Paste VTOP",
     description: "Import courses from your VTOP registration page.",
     Icon: ClipboardPaste,
-    iconClass: "bg-success-surface text-success-foreground border-border-ink",
+    iconClass: "bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
   },
   {
     value: "advanced-linker",
@@ -284,16 +285,13 @@ export default function FFCSDashboardHeader({
   const isModernLayout = currentLayoutLabel?.toLowerCase().startsWith("modern") ?? false;
   const [enabledWidgets, setEnabledWidgets] = useState<DashboardWidget[]>(["add-courses", "timetables"]);
   const [isMobileViewport, setIsMobileViewport] = useState(false);
-  // Phones: the 13-row tool menu sits behind one row, closed by default, so
-  // the timetable is near the top (owner: work on FFCS for mobile).
-  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
-  // An empty plan folds the tool panel behind one button on every screen
-  // size (it already did on phones) and shows the "Start your plan" card.
-  const isEmptyPlan = courses.length === 0;
-  const collapseTools = isMobileViewport || isEmptyPlan;
   const [mobileWidget, setMobileWidget] = useState<MobileWidget | null>(null);
   const [isWeeklyDetailsOpen, setIsWeeklyDetailsOpen] = useState(false);
   const [isClashDetailsOpen, setIsClashDetailsOpen] = useState(false);
+  // The add-course menu keeps every action reachable but tucks the supporting
+  // descriptions behind one disclosure so the planner menu is not a wall of
+  // five equally loud tiles on first paint.
+  const [showAllCourseActions, setShowAllCourseActions] = useState(false);
   const [widgetPreferencesReady, setWidgetPreferencesReady] = useState(false);
   const statsContainerRef = useRef<HTMLDivElement>(null);
   const [statTileCount, setStatTileCount] = useState(MAX_STAT_TILES);
@@ -311,7 +309,7 @@ export default function FFCSDashboardHeader({
   }, [availableSlots, enableVitfacIntegration, selectedCourseCode]);
 
   const recommendedSlotOptions = useMemo(() => {
-    const schema = getTimetableSchema();
+    const schema = FFCS_SCHEMA;
     return availableSlots
       .map((option, index) => {
         const optionSlots = splitSlots(option.SLOT).filter((slot) => slot !== "NIL");
@@ -465,7 +463,7 @@ export default function FFCSDashboardHeader({
   const { courseClashes, blockedSlotClashes } = useMemo(() => {
     const courseClashes: CourseClash[] = [];
     const blockedSlotClashes: BlockedSlotClash[] = [];
-    const schema = getTimetableSchema();
+    const schema = FFCS_SCHEMA;
     for (let i = 0; i < courses.length; i++) {
       const pA = courses[i].slots.flatMap((s) => periodsForSlot(schema, s));
       for (let j = i + 1; j < courses.length; j++) {
@@ -503,7 +501,7 @@ export default function FFCSDashboardHeader({
 
   // Schedule rhythm: Days with classes and free half-days
   const { daysWithClassesCount, freeHalfDaysCount } = useMemo(() => {
-    const schema = getTimetableSchema();
+    const schema = FFCS_SCHEMA;
     const days = new Set<string>();
     courses.forEach((c) => {
       c.slots.forEach((s) => {
@@ -547,20 +545,32 @@ export default function FFCSDashboardHeader({
               sub: `${courses.length} course${courses.length === 1 ? "" : "s"} enrolled`,
               badge: `${timetables.length} plan${timetables.length === 1 ? "" : "s"}`,
               tone: "blue",
-              className: "transition-all hover:border-border-ink",
+              className: "transition-all hover:border-blue-500/40",
             },
           ]
         : []),
-      ...(clashCount > 0
+      ...(clashCount > 0 || courses.length > 0
         ? [
-            {
-              id: "clash-status",
-              label: "Clash Status",
-              value: `${clashCount} Clash${clashCount > 1 ? "es" : ""}`,
-              sub: "Slot collision detected",
-              badge: "Alert",
-              tone: "red",
-            },
+            clashCount > 0
+              ? {
+                  id: "clash-status",
+                  label: "Clash Status",
+                  value: `${clashCount} Clash${clashCount > 1 ? "es" : ""}`,
+                  sub: "Slot collision detected",
+                  badge: "Alert",
+                  tone: "red",
+                }
+              : {
+                  // The core promise needs a visible "success" state, not just
+                  // the absence of the red tile. Emerald is this dashboard's
+                  // existing success accent (see the credits/rhythm tiles).
+                  id: "clash-status",
+                  label: "Clash Status",
+                  value: "Conflict-free",
+                  sub: "0 clashes",
+                  badge: "Clear",
+                  tone: "emerald",
+                },
           ]
         : []),
       ...(courses.length > 0
@@ -572,7 +582,7 @@ export default function FFCSDashboardHeader({
               sub: `${daysWithClassesCount} class days · free half-days`,
               tone: freeHalfDaysCount >= 4 ? "emerald" : "blue",
               className:
-                "cursor-pointer hover:border-border-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
+                "cursor-pointer hover:border-emerald-500/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
             },
           ]
         : []),
@@ -703,7 +713,7 @@ export default function FFCSDashboardHeader({
               type="button"
               onClick={onOpenTimetableModal}
               aria-label={`Active Timetable: ${activeTimetable?.name || "Timetable 1"}. ${courses.length} course${courses.length === 1 ? "" : "s"} enrolled. Switch timetable.`}
-              className="min-w-0 text-left rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-ink"
+              className="min-w-0 text-left rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
             >
               {statTile}
             </button>
@@ -712,8 +722,8 @@ export default function FFCSDashboardHeader({
               key={tile.id}
               type="button"
               onClick={() => setIsClashDetailsOpen(true)}
-              aria-label={`Clash Status: ${clashCount === 0 ? "Conflict-Free" : `${clashCount} ${clashCount === 1 ? "clash" : "clashes"}`}. View clashing courses.`}
-              className="min-w-0 text-left rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+              aria-label={`Clash Status: ${clashCount === 0 ? "Conflict-free, 0 clashes" : `${clashCount} ${clashCount === 1 ? "clash" : "clashes"}`}. View clashing courses.`}
+              className={`min-w-0 text-left rounded-2xl focus-visible:outline-none focus-visible:ring-2 ${clashCount > 0 ? "focus-visible:ring-red-500" : "focus-visible:ring-emerald-500"}`}
             >
               {statTile}
             </button>
@@ -732,100 +742,34 @@ export default function FFCSDashboardHeader({
         )}
       </div>
 
-      {/* ── FIRST STEP (empty plan) ── One clear way in instead of a dozen
-          tools (owner review: the planner opened on 12 buttons and an empty
-          grid). The full tool panel stays one tap away below. */}
-      {isEmptyPlan ? (
-        <section
-          aria-labelledby="ffcs-first-step"
-          className="rounded-[14px] border-2 border-border-ink bg-surface p-4 shadow-brutal-sm sm:p-5"
-        >
-          <p className="font-label text-xs font-semibold text-text-muted">Step 1</p>
-          <h2 id="ffcs-first-step" className="font-title text-2xl font-extrabold text-text-heading">
-            Start your plan
-          </h2>
-          <p className="mt-1 text-sm text-text-muted">
-            Add the courses you want next semester. Clashes show up the moment they happen.
-          </p>
-          <div className="mt-4 grid gap-2 sm:grid-cols-3">
-            {(
-              [
-                ["manual-add", "Search and add a course", "Pick a course and a slot"],
-                ["paste-vtop", "Paste from VTOP", "Copy your registration page"],
-                ["target-courses", "Choose targets", "Then auto-generate timetables"],
-              ] as const
-            ).map(([action, title, sub], i) => {
-              const meta = COURSE_MENU_ACTIONS.find((m) => m.value === action)!;
-              const Icon = meta.Icon;
-              return (
-                <button
-                  key={action}
-                  type="button"
-                  onClick={courseMenuActions[action]}
-                  className={`flex min-h-14 items-center gap-3 rounded-[12px] border-2 border-border-ink px-3 py-2.5 text-left brutal-press cursor-pointer ${
-                    i === 0
-                      ? "bg-primary text-primary-foreground shadow-brutal-sm"
-                      : "bg-surface-secondary text-text-heading"
-                  }`}
-                >
-                  <Icon className="h-5 w-5 shrink-0" aria-hidden />
-                  <span className="min-w-0">
-                    <span className="block text-sm font-bold leading-tight">{title}</span>
-                    <span className={`block text-xs ${i === 0 ? "opacity-85" : "text-text-muted"}`}>{sub}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
-
       {/* ── ZONE 3: SELECTABLE DASHBOARD WIDGETS ── */}
       <div className="space-y-2 pt-1">
-        {/* h2: it follows the page h1 (audit: h1 then h3 skipped a level). */}
-        <h2
+        <h3
           id="ffcs-widgets-heading"
-          className={
-            collapseTools ? "sr-only" : "px-1 text-xs font-bold uppercase tracking-wider text-muted-foreground"
-          }
+          className="text-balance px-1 text-[12px] font-bold uppercase tracking-wider text-muted-foreground"
         >
-          Show on this page
-        </h2>
-        {collapseTools && (
-          <button
-            type="button"
-            onClick={() => setMobileToolsOpen((o) => !o)}
-            aria-expanded={mobileToolsOpen}
-            aria-controls="ffcs-planner-menu"
-            className="flex min-h-12 w-full items-center justify-between gap-3 rounded-[12px] border-2 border-border-ink bg-surface px-4 text-left shadow-brutal-sm brutal-press cursor-pointer"
-          >
-            <span className="min-w-0">
-              <span className="block font-display text-sm font-bold uppercase text-text-heading">Planner tools</span>
-              <span className="block truncate text-xs text-text-muted">
-                Add courses, auto-generate, friends, export, settings
-              </span>
-            </span>
-            <ChevronDown
-              className={`h-4 w-4 shrink-0 text-text-muted transition-transform ${mobileToolsOpen ? "rotate-180" : ""}`}
-              aria-hidden
-            />
-          </button>
-        )}
+          Dashboard Widgets
+        </h3>
         <div className="grid grid-cols-1 lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,2fr)] gap-3 items-start">
-          <nav
-            id="ffcs-planner-menu"
-            aria-label="Planner menu"
-            className="space-y-3"
-            hidden={collapseTools && !mobileToolsOpen}
-          >
+          <nav aria-label="Planner menu" className="space-y-3">
             {isMobileViewport ? (
               <section aria-labelledby="ffcs-add-course-heading" className="space-y-2">
-                <h3
-                  id="ffcs-add-course-heading"
-                  className="px-1 text-xs font-bold uppercase tracking-wider text-muted-foreground"
-                >
-                  Add Courses
-                </h3>
+                <div className="flex items-center justify-between gap-2">
+                  <h3
+                    id="ffcs-add-course-heading"
+                    className="text-balance px-1 text-[12px] font-bold uppercase tracking-wider text-muted-foreground"
+                  >
+                    Add Courses
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setShowAllCourseActions((current) => !current)}
+                    aria-expanded={showAllCourseActions}
+                    className="px-1.5 py-0.5 text-[12px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline rounded-md"
+                  >
+                    {showAllCourseActions ? "Show less" : `Show all ${COURSE_MENU_ACTIONS.length}`}
+                  </button>
+                </div>
                 <ListShell>
                   {COURSE_MENU_ACTIONS.map(({ value, label, description, Icon, iconClass, tourTarget }) => (
                     <button
@@ -833,16 +777,18 @@ export default function FFCSDashboardHeader({
                       type="button"
                       onClick={courseMenuActions[value]}
                       data-tour-id={tourTarget}
-                      className="w-full flex items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-surface-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-ink"
+                      className={LIST_ROW_BUTTON}
                     >
-                      <span
-                        className={`w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 ${iconClass}`}
-                      >
+                      <span className={`${ICON_WELL} ${iconClass}`}>
                         <Icon className="w-4 h-4" />
                       </span>
-                      <ListRowText title={label} titleTag="span" subtitle={description} />
+                      <ListRowText
+                        title={label}
+                        titleTag="span"
+                        subtitle={showAllCourseActions ? description : undefined}
+                      />
                       {value === "target-courses" && courseLocksCount > 0 && (
-                        <span className="min-w-5 h-5 px-1 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center shrink-0">
+                        <span className="min-w-5 h-5 px-1 rounded-full bg-purple-600 text-white text-[12px] font-black flex items-center justify-center shrink-0">
                           {courseLocksCount}
                         </span>
                       )}
@@ -856,15 +802,17 @@ export default function FFCSDashboardHeader({
                   type="button"
                   aria-pressed={enabledWidgets.includes("add-courses")}
                   onClick={() => toggleWidget("add-courses")}
-                  className={`w-full flex items-center gap-3 px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-ink ${
-                    enabledWidgets.includes("add-courses") ? "bg-secondary" : "hover:bg-surface-secondary/60"
+                  className={`w-full flex items-center gap-3 px-3 py-3 text-left transition-colors ${FOCUS_RING_INSET} ${
+                    enabledWidgets.includes("add-courses") ? "bg-blue-500/10" : "hover:bg-surface-secondary/60"
                   }`}
                 >
-                  <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-secondary dark:bg-secondary text-secondary-foreground border-border-ink">
+                  <span
+                    className={`${ICON_WELL} bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border-blue-500/20`}
+                  >
                     <PlusCircle className="w-4 h-4" />
                   </span>
                   <ListRowText title="Add Courses" titleTag="span" subtitle="Show or hide the course-add widget." />
-                  {enabledWidgets.includes("add-courses") && <Check className="w-4 h-4 text-primary shrink-0" />}
+                  {enabledWidgets.includes("add-courses") && <Check className="w-4 h-4 text-blue-500 shrink-0" />}
                 </button>
               </ListShell>
             )}
@@ -872,9 +820,9 @@ export default function FFCSDashboardHeader({
             <section aria-labelledby="ffcs-utility-heading" className="space-y-2">
               <h3
                 id="ffcs-utility-heading"
-                className="px-1 text-xs font-bold uppercase tracking-wider text-muted-foreground"
+                className="text-balance px-1 text-[12px] font-bold uppercase tracking-wider text-muted-foreground"
               >
-                More tools
+                Planner & Social
               </h3>
               <ListShell>
                 {UTILITY_TABS.map(({ value, label, description, Icon, iconClass }) => {
@@ -885,13 +833,11 @@ export default function FFCSDashboardHeader({
                       type="button"
                       aria-pressed={isMobileViewport ? mobileWidget === value : isEnabled}
                       onClick={() => openWidget(value)}
-                      className={`w-full flex items-center gap-3 px-3 py-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-ink ${
-                        isEnabled ? "bg-secondary" : "hover:bg-surface-secondary/60"
+                      className={`w-full flex items-center gap-3 px-3 py-3 text-left transition-colors ${FOCUS_RING_INSET} ${
+                        isEnabled ? "bg-indigo-500/10" : "hover:bg-surface-secondary/60"
                       }`}
                     >
-                      <span
-                        className={`w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 ${iconClass}`}
-                      >
+                      <span className={`${ICON_WELL} ${iconClass}`}>
                         <Icon className="w-4 h-4" />
                       </span>
                       <ListRowText title={label} titleTag="span" subtitle={description} />
@@ -900,7 +846,7 @@ export default function FFCSDashboardHeader({
                           className={`w-4 h-4 text-muted-foreground shrink-0 transition-transform ${mobileWidget === value ? "rotate-180" : ""}`}
                         />
                       ) : isEnabled ? (
-                        <Check className="w-4 h-4 text-primary shrink-0" />
+                        <Check className="w-4 h-4 text-indigo-500 shrink-0" />
                       ) : null}
                     </button>
                   );
@@ -914,9 +860,11 @@ export default function FFCSDashboardHeader({
                   type="button"
                   aria-pressed={isMobileViewport && mobileWidget === "selected-course"}
                   onClick={() => openWidget("selected-course")}
-                  className="w-full flex items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-surface-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-ink"
+                  className={LIST_ROW_BUTTON}
                 >
-                  <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-secondary dark:bg-secondary text-secondary-foreground border-border-ink">
+                  <span
+                    className={`${ICON_WELL} bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border-indigo-500/20`}
+                  >
                     <PlusCircle className="w-4 h-4" />
                   </span>
                   <ListRowText title="Configure Selected Course" titleTag="span" subtitle={selectedCourseCode} />
@@ -935,17 +883,15 @@ export default function FFCSDashboardHeader({
             >
               <h3
                 id="ffcs-view-course-heading"
-                className="px-1 text-xs font-bold uppercase tracking-wider text-muted-foreground"
+                className="text-balance px-1 text-[12px] font-bold uppercase tracking-wider text-muted-foreground"
               >
                 Views & Course Lists
               </h3>
               <ListShell>
-                <button
-                  type="button"
-                  onClick={onOpenLayoutPicker}
-                  className="w-full flex items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-surface-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-ink"
-                >
-                  <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-secondary dark:bg-secondary text-secondary-foreground border-border-ink">
+                <button type="button" onClick={onOpenLayoutPicker} className={LIST_ROW_BUTTON}>
+                  <span
+                    className={`${ICON_WELL} bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border-indigo-500/20`}
+                  >
                     <PanelsTopLeft className="w-4 h-4" />
                   </span>
                   <ListRowText
@@ -954,12 +900,10 @@ export default function FFCSDashboardHeader({
                     subtitle={currentLayoutLabel || "Choose Guided, Modern, or Classic."}
                   />
                 </button>
-                <button
-                  type="button"
-                  onClick={onOpenCourseListPicker}
-                  className="w-full flex items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-surface-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-ink"
-                >
-                  <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-teal-500/10 dark:bg-teal-500/20 text-teal-600 dark:text-teal-400 border-teal-500/20">
+                <button type="button" onClick={onOpenCourseListPicker} className={LIST_ROW_BUTTON}>
+                  <span
+                    className={`${ICON_WELL} bg-teal-500/10 dark:bg-teal-500/20 text-teal-600 dark:text-teal-400 border-teal-500/20`}
+                  >
                     <ListFilter className="w-4 h-4" />
                   </span>
                   <ListRowText
@@ -977,17 +921,15 @@ export default function FFCSDashboardHeader({
               >
                 <h3
                   id="ffcs-settings-heading"
-                  className="px-1 text-xs font-bold uppercase tracking-wider text-muted-foreground"
+                  className="text-balance px-1 text-[12px] font-bold uppercase tracking-wider text-muted-foreground"
                 >
                   Planner Settings
                 </h3>
                 <ListShell>
-                  <button
-                    type="button"
-                    onClick={onOpenPlannerSettings}
-                    className="w-full flex items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-surface-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-ink"
-                  >
-                    <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-warning-surface text-warning-foreground border-border-ink">
+                  <button type="button" onClick={onOpenPlannerSettings} className={LIST_ROW_BUTTON}>
+                    <span
+                      className={`${ICON_WELL} bg-amber-500/10 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 border-amber-500/20`}
+                    >
                       <Settings2 className="w-4 h-4" />
                     </span>
                     <ListRowText
@@ -997,12 +939,10 @@ export default function FFCSDashboardHeader({
                     />
                   </button>
                   {isMobileViewport && onOpenHelp && (
-                    <button
-                      type="button"
-                      onClick={onOpenHelp}
-                      className="w-full flex items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-surface-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-border-ink"
-                    >
-                      <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-secondary dark:bg-secondary text-secondary-foreground border-border-ink">
+                    <button type="button" onClick={onOpenHelp} className={LIST_ROW_BUTTON}>
+                      <span
+                        className={`${ICON_WELL} bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border-indigo-500/20`}
+                      >
                         <CircleHelp className="w-4 h-4" />
                       </span>
                       <ListRowText
@@ -1029,16 +969,20 @@ export default function FFCSDashboardHeader({
               {selectedCourseCode && (!isMobileViewport || mobileWidget === "selected-course") && (
                 <section
                   aria-label="Configure Selected Course widget"
-                  className="min-w-0 rounded-2xl border border-border-ink dark:border-border-ink card-surface p-4 sm:p-5 shadow-xs space-y-4 animate-fadeIn"
+                  className="min-w-0 rounded-2xl border border-indigo-500/30 dark:border-indigo-500/40 card-surface p-4 sm:p-5 shadow-xs space-y-4 animate-fadeIn"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-start gap-3 min-w-0">
-                      <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-secondary dark:bg-secondary text-secondary-foreground border-border-ink">
+                      <span
+                        className={`${ICON_WELL} bg-indigo-500/10 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 border-indigo-500/20`}
+                      >
                         <PlusCircle className="w-4 h-4" />
                       </span>
                       <div className="min-w-0">
-                        <p className="font-label text-xs font-bold text-primary">Configure Selected Course</p>
-                        <h3 className="text-sm font-bold text-text-heading truncate">
+                        <p className="text-[12px] font-bold uppercase tracking-wider text-indigo-500 dark:text-indigo-400">
+                          Configure Selected Course
+                        </p>
+                        <h3 className="text-sm font-extrabold text-text-heading truncate">
                           {selectedCourseCode} · {selectedCourse?.title}
                         </h3>
                       </div>
@@ -1096,13 +1040,13 @@ export default function FFCSDashboardHeader({
                     </div>
 
                     <div className="space-y-1.5">
-                      <span className="font-label block text-xs font-bold text-muted-foreground">
+                      <span className="block text-[12px] font-bold uppercase tracking-wider text-muted-foreground">
                         Slot & Faculty Choice
                       </span>
                       <button
                         type="button"
                         onClick={onOpenSlotSearch}
-                        className="w-full min-h-[48px] bg-surface border border-border-strong hover:border-border-ink rounded-xl px-3 py-2.5 text-left text-text-heading hover:bg-surface-secondary/50 transition-colors flex items-center justify-between gap-2 group"
+                        className="w-full min-h-[48px] bg-surface border border-border-strong hover:border-indigo-500/50 rounded-xl px-3 py-2.5 text-left text-text-heading hover:bg-surface-secondary/50 transition-colors flex items-center justify-between gap-2 group"
                       >
                         <span className="truncate text-sm font-medium flex items-center gap-2 min-w-0">
                           {selectedSlotIndex !== "-1" && availableSlots[Number(selectedSlotIndex)] ? (
@@ -1136,19 +1080,21 @@ export default function FFCSDashboardHeader({
                             <span className="text-muted-foreground">Click to choose slot & faculty option...</span>
                           )}
                         </span>
-                        <Search className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
+                        <Search className="w-4 h-4 text-muted-foreground group-hover:text-indigo-500 transition-colors shrink-0" />
                       </button>
                     </div>
 
                     {availableSlots.length > 0 && (
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-label text-xs font-bold text-muted-foreground">
+                          <span className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground tabular-nums">
                             Recommended faculty, slots & timetable fit
                           </span>
-                          <span className="text-xs text-muted-foreground">{availableSlots.length} offerings</span>
+                          <span className="text-[12px] text-muted-foreground tabular-nums">
+                            {availableSlots.length} offerings
+                          </span>
                         </div>
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-pretty text-[12px] text-muted-foreground">
                           Conflict-free options come first, with higher-rated faculty ranked ahead. Search to browse
                           every offering.
                         </p>
@@ -1169,7 +1115,7 @@ export default function FFCSDashboardHeader({
                           })}
                         </div>
                         {availableSlots.length > 5 && (
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-pretty text-[12px] text-muted-foreground">
                             Open the slot picker to compare all {availableSlots.length} options.
                           </p>
                         )}
@@ -1179,7 +1125,7 @@ export default function FFCSDashboardHeader({
                     <button
                       type="submit"
                       disabled={!selectedCourseCode || selectedSlotIndex === "-1"}
-                      className="w-full min-h-[44px] bg-primary hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground font-bold py-2.5 rounded-xl shadow-sm transition-all flex items-center justify-center gap-2"
+                      className="w-full min-h-[44px] bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-2.5 rounded-xl shadow-sm transition-all flex items-center justify-center gap-2"
                     >
                       <PlusCircle className="w-4 h-4" />
                       <span>Add Course to Timetable</span>
@@ -1193,16 +1139,28 @@ export default function FFCSDashboardHeader({
                   aria-label="Add Courses widget"
                   className="min-w-0 rounded-2xl border border-border-strong dark:border-border card-surface p-4 sm:p-5 shadow-xs space-y-4"
                 >
-                  <div className="flex items-start gap-3">
-                    <span className="w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 bg-secondary dark:bg-secondary text-secondary-foreground border-border-ink">
-                      <PlusCircle className="w-4 h-4" />
-                    </span>
-                    <div>
-                      <h3 className="text-sm font-bold text-text-heading">Add Courses</h3>
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        Choose how to add courses to this timetable.
-                      </p>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-3">
+                      <span
+                        className={`${ICON_WELL} bg-blue-500/10 dark:bg-blue-500/20 text-blue-600 dark:text-blue-400 border-blue-500/20`}
+                      >
+                        <PlusCircle className="w-4 h-4" />
+                      </span>
+                      <div>
+                        <h3 className="text-balance text-sm font-bold text-text-heading">Add Courses</h3>
+                        <p className="text-pretty text-xs text-muted-foreground mt-0.5">
+                          Choose how to add courses to this timetable.
+                        </p>
+                      </div>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowAllCourseActions((current) => !current)}
+                      aria-expanded={showAllCourseActions}
+                      className="shrink-0 px-1.5 py-0.5 text-[12px] font-bold text-indigo-600 dark:text-indigo-400 hover:underline rounded-md"
+                    >
+                      {showAllCourseActions ? "Show less" : `Show all ${COURSE_MENU_ACTIONS.length}`}
+                    </button>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {COURSE_MENU_ACTIONS.map(({ value, label, description, Icon, iconClass, tourTarget }) => (
@@ -1212,7 +1170,7 @@ export default function FFCSDashboardHeader({
                         onClick={courseMenuActions[value]}
                         data-tour-id={tourTarget}
                         title={description}
-                        className="min-h-[68px] flex items-center gap-3 p-3 text-left rounded-xl border border-border-strong/70 bg-surface hover:bg-surface-secondary/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-ink"
+                        className="min-h-[68px] flex items-center gap-3 p-3 text-left rounded-xl border border-border-strong/70 bg-surface hover:bg-surface-secondary/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                       >
                         <span
                           className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${iconClass}`}
@@ -1221,10 +1179,14 @@ export default function FFCSDashboardHeader({
                         </span>
                         <span className="min-w-0">
                           <span className="block text-xs font-bold text-text-heading">{label}</span>
-                          <span className="block text-xs leading-snug text-muted-foreground mt-0.5">{description}</span>
+                          {showAllCourseActions && (
+                            <span className="block text-[12px] leading-snug text-muted-foreground mt-0.5">
+                              {description}
+                            </span>
+                          )}
                         </span>
                         {value === "target-courses" && courseLocksCount > 0 && (
-                          <span className="min-w-5 h-5 px-1 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center shrink-0">
+                          <span className="min-w-5 h-5 px-1 rounded-full bg-purple-600 text-white text-[12px] font-black flex items-center justify-center shrink-0">
                             {courseLocksCount}
                           </span>
                         )}
@@ -1245,11 +1207,11 @@ export default function FFCSDashboardHeader({
                     <button
                       type="button"
                       onClick={onOpenTimetableModal}
-                      className="flex-1 min-h-[44px] bg-surface border border-border-strong hover:border-border-ink rounded-xl px-4 py-2.5 text-sm text-text-heading hover:bg-surface-secondary transition-all flex items-center justify-between gap-2 shadow-2xs group cursor-pointer"
+                      className="flex-1 min-h-[44px] bg-surface border border-border-strong hover:border-indigo-500/50 rounded-xl px-4 py-2.5 text-sm text-text-heading hover:bg-surface-secondary transition-all flex items-center justify-between gap-2 shadow-2xs group cursor-pointer"
                       title="Switch or manage saved timetables"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <div className="w-2.5 h-2.5 rounded-full bg-primary shrink-0" />
+                        <div className="w-2.5 h-2.5 rounded-full bg-indigo-500 shrink-0" />
                         <span className="truncate font-bold">{activeTimetable?.name || "Select Timetable"}</span>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
@@ -1264,7 +1226,7 @@ export default function FFCSDashboardHeader({
                     <button
                       type="button"
                       onClick={onCreateNewTimetable}
-                      className="min-h-[44px] bg-primary hover:brightness-110 text-primary-foreground font-bold px-4 py-2 rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-sm cursor-pointer shrink-0"
+                      className="min-h-[44px] bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-xl transition-all flex items-center justify-center gap-1.5 shadow-sm active:scale-95 cursor-pointer shrink-0"
                       title="Create a new blank timetable"
                     >
                       <Plus className="w-4 h-4" />
@@ -1297,7 +1259,7 @@ export default function FFCSDashboardHeader({
                     <button
                       type="button"
                       onClick={() => onDeleteTimetable(activeTimetable.id)}
-                      className="min-h-[44px] flex items-center justify-center gap-1.5 py-2 px-3 text-xs text-danger-foreground hover:text-danger-foreground bg-danger-surface hover:bg-danger-surface border border-border-ink rounded-xl transition-all font-semibold cursor-pointer shadow-2xs"
+                      className="min-h-[44px] flex items-center justify-center gap-1.5 py-2 px-3 text-xs text-red-500 hover:text-red-400 bg-red-500/10 hover:bg-red-500/15 border border-red-500/20 rounded-xl transition-all font-semibold cursor-pointer shadow-2xs"
                       title="Delete current timetable"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -1317,7 +1279,7 @@ export default function FFCSDashboardHeader({
                       className="min-h-[44px] flex items-center justify-center gap-1.5 py-2 px-3 text-xs text-text-heading bg-surface hover:bg-surface-secondary border border-border-strong/70 rounded-xl transition-all font-semibold cursor-pointer shadow-2xs"
                       title="Restore timetables from backup JSON"
                     >
-                      <Upload className="w-3.5 h-3.5 text-success-foreground" />
+                      <Upload className="w-3.5 h-3.5 text-emerald-500" />
                       <span>Restore JSON</span>
                     </button>
                   </div>
@@ -1334,13 +1296,13 @@ export default function FFCSDashboardHeader({
                           if (e.key === "Escape") setIsRenaming(false);
                         }}
                         placeholder="Enter new timetable name..."
-                        className="flex-1 min-h-[44px] bg-surface border border-border-ink rounded-xl px-3 text-sm text-text-heading focus:outline-none"
+                        className="flex-1 min-h-[44px] bg-surface border border-indigo-500/50 rounded-xl px-3 text-sm text-text-heading focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                         autoFocus
                       />
                       <button
                         type="button"
                         onClick={handleConfirmRename}
-                        className="min-h-[44px] px-3 bg-success-surface hover:bg-emerald-500/25 border border-border-ink text-success-foreground rounded-xl flex items-center justify-center cursor-pointer transition-colors"
+                        className="min-h-[44px] px-3 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 rounded-xl flex items-center justify-center cursor-pointer transition-colors"
                         title="Confirm rename"
                       >
                         <Check className="w-4 h-4" />
@@ -1374,7 +1336,7 @@ export default function FFCSDashboardHeader({
                         <button
                           type="button"
                           onClick={onOpenSocialMatrix}
-                          className="text-xs font-bold text-pink-500 bg-pink-500/10 hover:bg-pink-500/20 px-2.5 py-0.5 rounded-[6px] border border-pink-500/20 transition-colors cursor-pointer"
+                          className="text-xs font-black text-pink-500 bg-pink-500/10 hover:bg-pink-500/20 px-2.5 py-0.5 rounded-full border border-pink-500/20 transition-colors cursor-pointer"
                         >
                           Score: {dynamicSocialScore}%
                         </button>
@@ -1461,8 +1423,8 @@ export default function FFCSDashboardHeader({
                 >
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <h4 className="text-sm font-bold text-text-heading">Faculty Schedule Insights</h4>
-                      <p className="text-xs text-muted-foreground mt-0.5">
+                      <h4 className="text-balance text-sm font-bold text-text-heading">Faculty Schedule Insights</h4>
+                      <p className="text-pretty text-xs text-muted-foreground mt-0.5">
                         Look up entire weekly schedules of faculty members across campus.
                       </p>
                     </div>
@@ -1477,7 +1439,7 @@ export default function FFCSDashboardHeader({
                         <CalendarDays className="w-4 h-4" />
                         <span>Faculty Schedules</span>
                         {facultyGroupsCount > 0 && (
-                          <span className="text-xs font-bold bg-cyan-500/20 px-1.5 py-0.5 rounded-md">
+                          <span className="text-[12px] font-black bg-cyan-500/20 px-1.5 py-0.5 rounded-md">
                             {facultyGroupsCount}
                           </span>
                         )}
@@ -1492,18 +1454,18 @@ export default function FFCSDashboardHeader({
                         href="https://vitfac.pages.dev"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-full bg-success-surface hover:bg-success-surface text-success-foreground text-xs font-semibold py-2.5 px-3.5 rounded-xl border border-border-ink transition-all flex items-center justify-between gap-2 shadow-2xs group"
+                        className="w-full bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-semibold py-2.5 px-3.5 rounded-xl border border-emerald-500/20 transition-all flex items-center justify-between gap-2 shadow-2xs group"
                         title="Leave or view reviews on vitfac.pages.dev"
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="w-6 h-6 rounded-lg bg-success-surface text-success-foreground flex items-center justify-center shrink-0 font-bold text-xs">
+                          <span className="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-500 flex items-center justify-center shrink-0 font-black text-xs">
                             ★
                           </span>
                           <span className="truncate">Reviewed your profs? Help others on vitfac.pages.dev</span>
                         </div>
                         <ExternalLink className="w-4 h-4 shrink-0 opacity-70 group-hover:opacity-100 transition-opacity" />
                       </a>
-                      <p className="text-xs text-muted-foreground/70 px-1 pt-1 leading-tight">
+                      <p className="text-pretty text-[12px] text-muted-foreground/70 px-1 pt-1 leading-tight">
                         Disclaimer: Ratings are sourced from community platform vitfac.pages.dev.
                       </p>
                     </div>

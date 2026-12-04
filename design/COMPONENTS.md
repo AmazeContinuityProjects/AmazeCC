@@ -1,105 +1,208 @@
-# AmazeCC components
+# AmazeCC Components
 
-Use these before writing new markup. Paths are under `src/`.
+---
 
-## Surfaces — `lib/uiTokens.ts`
+## 1. Buttons
 
-| Token                                            | Use                                                            |
-| ------------------------------------------------ | -------------------------------------------------------------- |
-| `TILE` / `TILE_CARD`                             | The card: 2px ink edge, 14px, md shadow. Column / free layout. |
-| `TILE_INTERACTIVE` / `TILE_INTERACTIVE_ROW`      | Pressable card (adds `.brutal-press`).                         |
-| `LIST_SHELL` + `LIST_ROW`                        | A bordered list with soft dividers; rows are 44px+.            |
-| `EMPTY_STATE`                                    | Dashed outline box for empty states.                           |
-| `.brutal-card` / `.brutal-card-hero` (brand.css) | Same card as a class; hero = 3px edge.                         |
+Buttons are used to trigger actions. They must have clear visual hierarchies and standard states.
 
-Nested things inside a card get an edge, not another shadow.
+### Variants
+* **Primary Button**: 
+  - *Purpose*: Main call-to-action on a screen or modal.
+  - *Styling*: Solid theme accent color background, high contrast text (white or light/dark contrast depending on accent).
+  - *States*:
+    - Default: Solid background.
+    - Hover: Slightly darker/brighter tone (transition: 150ms fast).
+    - Focus: Visible focus ring (2px gap, 2px theme color outline).
+    - Disabled: 50% opacity, `cursor: not-allowed`, pointer-events disabled.
+* **Secondary Button**:
+  - *Purpose*: Alternatives to the primary action.
+  - *Styling*: Outlined with the neutral border color or a light tint of the neutral surface, text color is primary text or accent.
+  - *States*:
+    - Default: Clean border, transparent background.
+    - Hover: Subtle background tint (e.g., neutral hover surface, transition: 150ms).
+    - Focus: Visible focus ring.
+    - Disabled: Greyed-out border and text, pointer-events disabled.
+* **Ghost Button**:
+  - *Purpose*: Low emphasis actions, toolbar options, and inline auxiliary functions.
+  - *Styling*: No background or border. Text color is secondary text or primary text.
+  - *States*:
+    - Default: Transparent background.
+    - Hover: Light gray surface tint or light accent tint.
+    - Focus: Inner border or focus ring.
+    - Disabled: Lower opacity, pointer-events disabled.
+* **Danger Button**:
+  - *Purpose*: Destructive actions (delete, reset, remove).
+  - *Styling*: Solid danger semantic background (red), white/high-contrast text.
+  - *States*:
+    - Default: Solid danger red background.
+    - Hover: Darker red background.
+    - Focus: Danger focus ring.
+    - Disabled: Greyed-out background, pointer-events disabled.
 
-## Primitives — `components/custom/shared/primitives/`
+---
 
-| Component                                                               | Notes                                                                                                                                                                                                        |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `PageShell`                                                             | Every page's header: back button (left), actions (right), eyebrow badge, 28/36px uppercase title, mono subtitle, optional "Updated X ago". Props: `onBack`, `backLabel`, `actions`, `eyebrow`, `syncedOps`.  |
-| `BrandBackButton`                                                       | Ochre, labelled ("← ATTENDANCE"), accessible name. Used by `PageShell`.                                                                                                                                      |
-| `StatTile`                                                              | Stat card: mono label, hero number, mono sub-line, optional badge (hidden on phones). `variant`: `default` (surface), `highlight` (ochre card, ink text — one per row), `primary` (teal card, ochre number). |
-| `InsightCarousel`                                                       | Rotating stat card; same anatomy as `StatTile`.                                                                                                                                                              |
-| `SectionHeader`                                                         | Mono uppercase section label + count chip + right slot.                                                                                                                                                      |
-| `MiniBar`                                                               | Thin bordered progress bar. Attendance bars should also draw the target line (see `attendance/DesktopCourseDetail.tsx`).                                                                                     |
-| `KeyValue`                                                              | Label/value cell for fact grids.                                                                                                                                                                             |
-| `SegmentedControl`                                                      | Bordered segment group; active = sage + shadow.                                                                                                                                                              |
-| `ChipTabs`                                                              | Scrollable filter chips; selected = sage + shadow.                                                                                                                                                           |
-| `RadioGroup` (Controls)                                                 | Option cards with a radio dot.                                                                                                                                                                               |
-| `IconButton`, `IconLink`, `GhostButton`                                 | 44px icon button (needs `aria-label`/`title`), icon link, quiet text button.                                                                                                                                 |
-| `ListShell`, `ListRowText`, `SettingRow`, `ToggleRow`                   | Bordered lists and settings rows.                                                                                                                                                                            |
-| `Switch`                                                                | 2px ink track; on = primary. `SwitchTrack` is the visual-only version.                                                                                                                                       |
-| `OptionPicker` / `SelectField`                                          | The dropdown. Measured before paint (no fly-in), content-sized, check mark on the selected option, em-sized chevron, bottom sheet on phones. All 44 app dropdowns use it.                                    |
-| `ToneBadge`, `DotPill`, `ToneDot`, `ToneLegend`, `AvatarDot` (Feedback) | Status badges: 6px, 2px edge, mono uppercase, always with a word.                                                                                                                                            |
-| `EmptyPanel`                                                            | Empty/error state: headline, one line, one action.                                                                                                                                                           |
-| `BrandSheet`                                                            | Phone bottom sheet (Modules). Same props as AmazeUI `AppLibrary`.                                                                                                                                            |
-| `PageSkeleton`, `ListSkeleton`                                          | Loading placeholders.                                                                                                                                                                                        |
-| `useSubpageStack` + `SubpageScreen`                                     | In-page sub-screen stack with back.                                                                                                                                                                          |
+## 2. Cards
 
-## Logo — `components/custom/shared/BrandLogo.tsx`
+Cards organize content into distinct, readable units. All cards use `Shadow Small` and a `Medium Radius (16px)`.
 
-`<BrandLogo variant="mark"|"lockup"|"wordmark" size="sm"|"md"|"lg"|"xl" tagline wordClassName markSrc />`.
-Rules in DESIGN_LANGUAGE §4b. `wordClassName="text-cream"` on teal panels;
-`markSrc` for the user's alternate app icon.
+### Variants
+* **Metric Card**:
+  - *Purpose*: Displays key data points or stats (e.g., "Attendance: 85%", "GPA: 3.8").
+  - *Structure*: Large display number, a short caption/label, and optional trend/semantic indicator.
+* **Content Card**:
+  - *Purpose*: Displays general text, lists, or media.
+  - *Structure*: Padding (16px or 24px), clear heading (Subheading scale), body copy, and optional footer.
+* **Action Card**:
+  - *Purpose*: Serves as an interactive button/panel to trigger navigation or commands.
+  - *Structure*: Contains a title, description, leading Lucide icon, and a trailing arrow/chevron icon.
+  - *States*: Hover changes background to elevated surface and increases shadow depth to Shadow Medium.
+* **Course Card (Grid View)**:
+  - *Purpose*: Displays details for a single academic course in the Grid layout of the Course Dashboard.
+  - *Structure*:
+    - Course Code: Top-aligned small metadata label with light grey captioning and wide letter-spacing.
+    - Title: High-contrast title typography in Outfit font.
+    - Metadata: Muted subtitle line combining course type and credit value.
+    - Status Badges: Small inline semantic status badges (Healthy/Watch/Critical) and grades.
+    - Primary Metrics: Core data panel divided into 4 horizontal columns (Attendance, Internals, Raw Marks, Assessments).
+    - Progress Bar: Minimalist horizontal slider positioned directly above secondary info row.
+    - Secondary Info: Inline row showing Faculty info and progress percentage.
+* **Course Card (List View)**:
+  - *Purpose*: Displays details for a single academic course in the aligned List layout of the Course Dashboard.
+  - *Structure*:
+    - Layout: Arranged in a CSS Grid (12-column layout on desktop) to enforce consistent vertical margins/columns without borders.
+    - Header: Course Code (top), Course Title (middle), and inline Metadata + Status Badges (bottom) aligned in `col-span-6`.
+    - Columns: Aligned columns for Attendance (`col-span-2`), Internals (`col-span-2`), and Faculty (`col-span-2`).
 
-## Buttons — `components/custom/shared/Button.tsx`
+---
 
-Native `<button>`: 10px, 2px ink edge, mono uppercase label, 44px tall.
-Variants: `primary` (teal light / ochre dark), `secondary` (sage), `outline`
-(surface), `ghost`, `danger`, `success`, `link`. Sizes `sm` / `md` / `lg` /
-`icon`. Props `icon`, `loading`. Icon-only buttons: `ICON_BUTTON` token + an
-`aria-label`.
+## 3. Badges
 
-## Badges and chips
+Badges show status or category labels.
 
-- Badge: `rounded-[6px] border-2 px-1.5 py-0.5 font-mono text-xs font-semibold uppercase tracking-[0.06em]` + a `TONE_BADGE` entry.
-- Chip / filter: 10px, 2px edge, min 36px tall; selected = `bg-secondary text-secondary-foreground shadow-brutal-sm`.
-- Counts in labels: `MATCHED (4)`.
+### Variants
+* **Success Badge**: Light success background, dark success text. Used for "Present", "Completed".
+* **Warning Badge**: Light warning background, dark warning text. Used for "Late", "Pending".
+* **Danger Badge**: Light danger background, dark danger text. Used for "Absent", "Failed".
+* **Info Badge**: Light info background, dark info text. Used for "Announcements", "Optional".
 
-## Fields
+---
 
-`FIELD_INPUT` / `SEARCH_FIELD` tokens: 44px, 10px, 2px ink edge, surface
-fill; focus shows the ochre ring plus a small shadow.
+## 4. Menu
 
-## Page patterns
+Menus list selectable options or commands in a compact panel.
 
-- **Summary row hero** — add `summary-row` to a page's two-card summary
-  grid; the first card becomes the page's one loud card (ochre, ink text).
-- **Error pages** — `shared/ErrorScreen` (logo, stamped code, title,
-  sentence, actions); `ERROR_PRIMARY/SECONDARY/LINK` button classes. Used
-  by `app/not-found.tsx` and the crash card (`ErrorDiagnosticCard`).
-- **Grades** — `lib/gradeTone.ts`: one fill per grade letter.
-- **Dialogs** — `lib/useFocusTrap(ref, open)`: focus in, Tab wraps, focus
-  back on close. BottomSheet and BrandSheet use it.
-- **Theme switch** — `theme/SidebarThemeSwitch` (Light/Dark/Night; `compact`
-  cycles on the rail). Theme choices also in Modules sheet, Settings >
-  Appearance, command palette.
+### Structure
+* **Container**: Employs `Surface` or `Elevated Surface`, `Shadow Medium`, and `Small Radius (12px)`.
+* **Menu Items**:
+  - Pad: 12px horizontal, 8px vertical.
+  - Icon: Left-aligned Lucide icon (16x16px) with secondary text color.
+  - Text: Body or Caption typography scale.
+  - Active/Hover State: Background transitions to neutral hover/surface tint, text transitions to primary.
+* **Separators**: 1px solid border color between groups of menu items.
 
-## App-level pieces
+---
 
-| Piece                                  | File                                                                                   |
-| -------------------------------------- | -------------------------------------------------------------------------------------- |
-| Sidebar, tablet rail, phone bottom bar | `components/custom/header/NavigationTabs.tsx` (`.brand-sidebar`, `SIDEBAR_ITEM_BRAND`) |
-| Modules sheet                          | `components/custom/header/AppLibraryPortal.tsx`                                        |
-| Spotlight search                       | `components/custom/shared/CommandPalette.tsx`                                          |
-| Sync pill + sheet                      | `components/custom/shared/SyncNotification.tsx`                                        |
-| First sync / welcome / sign-in         | `components/custom/onboarding/OnboardingIntro.tsx`                                     |
-| Theme switch                           | `components/custom/ThemeToggle.tsx`                                                    |
-| Demo banner                            | `components/custom/app/AuthenticatedWorkspace.tsx`                                     |
-| Home shortcuts (editable)              | `components/custom/mobile/HomeShortcuts.tsx` (`row` = phone pills, `panel` = xl grid)  |
-| Onboarding background                  | `components/custom/onboarding/OnboardingBackdrop.tsx` (`step` shifts the shapes)       |
-| Pull down to sync                      | `components/custom/shared/PullToRefresh.tsx` (touch only, Home)                        |
-| Calendar export help (Android)         | `components/custom/shared/CalendarExportNote.tsx`                                      |
-| Reminder upload + below-target alerts  | `components/custom/app/ReminderScheduler.tsx` (renders nothing)                        |
+## 5. Slider
 
-## Feature libraries (no UI)
+Sliders allow users to select a single value from a range.
 
-- `lib/ics.ts` — timetable / exam `.ics` files and `saveIcs()` (iPhone opens
-  Apple Calendar, elsewhere downloads).
-- `lib/timetableImage.ts` — the week drawn on a canvas for sharing.
-- `lib/reminders.ts`, `lib/reminderCrypto.ts` — reminder planning and
-  device-only AES-GCM encryption (also used by `app/sw.ts`).
-- `lib/demoDates.ts` — keeps demo dates current; `demoTasks()`, `isDemoSession()`.
-- `lib/haptics.ts`, `lib/useEdgeSwipeBack.ts` — phone-app feel.
+### Structure
+* **Track**: Horizontal bar, 4px height. Light neutral border color background.
+* **Filled Track**: Portion of track from min value to current thumb position, using the theme accent color.
+* **Thumb**: Round handle (16px x 16px or 20px x 20px for touch accessibility), using solid white background with a thin border and `Shadow Small`.
+* **Interaction**:
+  - Hover: Thumb grows slightly or shows cursor pointer.
+  - Focus: Focused thumb exhibits a surrounding focus ring.
+  - Active: Dragging shows tooltip indicating current value.
+
+---
+
+## 6. Dropdown / Select
+
+Dropdowns allow selection from a list of options when space is limited.
+
+### Structure
+* **Trigger Field**:
+  - Similar style to text inputs (Medium Radius, border, primary text).
+  - Contains the selected option label, and a trailing chevron-down icon.
+* **Popover Panel**:
+  - Floats below or above trigger. Align horizontally with the trigger.
+  - Uses `Elevated Surface` background, `Shadow Medium`, and `Small Radius (12px)`.
+  - Max height: 250px (scrollable if content overflows).
+* **Selection State**: Selected item inside list exhibits a checkmark icon on the right or a background tint.
+
+---
+
+## 7. Popups / Modals / Dialogs
+
+Popups overlay the main interface to present high-priority tasks or messages.
+
+### Structure
+* **Backdrop**: Semi-transparent dark overlay (e.g., 40% opacity black) with light backdrop-blur (4px) to keep focus on the modal.
+* **Container**:
+  - Uses `Elevated Surface` background, `Large Radius (24px)`, and `Shadow Large`.
+  - Max width ranges: Small/Alert (400px), Standard (600px), Large (800px).
+* **Layout**:
+  - **Header**: Contains title (Heading scale), description (Caption scale), and a close button (Ghost variant with X icon) in the top-right corner.
+  - **Body**: Scrollable contents, uses standard margins.
+  - **Footer**: Sticky to the bottom, containing actions. Primary action is always on the right/end, secondary on the left/start of actions.
+* **Accessibility**: Must handle Esc key to close, trap keyboard focus within the dialog, and return focus to the trigger on close.
+
+---
+
+## 8. Form Inputs
+
+Input controls for data entry.
+
+### Text Inputs / Textarea
+* **Styling**: 
+  - Height: 40px for inputs. Textareas are variable height.
+  - Border: 1px neutral border.
+  - Radius: `Small Radius (12px)`.
+  - Text: Geist/Inter body or caption text, with a placeholder in secondary text color.
+* **States**:
+  - Hover: Darker border.
+  - Focus: 2px solid theme accent color outline.
+  - Error: 1.5px solid danger red border, with accompanying error text beneath.
+
+### Checkbox & Radio
+* **Size**: 18px x 18px box (Checkbox) or circle (Radio).
+* **States**:
+  - Unchecked: Outlined neutral border.
+  - Checked: Solid theme accent background with checkmark (Checkbox) or center dot (Radio).
+  - Touch Target: Surrounding area must provide a minimum 44px x 44px touch area.
+
+### Switch (Toggle)
+* **Structure**: Rounded pill track (36px width, 20px height) and round thumb (16px x 16px).
+* **States**:
+  - Off: Light neutral track, thumb positioned left.
+  - On: Theme accent track, thumb positioned right.
+
+---
+
+## 9. Tooltips
+ 
+ Small text labels that appear on hover or focus of an element.
+ 
+ ### Structure
+ * **Background**: Dark neutral surface (almost black) or solid accent color.
+ * **Text**: Small label scale (12px), white/high-contrast text.
+ * **Border Radius**: `Small Radius (12px)` or custom micro-radius (4px-8px).
+ * **Timing**: Appears after a 500ms delay, fades out instantly. No click interaction.
+ 
+ ---
+ 
+ ## 10. Page Header Container
+ 
+ The Page Header Container encloses the page's primary title, simulated summaries, and page-level actions inside a cohesive card structure.
+ 
+ ### Structure
+ * **Container**:
+   - Uses flat Material-like pastel colors (e.g., `bg-indigo-50/40` in light mode, `bg-indigo-950/20` in dark mode) to create a soft, clean UI block.
+   - Configured in a **Semi-Pill format** originating from the top (`rounded-b-2xl`) with no gradient overlays to maintain a flat, modern aesthetic.
+   - Generously proportioned with custom vertical and horizontal paddings (`py-4.5 px-6`) and a subtle shadow (`shadow-sm`) to stand out.
+ * **Layout**:
+   - **Metas & Title**: Uses the Display & Heading font (`Outfit`) in `font-black` weight to highlight the primary title (e.g., "Weekly attendance"), paired with inline simulation metrics for immediate feedback.
+   - **Action Buttons**: Expanded in size to match the header container (`px-3.5 py-2` padding, `text-[11px] font-extrabold` caps, `w-4 h-4` icons) to maintain balance.
+   - **Responsive**: Adapts gracefully to narrower viewports, preserving paddings and layout alignment.

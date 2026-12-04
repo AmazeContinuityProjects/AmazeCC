@@ -1,14 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarDays, AlertTriangle, RefreshCcw } from "lucide-react";
+import { CalendarDays, AlertTriangle } from "lucide-react";
 import { syncEngine } from "@/lib/sync-engine";
 import {
   EmptyPanel,
-  IconButton,
   InsightCarousel,
   ListShell,
   PageShell,
+  ReloadButton,
   SectionHeader,
   SegmentedControl,
   StatTile,
@@ -16,7 +16,7 @@ import {
   useCarousel,
   type InsightSlide,
 } from "../shared/primitives";
-import { LIST_ROW, TONE_TEXT } from "@/lib/uiTokens";
+import { LIST_ROW, TEXT_BLOCK, TONE_TEXT } from "@/lib/uiTokens";
 
 type Tone = "emerald" | "amber" | "red" | "zinc";
 
@@ -154,16 +154,7 @@ export default function BiometricLogSubpage({ onBack }: { onBack: () => void }) 
         subtitle="Last 7 days from VTOP"
         onBack={onBack}
         syncedOps={["biometric"]}
-        actions={
-          <IconButton
-            onClick={() => void fetchBiometric()}
-            disabled={loading}
-            title="Refresh biometric log"
-            aria-label="Refresh biometric log"
-          >
-            <RefreshCcw className={loading ? "animate-spin" : ""} />
-          </IconButton>
-        }
+        actions={<ReloadButton onClick={() => void fetchBiometric()} loading={loading} title="Refresh biometric log" />}
       >
         <div className="grid grid-cols-2 gap-3 sm:gap-4">
           <StatTile
@@ -228,7 +219,7 @@ export default function BiometricLogSubpage({ onBack }: { onBack: () => void }) 
                     const { tone, dot } = classifyPunch(punch.status);
                     return (
                       <div key={`${day.date}-${idx}`} className={LIST_ROW}>
-                        <span className="flex items-center gap-3 min-w-0 flex-1">
+                        <span className={`flex items-center gap-3 ${TEXT_BLOCK}`}>
                           <span className={`w-2 h-2 rounded-full shrink-0 ${dot}`} />
                           <span className="min-w-0">
                             <span className="block font-bold text-sm text-text-heading truncate font-outfit leading-tight">

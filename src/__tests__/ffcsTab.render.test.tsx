@@ -21,13 +21,6 @@ vi.mock("next/navigation", () => ({
 const storage = installLocalStorage();
 stubScrollIntoView();
 
-/** The planner menu; on phones it is folded behind "Planner tools", so open it first. */
-function plannerNav(): HTMLElement {
-  const toggle = screen.queryByRole("button", { name: /Planner tools/ });
-  if (toggle && toggle.getAttribute("aria-expanded") === "false") fireEvent.click(toggle);
-  return screen.getByRole("navigation", { name: "Planner menu" });
-}
-
 describe("FFCSTimetableTab", () => {
   afterEach(() => {
     // The overlay stack is module-global: a sheet left open by one test must
@@ -118,7 +111,7 @@ describe("FFCSTimetableTab", () => {
     try {
       render(<FFCSTimetableTab />);
 
-      expect(within(plannerNav()).getByRole("button", { name: /Switch Planner View Modern planner/ })).toBeDefined();
+      expect(screen.getByRole("button", { name: /Switch Planner View Modern planner/ })).toBeDefined();
       expect(screen.queryByText("Enter Full Screen & Start")).toBeNull();
       expect(screen.queryByText("Install App")).toBeNull();
     } finally {
@@ -455,9 +448,6 @@ describe("FFCSTimetableTab", () => {
     expect(widgetPanel.className).toContain("break-inside-avoid");
     expect(JSON.parse(storage.getItem("ffcs_dashboard_widgets") || "[]")).toEqual(["add-courses", "timetables"]);
 
-    // An empty plan folds the widget switches behind "Planner tools".
-    const toolsToggle = screen.queryByRole("button", { name: /Planner tools/ });
-    if (toolsToggle?.getAttribute("aria-expanded") === "false") fireEvent.click(toolsToggle);
     const socialToggle = screen.getByRole("button", { name: /Social & Friends/ });
     fireEvent.click(socialToggle);
     expect(socialToggle.getAttribute("aria-pressed")).toBe("true");
@@ -499,17 +489,16 @@ describe("FFCSTimetableTab", () => {
     expect(screen.queryByText("Auto · showing the modern grid on this screen")).toBeNull();
   }, 30_000);
 
-  it("keeps planner view, course list, and settings in the header's More menu", () => {
+  it("moves planner view, course list, and settings actions to the wide-screen header", () => {
     render(<FFCSTimetableTab />);
 
-    // Brand redesign: the header shows Share + theme + a labelled More menu
-    // (it used to be nine unlabelled icon buttons).
-    fireEvent.click(screen.getByRole("button", { name: "More" }));
-    const menu = within(screen.getByRole("menu", { name: "Planner options" }));
-    for (const label of ["Planner view", "Course list", "Settings"]) {
-      expect(menu.getByRole("menuitem", { name: label })).toBeDefined();
+    for (const label of ["Switch Planner View", "Switch Course List", "Planner Settings"]) {
+      const headerButton = screen
+        .getAllByRole("button", { name: label })
+        .find((button) => button.parentElement?.className.includes("hidden xl:flex"));
+      expect(headerButton).toBeDefined();
     }
-    const plannerMenu = within(plannerNav());
+    const plannerMenu = within(screen.getByRole("navigation", { name: "Planner menu" }));
     expect(plannerMenu.getByRole("region", { name: "Views & Course Lists" }).className).toContain("xl:hidden");
     expect(plannerMenu.getByRole("region", { name: "Planner Settings" }).className).toContain("xl:hidden");
   }, 30_000);
@@ -517,7 +506,7 @@ describe("FFCSTimetableTab", () => {
   it("opens FFCS share options and shares the FFCS link in the modern promotion order", async () => {
     render(<FFCSTimetableTab />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    fireEvent.click(screen.getByRole("button", { name: "Share this plan" }));
 
     expect(screen.getByRole("heading", { name: "Share AmazeCC FFCS" })).toBeDefined();
     expect(screen.getByText("Share as link")).toBeDefined();
@@ -549,16 +538,13 @@ describe("FFCSTimetableTab", () => {
     getDefaultStore().set(settingsAtom, {
       ...getDefaultStore().get(settingsAtom),
       friendlyName: "Arjun Kumar",
-      // The logo is the default now; this student chose to show their photo.
-      showProfilePhoto: true,
-      profilePhotoChosen: true,
     });
     getDefaultStore().set(isLoggedInAtom, true);
     storage.setItem("IDs", JSON.stringify({ VtopUsername: "21BCE1234" }));
     storage.setItem("profile", JSON.stringify({ name: "Arjun K", image: "data:image/png;base64,avatar" }));
 
     render(<FFCSTimetableTab />);
-    fireEvent.click(screen.getByRole("button", { name: "Share" }));
+    fireEvent.click(screen.getByRole("button", { name: "Share this plan" }));
 
     // Signed in: the account row replaces the sign-in promo entirely.
     expect(screen.getByText("Arjun Kumar")).toBeDefined();
@@ -583,17 +569,16 @@ describe("FFCSTimetableTab", () => {
     );
     render(<FFCSTimetableTab />);
 
-    const plannerMenu = within(plannerNav());
+    const plannerMenu = within(screen.getByRole("navigation", { name: "Planner menu" }));
     expect(plannerMenu.getByRole("button", { name: /How does this work\?/ })).toBeDefined();
     expect(screen.queryByRole("button", { name: "How does this work?" })).toBeNull();
-    // The theme switch lives in the site top bar / app sidebar, not here.
-    expect(screen.queryByTitle(/Switch to (Light|Dark) mode/)).toBeNull();
+    expect(screen.getByTitle(/Switch to (Light|Dark) mode/)).toBeDefined();
   }, 30_000);
 
   it("lets the desktop Add Courses menu entry toggle its widget", () => {
     render(<FFCSTimetableTab />);
 
-    const plannerMenu = within(plannerNav());
+    const plannerMenu = within(screen.getByRole("navigation", { name: "Planner menu" }));
     const addCourses = plannerMenu.getByRole("button", { name: /Add Courses/ });
     expect(addCourses.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("region", { name: "Add Courses widget" })).toBeDefined();
@@ -619,13 +604,13 @@ describe("FFCSTimetableTab", () => {
     );
     render(<FFCSTimetableTab />);
 
-    fireEvent.click(within(plannerNav()).getByRole("button", { name: /Social & Friends/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Social & Friends/ }));
     expect(await screen.findByRole("heading", { name: "Social & Friends" })).toBeDefined();
     expect(screen.getByRole("region", { name: "Social & Friends widget" })).toBeDefined();
     expect(screen.queryByRole("region", { name: "Timetable Actions widget" })).toBeNull();
     expect(screen.queryByRole("region", { name: "Add Courses widget" })).toBeNull();
     expect(
-      within(plannerNav()).queryByRole("button", {
+      within(screen.getByRole("navigation", { name: "Planner menu" })).queryByRole("button", {
         name: /^Add Courses$/,
       }),
     ).toBeNull();
@@ -655,13 +640,12 @@ describe("FFCSTimetableTab", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       arrayBuffer: async () => new TextEncoder().encode(csvContent).buffer,
-      // The planner now reads report files as text (parseFastCSV).
       text: async () => csvContent,
       json: async () => [],
     } as any);
 
     render(<FFCSTimetableTab />);
-    fireEvent.click(within(plannerNav()).getByRole("button", { name: /Manually Add Course/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Manually Add Course/ }));
 
     fireEvent.click(await screen.findByText("BCSE101", {}, { timeout: 5000 }));
 
@@ -675,7 +659,7 @@ describe("FFCSTimetableTab", () => {
   it("puts course-planning actions in the menu and keeps their actions wired", () => {
     render(<FFCSTimetableTab />);
 
-    expect(plannerNav()).toBeDefined();
+    expect(screen.getByRole("navigation", { name: "Planner menu" })).toBeDefined();
     const manualAdd = screen.getByRole("button", { name: /Manually Add Course/ });
     const targetCourses = screen.getByRole("button", { name: /Target Courses/ });
     expect(manualAdd).toBeDefined();
@@ -683,13 +667,13 @@ describe("FFCSTimetableTab", () => {
     expect(screen.getByRole("button", { name: /Auto-Generate/ })).toBeDefined();
     expect(screen.getByRole("button", { name: /Paste VTOP/ })).toBeDefined();
     expect(screen.getByRole("button", { name: /Advanced Linker/ })).toBeDefined();
-    expect(targetCourses.firstElementChild?.className).toContain("text-secondary-foreground");
+    expect(targetCourses.firstElementChild?.className).toContain("text-purple-600");
   }, 30_000);
 
   it("opens planner settings from the planner menu", async () => {
     render(<FFCSTimetableTab />);
 
-    const plannerMenu = within(plannerNav());
+    const plannerMenu = within(screen.getByRole("navigation", { name: "Planner menu" }));
     fireEvent.click(plannerMenu.getByRole("button", { name: /Planner Settings/ }));
     // The settings modal is a lazy chunk now — wait for its distinctive
     // content before counting the headings (findAll* resolves at ≥1 match,
@@ -705,7 +689,7 @@ describe("FFCSTimetableTab", () => {
     render(<FFCSTimetableTab />);
 
     expect(screen.queryByTitle("Load the Winter Semester 2026-2027 slot timetable")).toBeNull();
-    const plannerMenu = within(plannerNav());
+    const plannerMenu = within(screen.getByRole("navigation", { name: "Planner menu" }));
     fireEvent.click(plannerMenu.getByRole("button", { name: /Switch Course List/ }));
     expect(screen.getByRole("heading", { name: "Switch Course List" })).toBeDefined();
     expect(screen.getByRole("button", { name: /Fall Semester/ })).toBeDefined();
@@ -736,13 +720,12 @@ describe("FFCSTimetableTab", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       arrayBuffer: async () => new TextEncoder().encode(csvContent).buffer,
-      // The planner now reads report files as text (parseFastCSV).
       text: async () => csvContent,
     } as any);
 
     render(<FFCSTimetableTab />);
 
-    const plannerMenu = within(plannerNav());
+    const plannerMenu = within(screen.getByRole("navigation", { name: "Planner menu" }));
     fireEvent.click(plannerMenu.getByRole("button", { name: /Switch Course List/ }));
 
     // The import is a menu row of its own in the picker, beside the reports.
@@ -783,12 +766,18 @@ describe("FFCSTimetableTab", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Import 1 course/ }));
 
-    // The picker closes (framer-motion plays the exit, so wait for it) and
-    // the tab confirms; the row joined the master list.
+    // The success toast auto-dismisses after 4s, so assert it BEFORE waiting
+    // for the sheet's framer-motion exit — under parallel-suite load that exit
+    // can outlast the toast and leave a synchronous getByText too late.
+    expect(
+      await screen.findByText(/Imported 1 course offering into your course list\./, {}, { timeout: 10000 }),
+    ).toBeDefined();
+
+    // The picker closes (framer-motion plays the exit, so wait for it); the row
+    // joined the master list.
     await waitForElementToBeRemoved(() => screen.getByRole("button", { name: /Download sample CSV/ }), {
-      timeout: 5000,
+      timeout: 10000,
     });
-    expect(screen.getByText(/Imported 1 course offering into your course list\./)).toBeDefined();
   }, 30_000);
 
   it("renames and deletes timetables inside the Select Timetable sheet", () => {
@@ -865,7 +854,6 @@ describe("FFCSTimetableTab", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       arrayBuffer: async () => new TextEncoder().encode(csvContent).buffer,
-      // The planner now reads report files as text (parseFastCSV).
       text: async () => csvContent,
     } as any);
 
@@ -930,7 +918,6 @@ describe("FFCSTimetableTab", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       arrayBuffer: async () => new TextEncoder().encode(csvContent).buffer,
-      // The planner now reads report files as text (parseFastCSV).
       text: async () => csvContent,
     } as any);
 
@@ -970,7 +957,6 @@ describe("FFCSTimetableTab", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       arrayBuffer: async () => new TextEncoder().encode(csvContent).buffer,
-      // The planner now reads report files as text (parseFastCSV).
       text: async () => csvContent,
     } as any);
 
@@ -1028,7 +1014,7 @@ describe("FFCSTimetableTab", () => {
 
     // Open the planner-view menu sheet, choose Guided, and apply it.
     fireEvent.click(
-      within(plannerNav()).getByRole("button", {
+      within(screen.getByRole("navigation", { name: "Planner menu" })).getByRole("button", {
         name: /Switch Planner View/,
       }),
     );
@@ -1067,7 +1053,6 @@ describe("FFCSTimetableTab", () => {
       ok: true,
       json: async () => [],
       arrayBuffer: async () => new TextEncoder().encode(csvContent).buffer,
-      // The planner now reads report files as text (parseFastCSV).
       text: async () => csvContent,
     } as any);
 
@@ -1092,14 +1077,13 @@ describe("FFCSTimetableTab", () => {
       ok: true,
       json: async () => [],
       arrayBuffer: async () => new TextEncoder().encode(csvContent).buffer,
-      // The planner now reads report files as text (parseFastCSV).
       text: async () => csvContent,
     } as any);
 
     render(<FFCSTimetableTab />);
 
     // Let the report load finish so the sheet has had every chance to show.
-    await screen.findByText(/[\d,]+ slots loaded/, {}, { timeout: 10000 });
+    await screen.findByText(/loaded \(\d+ slots\)/, {}, { timeout: 10000 });
     expect(screen.queryByText(/Final Registration/)).toBeNull();
     expect(storage.getItem("ffcs_final_list_notice_seen")).toBeNull();
   }, 30_000);
@@ -1116,7 +1100,6 @@ describe("FFCSTimetableTab", () => {
       ok: true,
       json: async () => [],
       arrayBuffer: async () => new TextEncoder().encode(csvContent).buffer,
-      // The planner now reads report files as text (parseFastCSV).
       text: async () => csvContent,
     } as any);
 
@@ -1162,11 +1145,11 @@ describe("FFCSTimetableTab", () => {
     render(<FFCSTimetableTab />);
 
     // Both courses exist in the final list, so nothing is unselected yet.
-    await screen.findByText(/Winter 2026-27 \/\/ [\d,]+ slots loaded/, {}, { timeout: 10000 });
+    await screen.findByText(/Winter 2026-27 loaded/, {}, { timeout: 10000 });
     expect(JSON.parse(storage.getItem("ffcs_courseLocks")!)).toHaveLength(2);
 
     // Switch to the mock list, which drops BCSE102...
-    const plannerMenu = within(plannerNav());
+    const plannerMenu = within(screen.getByRole("navigation", { name: "Planner menu" }));
     fireEvent.click(plannerMenu.getByRole("button", { name: /Switch Course List/ }));
     fireEvent.click(await screen.findByRole("button", { name: /Winter 2026-27 Mock List/ }));
 

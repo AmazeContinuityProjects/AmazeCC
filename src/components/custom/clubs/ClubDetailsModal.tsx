@@ -5,7 +5,15 @@ import { Globe, Instagram, MessageCircle, Link as LinkIcon, User, Calendar, Star
 import { useState, useEffect } from "react";
 import { api } from "@/lib/sync-engine";
 import { cn } from "@amazecontinuityprojects/amazeui";
-import { TILE_CARD, TONE_ICON_TILE } from "@/lib/uiTokens";
+import {
+  FOCUS_RING,
+  ICON_WELL,
+  MICRO_LABEL,
+  TEXT_BLOCK,
+  TEXT_CAPTION,
+  TILE_CARD,
+  TONE_ICON_TILE,
+} from "@/lib/uiTokens";
 import BottomSheet from "../shared/BottomSheet";
 import { SectionHeader } from "../shared/primitives";
 import ReactMarkdown from "react-markdown";
@@ -28,7 +36,7 @@ import remarkGfm from "remark-gfm";
  * that rendering in the house palette rather than the default gray one.
  */
 const MARKDOWN =
-  "prose prose-sm prose-zinc dark:prose-invert max-w-none text-text-primary prose-headings:font-outfit prose-p:leading-relaxed prose-a:text-primary hover:prose-a:text-primary dark:prose-a:text-primary prose-img:rounded-xl";
+  "prose prose-sm prose-zinc dark:prose-invert max-w-none text-zinc-700 dark:text-zinc-300 prose-headings:font-outfit prose-p:leading-relaxed prose-a:text-indigo-600 hover:prose-a:text-indigo-500 dark:prose-a:text-indigo-400 prose-img:rounded-xl";
 
 interface ClubDetailsModalProps {
   club: any;
@@ -104,14 +112,14 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
               <User className="w-5 h-5" />
             )
           }
-          accent="bg-secondary border-border-ink text-secondary-foreground"
+          accent="bg-indigo-500/10 border-indigo-500/20 text-indigo-600 dark:text-indigo-400"
           closeLabel="Close club details"
         >
           <div className="space-y-6 text-left">
             {loadingLp && (
               <div className="flex items-center justify-center py-6">
                 <div
-                  className="animate-spin rounded-full h-7 w-7 border-b-2 border-border-ink"
+                  className="animate-spin rounded-full h-7 w-7 border-b-2 border-zinc-300 dark:border-zinc-700"
                   style={accent ? { borderColor: accent } : undefined}
                 />
               </div>
@@ -122,7 +130,7 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
               <div className="space-y-2">
                 <SectionHeader icon={Star} title="Our Mission" />
                 <blockquote
-                  className="border-l-2 pl-4 py-1 text-[13px] italic text-text-primary leading-relaxed"
+                  className="border-l-2 pl-4 py-1 text-sm italic text-zinc-700 dark:text-zinc-200 leading-relaxed"
                   style={accent ? { borderColor: accent } : undefined}
                 >
                   "{club.mission}"
@@ -138,7 +146,7 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
                   {club.description ? (
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>{club.description}</ReactMarkdown>
                   ) : (
-                    <p className="text-text-primary leading-relaxed whitespace-pre-wrap">
+                    <p className="text-pretty text-zinc-700 dark:text-zinc-300 leading-relaxed whitespace-pre-wrap">
                       No detailed description provided.
                     </p>
                   )}
@@ -154,25 +162,27 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
                   {landingPage.showcase_projects.map((proj: any, i: number) => (
                     <div key={i} className={cn(TILE_CARD, "group")}>
                       {proj.image_url && (
-                        <div className="-mx-4 -mt-4 sm:-mx-5 sm:-mt-5 mb-4 h-32 overflow-hidden rounded-t-[20px] bg-surface-secondary">
+                        <div className="-mx-4 -mt-4 sm:-mx-5 sm:-mt-5 mb-4 h-32 overflow-hidden rounded-t-[20px] bg-zinc-100 dark:bg-zinc-800">
                           <img
                             src={proj.image_url}
                             alt={proj.title}
                             loading="lazy"
-                            className="w-full h-full object-cover transition-transform duration-300"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                           />
                         </div>
                       )}
-                      <h4 className="text-sm font-bold text-text-heading font-outfit leading-tight">{proj.title}</h4>
+                      <h4 className="text-balance text-sm font-bold text-zinc-900 dark:text-white font-outfit leading-tight">
+                        {proj.title}
+                      </h4>
                       {proj.description && (
-                        <p className="text-xs text-text-muted font-medium mt-1 leading-snug">{proj.description}</p>
+                        <p className={`${TEXT_CAPTION} font-medium mt-1 leading-snug`}>{proj.description}</p>
                       )}
                       {proj.link && (
                         <a
                           href={proj.link}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 mt-3 text-xs font-bold text-primary hover:underline"
+                          className="inline-flex items-center gap-1 mt-3 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
                         >
                           View Project
                         </a>
@@ -191,15 +201,17 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
                   {landingPage.popular_events.map((ev: any, i: number) => (
                     <div key={i} className={cn(TILE_CARD, "flex items-center gap-3.5")}>
                       <div
-                        className="w-12 h-12 rounded-2xl shrink-0 flex items-center justify-center text-white font-bold text-sm font-outfit"
+                        className="w-12 h-12 rounded-2xl shrink-0 flex items-center justify-center text-white font-black text-sm font-outfit"
                         style={{ backgroundColor: accent || undefined }}
                       >
                         {ev.year?.slice(-2) || "—"}
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <h4 className="text-sm font-bold text-text-heading font-outfit leading-tight">{ev.name}</h4>
+                      <div className={TEXT_BLOCK}>
+                        <h4 className="text-balance text-sm font-bold text-zinc-900 dark:text-white font-outfit leading-tight">
+                          {ev.name}
+                        </h4>
                         {ev.description && (
-                          <p className="text-xs text-text-muted font-medium mt-0.5 leading-snug line-clamp-2">
+                          <p className={`${TEXT_CAPTION} font-medium mt-0.5 leading-snug line-clamp-2`}>
                             {ev.description}
                           </p>
                         )}
@@ -232,8 +244,8 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
                       target="_blank"
                       rel="noreferrer"
                       className={cn(
-                        "flex items-center gap-3 p-3 rounded-2xl border bg-surface hover:bg-surface-hover transition-colors cursor-pointer",
-                        "border-border-ink",
+                        "flex items-center gap-3 p-3 rounded-2xl border bg-white/80 dark:bg-zinc-900/70 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer",
+                        "border-zinc-200/70 dark:border-zinc-800/80",
                       )}
                     >
                       <span
@@ -244,7 +256,7 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
                       >
                         <Icon className="w-4 h-4" />
                       </span>
-                      <span className="text-xs font-bold text-text-primary truncate">{label}</span>
+                      <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300 truncate">{label}</span>
                     </a>
                   ))}
                 </div>
@@ -255,20 +267,15 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
             {(club.poc || club.poc_name || club.poc_contact || club.poc_email) && (
               <div className={cn(TILE_CARD, "flex flex-col sm:flex-row sm:items-center justify-between gap-3")}>
                 <div className="flex items-center gap-3 min-w-0">
-                  <span
-                    className={cn(
-                      "w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border",
-                      TONE_ICON_TILE.indigo,
-                    )}
-                  >
+                  <span className={cn(ICON_WELL, TONE_ICON_TILE.indigo)}>
                     <User className="w-4.5 h-4.5" />
                   </span>
                   <div className="min-w-0">
-                    <p className="font-label text-xs font-bold text-text-muted">Point of Contact</p>
-                    <p className="text-sm font-bold text-text-heading font-outfit truncate">
+                    <p className={MICRO_LABEL}>Point of Contact</p>
+                    <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100 font-outfit truncate">
                       {pocName}
                       {club.poc_designation && (
-                        <span className="text-xs font-semibold text-text-muted font-normal">
+                        <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 font-normal">
                           {" "}
                           ({club.poc_designation})
                         </span>
@@ -285,7 +292,7 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
                         title="Call"
                         aria-label={`Call ${pocName}`}
                         className={cn(
-                          "w-10 h-10 rounded-2xl flex items-center justify-center border transition-colors",
+                          `w-11 h-11 rounded-2xl flex items-center justify-center border transition-colors ${FOCUS_RING}`,
                           TONE_ICON_TILE.sky,
                         )}
                       >
@@ -298,7 +305,7 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
                         title="Message on WhatsApp"
                         aria-label={`Message ${pocName} on WhatsApp`}
                         className={cn(
-                          "w-10 h-10 rounded-2xl flex items-center justify-center border transition-colors",
+                          `w-11 h-11 rounded-2xl flex items-center justify-center border transition-colors ${FOCUS_RING}`,
                           TONE_ICON_TILE.emerald,
                         )}
                       >
@@ -312,7 +319,7 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
                       title="Email"
                       aria-label={`Email ${pocName}`}
                       className={cn(
-                        "w-10 h-10 rounded-2xl flex items-center justify-center border transition-colors",
+                        `w-11 h-11 rounded-2xl flex items-center justify-center border transition-colors ${FOCUS_RING}`,
                         TONE_ICON_TILE.violet,
                       )}
                     >
