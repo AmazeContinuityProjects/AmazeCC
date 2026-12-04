@@ -9,7 +9,7 @@
 import { memo, useEffect, useMemo, useState } from "react";
 import SelectField from "../shared/primitives/SelectField";
 import { formatSemesterName } from "@/lib/formatSemesterName";
-import { ChevronRight, Home, Lightbulb, Pin, Sun } from "lucide-react";
+import { ChevronRight, ExternalLink, Home, Lightbulb, Pin, Sun } from "lucide-react";
 import { AppLibrary } from "@amazecontinuityprojects/amazeui";
 import config from "../../../../config.json";
 import {
@@ -51,13 +51,11 @@ const AppLibraryPortal = memo(
     void tabIcons;
 
     const [librarySearchQuery, setLibrarySearchQuery] = useState("");
-    const [showAllModules, setShowAllModules] = useState(false);
     const [editingPins, setEditingPins] = useState(false);
 
     useEffect(() => {
       if (!open) {
         setLibrarySearchQuery("");
-        setShowAllModules(false);
         setEditingPins(false);
       }
     }, [open]);
@@ -155,55 +153,56 @@ const AppLibraryPortal = memo(
 
     const renderItemCard = (item: ModuleEntry, opts?: { cleanPrefix?: string; subtitle?: string; tint?: string }) => {
       const Icon = item.icon || Home;
-      const isPanelTrigger = item.target.kind === "panel";
       const pinId = getPinId(item);
       const isPinned = pinId ? pinnedIds.includes(pinId) : false;
       const atLimit = !isPinned && pinnedIds.length >= 4;
       const label = opts?.cleanPrefix ? item.label.replace(opts.cleanPrefix, "") : item.label;
+      const external = item.target.kind === "external";
 
       return (
-        <div
-          key={item.id}
-          className="group/item relative flex min-h-[60px] w-full items-center justify-between rounded-2xl border border-zinc-200/50 bg-gradient-to-br from-white to-zinc-50/20 p-3 transition-all hover:shadow-xs active:scale-[0.99] dark:border-zinc-800/80 dark:bg-gradient-to-br dark:from-zinc-900/60 dark:to-zinc-950/40"
-        >
+        <div key={item.id} className="group/tile relative flex min-w-0 flex-col items-center">
           <button
+            type="button"
             onClick={() => runEntry(item)}
-            className="flex flex-1 min-w-0 items-center gap-3 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            aria-label={external ? `${label} (opens in a new tab)` : label}
+            className="flex w-full min-w-0 flex-col items-center gap-1.5 rounded-xl px-0.5 py-1 text-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
-            <div className={`rounded-xl p-2 shrink-0 ${opts?.tint ?? NEUTRAL_TINT}`}>
-              <Icon className="h-4.5 w-4.5 stroke-[2.2]" />
-            </div>
-            <div className="flex flex-col min-w-0">
-              <span className="line-clamp-2 text-sm font-bold leading-snug text-zinc-800 dark:text-zinc-200">
-                {label}
-              </span>
-              <span className="text-sm text-zinc-400 dark:text-zinc-500 font-medium">
-                {opts?.subtitle ?? `${item.searchGroup ?? item.group} category`}
-              </span>
-            </div>
+            <span
+              className={`relative flex h-13 w-13 items-center justify-center rounded-2xl border border-zinc-200/70 bg-white shadow-2xs transition-transform duration-150 group-hover/tile:-translate-y-0.5 group-active/tile:scale-95 dark:border-zinc-800/80 dark:bg-zinc-900/80 ${opts?.tint ?? NEUTRAL_TINT}`}
+            >
+              <Icon className="h-5.5 w-5.5 stroke-[2.1]" aria-hidden />
+              {external ? (
+                <ExternalLink
+                  className="absolute -right-1 -top-1 h-4 w-4 rounded-full border border-zinc-200 bg-white p-0.5 text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400"
+                  aria-hidden
+                />
+              ) : null}
+            </span>
+            <span className="line-clamp-2 w-full text-xs font-semibold leading-tight text-zinc-800 dark:text-zinc-200">
+              {label}
+            </span>
           </button>
 
-          {pinId && (
+          {editingPins && pinId ? (
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
                 togglePin(pinId);
               }}
-              className={`relative hit-expand p-1.5 rounded-lg border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-95 ${
+              className={`absolute -right-0.5 -top-0.5 flex h-5 w-5 items-center justify-center rounded-full border shadow-xs transition-all cursor-pointer ${
                 isPinned
                   ? "bg-primary border-primary text-primary-foreground"
                   : atLimit
-                    ? "border-transparent text-zinc-300 dark:text-zinc-600"
-                    : "border-transparent text-zinc-300 dark:text-zinc-600 hover:text-info hover:border-zinc-200 dark:hover:border-zinc-800"
+                    ? "border-zinc-200 bg-white/90 text-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-600"
+                    : "border-zinc-200 bg-white text-zinc-400 hover:text-info dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400"
               }`}
               title={isPinned ? "Unpin from bottom bar" : atLimit ? pinLimitText : "Pin to bottom bar"}
               aria-label={isPinned ? `Unpin ${label}` : atLimit ? pinLimitText : `Pin ${label} to bottom bar`}
             >
-              <Pin className={`h-3.5 w-3.5 ${isPinned ? "fill-current" : ""}`} />
+              <Pin className={`h-2.5 w-2.5 ${isPinned ? "fill-current" : ""}`} />
             </button>
-          )}
-
-          {isPanelTrigger && !pinId && <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400" />}
+          ) : null}
         </div>
       );
     };
@@ -256,21 +255,19 @@ const AppLibraryPortal = memo(
               <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
                 Search Results
               </h3>
-              <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+              <div className="grid grid-cols-4 gap-x-1.5 gap-y-4 sm:grid-cols-6">
                 {filteredSearchItems.map((item) => renderItemCard(item))}
               </div>
             </div>
           )
         ) : (
-          <div className="space-y-4">
-            {/* Default landing: only the pinned destinations, then search.
-                Everything else is one explicit tap away behind the disclosure. */}
+          <div className="space-y-5">
             <div className="space-y-2">
               <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
                 Pinned
               </h3>
               {pinnedEntries.length > 0 ? (
-                <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-4">
+                <div className="grid grid-cols-4 gap-x-1.5 gap-y-3 sm:grid-cols-6">
                   {pinnedEntries.map((entry) => renderItemCard(entry, { subtitle: "Pinned" }))}
                 </div>
               ) : (
@@ -284,113 +281,92 @@ const AppLibraryPortal = memo(
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={() => setShowAllModules((value) => !value)}
-              aria-expanded={showAllModules}
-              className="flex w-full items-center justify-between rounded-2xl border border-zinc-200/70 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900/50 px-4 py-3 text-left text-sm font-bold text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
-            >
-              <span>{showAllModules ? "Hide all modules" : "Show all modules"}</span>
-              <ChevronRight
-                className={`h-4 w-4 text-zinc-400 transition-transform ${showAllModules ? "rotate-90" : ""}`}
-              />
-            </button>
-
-            {showAllModules && (
-              <div className="space-y-5">
-                {primaryGroups.map((group) => {
-                  const segments: Array<
-                    { type: "items"; items: ModuleEntry[] } | { type: "academics" } | { type: "hostel" }
-                  > = [];
-                  let bucket: ModuleEntry[] = [];
-                  const flush = () => {
-                    if (bucket.length) {
-                      segments.push({ type: "items", items: bucket });
-                      bucket = [];
-                    }
-                  };
-                  for (const item of group.items) {
-                    if (item.target.kind === "panel" && item.target.panel === "academics") {
-                      flush();
-                      segments.push({ type: "academics" });
-                    } else if (item.target.kind === "panel" && item.target.panel === "hostel") {
-                      flush();
-                      segments.push({ type: "hostel" });
-                    } else {
-                      bucket.push(item);
-                    }
+            <div className="space-y-4">
+              {primaryGroups.map((group) => {
+                const segments: Array<
+                  { type: "items"; items: ModuleEntry[] } | { type: "academics" } | { type: "hostel" }
+                > = [];
+                let bucket: ModuleEntry[] = [];
+                const flush = () => {
+                  if (bucket.length) {
+                    segments.push({ type: "items", items: bucket });
+                    bucket = [];
                   }
-                  flush();
+                };
+                for (const item of group.items) {
+                  if (item.target.kind === "panel" && item.target.panel === "academics") {
+                    flush();
+                    segments.push({ type: "academics" });
+                  } else if (item.target.kind === "panel" && item.target.panel === "hostel") {
+                    flush();
+                    segments.push({ type: "hostel" });
+                  } else {
+                    bucket.push(item);
+                  }
+                }
+                flush();
 
-                  return (
-                    <div key={group.name} className="space-y-3">
-                      <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-                        {group.name}
-                      </h3>
-                      <div className="space-y-3">
-                        {segments.map((seg, idx) => {
-                          if (seg.type === "academics") {
-                            return (
-                              <div key={`${group.name}-academics-${idx}`} className="space-y-2">
-                                <h4 className="px-1 text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                                  Academics
-                                </h4>
-                                <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-4">
-                                  {academicsItems.map((sub) =>
-                                    renderItemCard(sub, {
-                                      tint: NEUTRAL_TINT,
-                                      subtitle: "Academics Tracker",
-                                    }),
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          }
-                          if (seg.type === "hostel") {
-                            return (
-                              <div key={`${group.name}-hostel-${idx}`} className="space-y-2">
-                                <h4 className="px-1 text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                                  Hostel Hub
-                                </h4>
-                                <div className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-4">
-                                  {hostelItems.map((sub) =>
-                                    renderItemCard(sub, {
-                                      cleanPrefix: "Hostel ",
-                                      tint: NEUTRAL_TINT,
-                                      subtitle: "Hostel Hub",
-                                    }),
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          }
+                return (
+                  <div
+                    key={group.name}
+                    className="space-y-3 rounded-2xl border border-zinc-200/70 bg-zinc-50/60 p-3.5 dark:border-zinc-800/80 dark:bg-zinc-900/40"
+                  >
+                    <h3 className="px-0.5 text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                      {group.name}
+                    </h3>
+                    <div className="space-y-3">
+                      {segments.map((seg, idx) => {
+                        if (seg.type === "academics") {
                           return (
-                            <div
-                              key={`${group.name}-items-${idx}`}
-                              className="grid grid-cols-2 gap-2 min-[380px]:grid-cols-4"
-                            >
-                              {seg.items.map((item) =>
-                                renderItemCard(item, {
-                                  tint: NEUTRAL_TINT,
-                                  subtitle:
-                                    group.name === "Study"
-                                      ? "Academic trackers & schedule"
-                                      : group.name === "Campus"
-                                        ? "Campus services"
-                                        : group.name === "Tools"
-                                          ? "Tools & utilities"
-                                          : "Settings & profile",
-                                }),
-                              )}
+                            <div key={`${group.name}-academics-${idx}`} className="space-y-2">
+                              <h4 className="px-0.5 text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                                Academics
+                              </h4>
+                              <div className="grid grid-cols-4 gap-x-1.5 gap-y-4 sm:grid-cols-6">
+                                {academicsItems.map((sub) =>
+                                  renderItemCard(sub, {
+                                    tint: NEUTRAL_TINT,
+                                  }),
+                                )}
+                              </div>
                             </div>
                           );
-                        })}
-                      </div>
+                        }
+                        if (seg.type === "hostel") {
+                          return (
+                            <div key={`${group.name}-hostel-${idx}`} className="space-y-2">
+                              <h4 className="px-0.5 text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                                Hostel Hub
+                              </h4>
+                              <div className="grid grid-cols-4 gap-x-1.5 gap-y-4 sm:grid-cols-6">
+                                {hostelItems.map((sub) =>
+                                  renderItemCard(sub, {
+                                    cleanPrefix: "Hostel ",
+                                    tint: NEUTRAL_TINT,
+                                  }),
+                                )}
+                              </div>
+                            </div>
+                          );
+                        }
+                        return (
+                          <div
+                            key={`${group.name}-items-${idx}`}
+                            className="grid grid-cols-4 gap-x-1.5 gap-y-4 sm:grid-cols-6"
+                          >
+                            {seg.items.map((item) =>
+                              renderItemCard(item, {
+                                tint: NEUTRAL_TINT,
+                              }),
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
-                  );
-                })}
-              </div>
-            )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
 
