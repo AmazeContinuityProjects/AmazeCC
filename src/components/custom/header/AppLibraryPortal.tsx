@@ -142,9 +142,6 @@ const AppLibraryPortal = memo(
     const NEUTRAL_TINT = "bg-zinc-500/10 text-info";
 
     const pinnedIds: string[] = settings?.pinnedNavTabs ?? [];
-    const pinnedEntries = pinnedIds
-      .map((pinId) => registry.find((entry) => getPinId(entry) === pinId))
-      .filter((entry): entry is ModuleEntry => Boolean(entry));
     const pinSlotsLeft = Math.max(0, 4 - pinnedIds.length);
     const pinLimitText =
       pinSlotsLeft === 0
@@ -216,11 +213,11 @@ const AppLibraryPortal = memo(
         showBack={false}
         searchQuery={librarySearchQuery}
         onSearchChange={setLibrarySearchQuery}
-        className="!backdrop-blur-none"
+        className="!backdrop-blur-none !h-[86vh] [&>div:last-child]:touch-pan-y [&>div:last-child]:overscroll-contain"
       >
         {!librarySearchQuery && (
-          <div className="flex items-center gap-1.5 px-1 pb-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+          <div className="flex items-center gap-1.5 pb-1">
+            <span className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 shrink-0">
               Active Sem:
             </span>
             <div className="relative flex items-center">
@@ -237,7 +234,7 @@ const AppLibraryPortal = memo(
                 role="group"
                 aria-label="Current semester"
                 size="auto"
-                className="w-full [&>button:first-child]:border-none [&>button:first-child]:bg-transparent [&>button:first-child]:pr-5 [&>button:first-child]:text-info [&>button:first-child]:hover:underline"
+                className="w-auto sm:w-auto [&>button:first-child]:!border-0 [&>button:first-child]:!bg-transparent [&>button:first-child]:!shadow-none [&>button:first-child]:!ring-0 [&>button:first-child]:!outline-none [&>button:first-child]:!px-0 [&>button:first-child]:!gap-1 [&>button:first-child_span]:!text-info [&>button:first-child]:hover:underline"
               />
             </div>
           </div>
@@ -261,112 +258,88 @@ const AppLibraryPortal = memo(
             </div>
           )
         ) : (
-          <div className="space-y-5">
-            <div className="space-y-2">
-              <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-                Pinned
-              </h3>
-              {pinnedEntries.length > 0 ? (
-                <div className="grid grid-cols-4 gap-x-1.5 gap-y-3 sm:grid-cols-6">
-                  {pinnedEntries.map((entry) => renderItemCard(entry, { subtitle: "Pinned" }))}
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setEditingPins(true)}
-                  className="w-full rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 px-4 py-5 text-center text-sm font-semibold text-zinc-500 dark:text-zinc-400 hover:border-info hover:text-info cursor-pointer"
-                >
-                  No pins yet — choose up to 4 destinations in Quick pins
-                </button>
-              )}
-            </div>
-
-            <div className="space-y-4">
-              {primaryGroups.map((group) => {
-                const segments: Array<
-                  { type: "items"; items: ModuleEntry[] } | { type: "academics" } | { type: "hostel" }
-                > = [];
-                let bucket: ModuleEntry[] = [];
-                const flush = () => {
-                  if (bucket.length) {
-                    segments.push({ type: "items", items: bucket });
-                    bucket = [];
-                  }
-                };
-                for (const item of group.items) {
-                  if (item.target.kind === "panel" && item.target.panel === "academics") {
-                    flush();
-                    segments.push({ type: "academics" });
-                  } else if (item.target.kind === "panel" && item.target.panel === "hostel") {
-                    flush();
-                    segments.push({ type: "hostel" });
-                  } else {
-                    bucket.push(item);
-                  }
+          <div className="space-y-6">
+            {primaryGroups.map((group) => {
+              const segments: Array<
+                { type: "items"; items: ModuleEntry[] } | { type: "academics" } | { type: "hostel" }
+              > = [];
+              let bucket: ModuleEntry[] = [];
+              const flush = () => {
+                if (bucket.length) {
+                  segments.push({ type: "items", items: bucket });
+                  bucket = [];
                 }
-                flush();
+              };
+              for (const item of group.items) {
+                if (item.target.kind === "panel" && item.target.panel === "academics") {
+                  flush();
+                  segments.push({ type: "academics" });
+                } else if (item.target.kind === "panel" && item.target.panel === "hostel") {
+                  flush();
+                  segments.push({ type: "hostel" });
+                } else {
+                  bucket.push(item);
+                }
+              }
+              flush();
 
-                return (
-                  <div
-                    key={group.name}
-                    className="space-y-3 rounded-2xl border border-zinc-200/70 bg-zinc-50/60 p-3.5 dark:border-zinc-800/80 dark:bg-zinc-900/40"
-                  >
-                    <h3 className="px-0.5 text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                      {group.name}
-                    </h3>
-                    <div className="space-y-3">
-                      {segments.map((seg, idx) => {
-                        if (seg.type === "academics") {
-                          return (
-                            <div key={`${group.name}-academics-${idx}`} className="space-y-2">
-                              <h4 className="px-0.5 text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                                Academics
-                              </h4>
-                              <div className="grid grid-cols-4 gap-x-1.5 gap-y-4 sm:grid-cols-6">
-                                {academicsItems.map((sub) =>
-                                  renderItemCard(sub, {
-                                    tint: NEUTRAL_TINT,
-                                  }),
-                                )}
-                              </div>
-                            </div>
-                          );
-                        }
-                        if (seg.type === "hostel") {
-                          return (
-                            <div key={`${group.name}-hostel-${idx}`} className="space-y-2">
-                              <h4 className="px-0.5 text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                                Hostel Hub
-                              </h4>
-                              <div className="grid grid-cols-4 gap-x-1.5 gap-y-4 sm:grid-cols-6">
-                                {hostelItems.map((sub) =>
-                                  renderItemCard(sub, {
-                                    cleanPrefix: "Hostel ",
-                                    tint: NEUTRAL_TINT,
-                                  }),
-                                )}
-                              </div>
-                            </div>
-                          );
-                        }
+              return (
+                <div key={group.name} className="space-y-3">
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+                    {group.name}
+                  </h3>
+                  <div className="space-y-3">
+                    {segments.map((seg, idx) => {
+                      if (seg.type === "academics") {
                         return (
-                          <div
-                            key={`${group.name}-items-${idx}`}
-                            className="grid grid-cols-4 gap-x-1.5 gap-y-4 sm:grid-cols-6"
-                          >
-                            {seg.items.map((item) =>
-                              renderItemCard(item, {
-                                tint: NEUTRAL_TINT,
-                              }),
-                            )}
+                          <div key={`${group.name}-academics-${idx}`} className="space-y-2">
+                            <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                              Academics
+                            </h4>
+                            <div className="grid grid-cols-4 gap-x-1 gap-y-4 sm:grid-cols-6">
+                              {academicsItems.map((sub) =>
+                                renderItemCard(sub, {
+                                  tint: NEUTRAL_TINT,
+                                }),
+                              )}
+                            </div>
                           </div>
                         );
-                      })}
-                    </div>
+                      }
+                      if (seg.type === "hostel") {
+                        return (
+                          <div key={`${group.name}-hostel-${idx}`} className="space-y-2">
+                            <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                              Hostel Hub
+                            </h4>
+                            <div className="grid grid-cols-4 gap-x-1 gap-y-4 sm:grid-cols-6">
+                              {hostelItems.map((sub) =>
+                                renderItemCard(sub, {
+                                  cleanPrefix: "Hostel ",
+                                  tint: NEUTRAL_TINT,
+                                }),
+                              )}
+                            </div>
+                          </div>
+                        );
+                      }
+                      return (
+                        <div
+                          key={`${group.name}-items-${idx}`}
+                          className="grid grid-cols-4 gap-x-1 gap-y-4 sm:grid-cols-6"
+                        >
+                          {seg.items.map((item) =>
+                            renderItemCard(item, {
+                              tint: NEUTRAL_TINT,
+                            }),
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
-                );
-              })}
-            </div>
+                </div>
+              );
+            })}
           </div>
         )}
 
