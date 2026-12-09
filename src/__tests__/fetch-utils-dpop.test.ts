@@ -52,7 +52,10 @@ describe("Amaze ID DPoP API requests", () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
-  it("pins DPoP requests to the primary when the backup is active", async () => {
+  it("routes DPoP requests to the Worker without switching the active API host", async () => {
+    // DPoP routes are served by the Hono Worker, not by whichever AmazeCC host
+    // is globally active. The per-request redirect must not mutate that global
+    // choice: a student on the backup stays on the backup after this call.
     setActiveApiUrl(BACKUP_API_URL);
     mockDpopProof.mockResolvedValue("signed-proof");
     const mockFetch = vi.fn(
@@ -63,8 +66,11 @@ describe("Amaze ID DPoP API requests", () => {
     await fetchWithFailover(`${PRIMARY_API_URL}/api/cabshare/hubs`);
 
     expect(mockFetch).toHaveBeenCalledTimes(1);
-    expect(mockFetch.mock.calls[0]?.[0]).toBe(`${PRIMARY_API_URL}/api/cabshare/hubs`);
-    expect(getActiveApiUrl()).toBe(PRIMARY_API_URL);
+    const fetched = new URL(String(mockFetch.mock.calls[0]?.[0]));
+    const worker = new URL((process.env.NEXT_PUBLIC_HONO_API_URL || "https://hono.amazecc.com").replace(/\/+$/, ""));
+    expect(fetched.origin).toBe(worker.origin);
+    expect(fetched.pathname).toBe("/api/cabshare/hubs");
+    expect(getActiveApiUrl()).toBe(BACKUP_API_URL);
   });
 
   it("does not fail over DPoP requests to the legacy backup", async () => {
