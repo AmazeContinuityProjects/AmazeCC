@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import config from "../../../../config.json";
+import { DEFAULT_SEMESTER_ID } from "@/store";
 import { syncEngine, cancelAllRequests } from "@/lib/sync-engine";
 import { storage, getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import { syncPastSemesters } from "@/lib/pastDataSync";
@@ -77,7 +77,7 @@ export function useAppDataActions({
   }, [IDs, demoMode]);
 
   const handleLogin = useCallback(
-    async (currSemesterID = config.semesterIDs[config.semesterIDs.length - 2], loginIds?: Ids) => {
+    async (currSemesterID = DEFAULT_SEMESTER_ID, loginIds?: Ids) => {
       if (demoMode || IDs.VtopUsername === "demo") {
         const demoData = await (await fetch("/data/demoData.json")).json();
         setDemoMode(true);
@@ -290,8 +290,7 @@ export function useAppDataActions({
   // is forced so a manual tap always refreshes attendance/marks.
   const handleReloadRequest = useCallback(
     async (targetSemesterID?: string, modeId?: string) => {
-      const activeSem =
-        targetSemesterID || settings.currSemesterID || config.semesterIDs[config.semesterIDs.length - 2];
+      const activeSem = targetSemesterID || settings.currSemesterID || DEFAULT_SEMESTER_ID;
       const switchedSemester = !!targetSemesterID && targetSemesterID !== settings.currSemesterID;
       if (switchedSemester) {
         setSettings((prev) => {
@@ -503,7 +502,7 @@ export function useAppDataActions({
         closeSyncSession(4000, "error");
       }
     },
-    [settings, config, demoMode, IDs, loginToVTOP, fetchTransportData, setAttendanceAndOD, handleLogin, customModes],
+    [settings, demoMode, IDs, loginToVTOP, fetchTransportData, setAttendanceAndOD, handleLogin, customModes],
   );
 
   return { loginToVTOP, handleLogin, handleReloadRequest };

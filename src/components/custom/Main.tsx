@@ -25,6 +25,7 @@ import {
   authorizedIDAtom,
   defaultSettings,
   activeTabAtom,
+  LATEST_SEMESTER_ID,
 } from "@/store";
 import { activeRegNumberAtom, pendingInviteHandleAtom } from "@/store/socialAtoms";
 import { activeToolsSubTabAtom } from "@/store/uiAtoms";
@@ -32,6 +33,7 @@ import { INVITE_PARAM, handleFromInvite, isValidHandle } from "@/lib/social/hand
 import IntroSong from "@/lib/introSong/IntroSong";
 import { useTaskReminderScheduler } from "./tasks/useTaskReminderScheduler";
 import { useAppBootstrap } from "./app/useAppBootstrap";
+import LatestSemesterPrompt from "./app/LatestSemesterPrompt";
 import { AnimatePresence, LazyMotion, m } from "framer-motion";
 import BottomSheet from "@/components/custom/shared/BottomSheet";
 import { useTheme } from "next-themes";
@@ -575,6 +577,12 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
           />
           <FeedbackModal />
           <BugRecordingFloatingBar />
+          {/* One bottom-sheet ask per term: only saved users still on an older
+              semester see it, and the shell reload owns the actual switch. */}
+          <LatestSemesterPrompt
+            enabled={isLoggedIn || demoMode}
+            onSwitch={() => stableHandleReloadRequest(LATEST_SEMESTER_ID)}
+          />
           <AnimatePresence>
             {isShortcutsHelpOpen && <GlobalShortcutsModal onClose={() => setIsShortcutsHelpOpen(false)} />}
           </AnimatePresence>

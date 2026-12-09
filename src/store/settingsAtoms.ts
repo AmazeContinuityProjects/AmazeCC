@@ -2,6 +2,20 @@ import { atomWithStorage } from "jotai/utils";
 import { storage } from "@/lib/storage";
 import config from "../../config.json";
 
+/**
+ * The newest term in `config.semesterIDs` (CH20262705 — Winter 2026-2027).
+ *
+ * `semesterIDs` is chronological, so "latest" is simply its last entry. This
+ * used to be spelled `semesterIDs[semesterIDs.length - 2]` in five different
+ * files (and silently meant Fall 2026-27, the *old* current term). One constant
+ * now covers the fresh-install default and every no-term fallback, so the app
+ * cannot drift between the settings blob, login, onboarding and the pickers.
+ */
+export const LATEST_SEMESTER_ID: string = config.semesterIDs[config.semesterIDs.length - 1];
+
+/** The term a fresh install opens on. Same as the latest published term. */
+export const DEFAULT_SEMESTER_ID: string = LATEST_SEMESTER_ID;
+
 export type Settings = {
   decimalValues: boolean;
   CGPAHidden: boolean;
@@ -101,7 +115,7 @@ export const defaultSettings: Settings = {
   decimalValues: false,
   CGPAHidden: false,
   attendancePercentageOrString: "percentage",
-  currSemesterID: config.semesterIDs[config.semesterIDs.length - 2],
+  currSemesterID: DEFAULT_SEMESTER_ID,
   calendarType: "ALL",
   isDayscholarWithBus: false,
   targetAttendance: 75,

@@ -30,6 +30,7 @@ export {
   type ExperienceModeOption,
   type ExperienceModePickerModalProps,
 } from "./ExperienceModePickerModal";
+export { default as LatestSemesterPromptModal, type LatestSemesterPromptModalProps } from "./LatestSemesterPromptModal";
 export { ToneBadge, ToneDot, DotPill, ToneLegend, EmptyPanel, AvatarDot } from "./Feedback";
 export { default as Switch, type SwitchProps } from "./Switch";
 export { default as SettingRow, type SettingRowProps } from "./SettingRow";

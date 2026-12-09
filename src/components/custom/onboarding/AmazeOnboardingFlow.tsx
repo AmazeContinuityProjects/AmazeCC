@@ -29,6 +29,7 @@ import {
 import { AnimatePresence, m } from "framer-motion";
 import { getAssetPath } from "@/lib/utils";
 import { formatSemesterName } from "@/lib/formatSemesterName";
+import { DEFAULT_SEMESTER_ID } from "@/store";
 import { usePwaInstall } from "@/lib/pwaInstall";
 import config from "../../../../config.json";
 import SimplifiedMobileHome from "../mobile/SimplifiedMobileHome";
@@ -377,7 +378,7 @@ export default function AmazeOnboardingFlow({
         </label>
         <div>
           <SelectField
-            value={temp.currSemesterID || config.semesterIDs[config.semesterIDs.length - 2]}
+            value={temp.currSemesterID || DEFAULT_SEMESTER_ID}
             onChange={(val) => update("currSemesterID", val)}
             options={config.semesterIDs.map((semId: string) => ({
               value: semId,

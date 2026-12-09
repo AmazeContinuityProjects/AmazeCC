@@ -9,6 +9,7 @@
 import { memo, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import SelectField from "../shared/primitives/SelectField";
+import { DEFAULT_SEMESTER_ID } from "@/store";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import { ChevronRight, ExternalLink, Home, Lightbulb, Pin, Sun } from "lucide-react";
 import { AppLibrary } from "@amazecontinuityprojects/amazeui";
@@ -236,7 +237,7 @@ const AppLibraryPortal = memo(
             </span>
             <div className="relative flex items-center">
               <SelectField
-                value={settings.currSemesterID || config.semesterIDs[config.semesterIDs.length - 2]}
+                value={settings.currSemesterID || DEFAULT_SEMESTER_ID}
                 onChange={(val) => {
                   handleReloadRequest(val);
                 }}
