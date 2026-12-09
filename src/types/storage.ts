@@ -374,6 +374,8 @@ export interface StaticLocalStorageSchema {
   github_changelog_cache: GitHubChangelogCache;
   hasSeenPushPrompt: "true" | "false";
   push_prompt_dismissed: "true" | "false";
+  /** Semester ID the "switch to the latest semester" sheet was declined for. */
+  latest_semester_prompt_declined: string;
   lastPushPromptTimestamp: string;
   pwaInstallCardDismissed: "true" | "false";
   customHomework: any;

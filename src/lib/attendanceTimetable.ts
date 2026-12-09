@@ -56,7 +56,8 @@ export function isTeachingDay(value: unknown): value is TeachingDay {
  *     for the whole term. `buildAttendanceDayCardsMap` has already applied it —
  *     it rewrites `map.SAT` at build time — so reading `map["SAT"]` needs no
  *     second pass here, and applying the override again would be the double-shift
- *     this comment exists to prevent.
+ *     this comment exists to prevent. With no setting, SAT stays SAT: "usually"
+ *     describes a choice a student makes, not a silent default.
  *  3. **The date's own weekday.** The ordinary case, and the only one most days
  *     take.
  *
