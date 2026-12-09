@@ -523,7 +523,10 @@ export default function SimplifiedMobileHome({
   });
 
   const [satOverride] = useState<string>(() => {
-    return getTypedStorageItem("saturday_timetable_override") || "MON";
+    // No setting means Saturday is a real Saturday, not Monday's timetable.
+    // The other timetable screens (ToolsTab, DashboardAttendanceFeature) fall
+    // back to "SAT" too; a per-date day order still wins via effectiveTimetableDay.
+    return getTypedStorageItem("saturday_timetable_override") || "SAT";
   });
 
   const pillStyle: "compact" | "detailed" = settings?.timetablePillStyle || "compact";
