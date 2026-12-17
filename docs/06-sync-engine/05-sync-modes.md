@@ -22,6 +22,10 @@ description: "named, ordered lists of ops — Quick (attendance only) … Balanc
 Background steps run concurrently after the foreground chain settles — except `full`, which
 awaits them and therefore never opens the sheet-close race (the sheet stays open until done).
 
+Foreground steps stay sequential unless adjacent steps declare the same `parallelGroup`. The
+monthly and quarterly academic-history group runs `grades`, `all-grades`, and `calendar`
+concurrently. Other foreground steps preserve their configured order.
+
 ## The three control elements
 
 - `mode.id` — stable identity (used by `resolveReloadModeId`).

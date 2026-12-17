@@ -6,9 +6,6 @@ import {
   openSyncSession,
   setSyncProgress,
 } from "./sync-session";
-import { cancelAllRequests } from "./request-layer";
-import { pingVtopDirectly } from "../vtopHealth";
-import { setVtopState } from "../vtopStatus";
 
 export interface PageSyncStep {
   /** Registered engine op, e.g. `"grades"` or `"bulk"`. */
@@ -16,6 +13,8 @@ export interface PageSyncStep {
   args?: Record<string, unknown>;
   /** Mirror the result into local component state (atoms are already set). */
   apply?: (result: any) => void | Promise<void>;
+  /** Adjacent steps with the same group are independent and may run together. */
+  parallelGroup?: string;
 }
 
 export interface PageSyncOptions {
@@ -45,23 +44,37 @@ export async function runPageSync<T = any>(opts: PageSyncOptions): Promise<T | n
   }
   openSyncSession(opts.title);
   try {
-    const hasVtopStep = opts.steps.some((s) => s.op !== "lms");
-    if (hasVtopStep) {
-      const isVtopUp = await pingVtopDirectly(4000);
-      if (!isVtopUp) {
-        setVtopState("down");
-        cancelAllRequests("VTOP is down");
-        appendSyncLine("VTOP is down (vtopcc.vit.ac.in unreachable) — sync cancelled", "error");
-        setSyncProgress(0);
-        closeSyncSession(0, "error");
-        throw new Error("VTOP portal unreachable (vtopcc.vit.ac.in is down)");
-      }
-    }
-
     let last: any = null;
-    for (const step of opts.steps) {
-      last = await syncEngine.sync(step.op, step.args ?? {});
-      await step.apply?.(last);
+    for (let start = 0; start < opts.steps.length;) {
+      const first = opts.steps[start];
+      let end = start + 1;
+      if (first.parallelGroup) {
+        while (end < opts.steps.length && opts.steps[end].parallelGroup === first.parallelGroup) {
+          end += 1;
+        }
+      }
+
+      // Wait for every member even if one fails. That keeps the visible session
+      // open until all work in this explicitly independent group has settled.
+      const settled = await Promise.allSettled(
+        opts.steps.slice(start, end).map(async (step) => {
+          const result = await syncEngine.sync(step.op, step.args ?? {});
+          await step.apply?.(result);
+          return result;
+        }),
+      );
+      let firstError: unknown;
+      let hasError = false;
+      for (const result of settled) {
+        if (result.status === "rejected") {
+          if (!hasError) firstError = result.reason;
+          hasError = true;
+        } else {
+          last = result.value;
+        }
+      }
+      if (hasError) throw firstError;
+      start = end;
     }
     if (opts.doneLine) appendSyncLine(opts.doneLine, "success");
     setSyncProgress(100);

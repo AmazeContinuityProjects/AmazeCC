@@ -10,6 +10,7 @@ import {
   dismissSyncSession,
 } from "../lib/sync-engine/sync-session";
 import { getOp } from "../lib/sync-engine/operation-registry";
+import * as vtopHealth from "../lib/vtopHealth";
 
 function resetToClosedBaseline() {
   closeSyncSession(0);
@@ -55,38 +56,78 @@ describe("runPageSync lifecycle", () => {
     expect(result).toEqual({ ok: "grades" });
     expect(getSyncSessionSnapshot().progress).toBe(100);
     expect(getSyncSessionSnapshot().outcome).toBe("success");
-    expect(
-      getSyncSessionSnapshot().lines.some((l) => l.text === "Grades reloaded successfully"),
-    ).toBe(true);
+    expect(getSyncSessionSnapshot().lines.some((l) => l.text === "Grades reloaded successfully")).toBe(true);
     vi.runAllTimers();
     expect(isSyncSessionOpen()).toBe(false);
   });
 
-  it("runs multi-step page syncs sequentially", async () => {
+  it("keeps ungrouped multi-step page syncs sequential", async () => {
     const order: string[] = [];
+    let releaseFirst!: () => void;
+    const firstStep = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
     vi.spyOn(syncEngine, "sync").mockImplementation(async (name: string) => {
       order.push(name);
+      if (name === "first") await firstStep;
       return name;
     });
-    await runPageSync({
+
+    const run = runPageSync({
       title: "Payments",
-      steps: [{ op: "bulk", args: { only: ["wallet"] } }],
+      steps: [{ op: "first" }, { op: "second" }],
     });
-    expect(order).toEqual(["bulk"]);
+    expect(order).toEqual(["first"]);
+    releaseFirst();
+    await run;
+    expect(order).toEqual(["first", "second"]);
+  });
+
+  it("runs explicitly grouped page steps concurrently and waits for both before closing", async () => {
+    const order: string[] = [];
+    let releaseGroup!: () => void;
+    const groupGate = new Promise<void>((resolve) => {
+      releaseGroup = resolve;
+    });
+    vi.spyOn(syncEngine, "sync").mockImplementation(async (name: string) => {
+      order.push(name);
+      await groupGate;
+      return name;
+    });
+
+    const run = runPageSync({
+      title: "Curriculum & grade history",
+      steps: [
+        { op: "curriculum", parallelGroup: "integration" },
+        { op: "all-grades", parallelGroup: "integration" },
+      ],
+    });
+    expect(order).toEqual(["curriculum", "all-grades"]);
+    expect(isSyncSessionOpen()).toBe(true);
+    releaseGroup();
+    await expect(run).resolves.toBe("all-grades");
+    expect(getSyncSessionSnapshot().outcome).toBe("success");
+    vi.runAllTimers();
+    expect(isSyncSessionOpen()).toBe(false);
+  });
+
+  it("does not probe VTOP separately before a page sync", async () => {
+    const ping = vi.spyOn(vtopHealth, "pingVtopDirectly");
+    vi.spyOn(syncEngine, "sync").mockResolvedValue("ok");
+
+    await runPageSync({ title: "Buses", steps: [{ op: "buses" }] });
+
+    expect(ping).not.toHaveBeenCalled();
   });
 
   it("closes as an error and rethrows on failure", async () => {
     vi.spyOn(syncEngine, "sync").mockRejectedValue(new Error("VTOP busy"));
-    await expect(
-      runPageSync({ title: "Grades", steps: [{ op: "grades" }] }),
-    ).rejects.toThrow("VTOP busy");
+    await expect(runPageSync({ title: "Grades", steps: [{ op: "grades" }] })).rejects.toThrow("VTOP busy");
     // Error closes park the bar (closeSyncSession always settles at 100) but
     // mark the run failed so the sheet never shows the success tick.
     expect(getSyncSessionSnapshot().progress).toBe(100);
     expect(getSyncSessionSnapshot().outcome).toBe("error");
-    expect(
-      getSyncSessionSnapshot().lines.some((l) => l.text.includes("VTOP busy")),
-    ).toBe(true);
+    expect(getSyncSessionSnapshot().lines.some((l) => l.text.includes("VTOP busy"))).toBe(true);
   });
 
   it("shows the offline notice and runs nothing when offline", async () => {
@@ -111,5 +152,26 @@ describe("per-screen ops exist", () => {
       expect(op, name).toBeDefined();
       expect(op?.meta?.label, name).toBeTruthy();
     }
+  });
+});
+
+describe("sync mode foreground scheduling", () => {
+  it("runs monthly grade history and calendar requests concurrently", async () => {
+    const targetOps = new Set(["grades", "all-grades", "calendar"]);
+    let active = 0;
+    let maxActive = 0;
+    vi.spyOn(syncEngine, "sync").mockImplementation(async (name: string) => {
+      if (targetOps.has(name)) {
+        active += 1;
+        maxActive = Math.max(maxActive, active);
+        await Promise.resolve();
+        active -= 1;
+      }
+      return name;
+    });
+
+    await syncEngine.syncMode("monthly", { force: true }, { awaitBackground: true });
+
+    expect(maxActive).toBe(3);
   });
 });

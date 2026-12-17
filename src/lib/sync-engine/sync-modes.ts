@@ -18,6 +18,8 @@ export interface SyncModeStep {
   args?: Record<string, unknown>;
   /** Background steps run concurrently after the foreground chain settles. */
   background?: boolean;
+  /** Adjacent, independent foreground steps with the same key run concurrently. */
+  parallelGroup?: string;
   /**
    * Staleness window in days. The runner skips this step when the op's last
    * success is younger than the window, unless the run was forced. Built-in
@@ -81,9 +83,9 @@ const MONTHLY_STEPS: SyncModeStep[] = [
   step("hostel", { background: true }),
   step("ffcs", { background: true, every: 7 }),
   step("coursePage", { background: true, every: 7 }),
-  step("grades", { every: 30 }),
-  step("all-grades", { every: 30 }),
-  step("calendar", { every: 30 }),
+  step("grades", { every: 30, parallelGroup: "academic-history" }),
+  step("all-grades", { every: 30, parallelGroup: "academic-history" }),
+  step("calendar", { every: 30, parallelGroup: "academic-history" }),
   step("bulk", { background: true, every: 30 }),
   step("transport", { background: true, every: 30 }),
   step("events", { background: true, every: 30 }),
@@ -103,9 +105,9 @@ const QUARTERLY_STEPS: SyncModeStep[] = [
   step("hostel", { background: true }),
   step("ffcs", { background: true, every: 7 }),
   step("coursePage", { background: true, every: 7 }),
-  step("grades", { every: 30 }),
-  step("all-grades", { every: 30 }),
-  step("calendar", { every: 30 }),
+  step("grades", { every: 30, parallelGroup: "academic-history" }),
+  step("all-grades", { every: 30, parallelGroup: "academic-history" }),
+  step("calendar", { every: 30, parallelGroup: "academic-history" }),
   step("bulk", { background: true, every: 30 }),
   step("transport", { background: true, every: 30 }),
   step("events", { background: true, every: 30 }),

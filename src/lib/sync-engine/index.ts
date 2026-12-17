@@ -269,26 +269,54 @@ class SyncEngine {
     const errors: { op: string; message: string }[] = [];
     let aborted = false;
 
-    for (const s of foregroundSteps(mode)) {
+    const foreground = foregroundSteps(mode);
+    for (let start = 0; start < foreground.length;) {
       if (signal?.aborted) {
         aborted = true;
         break;
       }
-      if (isFresh(s)) {
-        results.push({ op: s.op, value: null, skipped: true });
-        continue;
-      }
-      try {
-        const value = await this.sync(s.op, argsFor(s.args));
-        results.push({ op: s.op, value });
-      } catch (e) {
-        const message = e instanceof Error ? e.message : String(e);
-        errors.push({ op: s.op, message });
-        if (getOp(s.op)?.critical) {
-          aborted = true;
-          break;
+
+      const first = foreground[start];
+      let end = start + 1;
+      if (first.parallelGroup) {
+        while (end < foreground.length && foreground[end].parallelGroup === first.parallelGroup) {
+          end += 1;
         }
       }
+
+      const batch = foreground.slice(start, end);
+      const outcomes = await Promise.all(
+        batch.map(async (s) => {
+          if (isFresh(s)) return { step: s, skipped: true as const };
+          try {
+            return { step: s, value: await this.sync(s.op, argsFor(s.args)) } as const;
+          } catch (error) {
+            return {
+              step: s,
+              error,
+              message: error instanceof Error ? error.message : String(error),
+            } as const;
+          }
+        }),
+      );
+
+      let criticalFailed = false;
+      for (const outcome of outcomes) {
+        if ("skipped" in outcome) {
+          results.push({ op: outcome.step.op, value: null, skipped: true });
+        } else if ("error" in outcome) {
+          errors.push({ op: outcome.step.op, message: outcome.message });
+          if (getOp(outcome.step.op)?.critical) criticalFailed = true;
+        } else {
+          results.push({ op: outcome.step.op, value: outcome.value });
+        }
+      }
+
+      if (criticalFailed) {
+        aborted = true;
+        break;
+      }
+      start = end;
     }
 
     const bg = backgroundSteps(mode).map((s) => {

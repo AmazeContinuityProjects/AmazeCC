@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { resolveOperation, isFailoverStatus, listMounts } from "./registry";
+import { resolveOperation, isFailoverStatus, listMounts, setPreferredMount } from "./registry";
 
 describe("API registry", () => {
   it("mounts legacy before hono before unicc for allowlisted ops", () => {
@@ -7,6 +7,17 @@ describe("API registry", () => {
     expect(chain.map((r) => r.mount.id)).toEqual(["legacy", "hono", "unicc"]);
     expect(chain[0].url).toBe("https://api.amazecc.com/api/attendance");
     expect(chain[1].url).toBe("https://hono.amazecc.com/api/attendance");
+  });
+
+  it("can switch to Hono centrally while retaining supported fallback endpoints", () => {
+    setPreferredMount("hono");
+    try {
+      const chain = resolveOperation("attendance", "vtop");
+      expect(chain.map((r) => r.mount.id)).toEqual(["hono", "legacy", "unicc"]);
+      expect(chain.every((route) => (route.route.auth ?? "vtop") === "vtop")).toBe(true);
+    } finally {
+      setPreferredMount("auto");
+    }
   });
 
   it("drops UniCC from the chain when it does not serve the op", () => {
