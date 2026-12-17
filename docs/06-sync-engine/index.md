@@ -39,6 +39,7 @@ Modules in dependency order (the page list below follows the same order):
 - **14-api-route-contracts.md** — exact shapes; test fixtures are the source
 - **15-rate-limit-and-captcha.md** — why logins cost seconds and how single-flight saves them
 - **16-adapters.md** — unified `/grades` and FFCS payload shaping
+- **17-architecture-and-performance.md** — cross-repository map, endpoint onboarding, and the frontend sync performance plan
 
 Legacy copies of portions of these docs live in `docs/sync-engine/` (kept for history). The
 pages here are authoritative; they were written against the code, line by line.

@@ -1110,8 +1110,16 @@ export default function FFCSTimetableTab({
       await runPageSync({
         title: "Curriculum & grade history",
         steps: [
-          { op: "curriculum", apply: () => notifyCatalogCurriculumChanged() },
-          { op: "all-grades", apply: () => notifyCatalogGradesChanged() },
+          {
+            op: "curriculum",
+            parallelGroup: "catalog-integration",
+            apply: () => notifyCatalogCurriculumChanged(),
+          },
+          {
+            op: "all-grades",
+            parallelGroup: "catalog-integration",
+            apply: () => notifyCatalogGradesChanged(),
+          },
         ],
         doneLine: "Integrated — the pickers now know your curriculum and grades",
       });
