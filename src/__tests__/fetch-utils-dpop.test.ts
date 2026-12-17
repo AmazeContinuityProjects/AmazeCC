@@ -52,7 +52,7 @@ describe("Amaze ID DPoP API requests", () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
-  it("pins DPoP requests to the primary when the backup is active", async () => {
+  it("routes Amaze ID DPoP requests through Hono without changing the active API", async () => {
     setActiveApiUrl(BACKUP_API_URL);
     mockDpopProof.mockResolvedValue("signed-proof");
     const mockFetch = vi.fn(
@@ -63,8 +63,9 @@ describe("Amaze ID DPoP API requests", () => {
     await fetchWithFailover(`${PRIMARY_API_URL}/api/cabshare/hubs`);
 
     expect(mockFetch).toHaveBeenCalledTimes(1);
-    expect(mockFetch.mock.calls[0]?.[0]).toBe(`${PRIMARY_API_URL}/api/cabshare/hubs`);
-    expect(getActiveApiUrl()).toBe(PRIMARY_API_URL);
+    const honoBase = (process.env.NEXT_PUBLIC_HONO_API_URL || "https://hono.amazecc.com").replace(/\/+$/, "");
+    expect(mockFetch.mock.calls[0]?.[0]).toBe(`${honoBase}/api/cabshare/hubs`);
+    expect(getActiveApiUrl()).toBe(BACKUP_API_URL);
   });
 
   it("does not fail over DPoP requests to the legacy backup", async () => {
