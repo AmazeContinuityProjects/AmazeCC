@@ -65,6 +65,30 @@ describe("GradeGaugeSheet", () => {
     expect(onOpenDetails).toHaveBeenCalledTimes(1);
   });
 
+  it("names absolute grading instead of class numbers on a non-curved type", () => {
+    const classStats: ClassStats = { count: 40, mean: 70, sd: 9 };
+    const result = computeCoursePrediction({
+      courseCode: "BSTS1001",
+      courseTitle: "Soft Skills",
+      courseType: "Soft Skill",
+      theoryAssessments: rows(40),
+      classStats,
+    });
+    render(
+      <GradeGaugeSheet
+        course={{ ...course, courseCode: "BSTS1001", courseType: "Soft Skill" }}
+        prediction={result}
+        classStats={classStats}
+        onClose={() => {}}
+        onOpenDetails={() => {}}
+      />,
+    );
+    expect(screen.getByText("Absolute grading")).toBeTruthy();
+    expect(screen.queryByText(/synced marks?/)).toBeNull();
+    expect(screen.queryByText(/class mean/)).toBeNull();
+    expect(document.querySelector("[data-gauge-mean]")).toBeNull();
+  });
+
   it("shows no letter or needle before anything is entered", () => {
     renderSheet({ catI: null });
     expect(screen.getByText("NO MARKS")).toBeTruthy();
