@@ -578,7 +578,7 @@ function CoursePredictorPageInner({
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto space-y-5">
+    <div className="w-full space-y-5">
       {/* Header line: the PageShell already carries the code and title, so this
           line only carries the regimen facts and their controls. */}
       <div className="flex flex-wrap items-center gap-2 min-w-0">
@@ -595,258 +595,269 @@ function CoursePredictorPageInner({
         )}
       </div>
 
-      {/* One fixed stat card, one carousel stat card — the list page's
+      {/* One column through lg (the phone reading order), then the FFCS
+          planner's desktop split: the working column at 2fr beside a 360px-min
+          reference rail from xl, top-aligned so the shorter side ends where
+          its content does. */}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(360px,1fr)] xl:items-start">
+        <div className="space-y-5 min-w-0">
+          {/* One fixed stat card, one carousel stat card — the list page's
           side-by-side pair. */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4" data-tour-id="predictor-stats">
-        <StatTile
-          label="Predicted"
-          value={optimalGrade?.letter ?? "—"}
-          tone={optimalGrade?.tone ?? "zinc"}
-          sub={`${pacePct.toFixed(1)}% pace · ${potentialPendingScaled.toFixed(1)} pts pending`}
-          badge={prediction.isCurved ? "Curved" : undefined}
-        />
-        <InsightCarousel slides={carouselSlides} carousel={carousel} />
-      </div>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4" data-tour-id="predictor-stats">
+            <StatTile
+              label="Predicted"
+              value={optimalGrade?.letter ?? "—"}
+              tone={optimalGrade?.tone ?? "zinc"}
+              sub={`${pacePct.toFixed(1)}% pace · ${potentialPendingScaled.toFixed(1)} pts pending`}
+              badge={prediction.isCurved ? "Curved" : undefined}
+            />
+            <InsightCarousel slides={carouselSlides} carousel={carousel} />
+          </div>
 
-      {/* The honesty line lives beside the headline numbers, not at the
+          {/* The honesty line lives beside the headline numbers, not at the
           bottom of the reference section. The full wording stays in Grade
           insights for anyone who opens it. */}
-      <p className="flex items-start gap-2 px-1 -mt-1 text-xs text-pretty leading-relaxed text-amber-700 dark:text-amber-400 font-medium">
-        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" aria-hidden="true" />
-        <span>
-          <strong className="font-black">Just a prediction.</strong> Based on marks you entered, not an official result
-          — your actual grade may differ.
-        </span>
-      </p>
+          <p className="flex items-start gap-2 px-1 -mt-1 text-xs text-pretty leading-relaxed text-amber-700 dark:text-amber-400 font-medium">
+            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" aria-hidden="true" />
+            <span>
+              <strong className="font-black">Just a prediction.</strong> Based on marks you entered, not an official
+              result — your actual grade may differ.
+            </span>
+          </p>
 
-      {/* Pass conditions the letter alone cannot explain (§9.4, §9.6, §9.7):
+          {/* Pass conditions the letter alone cannot explain (§9.4, §9.6, §9.7):
           when one applies, the F or N above comes from here, not the ladder. */}
-      {prediction.passIssues.length > 0 && (
-        <div className="space-y-1.5">
-          {prediction.passIssues.map((issue) => (
-            <p
-              key={issue.code}
-              className={`flex items-start gap-2 text-sm text-pretty leading-relaxed font-medium ${
-                issue.certain ? "text-red-700 dark:text-red-400" : "text-amber-700 dark:text-amber-400"
-              }`}
-            >
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
-              <span>{issue.message}</span>
-            </p>
-          ))}
-        </div>
-      )}
+          {prediction.passIssues.length > 0 && (
+            <div className="space-y-1.5">
+              {prediction.passIssues.map((issue) => (
+                <p
+                  key={issue.code}
+                  className={`flex items-start gap-2 text-sm text-pretty leading-relaxed font-medium ${
+                    issue.certain ? "text-red-700 dark:text-red-400" : "text-amber-700 dark:text-amber-400"
+                  }`}
+                >
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{issue.message}</span>
+                </p>
+              ))}
+            </div>
+          )}
 
-      {/* Segmented progress */}
-      <div className="space-y-2.5">
-        <ToneLegend
-          items={[
-            { tone: "indigo", label: `Locked ${scoredPercent.toFixed(1)}%` },
-            { tone: "sky", label: `Pending ${pendingPercent.toFixed(1)}%` },
-            { tone: "red", label: `Lost ${lostPercent.toFixed(1)}%` },
-          ]}
-        />
-        <div className="h-3 w-full rounded-xl bg-surface-tertiary dark:bg-surface-secondary overflow-hidden flex">
-          <div
-            style={{ width: `${scoredPercent}%` }}
-            className="h-full bg-indigo-600 dark:bg-indigo-500 transition-all duration-300"
-          />
-          <div
-            style={{ width: `${pendingPercent}%` }}
-            className="h-full bg-sky-400 dark:bg-sky-500 transition-all duration-300"
-          />
-          <div
-            style={{ width: `${lostPercent}%` }}
-            className="h-full bg-red-500 dark:bg-red-600 transition-all duration-300"
-          />
-        </div>
-      </div>
+          {/* Segmented progress */}
+          <div className="space-y-2.5">
+            <ToneLegend
+              items={[
+                { tone: "indigo", label: `Locked ${scoredPercent.toFixed(1)}%` },
+                { tone: "sky", label: `Pending ${pendingPercent.toFixed(1)}%` },
+                { tone: "red", label: `Lost ${lostPercent.toFixed(1)}%` },
+              ]}
+            />
+            <div className="h-3 w-full rounded-xl bg-surface-tertiary dark:bg-surface-secondary overflow-hidden flex">
+              <div
+                style={{ width: `${scoredPercent}%` }}
+                className="h-full bg-indigo-600 dark:bg-indigo-500 transition-all duration-300"
+              />
+              <div
+                style={{ width: `${pendingPercent}%` }}
+                className="h-full bg-sky-400 dark:bg-sky-500 transition-all duration-300"
+              />
+              <div
+                style={{ width: `${lostPercent}%` }}
+                className="h-full bg-red-500 dark:bg-red-600 transition-all duration-300"
+              />
+            </div>
+          </div>
 
-      {/* "What do I need in the FAT?" is the question this page exists to
+          {/* "What do I need in the FAT?" is the question this page exists to
           answer, so the solver sits with the standing, not eight sections
           down. Assessments follow — they are the inputs its answer needs. */}
-      {solverAvailable ? (
-        <div className="space-y-3" data-tour-id="predictor-target">
-          <SectionHeader icon={Sliders} title="Target grade & FAT solver" />
-          <div className="overflow-hidden">
-            <TargetGradeSolver
-              prediction={prediction}
-              savedTargetScore={targetScore}
-              onPersistTargetScore={persistTargetScore}
+          {solverAvailable ? (
+            <div className="space-y-3" data-tour-id="predictor-target">
+              <SectionHeader icon={Sliders} title="Target grade & FAT solver" />
+              <div className="overflow-hidden">
+                <TargetGradeSolver
+                  prediction={prediction}
+                  savedTargetScore={targetScore}
+                  onPersistTargetScore={persistTargetScore}
+                />
+              </div>
+            </div>
+          ) : null}
+
+          {isRegimenEditorOpen && (
+            <AssessmentRegimenEditor
+              courseCode={course.courseCode}
+              isEmbedded={isEmbedded}
+              theoryAssessments={config.theory}
+              labAssessments={config.lab}
+              theoryCredits={config.theoryCredits}
+              labCredits={config.labCredits}
+              onUpdateAssessments={(theory, lab, theoryCreds, labCreds) =>
+                updateConfig({
+                  theory,
+                  lab,
+                  theoryCredits: theoryCreds ?? config.theoryCredits,
+                  labCredits: labCreds ?? config.labCredits,
+                })
+              }
+              onClose={() => setIsRegimenEditorOpen(false)}
             />
-          </div>
-        </div>
-      ) : null}
+          )}
 
-      {isRegimenEditorOpen && (
-        <AssessmentRegimenEditor
-          courseCode={course.courseCode}
-          isEmbedded={isEmbedded}
-          theoryAssessments={config.theory}
-          labAssessments={config.lab}
-          theoryCredits={config.theoryCredits}
-          labCredits={config.labCredits}
-          onUpdateAssessments={(theory, lab, theoryCreds, labCreds) =>
-            updateConfig({
-              theory,
-              lab,
-              theoryCredits: theoryCreds ?? config.theoryCredits,
-              labCredits: labCreds ?? config.labCredits,
-            })
-          }
-          onClose={() => setIsRegimenEditorOpen(false)}
-        />
-      )}
-
-      {/* Assessments — the outer list's row language, theory and lab taking
+          {/* Assessments — the outer list's row language, theory and lab taking
           an even share. Tapping a row opens the mark sheet; a half's Add opens
           the add form for the weight still open. Every edit — marks, regimen,
           add — is a bottom sheet. */}
-      <div className="space-y-3" data-tour-id="predictor-assessments">
-        <SectionHeader
-          icon={Zap}
-          title="Assessments"
-          count={totalCount}
-          right={
-            hasSimulations ? (
-              <GhostButton onClick={handleClearSimulations} title="Clear all simulated marks">
-                <RotateCcw className="w-3.5 h-3.5" />
-                Clear
-              </GhostButton>
-            ) : null
-          }
-        />
-        <p className="px-1 -mt-1 text-xs leading-relaxed text-text-secondary dark:text-text-muted font-medium">
-          Tap a test to edit its mark. Locked rows are posted by faculty.
-        </p>
+          <div className="space-y-3" data-tour-id="predictor-assessments">
+            <SectionHeader
+              icon={Zap}
+              title="Assessments"
+              count={totalCount}
+              right={
+                hasSimulations ? (
+                  <GhostButton onClick={handleClearSimulations} title="Clear all simulated marks">
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    Clear
+                  </GhostButton>
+                ) : null
+              }
+            />
+            <p className="px-1 -mt-1 text-xs leading-relaxed text-text-secondary dark:text-text-muted font-medium">
+              Tap a test to edit its mark. Locked rows are posted by faculty.
+            </p>
 
-        <div className="flex gap-1.5 overflow-x-auto scrollbar-none pb-1 -mx-1 px-1 items-center">
-          <button
-            type="button"
-            onClick={() => setShowSimulate((v) => !v)}
-            aria-expanded={showSimulate}
-            className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 min-h-11 rounded-xl bg-surface dark:bg-surface-secondary text-zinc-600 dark:text-zinc-300 text-xs font-black border border-border-strong cursor-pointer shadow-3xs whitespace-nowrap transition-colors hover:text-text-heading active:bg-surface-secondary dark:active:bg-surface-tertiary"
-          >
-            Simulate…
-            <ChevronDown className={`w-3 h-3 transition-transform ${showSimulate ? "rotate-180" : ""}`} />
-          </button>
-          {showSimulate &&
-            [
-              {
-                pct: 100,
-                tone: "text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 border-emerald-500/20",
-              },
-              { pct: 90, tone: "text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 border-indigo-500/20" },
-              { pct: 80, tone: "text-cyan-600 dark:text-cyan-400 hover:bg-cyan-500/10 border-cyan-500/20" },
-              { pct: 50, tone: "text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 border-amber-500/20" },
-            ].map(({ pct, tone }) => (
+            <div className="flex gap-1.5 overflow-x-auto scrollbar-none pb-1 -mx-1 px-1 items-center">
               <button
-                key={pct}
                 type="button"
-                onClick={() => handleBatchSimulate(pct)}
-                className={`shrink-0 px-2.5 py-1.5 min-h-11 rounded-xl bg-surface dark:bg-surface-secondary ${tone} text-xs font-black border cursor-pointer shadow-3xs whitespace-nowrap transition-colors hover:text-current active:bg-surface-secondary`}
+                onClick={() => setShowSimulate((v) => !v)}
+                aria-expanded={showSimulate}
+                className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 min-h-11 rounded-xl bg-surface dark:bg-surface-secondary text-zinc-600 dark:text-zinc-300 text-xs font-black border border-border-strong cursor-pointer shadow-3xs whitespace-nowrap transition-colors hover:text-text-heading active:bg-surface-secondary dark:active:bg-surface-tertiary"
               >
-                All {pct}%
+                Simulate…
+                <ChevronDown className={`w-3 h-3 transition-transform ${showSimulate ? "rotate-180" : ""}`} />
               </button>
-            ))}
+              {showSimulate &&
+                [
+                  {
+                    pct: 100,
+                    tone: "text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 border-emerald-500/20",
+                  },
+                  { pct: 90, tone: "text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 border-indigo-500/20" },
+                  { pct: 80, tone: "text-cyan-600 dark:text-cyan-400 hover:bg-cyan-500/10 border-cyan-500/20" },
+                  { pct: 50, tone: "text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 border-amber-500/20" },
+                ].map(({ pct, tone }) => (
+                  <button
+                    key={pct}
+                    type="button"
+                    onClick={() => handleBatchSimulate(pct)}
+                    className={`shrink-0 px-2.5 py-1.5 min-h-11 rounded-xl bg-surface dark:bg-surface-secondary ${tone} text-xs font-black border cursor-pointer shadow-3xs whitespace-nowrap transition-colors hover:text-current active:bg-surface-secondary`}
+                  >
+                    All {pct}%
+                  </button>
+                ))}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+              {renderHalf("blue", "Theory", "theory", theoryStats, "bg-indigo-500", theoryRemaining)}
+              {renderHalf("emerald", "Lab", "lab", labStats, "bg-emerald-500", labRemaining)}
+            </div>
+          </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-          {renderHalf("blue", "Theory", "theory", theoryStats, "bg-indigo-500", theoryRemaining)}
-          {renderHalf("emerald", "Lab", "lab", labStats, "bg-emerald-500", labRemaining)}
-        </div>
-      </div>
-
-      {/* Grade boundaries — always visible: the ladder, the curve editor and
+        <aside className="min-w-0">
+          {/* Grade boundaries — always visible: the ladder, the curve editor and
           the statistics they are drawn from. The source control (AmazeCC |
           UniCC) sits in this header because it moves exactly this ladder. */}
-      <div className="space-y-3" data-tour-id="predictor-ladder">
-        <SectionHeader
-          icon={Gauge}
-          title="Grade boundaries"
-          count={ladderBands.length}
-          right={
-            <div className="flex items-center gap-2">
-              {sourceControl}
-              <ToneBadge tone="blue" size="sm">
-                Beta
-              </ToneBadge>
-            </div>
-          }
-        />
-        <div className="space-y-3">
-          {!prediction.isCurved && (
-            <p className="flex items-start gap-2 px-1 text-xs font-medium text-text-secondary dark:text-text-muted">
-              <ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-px text-emerald-500" aria-hidden="true" />
-              <span>Absolute grading: fixed percentage boundaries, not the class curve.</span>
-            </p>
-          )}
-          {/* Not dimmed while awaiting class data: the curve editor lives in
+          <div className="space-y-3" data-tour-id="predictor-ladder">
+            <SectionHeader
+              icon={Gauge}
+              title="Grade boundaries"
+              count={ladderBands.length}
+              right={
+                <div className="flex items-center gap-2">
+                  {sourceControl}
+                  <ToneBadge tone="blue" size="sm">
+                    Beta
+                  </ToneBadge>
+                </div>
+              }
+            />
+            <div className="space-y-3">
+              {!prediction.isCurved && (
+                <p className="flex items-start gap-2 px-1 text-xs font-medium text-text-secondary dark:text-text-muted">
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-px text-emerald-500" aria-hidden="true" />
+                  <span>Absolute grading: fixed percentage boundaries, not the class curve.</span>
+                </p>
+              )}
+              {/* Not dimmed while awaiting class data: the curve editor lives in
               this card and must not read as disabled. */}
-          <div className="rounded-2xl border border-border-muted dark:border-border card-surface px-4 py-4 space-y-3">
-            {/* The marks page's in-card stats line: dose · μ · σ above the bar —
+              <div className="rounded-2xl border border-border-muted dark:border-border card-surface px-4 py-4 space-y-3">
+                {/* The marks page's in-card stats line: dose · μ · σ above the bar —
                   or the reader's own numbers, when they have set them. Shown on
                   every curve-eligible course, so a course still short of
                   classmates says how short, and offers the manual curve. */}
-            {curveEligible && (
-              <div className="space-y-1.5">
-                <p className="flex items-center gap-2 text-xs font-medium text-text-secondary dark:text-text-muted flex-wrap">
-                  <ToneDot
-                    tone={
-                      !prediction.isCurved
-                        ? "zinc"
-                        : classStats?.manual
-                          ? "indigo"
-                          : isEarlyEstimate(classStats)
-                            ? "amber"
-                            : "emerald"
-                    }
-                  />
-                  {prediction.isCurved && classStats ? (
-                    <span>
-                      {classStats.manual ? (
-                        <span className="font-bold text-text-heading">Your numbers</span>
+                {curveEligible && (
+                  <div className="space-y-1.5">
+                    <p className="flex items-center gap-2 text-xs font-medium text-text-secondary dark:text-text-muted flex-wrap">
+                      <ToneDot
+                        tone={
+                          !prediction.isCurved
+                            ? "zinc"
+                            : classStats?.manual
+                              ? "indigo"
+                              : isEarlyEstimate(classStats)
+                                ? "amber"
+                                : "emerald"
+                        }
+                      />
+                      {prediction.isCurved && classStats ? (
+                        <span>
+                          {classStats.manual ? (
+                            <span className="font-bold text-text-heading">Your numbers</span>
+                          ) : (
+                            <>
+                              <span className="font-bold text-text-heading">{classStats.count}</span>{" "}
+                              {classStats.count === 1 ? "peer" : "peers"}
+                            </>
+                          )}
+                          <span aria-hidden="true"> · </span>μ{" "}
+                          <span className="font-bold text-text-heading">{classStats.mean.toFixed(1)}</span>
+                          <span aria-hidden="true"> · </span>σ{" "}
+                          <span className="font-bold text-text-heading">
+                            {(effectiveClassStats(classStats)?.sd ?? classStats.sd).toFixed(1)}
+                          </span>
+                          {isEarlyEstimate(classStats) ? <span> · early estimate</span> : null}
+                        </span>
+                      ) : syncedClassStats && syncedClassStats.count > 0 ? (
+                        <span>
+                          Only {syncedClassStats.count} {syncedClassStats.count === 1 ? "peer" : "peers"} so far — the
+                          curve needs {MIN_CURVE_SAMPLE}+, showing default bands
+                        </span>
                       ) : (
-                        <>
-                          <span className="font-bold text-text-heading">{classStats.count}</span>{" "}
-                          {classStats.count === 1 ? "peer" : "peers"}
-                        </>
+                        <span>No class data yet — showing default bands</span>
                       )}
-                      <span aria-hidden="true"> · </span>μ{" "}
-                      <span className="font-bold text-text-heading">{classStats.mean.toFixed(1)}</span>
-                      <span aria-hidden="true"> · </span>σ{" "}
-                      <span className="font-bold text-text-heading">
-                        {(effectiveClassStats(classStats)?.sd ?? classStats.sd).toFixed(1)}
-                      </span>
-                      {isEarlyEstimate(classStats) ? <span> · early estimate</span> : null}
-                    </span>
-                  ) : syncedClassStats && syncedClassStats.count > 0 ? (
-                    <span>
-                      Only {syncedClassStats.count} {syncedClassStats.count === 1 ? "peer" : "peers"} so far — the curve
-                      needs {MIN_CURVE_SAMPLE}+, showing default bands
-                    </span>
-                  ) : (
-                    <span>No class data yet — showing default bands</span>
-                  )}
-                </p>
-                <ClassCurveEditor
-                  key={classStatsOverride ? `${classStatsOverride.mean}-${classStatsOverride.sd}` : "synced"}
-                  synced={syncedClassStats}
-                  override={classStatsOverride}
-                  onChange={setClassStatsOverride}
+                    </p>
+                    <ClassCurveEditor
+                      key={classStatsOverride ? `${classStatsOverride.mean}-${classStatsOverride.sd}` : "synced"}
+                      synced={syncedClassStats}
+                      override={classStatsOverride}
+                      onChange={setClassStatsOverride}
+                    />
+                  </div>
+                )}
+                <GradeLadderChart
+                  bands={ladderBands}
+                  standingGrade={standingGrade}
+                  currentPct={hasEnteredMarks ? currentStandingPct : null}
                 />
+                <p className="text-xs leading-relaxed text-text-secondary dark:text-text-muted font-medium">
+                  Your marks scaled to 100. The predicted letter is the released pace carried over the weight still to
+                  come.
+                </p>
               </div>
-            )}
-            <GradeLadderChart
-              bands={ladderBands}
-              standingGrade={standingGrade}
-              currentPct={hasEnteredMarks ? currentStandingPct : null}
-            />
-            <p className="text-xs leading-relaxed text-text-secondary dark:text-text-muted font-medium">
-              Your marks scaled to 100. The predicted letter is the released pace carried over the weight still to come.
-            </p>
+            </div>
           </div>
-        </div>
+        </aside>
       </div>
 
       {/* Sheets — the one route in and out of assessment editing. The mark

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
+import Link from "next/link";
 import { AnimatePresence } from "framer-motion";
 import { Check, ChevronRight, Edit3, Eye, EyeOff, FlaskConical, Plus, RotateCcw, Trash2 } from "lucide-react";
 import AddCustomCourseModal from "./marks-predictor/AddCustomCourseModal";
@@ -17,6 +18,8 @@ import {
   ToneBadge,
 } from "../shared/primitives";
 import { LIST_ROW, MICRO_LABEL } from "@/lib/uiTokens";
+import { getAssetPath } from "@/lib/utils";
+import ThemeToggle from "../ThemeToggle";
 import { toneForGrade } from "@/lib/gradeHistory";
 import { predictGpa } from "@/lib/predictorGpa";
 import { manualClassStats } from "@/lib/gradeBoundaries";
@@ -45,6 +48,12 @@ interface MarksPredictorTabProps {
   setActiveSubTab?: (subTab: string) => void;
   /** Standalone hosts (the /predictor route) drop the reading-column cap. */
   fullWidth?: boolean;
+  /**
+   * Standalone hosts: the list view leads with the AmazeCC logo and drops its
+   * title block, the same header shape Friend Finder uses when it is its own
+   * route. Subpages keep their back button and course title.
+   */
+  standaloneLogo?: boolean;
   /**
    * Standalone hosts that offer two stats sources: which source a subject's
    * prediction reads. When set, each row carries an A/U chip and the course
@@ -94,12 +103,33 @@ const typeLabel = (course: EnrolledCourseItem) => {
   return type.includes("embedded") ? "ETL" : course.courseType;
 };
 
+/** The standalone header's leading mark: the app logo, linking home. */
+function PredictorLogoLeading() {
+  return (
+    <Link
+      href="/"
+      className="inline-flex items-center transition-transform active:scale-95 py-0.5"
+      title="AmazeCC Home"
+      aria-label="AmazeCC Home"
+    >
+      <img
+        loading="lazy"
+        decoding="async"
+        src={getAssetPath("/favicon/favicon.svg")}
+        alt="AmazeCC"
+        className="h-9 w-9 sm:h-10 sm:w-10 object-contain"
+      />
+    </Link>
+  );
+}
+
 export default function MarksPredictorTab({
   marksData,
   marksStats = {},
   attendance = [],
   setActiveSubTab,
   fullWidth = false,
+  standaloneLogo = false,
   sourceForCourse,
   onSourceChange,
   courseSourceDetail,
@@ -281,11 +311,13 @@ export default function MarksPredictorTab({
     setRefreshTrigger((r) => r + 1);
   };
 
-  const title = viewMode === "course" ? (activeCourse?.courseCode ?? "Course") : "Marks Predictor";
+  // The course's own name leads; the code is the identifier line under it.
+  const title = viewMode === "course" ? (activeCourse?.courseTitle ?? "Course") : "Marks Predictor";
   const subtitle =
     viewMode === "course"
-      ? activeCourse?.courseTitle
+      ? activeCourse?.courseCode
       : "Pick a course to test what-if scores and see exactly what each remaining assessment can still earn.";
+  const logoHeader = standaloneLogo && viewMode === "list";
 
   return (
     <PageShell
@@ -293,6 +325,7 @@ export default function MarksPredictorTab({
       title={title}
       subtitle={subtitle}
       width={fullWidth ? "full" : "default"}
+      leading={logoHeader ? <PredictorLogoLeading /> : undefined}
       onBack={() => {
         if (viewMode === "course") {
           setViewMode("list");
@@ -322,6 +355,7 @@ export default function MarksPredictorTab({
           // shows and the subject rows grow their hide/delete controls; off,
           // the pencil icon returns and the rows run full width again.
           <>
+            {standaloneLogo ? <ThemeToggle /> : null}
             {headerActionsExtra}
             <IconButton
               onClick={() => setIsEditMode((on) => !on)}
