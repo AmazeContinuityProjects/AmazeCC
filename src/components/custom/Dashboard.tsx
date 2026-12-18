@@ -33,6 +33,10 @@ import { useDashboardDataActions } from "./dashboard/useDashboardDataActions";
 import { useDashboardTransportState } from "./dashboard/useDashboardTransportState";
 import { broadcastGlobalSemesterChange, mapToFinalSemesterId } from "@/lib/ffcsReports";
 import { PageSkeleton } from "./shared/primitives/PageSkeleton";
+// Home is the first surface every signed-in visit lands on. Keeping it out of
+// a dynamic chunk means cached attendance/timetable can paint on frame one;
+// every other feature stays lazy and only loads when its tab is selected.
+import DashboardHomeFeature from "./dashboard/DashboardHomeFeature";
 
 function FeatureLoading() {
   return <PageSkeleton label="Loading section" />;
@@ -48,7 +52,6 @@ const DashboardAttendanceFeature = dynamic(() => import("./dashboard/DashboardAt
 const DashboardAcademicsFeature = dynamic(() => import("./dashboard/DashboardAcademicsFeature"), {
   loading: FeatureLoading,
 });
-const DashboardHomeFeature = dynamic(() => import("./dashboard/DashboardHomeFeature"), { loading: FeatureLoading });
 const AmazeOnboardingFlow = dynamic(() => import("./onboarding/AmazeOnboardingFlow"), { loading: FeatureLoading });
 const DashboardToolsFeature = dynamic(() => import("./dashboard/DashboardToolsFeature"), { loading: FeatureLoading });
 const DashboardHostelFeature = dynamic(() => import("./dashboard/DashboardHostelFeature"), { loading: FeatureLoading });

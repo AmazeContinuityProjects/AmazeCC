@@ -357,15 +357,21 @@ export function useAppDataActions({
       openSyncSession(mode.label);
       setTypedStorageItem("IDs", IDs);
 
-      // Pre-flight check: verify VTOP portal is up before dispatching requests to AmazeCC API
+      // Pre-flight check: verify VTOP portal is up before dispatching requests
+      // to the AmazeCC API. A down portal is not a reason to blank a warm app —
+      // if a last-good cache exists, keep showing it and say so quietly.
       appendSyncLine("Checking VTOP portal (vtopcc.vit.ac.in)…", "loading");
       const isVtopUp = await pingVtopDirectly(4000);
-      if (!isVtopUp) {
+      const hasCachedRecords = Boolean(storage.attendance.get()?.attendance || storage.marks.get());
+      if (!isVtopUp && !hasCachedRecords) {
         cancelAllRequests("VTOP is down");
         appendSyncLine("VTOP is down (vtopcc.vit.ac.in unreachable) — sync cancelled", "error");
         setIsReloading(false);
         closeSyncSession(0, "error");
         return;
+      }
+      if (!isVtopUp) {
+        appendSyncLine("VTOP is unreachable — showing your last synced records while we retry", "info");
       }
 
       try {

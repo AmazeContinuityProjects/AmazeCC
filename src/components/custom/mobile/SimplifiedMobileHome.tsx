@@ -41,7 +41,7 @@ import { getAssetPath } from "@/lib/utils";
 import { buildExamRows, classifyExamState } from "@/lib/examSchedule";
 import { dateKey } from "@/lib/calendarDay";
 import { isLabFatMarked, labFatPapersByDate, labSlotTokens, type LabFatPaper } from "@/lib/labFatWeek";
-import { TEXT_CAPTION, TEXT_BLOCK } from "@/lib/uiTokens";
+import { GHOST_BUTTON, SECTION_CHIP, TILE_CARD, TEXT_CAPTION, TEXT_BLOCK } from "@/lib/uiTokens";
 import { cn } from "@amazecontinuityprojects/amazeui";
 import TimetableGrid from "../attendance/TimetableGrid";
 import DesktopCourseDetail from "../attendance/DesktopCourseDetail";
@@ -147,40 +147,34 @@ function LabFatExamSlot({
   const [open, setOpen] = useState(false);
   const panelId = `labfat-${paper.courseCode}-${paper.slot}`;
   return (
-    <div className="rounded-2xl border border-red-400/60 dark:border-red-800/60 bg-gradient-to-r from-red-500/10 via-white/90 to-amber-500/5 dark:from-red-950/40 dark:via-zinc-900/90 dark:to-amber-950/20 shadow-xs overflow-hidden">
+    <div className={TILE_CARD}>
       <button
         type="button"
         onClick={() => setOpen((was) => !was)}
         aria-expanded={open}
         aria-controls={panelId}
         aria-label={`Lab FAT exam slot ${paper.slot} — ${paper.courseTitle || paper.courseCode}`}
-        className="w-full px-4 py-3 flex items-center justify-between gap-3 text-left cursor-pointer active:scale-[0.99] transition-transform"
+        className="w-full flex items-center justify-between gap-3 text-left cursor-pointer rounded-xl hover:bg-surface-secondary/60 transition-colors"
       >
         <div className={TEXT_BLOCK}>
           <div className="flex items-center gap-2 min-w-0">
-            <span className="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-red-500 text-white shadow-xs shrink-0">
-              Lab FAT
-            </span>
-            <span className="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900/40 shrink-0">
-              {paper.slot}
-            </span>
-            <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit truncate">
-              {paper.courseTitle || paper.courseCode}
-            </h3>
+            <span className="text-xs font-bold text-red-700 dark:text-red-300 shrink-0">Lab FAT</span>
+            <span className="text-xs font-semibold text-text-muted shrink-0">{paper.slot}</span>
+            <h3 className="text-sm font-bold text-text-heading truncate">{paper.courseTitle || paper.courseCode}</h3>
           </div>
-          <div className="mt-1 flex items-center gap-3 text-xs text-zinc-600 dark:text-zinc-400 font-semibold min-w-0">
+          <div className="mt-1 flex items-center gap-3 text-xs text-text-secondary font-medium min-w-0">
             <span className="inline-flex items-center gap-1 shrink-0">
-              <Clock className="w-3.5 h-3.5 text-red-500" />
+              <Clock className="w-3.5 h-3.5 shrink-0" />
               {paper.examTime || time || "Time TBA"}
             </span>
             <span className="inline-flex items-center gap-1 truncate">
-              <Building className="w-3.5 h-3.5 text-red-500 shrink-0" />
+              <Building className="w-3.5 h-3.5 shrink-0" />
               {paper.venue || "Venue TBA"}
             </span>
           </div>
         </div>
         <ChevronDown
-          className={`w-4 h-4 text-zinc-400 shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+          className={`w-4 h-4 text-text-muted shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
         />
       </button>
       <AnimatePresence initial={false}>
@@ -190,29 +184,23 @@ function LabFatExamSlot({
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.22, ease: "easeInOut" }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
             className="overflow-hidden"
           >
-            <div className="px-4 pb-3.5 pt-2.5 border-t border-red-200/60 dark:border-red-900/40 grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
-              <p className="text-zinc-500 dark:text-zinc-400">
-                Session{" "}
-                <span className="block font-bold text-zinc-800 dark:text-zinc-200">{paper.examSession || "—"}</span>
+            <div className="mt-1 pt-3 border-t border-border-muted grid grid-cols-2 gap-x-3 gap-y-2 text-xs">
+              <p className="text-text-muted">
+                Session <span className="block font-semibold text-text-heading">{paper.examSession || "—"}</span>
               </p>
-              <p className="text-zinc-500 dark:text-zinc-400">
-                Reporting{" "}
-                <span className="block font-bold text-zinc-800 dark:text-zinc-200">{paper.reportingTime || "—"}</span>
+              <p className="text-text-muted">
+                Reporting <span className="block font-semibold text-text-heading">{paper.reportingTime || "—"}</span>
               </p>
-              <p className="text-zinc-500 dark:text-zinc-400">
+              <p className="text-text-muted">
                 Seat{" "}
-                <span className="block font-bold text-zinc-800 dark:text-zinc-200">
+                <span className="block font-semibold text-text-heading">
                   {paper.seatNo ? `No. ${paper.seatNo}` : "—"}
                 </span>
               </p>
-              <button
-                type="button"
-                onClick={onHallDetails}
-                className="self-center justify-self-end text-xs font-bold text-white bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-xl transition-all shadow-xs cursor-pointer"
-              >
+              <button type="button" onClick={onHallDetails} className={`${GHOST_BUTTON} self-center justify-self-end`}>
                 Hall Details
               </button>
             </div>
@@ -231,22 +219,19 @@ function TimeBasedGreeting() {
 }
 
 function LiveClassBadge({ time, detailed = false }: { time: string; detailed?: boolean }) {
-  const now = useNow();
-  const [, end] = String(time || "")
+  const [, endRaw] = String(time || "")
     .split("-")
     .map((value) => value.trim());
-  const minutesLeft = Math.max(0, parseAttendanceTime(end) - (now.getHours() * 60 + now.getMinutes()));
 
   return (
     <span
       className={
         detailed
-          ? "inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider px-2.5 py-0.8 rounded-xl bg-emerald-500 text-white shadow-xs"
-          : "inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500 text-white shrink-0 shadow-2xs"
+          ? "inline-flex items-center gap-1.5 text-xs font-semibold px-2 py-0.5 rounded-lg bg-surface-tertiary dark:bg-surface-secondary text-text-secondary border border-border-muted dark:border-border shrink-0"
+          : "inline-flex items-center gap-1 text-xs font-semibold px-1.5 py-0.5 rounded-md bg-surface-tertiary dark:bg-surface-secondary text-text-secondary shrink-0"
       }
     >
-      <span className={detailed ? "w-1.5 h-1.5 rounded-full bg-white" : "w-1 h-1 rounded-full bg-white"} />
-      Live ({minutesLeft}m{detailed ? " left" : ""})
+      Now · ends {endRaw || "—"}
     </span>
   );
 }
@@ -266,18 +251,10 @@ function LiveClassProgress({
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
   const progressPct = Math.min(100, Math.max(0, ((currentMinutes - start) / duration) * 100));
 
-  if (variant === "compact-background") {
+  if (variant === "compact-background" || variant === "detailed-background") {
     return (
       <div
-        className="absolute inset-0 bg-gradient-to-r from-indigo-500/10 via-indigo-500/15 to-emerald-500/15 pointer-events-none transition-all duration-700 ease-linear"
-        style={{ width: `${progressPct}%` }}
-      />
-    );
-  }
-  if (variant === "detailed-background") {
-    return (
-      <div
-        className="absolute inset-0 bg-gradient-to-r from-indigo-500/10 via-indigo-500/15 to-violet-500/20 pointer-events-none transition-all duration-700 ease-linear"
+        className="absolute inset-0 bg-indigo-500/10 pointer-events-none transition-[width] duration-200 ease-out"
         style={{ width: `${progressPct}%` }}
       />
     );
@@ -287,12 +264,12 @@ function LiveClassProgress({
     <div
       className={
         variant === "compact-bar"
-          ? "w-full bg-zinc-100 dark:bg-zinc-800 h-1 rounded-full overflow-hidden"
-          : "w-full bg-zinc-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden mt-1"
+          ? "w-full bg-surface-secondary h-1 rounded-full overflow-hidden"
+          : "w-full bg-surface-secondary h-1.5 rounded-full overflow-hidden mt-1"
       }
     >
       <div
-        className="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full transition-all duration-700 ease-linear"
+        className="h-full bg-indigo-500/70 rounded-full transition-[width] duration-200 ease-out"
         style={{ width: `${progressPct}%` }}
       />
     </div>
@@ -1684,83 +1661,64 @@ export default function SimplifiedMobileHome({
               </div>
             )}
 
-            {/* ── VIEWPORT STATE 1: EXAM SCHEDULE DAY (STICKY & SPACIOUS) ── */}
+            {/* ── VIEWPORT STATE 1: EXAM SCHEDULE DAY ── */}
             {isExamDay ? (
-              <div className="sticky top-4 z-20 space-y-3.5 max-h-[80vh] overflow-y-auto pr-0.5">
+              <div className="space-y-3">
                 {selectedDayMeta.exams.map((ex: any, idx: number) => (
-                  <div
-                    key={`${ex.courseCode}-${ex.classId || idx}`}
-                    className="p-5 sm:p-6 rounded-[28px] bg-gradient-to-br from-red-50 via-white to-amber-50 dark:from-red-950 dark:via-zinc-900 dark:to-amber-950 border border-red-500/30 dark:border-red-800/40 shadow-lg text-left space-y-4"
-                  >
-                    {/* Exam Header */}
+                  <div key={`${ex.courseCode}-${ex.classId || idx}`} className={`${TILE_CARD} space-y-3`}>
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-black uppercase tracking-wider px-3 py-1 rounded-xl bg-red-500 text-white shadow-xs">
-                          {ex.examCategory || "Exam Day"}
-                        </span>
-                        {ex.examSession && (
-                          <span className="text-xs font-extrabold text-red-700 dark:text-red-300 bg-red-100 dark:bg-red-950/50 px-2.5 py-1 rounded-xl border border-red-200 dark:border-red-900/50">
-                            Session: {ex.examSession}
-                          </span>
-                        )}
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className={`${SECTION_CHIP} shrink-0`}>{ex.examCategory || "Exam Day"}</span>
+                        {ex.examSession && <span className={`${SECTION_CHIP} shrink-0`}>Session {ex.examSession}</span>}
                       </div>
-                      <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500">Slot {ex.slot || "—"}</span>
+                      <span className={`${TEXT_CAPTION} shrink-0`}>Slot {ex.slot || "—"}</span>
                     </div>
 
-                    {/* Course Details */}
                     <div>
-                      <h2 className="text-lg sm:text-xl font-black text-zinc-900 dark:text-white font-outfit leading-snug">
+                      <h2 className="text-base sm:text-lg font-bold text-text-heading leading-snug">
                         {ex.courseTitle || "Course Examination"}
                       </h2>
-                      <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400 mt-1">{ex.courseCode}</p>
+                      <p className={`${TEXT_CAPTION} mt-0.5`}>{ex.courseCode}</p>
                     </div>
 
-                    {/* Timing, Venue & Seating Grid */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-red-200/50 dark:border-red-900/30">
-                      <div className="space-y-1.5">
-                        <div className="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 font-semibold">
-                          <Clock className="w-4 h-4 text-red-500 shrink-0" />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-border-muted">
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 text-xs text-text-primary font-medium">
+                          <Clock className="w-4 h-4 text-text-muted shrink-0" />
                           <span>{ex.examTime || "Morning Session"}</span>
                         </div>
                         {ex.reportingTime && (
                           <p className={`${TEXT_CAPTION} pl-6`}>
-                            Reporting:{" "}
-                            <span className="font-bold text-zinc-800 dark:text-zinc-200">{ex.reportingTime}</span>
+                            Reporting: <span className="font-semibold text-text-primary">{ex.reportingTime}</span>
                           </p>
                         )}
                       </div>
 
-                      <div className="space-y-1.5">
-                        <div className="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 font-semibold">
-                          <Building className="w-4 h-4 text-red-500 shrink-0" />
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 text-xs text-text-primary font-medium">
+                          <Building className="w-4 h-4 text-text-muted shrink-0" />
                           <span>
                             Venue:{" "}
-                            <strong className="text-zinc-900 dark:text-white font-bold">
-                              {ex.venue || "Hall Assigned"}
-                            </strong>
+                            <strong className="font-semibold text-text-heading">{ex.venue || "Hall Assigned"}</strong>
                           </span>
                         </div>
                         {(ex.seatNo || ex.seatLocation) && (
                           <p className={`${TEXT_CAPTION} pl-6`}>
-                            Seat:{" "}
-                            <strong className="text-zinc-900 dark:text-white font-bold">No. {ex.seatNo || "—"}</strong>{" "}
-                            ({ex.seatLocation || "Row"})
+                            Seat: <strong className="font-semibold text-text-heading">No. {ex.seatNo || "—"}</strong> (
+                            {ex.seatLocation || "Row"})
                           </p>
                         )}
                       </div>
                     </div>
 
-                    {/* Footer Action */}
-                    <div className="pt-2 flex items-center justify-between">
-                      <span className="text-xs font-bold text-red-600 dark:text-red-400">
-                        No regular lectures on exam day
-                      </span>
+                    <div className="flex items-center justify-between pt-1">
+                      <span className={TEXT_CAPTION}>No regular lectures on exam day</span>
                       <button
                         onClick={() => {
                           setActiveTab("academics");
                           setActiveSubTab("schedule");
                         }}
-                        className="text-xs font-bold text-white bg-red-600 hover:bg-red-700 px-3.5 py-1.5 rounded-xl transition-all shadow-xs cursor-pointer"
+                        className={`${GHOST_BUTTON} px-3 py-1.5`}
                       >
                         Hall Details
                       </button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useSetAtom } from "jotai";
 import {
   allGradesDataAtom,
@@ -24,6 +24,14 @@ import { migrateCustomHomework } from "@/lib/tasksStorage";
 import { storage, getTypedStorageItem } from "@/lib/storage";
 import { hasStoredVtopCredentials } from "./readBootstrapSnapshot";
 import { useAttendanceState } from "./useAttendanceState";
+
+/**
+ * Cache reads are synchronous and tiny, so they belong before the browser's
+ * first paint rather than after it. On the server this falls back to `useEffect`
+ * (no `window`, no layout to paint); on the client the atoms are already set by
+ * the time the shell's first frame is drawn — no spinner, no empty flash.
+ */
+const useHydrateBeforePaint = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 /**
  * Restores browser-persisted state once when the authenticated app mounts.
@@ -51,7 +59,7 @@ export function useAppBootstrap() {
   const setDemoMode = useSetAtom(demoModeAtom);
   const setIsLoggedIn = useSetAtom(isLoggedInAtom);
 
-  useEffect(() => {
+  useHydrateBeforePaint(() => {
     const storedUsername = storage.username.get();
     const storedPassword = storage.password.get();
     const settingsRaw = storage.settings.get();
