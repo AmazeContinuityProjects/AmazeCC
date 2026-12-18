@@ -2,9 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { LogOut, RefreshCw } from "lucide-react";
-import { storage } from "@/lib/storage";
-import { syncEngine } from "@/lib/sync-engine";
+import { GraduationCap, LogOut, RefreshCw, Sparkles } from "lucide-react";
+import { request } from "@/lib/sync-engine/request-layer";
 import { isAuthError } from "@/lib/sync-engine/errors";
 import {
   appendSyncLine,
@@ -12,6 +11,7 @@ import {
   openLoginSyncSession,
   openSyncSession,
 } from "@/lib/sync-engine/sync-session";
+import { predictorData } from "@/lib/predictorData";
 import {
   PREDICTOR_PUBLIC_SEMESTER,
   pickSourceBySample,
@@ -23,7 +23,7 @@ import {
   type EnrolledCourseItem,
 } from "@/components/custom/exams/marks-predictor/useCoursePredictionScope";
 import { getCustomCourses, type CustomCourseMock } from "@/lib/marksPredictorStorage";
-import { IconButton, ToneBadge } from "../shared/primitives";
+import { EmptyPanel, GhostButton, IconButton, ToneBadge } from "../shared/primitives";
 import { useClassStatSources } from "./useClassStatSources";
 
 const MarksPredictorTab = dynamic(() => import("@/components/custom/exams/MarksPredictorTab"), {
@@ -62,42 +62,33 @@ function writeSourceMap(map: Record<string, StatsSource>): void {
   }
 }
 
-/** The semester the stored marks belong to; settings is what the app writes. */
-function readSemesterId(): string {
-  try {
-    const settings = storage.settings.get() as { currSemesterID?: string } | null;
-    if (settings?.currSemesterID) return settings.currSemesterID;
-  } catch {
-    /* storage unavailable */
-  }
-  return PREDICTOR_PUBLIC_SEMESTER.vtopId;
-}
-
 const classIdOf = (value: unknown): string =>
   String(value ?? "")
     .trim()
     .toUpperCase();
 
+/** The semester this page is pinned to; independent of the app's selection. */
+const SEMESTER = PREDICTOR_PUBLIC_SEMESTER;
+
 /**
  * The signed-in predictor page.
  *
- * One full-width column and one subject list: the separate "sources" panel was
- * merged into the predictor, so each subject carries its own A/U choice and
- * predicts against that source's class statistics. Both sources' numbers for
- * the open subject stay visible on its page, so the choice is informed rather
- * than blind.
+ * It is pinned to one semester (Fall 2026-27) and owns its data: marks and
+ * attendance live under the predictor's own localStorage namespace
+ * (`predictorData`), never the app's `marks` / `attendance` keys, so syncing
+ * here cannot overwrite whatever semester the main app has selected. When the
+ * namespace is empty the page asks for a sync instead of pretending to have
+ * courses.
  *
- * Everything is read from the exact localStorage keys the main app writes
- * (`marks`, `marksStats`, `attendance`, settings), and a `storage` listener
- * keeps it live when the app syncs in another tab. Sync runs the app's own
- * engine ops (attendance + marks, then cohort stats) from this page.
+ * Per subject, the statistics source is Auto by default: whichever server
+ * (AmazeCC or UniCC) has the larger sample. A manual pick persists, and the
+ * Courses header offers one button to return every subject to Auto.
  */
 export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void }) {
   const [marksData, setMarksData] = useState<object>({});
-  const [marksStats, setMarksStats] = useState<Record<string, unknown>>({});
   const [attendance, setAttendance] = useState<unknown[]>([]);
   const [customCourses, setCustomCourses] = useState<CustomCourseMock[]>([]);
-  const [semesterId, setSemesterId] = useState<string>(PREDICTOR_PUBLIC_SEMESTER.vtopId);
+  const [hasData, setHasData] = useState(false);
   const [sourceByCourse, setSourceByCourse] = useState<Record<string, StatsSource>>({});
   const [isSyncing, setIsSyncing] = useState(false);
   /** The open subject, read once from the URL (`?course=CODE`). */
@@ -116,17 +107,25 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
   }, []);
 
   const hydrate = useCallback(() => {
-    setMarksData(storage.marks.get() ?? {});
-    setMarksStats((storage.marksStats.get() as Record<string, unknown> | null) ?? {});
-    setAttendance(storage.attendance.get()?.attendance ?? []);
+    const marks = predictorData.marks.get(SEMESTER.vtopId);
+    const att = predictorData.attendance.get(SEMESTER.vtopId);
+    setMarksData(marks ?? {});
+    setAttendance(att?.attendance ?? []);
     setCustomCourses(getCustomCourses());
-    setSemesterId(readSemesterId());
+    setHasData(predictorData.has(SEMESTER.vtopId));
   }, []);
 
   useEffect(() => {
     hydrate();
     setSourceByCourse(readSourceMap());
-    const onStorage = () => hydrate();
+
+    // Another tab may sync or change a source; predictor keys are the shared
+    // context this page owns, and the source map is the one other key it reads.
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== null && !predictorData.owns(event.key) && event.key !== SOURCE_STORAGE_KEY) return;
+      hydrate();
+      setSourceByCourse(readSourceMap());
+    };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, [hydrate]);
@@ -148,7 +147,7 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
     return [...ids].sort();
   }, [enrolledCourses]);
 
-  const { amazecc, unicc } = useClassStatSources(classIds, semesterId);
+  const { amazecc, unicc } = useClassStatSources(classIds, SEMESTER.vtopId);
 
   /** One subject's pooled statistics from one server. */
   const pooledFor = useCallback(
@@ -178,28 +177,23 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
   );
 
   /**
-   * The stats the predictor reads: the app's own payload with each enrolled
-   * class's overall figure overridden by its resolved source. Assessment-level
-   * stats are untouched (UniCC has none; AmazeCC's stay as synced).
+   * The stats the predictor reads: each enrolled class's overall figure from
+   * its resolved source. Assessment-level stats are untouched (UniCC has none;
+   * AmazeCC's stay as synced).
    */
   const mergedStats = useMemo(() => {
-    const merged: Record<string, any> = { ...(marksStats as Record<string, any>) };
+    const merged: Record<string, any> = {};
     for (const course of enrolledCourses) {
       const byClass = sourceForCourse(course) === "unicc" ? unicc.byClass : amazecc.byClass;
       for (const rawId of [course.theoryCourse?.classNbr, course.labCourse?.classNbr]) {
         const classId = classIdOf(rawId);
         const stat = classId ? byClass[classId] : undefined;
         if (!stat || stat.count <= 0) continue;
-        merged[classId] = {
-          ...(merged[classId] ?? {}),
-          count: stat.count,
-          mean: stat.mean,
-          sd: stat.sd,
-        };
+        merged[classId] = { count: stat.count, mean: stat.mean, sd: stat.sd };
       }
     }
     return merged;
-  }, [marksStats, enrolledCourses, sourceForCourse, amazecc, unicc]);
+  }, [enrolledCourses, sourceForCourse, amazecc, unicc]);
 
   const handleSourceChange = useCallback((course: EnrolledCourseItem, source: SourceChoice) => {
     setSourceByCourse((prev) => {
@@ -209,6 +203,12 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
       writeSourceMap(next);
       return next;
     });
+  }, []);
+
+  /** "Auto for all": forget every manual pick in one go. */
+  const handleResetSources = useCallback(() => {
+    setSourceByCourse({});
+    writeSourceMap({});
   }, []);
 
   /** Both servers' numbers for the open subject, so the A/U choice stays visible. */
@@ -234,24 +234,37 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
     [pooledFor],
   );
 
+  /**
+   * Sync the pinned semester's VTOP data into the predictor's own namespace.
+   *
+   * Deliberately the request layer directly, not the `attendanceMarks` engine
+   * op: that op persists into the app's `marks` / `attendance` keys and would
+   * replace the student's selected semester with Fall data.
+   */
   const handleSync = useCallback(async () => {
     if (isSyncing) return;
     setIsSyncing(true);
-    const semester = readSemesterId();
     try {
-      openSyncSession("Grade Predictor Sync");
-      const { attRes, marksRes } = await syncEngine.sync<any>("attendanceMarks", { semesterId: semester });
-      if (attRes) storage.attendance.set(attRes);
-      if (marksRes) storage.marks.set(marksRes);
-      await syncEngine.sync("marksStats", { semesterId: semester }).catch(() => {
-        appendSyncLine("Cohort statistics unavailable, keeping last synced records", "error");
-      });
+      openSyncSession(`${SEMESTER.label} Sync`);
+      appendSyncLine(`Fetching ${SEMESTER.label} attendance & marks…`, "loading");
+      const data = await request(
+        "attendance",
+        { semesterId: SEMESTER.vtopId },
+        { auth: "vtop", retry: { max: 1 }, timeoutMs: 60_000 },
+      );
+      if (!data?.attRes || !data?.marksRes) {
+        throw new Error("VTOP returned no marks for this semester.");
+      }
+      predictorData.attendance.set(SEMESTER.vtopId, data.attRes);
+      predictorData.marks.set(SEMESTER.vtopId, data.marksRes);
+      appendSyncLine(`Saved ${data.marksRes?.courses?.length ?? 0} courses to the predictor's own data.`, "success");
       closeSyncSession(1200, "success");
       hydrate();
     } catch (err) {
       if (isAuthError(err)) {
         openLoginSyncSession();
       } else {
+        appendSyncLine(err instanceof Error ? err.message : String(err), "error");
         closeSyncSession(3000, "error");
       }
     } finally {
@@ -266,7 +279,7 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
       <IconButton
         className="relative hit-expand"
         onClick={handleSync}
-        title={isSyncing ? "Syncing marks and stats…" : "Sync marks and stats"}
+        title={isSyncing ? "Syncing Fall data…" : `Sync ${SEMESTER.shortLabel} data`}
         disabled={isSyncing}
       >
         <RefreshCw className={`w-4 h-4 ${isSyncing ? "animate-spin" : ""}`} />
@@ -279,6 +292,28 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
     </>
   );
 
+  const hasManualSource = Object.keys(sourceByCourse).length > 0;
+  const autoForAll = hasManualSource ? (
+    <GhostButton onClick={handleResetSources} title="Let every subject pick the server with the larger sample">
+      <Sparkles className="w-3.5 h-3.5" />
+      Auto for all
+    </GhostButton>
+  ) : undefined;
+
+  const banner = hasData ? undefined : (
+    <EmptyPanel
+      icon={<GraduationCap className="w-7 h-7" />}
+      title={`No ${SEMESTER.label} data yet`}
+      description={`Sync your Fall attendance and marks to open the predictor. They are stored under the predictor's own key, so your current semester in the app is untouched.`}
+      action={
+        <GhostButton onClick={handleSync} title={`Sync ${SEMESTER.label} data`}>
+          <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}`} />
+          Sync Fall data
+        </GhostButton>
+      }
+    />
+  );
+
   return (
     <div className="w-full pb-12">
       <MarksPredictorTab
@@ -287,6 +322,8 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
         attendance={attendance}
         fullWidth
         standaloneLogo
+        banner={banner}
+        coursesHeaderExtra={autoForAll}
         sourceForCourse={sourceForCourse}
         isSourceAuto={isSourceAuto}
         onSourceChange={handleSourceChange}

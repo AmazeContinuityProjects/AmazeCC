@@ -67,6 +67,10 @@ interface MarksPredictorTabProps {
   courseSourceDetail?: (course: EnrolledCourseItem) => ReactNode;
   /** Extra square action beside the page's own controls (the /predictor Sync). */
   headerActionsExtra?: ReactNode;
+  /** Standalone hosts: an explanatory block above the stat pair (empty data, a notice). */
+  banner?: ReactNode;
+  /** Extra control in the Courses section header, beside Add Subject. */
+  coursesHeaderExtra?: ReactNode;
   /**
    * Standalone hosts: reopen this course on mount. The host reads it from the
    * URL, so a refresh or a shared link lands on the same subject page.
@@ -137,6 +141,8 @@ export default function MarksPredictorTab({
   onSourceChange,
   courseSourceDetail,
   headerActionsExtra,
+  banner,
+  coursesHeaderExtra,
   initialCourseCode,
   onViewChange,
 }: MarksPredictorTabProps) {
@@ -382,6 +388,7 @@ export default function MarksPredictorTab({
       >
         {viewMode === "list" ? (
           <>
+            {banner}
             <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
               {/* SGPA leads the pair. CGPA's badge already reads "Projected"
                   (or "VTOP" while the anchor stands untouched), so its label is
@@ -418,10 +425,13 @@ export default function MarksPredictorTab({
                 title="Courses"
                 count={enrolledCourses.length}
                 right={
-                  <GhostButton onClick={() => setIsAddCustomOpen(true)} title="Add a custom subject">
-                    <Plus className="w-3.5 h-3.5" />
-                    Add Subject
-                  </GhostButton>
+                  <>
+                    {coursesHeaderExtra}
+                    <GhostButton onClick={() => setIsAddCustomOpen(true)} title="Add a custom subject">
+                      <Plus className="w-3.5 h-3.5" />
+                      Add Subject
+                    </GhostButton>
+                  </>
                 }
               />
               <p className="px-1 -mt-1 text-sm text-pretty leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
