@@ -206,6 +206,16 @@ export default function SyncNotification({
     setLoginError(null);
     setIsLoggingIn(true);
 
+    // The app's own selected semester, not a hardcoded latest one: the login
+    // sheet syncs the timetable into the app's storage, and it must be for the
+    // semester the student is actually in.
+    let appSemester = "CH20262705";
+    try {
+      appSemester = (storage.settings.get() as { currSemesterID?: string } | null)?.currSemesterID || appSemester;
+    } catch {
+      /* storage unavailable */
+    }
+
     try {
       // 1. Transition notice from "login" to null so the sheet displays the active sync engine progress
       setSyncNotice(null);
@@ -251,7 +261,7 @@ export default function SyncNotification({
 
         appendSyncLine("Syncing registered timetable snapshot…", "loading");
         try {
-          await syncEngine.sync("timetable", { semesterId: "CH20262705" });
+          await syncEngine.sync("timetable", { semesterId: appSemester });
           appendSyncLine("Registered courses synchronized", "success");
         } catch {
           appendSyncLine("Timetable fetch skipped (best effort)", "info");
@@ -260,7 +270,7 @@ export default function SyncNotification({
       } else {
         appendSyncLine("Returning student — performing quick sync…", "loading");
         try {
-          await syncEngine.sync("timetable", { semesterId: "CH20262705" });
+          await syncEngine.sync("timetable", { semesterId: appSemester });
           appendSyncLine("Registered courses synchronized", "success");
         } catch {
           appendSyncLine("Timetable fetch skipped (best effort)", "info");
@@ -306,7 +316,7 @@ export default function SyncNotification({
       // 6. PostHog registration
       syncCurrentUserPostHogIdentity({
         route: "sync_engine",
-        semester: "CH20262705",
+        semester: appSemester,
         username: cleanUsername,
         authorizedID: creds?.authorizedID,
         extraProperties: {
