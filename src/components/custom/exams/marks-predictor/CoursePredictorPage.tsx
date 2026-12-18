@@ -168,9 +168,21 @@ interface CoursePredictorPageProps {
    * It sits in the boundaries header because that is what it moves.
    */
   sourceControl?: ReactNode;
+  /**
+   * Both sources' numbers for this subject, as compact pills. Rendered in the
+   * same wrapping row as the type/credit badges so the header stays one block
+   * instead of three stacked lines on a phone.
+   */
+  sourceDetail?: ReactNode;
 }
 
-function CoursePredictorPageInner({ course, marksStats, actionsSlotRef, sourceControl }: CoursePredictorPageProps) {
+function CoursePredictorPageInner({
+  course,
+  marksStats,
+  actionsSlotRef,
+  sourceControl,
+  sourceDetail,
+}: CoursePredictorPageProps) {
   const {
     config,
     updateConfig,
@@ -388,7 +400,7 @@ function CoursePredictorPageInner({ course, marksStats, actionsSlotRef, sourceCo
       id: "maximisable",
       label: "Maximisable",
       value: maximisableGrade.letter,
-      sub: `Max possible ${maxPossibleScaled.toFixed(1)} / 100`,
+      sub: `Max ${maxPossibleScaled.toFixed(1)} / 100`,
       tone: maximisableGrade.tone,
     },
     {
@@ -574,6 +586,7 @@ function CoursePredictorPageInner({ course, marksStats, actionsSlotRef, sourceCo
         <ToneBadge tone="violet">
           {prediction.theoryCredits}T + {prediction.labCredits}L
         </ToneBadge>
+        {sourceDetail}
         {actionsEl ? null : (
           <>
             <span className="flex-1" />
