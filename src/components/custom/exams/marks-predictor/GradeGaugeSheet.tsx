@@ -1,9 +1,9 @@
 "use client";
 
 import { useMemo } from "react";
-import { ChevronRight, Gauge, Users } from "lucide-react";
+import { ChevronRight, Gauge, ShieldCheck, Users } from "lucide-react";
 import BottomSheet from "../../shared/BottomSheet";
-import { gradeAt, type ClassStats } from "@/lib/gradeBoundaries";
+import { gradeAt, isRelativeGrading, type ClassStats } from "@/lib/gradeBoundaries";
 import type { CoursePredictionResult } from "@/lib/marksPredictor";
 import { toneForGrade } from "@/lib/gradeHistory";
 import { TONE_TEXT } from "@/lib/uiTokens";
@@ -22,7 +22,12 @@ import type { EnrolledCourseItem } from "./useCoursePredictionScope";
 const R = 84;
 const CX = 100;
 const CY = 100;
-const HUB_R = 26;
+/**
+ * The hub is a dial, not a dot: it has to hold "69.6%" and "GRADE B" without
+ * either touching its edge, so it is sized for the longest pair (three digits
+ * plus a letter grade), not for the needle's base.
+ */
+const HUB_R = 34;
 /** Left-to-right semicircle; `pathLength={100}` makes dash units percentages. */
 const ARC = `M ${CX - R} ${CY} A ${R} ${R} 0 0 1 ${CX + R} ${CY}`;
 
@@ -59,7 +64,7 @@ function MeterGauge({ prediction, classStats }: { prediction: CoursePredictionRe
   const grade = hasMark ? gradeAt(mark, prediction.boundaries) : null;
   const mean = classStats && classStats.count > 0 ? classStats.mean : null;
 
-  const needleTip = polar(mark, R - 20);
+  const needleTip = polar(mark, R - 16);
   const needleTail = polar(mark, HUB_R + 2);
   const meanInner = mean === null ? null : polar(mean, R - 12);
   const meanOuter = mean === null ? null : polar(mean, R + 4);
@@ -153,9 +158,9 @@ function MeterGauge({ prediction, classStats }: { prediction: CoursePredictionRe
       />
       <text
         x={CX}
-        y={CY - 3}
+        y={CY - 4}
         textAnchor="middle"
-        fontSize={17}
+        fontSize={16}
         fontWeight={900}
         className="fill-zinc-900 dark:fill-white font-outfit"
       >
@@ -163,11 +168,11 @@ function MeterGauge({ prediction, classStats }: { prediction: CoursePredictionRe
       </text>
       <text
         x={CX}
-        y={CY + 12}
+        y={CY + 11}
         textAnchor="middle"
-        fontSize={9}
+        fontSize={8.5}
         fontWeight={800}
-        letterSpacing={0.8}
+        letterSpacing={0.4}
         className={hasMark && grade ? `fill-current ${TONE_TEXT[toneForGrade(grade)]}` : "fill-text-muted"}
       >
         {hasMark && grade ? `GRADE ${grade}` : "NO MARKS"}
@@ -190,6 +195,12 @@ export default function GradeGaugeSheet({
   onClose: () => void;
   onOpenDetails: () => void;
 }) {
+  // Absolute-graded courses (soft skills, labs, projects, online courses) never
+  // curve, so the class mean and the synced count carry no meaning there: name
+  // the grading mode instead of showing numbers nobody should read.
+  const isRelative = isRelativeGrading(null, course.courseType);
+  const classContext = isRelative ? classStats : null;
+
   return (
     <BottomSheet
       onClose={onClose}
@@ -202,17 +213,24 @@ export default function GradeGaugeSheet({
       accent="bg-indigo-500/10 text-indigo-500 border-indigo-500/20"
     >
       <div className="space-y-4 px-1 pt-1">
-        <MeterGauge prediction={prediction} classStats={classStats} />
+        <MeterGauge prediction={prediction} classStats={classContext} />
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-text-secondary dark:text-text-muted">
-          <span className="inline-flex items-center gap-1.5">
-            <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            {classStats
-              ? `${classStats.count} synced ${classStats.count === 1 ? "mark" : "marks"}`
-              : "No class data yet"}
-          </span>
-          {classStats ? <span className="tabular-nums">class mean {classStats.mean.toFixed(1)}%</span> : null}
-        </div>
+        {isRelative ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-text-secondary dark:text-text-muted">
+            <span className="inline-flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              {classStats
+                ? `${classStats.count} synced ${classStats.count === 1 ? "mark" : "marks"}`
+                : "No class data yet"}
+            </span>
+            {classStats ? <span className="tabular-nums">class mean {classStats.mean.toFixed(1)}%</span> : null}
+          </div>
+        ) : (
+          <div className="flex items-center gap-1.5 text-xs font-bold text-text-secondary dark:text-text-muted">
+            <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-emerald-500" aria-hidden="true" />
+            Absolute grading
+          </div>
+        )}
 
         <button
           type="button"
