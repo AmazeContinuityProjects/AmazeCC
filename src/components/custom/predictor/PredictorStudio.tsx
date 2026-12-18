@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { LogOut, RefreshCw } from "lucide-react";
 import { storage } from "@/lib/storage";
 import { syncEngine } from "@/lib/sync-engine";
 import { isAuthError } from "@/lib/sync-engine/errors";
@@ -87,7 +87,7 @@ const classIdOf = (value: unknown): string =>
  * keeps it live when the app syncs in another tab. Sync runs the app's own
  * engine ops (attendance + marks, then cohort stats) from this page.
  */
-export default function PredictorStudio() {
+export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void }) {
   const [marksData, setMarksData] = useState<object>({});
   const [marksStats, setMarksStats] = useState<Record<string, unknown>>({});
   const [attendance, setAttendance] = useState<unknown[]>([]);
@@ -231,17 +231,24 @@ export default function PredictorStudio() {
     }
   }, [hydrate, isSyncing]);
 
-  // The page header is the predictor's own; Sync rides its action row as one
-  // more square control instead of a second full-width title row above it.
+  // The page header is the predictor's own; Sync and Sign out ride its action
+  // row as square controls instead of a second full-width title row above it.
   const syncAction = (
-    <IconButton
-      className="relative hit-expand"
-      onClick={handleSync}
-      title={isSyncing ? "Syncing marks and stats…" : "Sync marks and stats"}
-      disabled={isSyncing}
-    >
-      <RefreshCw className={`w-4 h-4 ${isSyncing ? "animate-spin" : ""}`} />
-    </IconButton>
+    <>
+      <IconButton
+        className="relative hit-expand"
+        onClick={handleSync}
+        title={isSyncing ? "Syncing marks and stats…" : "Sync marks and stats"}
+        disabled={isSyncing}
+      >
+        <RefreshCw className={`w-4 h-4 ${isSyncing ? "animate-spin" : ""}`} />
+      </IconButton>
+      {onSignOut ? (
+        <IconButton className="relative hit-expand" onClick={onSignOut} title="Sign out">
+          <LogOut className="w-4 h-4" />
+        </IconButton>
+      ) : null}
+    </>
   );
 
   return (
@@ -251,6 +258,7 @@ export default function PredictorStudio() {
         marksStats={mergedStats}
         attendance={attendance}
         fullWidth
+        standaloneLogo
         sourceForCourse={sourceForCourse}
         onSourceChange={handleSourceChange}
         courseSourceDetail={courseSourceDetail}

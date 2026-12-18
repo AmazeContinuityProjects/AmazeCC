@@ -67,6 +67,12 @@ export interface PageShellProps {
    * standalone routes that own the whole viewport (the grade predictor page).
    */
   width?: "default" | "full";
+  /**
+   * Drop the kicker/title/subtitle block, keeping only the action row. For
+   * standalone shells whose header is a logo plus controls (Friend Finder's
+   * `standaloneLogo` shape).
+   */
+  hideTitle?: boolean;
   /** Extra classes merged onto the shell (the app sets `text-center` globally). */
   className?: string;
   children: ReactNode;
@@ -84,6 +90,7 @@ export default function PageShell({
   selectable = false,
   syncedOps,
   width = "default",
+  hideTitle = false,
   className = "",
   children,
 }: PageShellProps) {
@@ -115,7 +122,7 @@ export default function PageShell({
               {cluster}
             </div>
           ) : null}
-          {titleBlock}
+          {hideTitle ? null : titleBlock}
         </div>
         {children}
       </div>
@@ -126,7 +133,7 @@ export default function PageShell({
     <div className={`${shell} ${className}`.trim()}>
       <div className={`${HEADER_ROOT} ${ACTION_ROW}`}>
         {back}
-        {titleBlock}
+        {hideTitle ? <span className="flex-1" /> : titleBlock}
         {cluster}
       </div>
       {children}
