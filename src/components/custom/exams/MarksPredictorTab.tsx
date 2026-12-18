@@ -22,7 +22,8 @@ import { getAssetPath } from "@/lib/utils";
 import ThemeToggle from "../ThemeToggle";
 import { toneForGrade } from "@/lib/gradeHistory";
 import { predictGpa } from "@/lib/predictorGpa";
-import { manualClassStats } from "@/lib/gradeBoundaries";
+import { manualClassStats, type ClassStats } from "@/lib/gradeBoundaries";
+import { useMediaQuery } from "@/lib/useMediaQuery";
 import { type CoursePredictionResult, computeCoursePrediction } from "@/lib/marksPredictor";
 import {
   deleteCustomCourse,
@@ -40,6 +41,7 @@ import {
   type EnrolledCourseItem,
 } from "./marks-predictor/useCoursePredictionScope";
 import CoursePredictorPage from "./marks-predictor/CoursePredictorPage";
+import GradeGaugeSheet from "./marks-predictor/GradeGaugeSheet";
 
 interface MarksPredictorTabProps {
   marksData: any;
@@ -148,6 +150,13 @@ export default function MarksPredictorTab({
 }: MarksPredictorTabProps) {
   const [viewMode, setViewMode] = useState<"list" | "course">(initialCourseCode ? "course" : "list");
   const [activeCourseCode, setActiveCourseCode] = useState<string>(initialCourseCode ?? "");
+  /** Phones open the gauge sheet first; the full page is its button. */
+  const isMobileViewport = useMediaQuery("(max-width: 767px)");
+  const [gauge, setGauge] = useState<{
+    course: EnrolledCourseItem;
+    prediction: CoursePredictionResult;
+    classStats: ClassStats | null;
+  } | null>(null);
   /** DOM slot in the shell's back-button row; the page portals its controls here. */
   const courseActionsRef = useRef<HTMLDivElement>(null);
   const [customCourses, setCustomCourses] = useState<CustomCourseMock[]>([]);
@@ -283,6 +292,27 @@ export default function MarksPredictorTab({
     setActiveCourseCode(code);
     setViewMode("course");
     onViewChange?.({ mode: "course", courseCode: code });
+  };
+
+  /**
+   * Phones open the gauge sheet first: the list is a scan, and the meter
+   * answers "where am I" without leaving it. The sheet's button opens the
+   * full page. Tablets and desktop keep the direct route.
+   */
+  const openCourseOrGauge = (course: EnrolledCourseItem) => {
+    if (!isMobileViewport) {
+      openCourse(course.courseCode);
+      return;
+    }
+    const stored = getCoursePredictorState(course.courseCode);
+    const classNbr = course.theoryCourse?.classNbr || course.labCourse?.classNbr;
+    const overall = classNbr ? cohortStats?.[classNbr]?.overall : null;
+    setGauge({
+      course,
+      prediction: predictions.get(course.courseCode)!,
+      classStats:
+        manualClassStats(stored?.classStatsOverride) ?? (overall && Number.isFinite(overall.mean) ? overall : null),
+    });
   };
 
   const handleAddCustomCourse = (course: CustomCourseMock) => {
@@ -457,7 +487,7 @@ export default function MarksPredictorTab({
                       <div key={course.courseCode} className="flex items-stretch gap-2.5">
                         <button
                           type="button"
-                          onClick={() => openCourse(course.courseCode)}
+                          onClick={() => openCourseOrGauge(course)}
                           className={`${LIST_ROW} cursor-pointer group flex-1 min-w-0 ${isIgnored ? "opacity-55" : ""}`}
                         >
                           <ListRowText
@@ -585,6 +615,22 @@ export default function MarksPredictorTab({
             onAddCourse={handleAddCustomCourse}
           />
         )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {gauge ? (
+          <GradeGaugeSheet
+            course={gauge.course}
+            prediction={gauge.prediction}
+            classStats={gauge.classStats}
+            onClose={() => setGauge(null)}
+            onOpenDetails={() => {
+              const code = gauge.course.courseCode;
+              setGauge(null);
+              openCourse(code);
+            }}
+          />
+        ) : null}
       </AnimatePresence>
 
       {/* Overall reset — asks before it wipes what every course saved. */}
