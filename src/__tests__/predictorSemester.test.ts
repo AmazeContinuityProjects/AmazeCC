@@ -8,6 +8,7 @@ import {
   groupCatalogByCourse,
   ladderBands,
   nextGrade,
+  pickSourceBySample,
   poolClassStats,
   predictorSemesterForVtopId,
   summarizeSemester,
@@ -103,6 +104,23 @@ describe("poolClassStats", () => {
       { count: 5, mean: Number.NaN, sd: 1 },
     ])!;
     expect(pooled).toEqual({ count: 5, mean: 60, sd: 0 });
+  });
+});
+
+describe("pickSourceBySample", () => {
+  const stats = (count: number) => ({ count, mean: 60, sd: 8 });
+
+  it("picks whichever server has the larger sample", () => {
+    expect(pickSourceBySample(stats(8), stats(31))).toBe("unicc");
+    expect(pickSourceBySample(stats(31), stats(8))).toBe("amazecc");
+  });
+
+  it("keeps AmazeCC on a tie or when one side has no data", () => {
+    expect(pickSourceBySample(stats(12), stats(12))).toBe("amazecc");
+    expect(pickSourceBySample(stats(5), null)).toBe("amazecc");
+    expect(pickSourceBySample(null, stats(5))).toBe("unicc");
+    expect(pickSourceBySample(null, null)).toBe("amazecc");
+    expect(pickSourceBySample(stats(5), stats(0))).toBe("amazecc");
   });
 });
 

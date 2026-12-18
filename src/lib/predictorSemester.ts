@@ -191,6 +191,21 @@ export function poolClassStats(entries: readonly (ClassStatEntry | undefined)[] 
   return { count: total, mean, sd: Math.sqrt(variance) };
 }
 
+/* ── Source choice ───────────────────────────────────────────────────────── */
+
+/** The two servers a subject's statistics can be read from. */
+export type StatsSource = "amazecc" | "unicc";
+
+/**
+ * Which server's statistics to use when the reader has not chosen: the one
+ * with the larger sample. A tie (or no data at all) keeps AmazeCC, the
+ * default. Because both are normally present, this is decided per subject
+ * from the pooled counts, never from a global preference.
+ */
+export function pickSourceBySample(amazecc: ClassStats | null, unicc: ClassStats | null): StatsSource {
+  return (unicc?.count ?? 0) > (amazecc?.count ?? 0) ? "unicc" : "amazecc";
+}
+
 /* ── Ladder ──────────────────────────────────────────────────────────────── */
 
 /**
