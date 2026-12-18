@@ -60,7 +60,9 @@ interface MarksPredictorTabProps {
    * page shows the switch. The host owns the choice and the stats it feeds in.
    */
   sourceForCourse?: (course: EnrolledCourseItem) => "amazecc" | "unicc";
-  onSourceChange?: (course: EnrolledCourseItem, source: "amazecc" | "unicc") => void;
+  /** True while the subject follows the larger sample rather than a choice. */
+  isSourceAuto?: (course: EnrolledCourseItem) => boolean;
+  onSourceChange?: (course: EnrolledCourseItem, source: "amazecc" | "unicc" | "auto") => void;
   /** Extra line above the course page, e.g. both sources' numbers for this course. */
   courseSourceDetail?: (course: EnrolledCourseItem) => ReactNode;
   /** Extra square action beside the page's own controls (the /predictor Sync). */
@@ -131,6 +133,7 @@ export default function MarksPredictorTab({
   fullWidth = false,
   standaloneLogo = false,
   sourceForCourse,
+  isSourceAuto,
   onSourceChange,
   courseSourceDetail,
   headerActionsExtra,
@@ -423,7 +426,7 @@ export default function MarksPredictorTab({
               />
               <p className="px-1 -mt-1 text-sm text-pretty leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
                 Sorted by where you have the most room to improve. Tap one to simulate it.
-                {sourceForCourse ? " A/U shows which server's statistics each subject reads." : ""}
+                {sourceForCourse ? " A/U shows each subject's stats source; Auto picks the larger sample." : ""}
               </p>
 
               {enrolledCourses.length === 0 ? (
@@ -529,12 +532,13 @@ export default function MarksPredictorTab({
                 sourceDetail={courseSourceDetail?.(activeCourse)}
                 sourceControl={
                   sourceForCourse && onSourceChange ? (
-                    <SegmentedControl<"amazecc" | "unicc">
+                    <SegmentedControl<"auto" | "amazecc" | "unicc">
                       options={[
+                        { value: "auto", label: "Auto", title: "Use whichever server has the larger sample" },
                         { value: "amazecc", label: "AmazeCC" },
                         { value: "unicc", label: "UniCC" },
                       ]}
-                      value={sourceForCourse(activeCourse)}
+                      value={isSourceAuto?.(activeCourse) ? "auto" : sourceForCourse(activeCourse)}
                       onChange={(value) => onSourceChange(activeCourse, value)}
                     />
                   ) : undefined

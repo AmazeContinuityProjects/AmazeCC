@@ -12,7 +12,12 @@ import {
   openLoginSyncSession,
   openSyncSession,
 } from "@/lib/sync-engine/sync-session";
-import { PREDICTOR_PUBLIC_SEMESTER, poolClassStats } from "@/lib/predictorSemester";
+import {
+  PREDICTOR_PUBLIC_SEMESTER,
+  pickSourceBySample,
+  poolClassStats,
+  type StatsSource,
+} from "@/lib/predictorSemester";
 import {
   buildEnrolledCourses,
   type EnrolledCourseItem,
@@ -30,7 +35,7 @@ const MarksPredictorTab = dynamic(() => import("@/components/custom/exams/MarksP
   ),
 });
 
-type StatsSource = "amazecc" | "unicc";
+type SourceChoice = StatsSource | "auto";
 
 /** Per-subject stats source survives visits; it is a preference, not session state. */
 const SOURCE_STORAGE_KEY = "amazecc_predictor_stats_source";
@@ -145,16 +150,42 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
 
   const { amazecc, unicc } = useClassStatSources(classIds, semesterId);
 
+  /** One subject's pooled statistics from one server. */
+  const pooledFor = useCallback(
+    (course: EnrolledCourseItem, source: StatsSource) => {
+      const byClass = source === "unicc" ? unicc.byClass : amazecc.byClass;
+      const ids = [course.theoryCourse?.classNbr, course.labCourse?.classNbr].map(classIdOf).filter(Boolean);
+      return poolClassStats(ids.map((id) => byClass[id]));
+    },
+    [amazecc, unicc],
+  );
+
+  /**
+   * The source a subject reads: the reader's explicit choice, else whichever
+   * server has the larger sample. The row chip shows this resolved answer, so
+   * the automatic mode is never invisible.
+   */
+  const sourceForCourse = useCallback(
+    (course: EnrolledCourseItem): StatsSource =>
+      sourceByCourse[course.courseCode] ?? pickSourceBySample(pooledFor(course, "amazecc"), pooledFor(course, "unicc")),
+    [sourceByCourse, pooledFor],
+  );
+
+  /** True while the subject is following the largest sample rather than a choice. */
+  const isSourceAuto = useCallback(
+    (course: EnrolledCourseItem) => !sourceByCourse[course.courseCode],
+    [sourceByCourse],
+  );
+
   /**
    * The stats the predictor reads: the app's own payload with each enrolled
-   * class's overall figure overridden by its chosen source. Assessment-level
+   * class's overall figure overridden by its resolved source. Assessment-level
    * stats are untouched (UniCC has none; AmazeCC's stay as synced).
    */
   const mergedStats = useMemo(() => {
     const merged: Record<string, any> = { ...(marksStats as Record<string, any>) };
     for (const course of enrolledCourses) {
-      const source = sourceByCourse[course.courseCode] ?? "amazecc";
-      const byClass = source === "unicc" ? unicc.byClass : amazecc.byClass;
+      const byClass = sourceForCourse(course) === "unicc" ? unicc.byClass : amazecc.byClass;
       for (const rawId of [course.theoryCourse?.classNbr, course.labCourse?.classNbr]) {
         const classId = classIdOf(rawId);
         const stat = classId ? byClass[classId] : undefined;
@@ -168,16 +199,13 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
       }
     }
     return merged;
-  }, [marksStats, enrolledCourses, sourceByCourse, amazecc, unicc]);
+  }, [marksStats, enrolledCourses, sourceForCourse, amazecc, unicc]);
 
-  const sourceForCourse = useCallback(
-    (course: EnrolledCourseItem): StatsSource => sourceByCourse[course.courseCode] ?? "amazecc",
-    [sourceByCourse],
-  );
-
-  const handleSourceChange = useCallback((course: EnrolledCourseItem, source: StatsSource) => {
+  const handleSourceChange = useCallback((course: EnrolledCourseItem, source: SourceChoice) => {
     setSourceByCourse((prev) => {
-      const next = { ...prev, [course.courseCode]: source };
+      const next = { ...prev };
+      if (source === "auto") delete next[course.courseCode];
+      else next[course.courseCode] = source;
       writeSourceMap(next);
       return next;
     });
@@ -186,10 +214,10 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
   /** Both servers' numbers for the open subject, so the A/U choice stays visible. */
   const courseSourceDetail = useCallback(
     (course: EnrolledCourseItem) => {
-      const ids = [course.theoryCourse?.classNbr, course.labCourse?.classNbr].map(classIdOf).filter(Boolean);
-      if (ids.length === 0) return null;
-      const a = poolClassStats(ids.map((id) => amazecc.byClass[id]));
-      const u = poolClassStats(ids.map((id) => unicc.byClass[id]));
+      const hasIds = [course.theoryCourse?.classNbr, course.labCourse?.classNbr].some((id) => classIdOf(id));
+      if (!hasIds) return null;
+      const a = pooledFor(course, "amazecc");
+      const u = pooledFor(course, "unicc");
       // Two pills, no label: they join the header's own wrapping row so the
       // whole line block stays two rows on a phone, not three.
       return (
@@ -203,7 +231,7 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
         </>
       );
     },
-    [amazecc, unicc],
+    [pooledFor],
   );
 
   const handleSync = useCallback(async () => {
@@ -260,6 +288,7 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
         fullWidth
         standaloneLogo
         sourceForCourse={sourceForCourse}
+        isSourceAuto={isSourceAuto}
         onSourceChange={handleSourceChange}
         courseSourceDetail={courseSourceDetail}
         headerActionsExtra={syncAction}
