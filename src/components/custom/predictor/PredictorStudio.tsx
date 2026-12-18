@@ -95,6 +95,20 @@ export default function PredictorStudio() {
   const [semesterId, setSemesterId] = useState<string>(PREDICTOR_PUBLIC_SEMESTER.vtopId);
   const [sourceByCourse, setSourceByCourse] = useState<Record<string, StatsSource>>({});
   const [isSyncing, setIsSyncing] = useState(false);
+  /** The open subject, read once from the URL (`?course=CODE`). */
+  const [initialCourseCode] = useState<string | undefined>(() => {
+    if (typeof window === "undefined") return undefined;
+    return new URLSearchParams(window.location.search).get("course") ?? undefined;
+  });
+
+  // Keep the URL in step with the list/course view: a refresh or a shared link
+  // reopens the same subject, and closing it cleans the parameter up.
+  const handleViewChange = useCallback((view: { mode: "list" | "course"; courseCode: string }) => {
+    const url = new URL(window.location.href);
+    if (view.mode === "course" && view.courseCode) url.searchParams.set("course", view.courseCode);
+    else url.searchParams.delete("course");
+    window.history.replaceState(null, "", url);
+  }, []);
 
   const hydrate = useCallback(() => {
     setMarksData(storage.marks.get() ?? {});
@@ -241,6 +255,8 @@ export default function PredictorStudio() {
         onSourceChange={handleSourceChange}
         courseSourceDetail={courseSourceDetail}
         headerActionsExtra={syncAction}
+        initialCourseCode={initialCourseCode}
+        onViewChange={handleViewChange}
       />
     </div>
   );

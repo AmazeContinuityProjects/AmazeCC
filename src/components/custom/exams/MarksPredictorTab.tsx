@@ -56,6 +56,13 @@ interface MarksPredictorTabProps {
   courseSourceDetail?: (course: EnrolledCourseItem) => ReactNode;
   /** Extra square action beside the page's own controls (the /predictor Sync). */
   headerActionsExtra?: ReactNode;
+  /**
+   * Standalone hosts: reopen this course on mount. The host reads it from the
+   * URL, so a refresh or a shared link lands on the same subject page.
+   */
+  initialCourseCode?: string;
+  /** Reports list/course transitions so the host can keep the URL in step. */
+  onViewChange?: (view: { mode: "list" | "course"; courseCode: string }) => void;
 }
 
 /**
@@ -97,9 +104,11 @@ export default function MarksPredictorTab({
   onSourceChange,
   courseSourceDetail,
   headerActionsExtra,
+  initialCourseCode,
+  onViewChange,
 }: MarksPredictorTabProps) {
-  const [viewMode, setViewMode] = useState<"list" | "course">("list");
-  const [activeCourseCode, setActiveCourseCode] = useState<string>("");
+  const [viewMode, setViewMode] = useState<"list" | "course">(initialCourseCode ? "course" : "list");
+  const [activeCourseCode, setActiveCourseCode] = useState<string>(initialCourseCode ?? "");
   /** DOM slot in the shell's back-button row; the page portals its controls here. */
   const courseActionsRef = useRef<HTMLDivElement>(null);
   const [customCourses, setCustomCourses] = useState<CustomCourseMock[]>([]);
@@ -234,6 +243,7 @@ export default function MarksPredictorTab({
   const openCourse = (code: string) => {
     setActiveCourseCode(code);
     setViewMode("course");
+    onViewChange?.({ mode: "course", courseCode: code });
   };
 
   const handleAddCustomCourse = (course: CustomCourseMock) => {
@@ -286,6 +296,7 @@ export default function MarksPredictorTab({
       onBack={() => {
         if (viewMode === "course") {
           setViewMode("list");
+          onViewChange?.({ mode: "list", courseCode: "" });
           // The course page just saved its what-ifs into this course's storage
           // key; localStorage has no subscription, so the list's prediction
           // memo needs a revision to re-read it — otherwise the subject rows
@@ -505,6 +516,7 @@ export default function MarksPredictorTab({
                   type="button"
                   onClick={() => {
                     setViewMode("list");
+                    onViewChange?.({ mode: "list", courseCode: "" });
                     setRefreshTrigger((r) => r + 1);
                   }}
                   className="mt-3 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
