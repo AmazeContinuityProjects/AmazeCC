@@ -409,7 +409,7 @@ export default function MarksPredictorTab({
               />
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-3 mt-2">
               <SectionHeader
                 icon={FlaskConical}
                 title="Courses"
@@ -441,7 +441,7 @@ export default function MarksPredictorTab({
                     const isIgnored = ignoredCodes.has(course.courseCode);
                     const statsSource = sourceForCourse?.(course);
                     return (
-                      <div key={course.courseCode} className="flex items-stretch gap-1.5">
+                      <div key={course.courseCode} className="flex items-stretch gap-2.5">
                         <button
                           type="button"
                           onClick={() => openCourse(course.courseCode)}
