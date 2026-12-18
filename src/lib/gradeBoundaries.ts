@@ -52,9 +52,7 @@ export const MANUAL_SD_RANGE = [0.5, 50] as const;
  * of range. σ below 0.5 would collapse every band onto the mean; above 50 the
  * whole ladder leaves 0–100.
  */
-export function manualClassStats(
-  override?: { mean?: unknown; sd?: unknown } | null
-): ClassStats | null {
+export function manualClassStats(override?: { mean?: unknown; sd?: unknown } | null): ClassStats | null {
   if (!override) return null;
   const mean = Number(override.mean);
   const sd = Number(override.sd);
@@ -131,9 +129,7 @@ export function effectiveSd(classStats: ClassStats): number {
  * every band at 0%, and every student in the class read as an S. A σ of 0 is
  * allowed (five identical totals happen); the prior gives it a spread.
  */
-export function hasUsableClassStats(
-  classStats?: ClassStats | null
-): classStats is ClassStats {
+export function hasUsableClassStats(classStats?: ClassStats | null): classStats is ClassStats {
   if (classStats?.manual) {
     return Number.isFinite(classStats.mean) && Number.isFinite(classStats.sd) && classStats.sd > 0;
   }
@@ -187,11 +183,11 @@ export function isEarlyEstimate(classStats?: ClassStats | null): boolean {
  * the class roll — and VIT theory classes are normally far larger, so curving
  * courses are assumed to be above it.
  */
-export function isRelativeGrading(
-  _courseSystem?: string | null,
-  courseType?: string | null
-): boolean {
-  const type = String(courseType ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+export function isRelativeGrading(_courseSystem?: string | null, courseType?: string | null): boolean {
+  const type = String(courseType ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
   if (!type) return false;
   if (type.includes("theory")) return true;
   return type === "embedded" || type === "embedded lab";
@@ -233,9 +229,8 @@ export function estimateTopShareCutoff(mean: number, sd: number): number {
 /** ln Γ(x), Lanczos (g = 7, n = 9); accurate to ~15 digits for x > 0. */
 function lnGamma(x: number): number {
   const c = [
-    0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
-    -176.61502916214059, 12.507343278686905, -0.13857109526572012,
-    9.9843695780195716e-6, 1.5056327351493116e-7,
+    0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059,
+    12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7,
   ];
   if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - lnGamma(1 - x);
   x -= 1;
@@ -299,9 +294,11 @@ function gammaQuantile(p: number, shape: number): number {
  *
  * - Every rung is a σ step from the class mean — S at +1.5σ, A at +0.5σ,
  *   B at −0.5σ, C at −1σ, D at −1.5σ, E at −2σ.
- * - S sits at `mean + 1.5σ` itself. Table 5 prints "with a minimum of 90%
- *   total marks", but that floor (and the fixed S ceilings with it) is
- *   suspended in practice, so on a hard paper S can sit well below 90.
+ * - S sits at `mean + 1.5σ` itself, with a floor of 80: Table 5 prints
+ *   "with a minimum of 90% total marks", but that floor (and the fixed S
+ *   ceilings with it) is suspended in practice, and an 80 aggregate is the
+ *   adopted minimum for the top grade. On a hard paper S can therefore sit
+ *   well below 90, but never below 80.
  * - When `mean + 1.5σ` passes 100 the regulations switch S to a rank: "the
  *   maximum of 3 or the top 5% students who have scored ≥ 80 marks in
  *   aggregate" — estimated in `estimateTopShareCutoff`. The same rule covers
@@ -320,16 +317,15 @@ function gammaQuantile(p: number, shape: number): number {
  *   of contributors cannot swing the bands); fewer than `MIN_CURVE_SAMPLE`
  *   contributors → the absolute ladder.
  */
-export function buildGradeBoundaries(
-  classStats?: ClassStats | null,
-  relative?: boolean
-): GradedBoundary[] {
+export function buildGradeBoundaries(classStats?: ClassStats | null, relative?: boolean): GradedBoundary[] {
   const stats = relative ? effectiveClassStats(classStats) : null;
   if (!stats) return ABSOLUTE_GRADE_BOUNDARIES;
 
   const { mean, sd } = stats;
   const sRaw = Math.round(mean + 1.5 * sd);
-  const sBoundary = sRaw > 100 ? estimateTopShareCutoff(mean, sd) : sRaw;
+  // S never sits below 80: the σ line can sink on a hard class, but the top
+  // grade still needs a solid aggregate.
+  const sBoundary = Math.max(80, sRaw > 100 ? estimateTopShareCutoff(mean, sd) : sRaw);
 
   const raw: Array<[GradedBoundary["grade"], number]> = [
     ["S", sBoundary],
@@ -363,7 +359,7 @@ export function buildGradeBoundaries(
  */
 export function gradeAt(
   pct: number,
-  boundaries: GradedBoundary[] = ABSOLUTE_GRADE_BOUNDARIES
+  boundaries: GradedBoundary[] = ABSOLUTE_GRADE_BOUNDARIES,
 ): GradedBoundary["grade"] {
   // The epsilon keeps float noise (80.00000000001 from a weighted sum) from
   // ceiling a whole-number total up a mark.

@@ -140,7 +140,8 @@ describe("courseLadder", () => {
   it("curves a theory course once the sample is usable", () => {
     const curved = courseLadder({ count: 40, mean: 65, sd: 9 }, "Theory Only");
     expect(curved[0].grade).toBe("S");
-    expect(curved[0].limit).toBe(Math.round(65 + 1.5 * expectEffectiveSd(9, 40)));
+    // S rides the σ line but never sits below 80.
+    expect(curved[0].limit).toBe(Math.max(80, Math.round(65 + 1.5 * expectEffectiveSd(9, 40))));
   });
 
   it("falls back to the absolute ladder below the sample floor or for lab-only", () => {

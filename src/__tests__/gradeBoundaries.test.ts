@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  ABSOLUTE_GRADE_BOUNDARIES,
-  buildGradeBoundaries,
-  gradeAt,
-  isRelativeGrading,
-} from "../lib/gradeBoundaries";
+import { ABSOLUTE_GRADE_BOUNDARIES, buildGradeBoundaries, gradeAt, isRelativeGrading } from "../lib/gradeBoundaries";
 import { estimateGrade } from "../lib/marksPredictor";
 import { checkIsRelative } from "../components/custom/exams/courseHelpers";
 
@@ -61,11 +56,10 @@ describe("buildGradeBoundaries — the shifted ladder", () => {
   });
 
   it("shifts bands to mean ± σ under a curve", () => {
-    // mean 55 sd 12: S = round(mean+1.5σ) = 73 — the 90% floor is suspended,
-    // so S rides the σ line; A → mean+0.5σ = 61; B → 49; C → 43; D → 37;
-    // E → 31.
+    // mean 55 sd 12: S = round(mean+1.5σ) = 73, floored to 80; A → mean+0.5σ
+    // = 61; B → 49; C → 43; D → 37; E → 31.
     expect(buildGradeBoundaries(stats(55, 12), true)).toEqual([
-      { grade: "S", limit: 73 },
+      { grade: "S", limit: 80 },
       { grade: "A", limit: 61 },
       { grade: "B", limit: 49 },
       { grade: "C", limit: 43 },
@@ -75,28 +69,23 @@ describe("buildGradeBoundaries — the shifted ladder", () => {
     ]);
   });
 
-  it("leaves S free of the suspended 90% floor", () => {
-    // A brutal class (mean 30, σ ≈ 10.1 pooled) puts S at round(45.2) = 45.
-    expect(buildGradeBoundaries(stats(30, 10), true)[0]).toEqual({ grade: "S", limit: 45 });
-    // A strong one: mean 80 σ 8 → 92.
+  it("keeps S at 80 or above", () => {
+    // A brutal class (mean 30, σ ≈ 10.1 pooled) would put S at round(45.2) =
+    // 45 on the σ line alone; the 80 floor wins.
+    expect(buildGradeBoundaries(stats(30, 10), true)[0]).toEqual({ grade: "S", limit: 80 });
+    // A strong one: mean 80 σ 8 → 92, above the floor.
     expect(buildGradeBoundaries(stats(80, 8), true)[0]).toEqual({ grade: "S", limit: 92 });
   });
 
   it("falls back to the absolute ladder below 5 contributors", () => {
-    expect(buildGradeBoundaries({ count: 4, mean: 55, sd: 12 }, true)).toBe(
-      ABSOLUTE_GRADE_BOUNDARIES
-    );
-    expect(buildGradeBoundaries({ count: 5, mean: 55, sd: 12 }, true)).not.toBe(
-      ABSOLUTE_GRADE_BOUNDARIES
-    );
+    expect(buildGradeBoundaries({ count: 4, mean: 55, sd: 12 }, true)).toBe(ABSOLUTE_GRADE_BOUNDARIES);
+    expect(buildGradeBoundaries({ count: 5, mean: 55, sd: 12 }, true)).not.toBe(ABSOLUTE_GRADE_BOUNDARIES);
   });
 
   it("does not curve on the server's empty placeholder", () => {
     // A class nobody synced comes back { count: 0, mean: 0, sd: 0 }. Curving
     // on it put every band at 0 and called every student an S.
-    expect(buildGradeBoundaries({ count: 0, mean: 0, sd: 0 }, true)).toBe(
-      ABSOLUTE_GRADE_BOUNDARIES
-    );
+    expect(buildGradeBoundaries({ count: 0, mean: 0, sd: 0 }, true)).toBe(ABSOLUTE_GRADE_BOUNDARIES);
     // Five identical totals (σ 0) still curve: the pooled σ gives them a spread.
     expect(buildGradeBoundaries(stats(70, 0), true)).not.toBe(ABSOLUTE_GRADE_BOUNDARIES);
   });
