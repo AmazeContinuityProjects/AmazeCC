@@ -300,6 +300,17 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
     </GhostButton>
   ) : undefined;
 
+  // The list is Fall-only by construction (its own storage namespace); say so
+  // so nobody reads it as the app's currently selected semester.
+  const semesterNotice = (
+    <div className="flex flex-wrap items-center gap-2 px-1">
+      <ToneBadge tone="indigo">{SEMESTER.shortLabel} only</ToneBadge>
+      <span className="text-xs font-medium text-text-secondary dark:text-text-muted">
+        Showing {SEMESTER.vtopId}. Your app&apos;s selected semester is not read here.
+      </span>
+    </div>
+  );
+
   const banner = hasData ? undefined : (
     <EmptyPanel
       icon={<GraduationCap className="w-7 h-7" />}
@@ -322,7 +333,7 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
         attendance={attendance}
         fullWidth
         standaloneLogo
-        banner={banner}
+        banner={banner ?? semesterNotice}
         coursesHeaderExtra={autoForAll}
         sourceForCourse={sourceForCourse}
         isSourceAuto={isSourceAuto}

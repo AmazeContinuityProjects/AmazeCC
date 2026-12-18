@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { api } from "@/lib/sync-engine";
 import { chunkClassIds, poolClassStats, type ClassStatEntry } from "@/lib/predictorSemester";
 import { UNICC_API_URL } from "@/lib/unicc-fallback";
 
@@ -16,7 +17,6 @@ import { UNICC_API_URL } from "@/lib/unicc-fallback";
  * not blank the other's column. A class nobody synced is simply absent, never
  * a zero row.
  */
-const workerBase = (process.env.NEXT_PUBLIC_WORKER_BASE || "https://cache.amazecc.com").replace(/\/+$/, "");
 const MAX_UNICC_IN_FLIGHT = 4;
 const REQUEST_TIMEOUT_MS = 8_000;
 
@@ -83,15 +83,14 @@ export function useClassStatSources(classIds: readonly string[], semesterId: str
       let failed = 0;
       for (const chunk of chunkClassIds(classIds)) {
         try {
-          const url = new URL(`${workerBase}/marks/stats`);
-          url.searchParams.set("classIds", chunk.join(","));
-          url.searchParams.set("semesterId", semesterId);
-          const response = await fetch(url.toString(), { signal: requestSignal(controller.signal) });
-          if (!response.ok) throw new Error(`HTTP ${response.status}`);
-          const payload = (await response.json()) as {
-            success?: boolean;
-            stats?: Record<string, ClassStatEntry>;
-          };
+          // The public request-layer client, like every component call: it
+          // resolves marks/stats to the cache worker and carries the dedupe.
+          const payload = (await api("marks/stats", {
+            method: "GET",
+            query: { classIds: chunk.join(","), semesterId },
+            auth: "none",
+            signal: requestSignal(controller.signal),
+          })) as { success?: boolean; stats?: Record<string, ClassStatEntry> };
           if (!payload?.success || !payload.stats) throw new Error("Unexpected stats payload.");
           Object.assign(byClass, payload.stats);
         } catch {
