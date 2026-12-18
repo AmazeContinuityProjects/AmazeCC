@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GraduationCap, LogOut, RefreshCw, Sparkles } from "lucide-react";
 import { request } from "@/lib/sync-engine/request-layer";
 import { isAuthError } from "@/lib/sync-engine/errors";
@@ -10,7 +10,9 @@ import {
   closeSyncSession,
   openLoginSyncSession,
   openSyncSession,
+  useSyncSession,
 } from "@/lib/sync-engine/sync-session";
+import { storage } from "@/lib/storage";
 import { predictorData } from "@/lib/predictorData";
 import {
   PREDICTOR_PUBLIC_SEMESTER,
@@ -91,6 +93,12 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
   const [hasData, setHasData] = useState(false);
   const [sourceByCourse, setSourceByCourse] = useState<Record<string, StatsSource>>({});
   const [isSyncing, setIsSyncing] = useState(false);
+  const syncSession = useSyncSession();
+  /** A Fall sync that hit the auth gate, waiting for the sign-in sheet. */
+  const [awaitingLogin, setAwaitingLogin] = useState(false);
+  /** The stored session's timestamp when the sheet opened, to tell a real
+   *  sign-in from a dismissed sheet. */
+  const sessionBeforeLogin = useRef(0);
   /** The open subject, read once from the URL (`?course=CODE`). */
   const [initialCourseCode] = useState<string | undefined>(() => {
     if (typeof window === "undefined") return undefined;
@@ -262,6 +270,8 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
       hydrate();
     } catch (err) {
       if (isAuthError(err)) {
+        sessionBeforeLogin.current = storage.vtopSession.get()?.fetchedAt ?? 0;
+        setAwaitingLogin(true);
         openLoginSyncSession();
       } else {
         appendSyncLine(err instanceof Error ? err.message : String(err), "error");
@@ -271,6 +281,16 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
       setIsSyncing(false);
     }
   }, [hydrate, isSyncing]);
+
+  // The sign-in sheet resolves the auth gate, but it syncs the app's own
+  // semester. Once it closes, retry the Fall fetch if it actually produced a
+  // session (a dismissed sheet must not loop back into the auth error).
+  useEffect(() => {
+    if (!awaitingLogin || syncSession.open) return;
+    setAwaitingLogin(false);
+    const fetchedAt = storage.vtopSession.get()?.fetchedAt ?? 0;
+    if (fetchedAt > sessionBeforeLogin.current) void handleSync();
+  }, [awaitingLogin, syncSession.open, handleSync]);
 
   // The page header is the predictor's own; Sync and Sign out ride its action
   // row as square controls instead of a second full-width title row above it.
