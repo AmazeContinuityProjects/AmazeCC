@@ -1,18 +1,15 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useAtomValue } from "jotai";
 import { demoModeAtom, isLoggedInAtom, showIntroAtom } from "@/store";
 import AppIntroExperience from "./AppIntroExperience";
+// Static, not dynamic: this is the signed-in shell itself. A dynamic import
+// here paints an empty screen on every warm start even when all caches are
+// already in localStorage — the exact "needs a fast connection" feeling.
+import DashboardContent from "../Dashboard";
 import { useDashboardScreenHistory } from "../dashboard/useDashboardScreenHistory";
 import type { IntroLogin } from "../onboarding/OnboardingIntro";
-
-function WorkspaceLoading() {
-  return <div className="min-h-screen bg-slate-50 dark:bg-black" role="status" aria-label="Opening your workspace" />;
-}
-
-const DashboardContent = dynamic(() => import("../Dashboard"), { loading: WorkspaceLoading });
 
 interface AuthenticatedWorkspaceProps {
   handleLogOutRequest: () => void;
@@ -27,6 +24,13 @@ interface AuthenticatedWorkspaceProps {
     initialPhase: "login" | "welcome";
     login: IntroLogin;
   };
+  /**
+   * False only for the pre-hydration frame. The hero must not latch from a
+   * default atom state: a returning student's `isLoggedIn` is set in a layout
+   * effect, and latching `introActive` before that keeps the sign-in screen up
+   * even after the session is restored.
+   */
+  hydrated?: boolean;
 }
 
 /** Owns the signed-in experience boundary and its dashboard history wiring. */
@@ -39,7 +43,7 @@ export default function AuthenticatedWorkspace(props: AuthenticatedWorkspaceProp
   // The intro hero owns sign-in, the first full sync and onboarding, so it is
   // shown whenever there is no session yet — not only on a literal first run
   // (`showIntro`). "Get Started" therefore lands straight on it.
-  const runIntro = showIntro === true || (!isLoggedIn && !demoMode);
+  const runIntro = props.hydrated !== false && (showIntro === true || (!isLoggedIn && !demoMode));
 
   // Once the hero has taken over it must not be yanked away mid-flight: the
   // first login flips `isLoggedIn`, which would otherwise swap the sync screen

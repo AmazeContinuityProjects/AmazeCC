@@ -12,6 +12,7 @@ import {
   ListShell,
   PageShell,
   SectionHeader,
+  SegmentedControl,
   StatTile,
   ToneBadge,
 } from "../shared/primitives";
@@ -42,6 +43,17 @@ interface MarksPredictorTabProps {
   marksStats?: Record<string, any>;
   attendance?: any[];
   setActiveSubTab?: (subTab: string) => void;
+  /** Standalone hosts (the /predictor route) drop the reading-column cap. */
+  fullWidth?: boolean;
+  /**
+   * Standalone hosts that offer two stats sources: which source a subject's
+   * prediction reads. When set, each row carries an A/U chip and the course
+   * page shows the switch. The host owns the choice and the stats it feeds in.
+   */
+  sourceForCourse?: (course: EnrolledCourseItem) => "amazecc" | "unicc";
+  onSourceChange?: (course: EnrolledCourseItem, source: "amazecc" | "unicc") => void;
+  /** Extra line above the course page, e.g. both sources' numbers for this course. */
+  courseSourceDetail?: (course: EnrolledCourseItem) => ReactNode;
 }
 
 /**
@@ -78,6 +90,10 @@ export default function MarksPredictorTab({
   marksStats = {},
   attendance = [],
   setActiveSubTab,
+  fullWidth = false,
+  sourceForCourse,
+  onSourceChange,
+  courseSourceDetail,
 }: MarksPredictorTabProps) {
   const [viewMode, setViewMode] = useState<"list" | "course">("list");
   const [activeCourseCode, setActiveCourseCode] = useState<string>("");
@@ -263,6 +279,7 @@ export default function MarksPredictorTab({
       eyebrow="Academics · Simulator"
       title={title}
       subtitle={subtitle}
+      width={fullWidth ? "full" : "default"}
       onBack={() => {
         if (viewMode === "course") {
           setViewMode("list");
@@ -308,7 +325,9 @@ export default function MarksPredictorTab({
         )
       }
     >
-      <div className="w-full max-w-3xl mx-auto space-y-3.5 pb-12 animate-in fade-in duration-200 text-left select-none overflow-hidden">
+      <div
+        className={`w-full ${fullWidth ? "" : "max-w-3xl mx-auto"} space-y-3.5 pb-12 animate-in fade-in duration-200 text-left select-none overflow-hidden`}
+      >
         {viewMode === "list" ? (
           <>
             <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
@@ -356,6 +375,7 @@ export default function MarksPredictorTab({
               />
               <p className="px-1 -mt-1 text-sm text-pretty leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
                 Sorted by where you have the most room to improve. Tap one to simulate it.
+                {sourceForCourse ? " A/U shows which server's statistics each subject reads." : ""}
               </p>
 
               {enrolledCourses.length === 0 ? (
@@ -371,6 +391,7 @@ export default function MarksPredictorTab({
                     const prediction = predictions.get(course.courseCode)!;
                     const deficit = prediction.pointsLostScaled;
                     const isIgnored = ignoredCodes.has(course.courseCode);
+                    const statsSource = sourceForCourse?.(course);
                     return (
                       <div key={course.courseCode} className="flex items-stretch gap-1.5">
                         <button
@@ -389,6 +410,13 @@ export default function MarksPredictorTab({
                               </span>
                               <span className={`block ${MICRO_LABEL}`}>pts lost</span>
                             </span>
+                            {statsSource ? (
+                              // Which server's statistics this subject's
+                              // prediction reads; switched on the course page.
+                              <ToneBadge tone={statsSource === "unicc" ? "violet" : "indigo"} size="sm">
+                                {statsSource === "unicc" ? "U" : "A"}
+                              </ToneBadge>
+                            ) : null}
                             {isIgnored ? (
                               // The pair no longer counts this course, so the
                               // letter yields to the exclusion badge; the row
@@ -445,12 +473,26 @@ export default function MarksPredictorTab({
         ) : (
           <AnimatePresence mode="wait">
             {activeCourse ? (
-              <CoursePredictorPage
-                key={activeCourse.courseCode}
-                course={activeCourse}
-                marksStats={cohortStats}
-                actionsSlotRef={courseActionsRef}
-              />
+              <div key={activeCourse.courseCode} className="space-y-2">
+                {courseSourceDetail?.(activeCourse)}
+                <CoursePredictorPage
+                  course={activeCourse}
+                  marksStats={cohortStats}
+                  actionsSlotRef={courseActionsRef}
+                  sourceControl={
+                    sourceForCourse && onSourceChange ? (
+                      <SegmentedControl<"amazecc" | "unicc">
+                        options={[
+                          { value: "amazecc", label: "AmazeCC" },
+                          { value: "unicc", label: "UniCC" },
+                        ]}
+                        value={sourceForCourse(activeCourse)}
+                        onChange={(value) => onSourceChange(activeCourse, value)}
+                      />
+                    ) : undefined
+                  }
+                />
+              </div>
             ) : (
               <div
                 key="empty"

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-20T00:00:00.000Z",
+  "generatedAt": "2026-12-17T16:46:24.630Z",
   "title": "Design System: AmazeCC",
   "extensions": {
     "colorMeta": {
@@ -168,6 +168,156 @@
           "oklch(0.92 0.07 255)",
           "oklch(0.97 0.03 255)"
         ]
+      },
+      "theme-accent-deep": {
+        "role": "primary",
+        "displayName": "Theme Accent Deep",
+        "canonical": "#0284c7",
+        "tonalRamp": [
+          "oklch(0.30 0.07 240)",
+          "oklch(0.40 0.10 240)",
+          "oklch(0.48 0.12 240)",
+          "oklch(0.55 0.13 240)",
+          "oklch(0.63 0.13 240)",
+          "oklch(0.75 0.10 240)",
+          "oklch(0.88 0.06 240)",
+          "oklch(0.96 0.03 240)"
+        ]
+      },
+      "rose": {
+        "role": "primary",
+        "displayName": "Rose",
+        "canonical": "#e11d48",
+        "tonalRamp": [
+          "oklch(0.32 0.10 15)",
+          "oklch(0.42 0.16 15)",
+          "oklch(0.52 0.20 15)",
+          "oklch(0.59 0.21 15)",
+          "oklch(0.70 0.18 15)",
+          "oklch(0.81 0.13 15)",
+          "oklch(0.91 0.07 15)",
+          "oklch(0.97 0.02 15)"
+        ]
+      },
+      "amber": {
+        "role": "primary",
+        "displayName": "Amber",
+        "canonical": "#d97706",
+        "tonalRamp": [
+          "oklch(0.33 0.08 70)",
+          "oklch(0.45 0.12 70)",
+          "oklch(0.56 0.15 70)",
+          "oklch(0.66 0.16 70)",
+          "oklch(0.75 0.14 70)",
+          "oklch(0.84 0.11 70)",
+          "oklch(0.92 0.06 70)",
+          "oklch(0.97 0.02 70)"
+        ]
+      },
+      "surface-secondary": {
+        "role": "neutral",
+        "displayName": "Surface Secondary",
+        "canonical": "oklch(0.965 0.005 247)",
+        "tonalRamp": [
+          "oklch(0.13 0.027 255)",
+          "oklch(0.18 0.026 255)",
+          "oklch(0.25 0.024 255)",
+          "oklch(0.35 0.024 255)",
+          "oklch(0.42 0.023 255)",
+          "oklch(0.52 0.02 255)",
+          "oklch(0.68 0.015 255)",
+          "oklch(0.965 0.004 247)"
+        ]
+      },
+      "surface-tertiary": {
+        "role": "neutral",
+        "displayName": "Surface Tertiary",
+        "canonical": "oklch(0.935 0.008 247)",
+        "tonalRamp": [
+          "oklch(0.13 0.027 255)",
+          "oklch(0.18 0.026 255)",
+          "oklch(0.25 0.024 255)",
+          "oklch(0.35 0.024 255)",
+          "oklch(0.42 0.023 255)",
+          "oklch(0.52 0.02 255)",
+          "oklch(0.68 0.015 255)",
+          "oklch(0.935 0.004 247)"
+        ]
+      },
+      "surface-raised": {
+        "role": "neutral",
+        "displayName": "Surface Raised",
+        "canonical": "oklch(1 0 0)",
+        "tonalRamp": [
+          "oklch(0.13 0.027 255)",
+          "oklch(0.18 0.026 255)",
+          "oklch(0.25 0.024 255)",
+          "oklch(0.35 0.024 255)",
+          "oklch(0.42 0.023 255)",
+          "oklch(0.52 0.02 255)",
+          "oklch(0.68 0.015 255)",
+          "oklch(1 0.004 247)"
+        ]
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Strong Border",
+        "canonical": "oklch(0.78 0.011 247)",
+        "tonalRamp": [
+          "oklch(0.30 0.01 247)",
+          "oklch(0.42 0.012 247)",
+          "oklch(0.55 0.012 247)",
+          "oklch(0.66 0.012 247)",
+          "oklch(0.78 0.011 247)",
+          "oklch(0.86 0.009 247)",
+          "oklch(0.93 0.006 247)",
+          "oklch(0.97 0.003 247)"
+        ]
+      },
+      "text-primary": {
+        "role": "neutral",
+        "displayName": "Primary Ink",
+        "canonical": "oklch(0.25 0.024 255)",
+        "tonalRamp": [
+          "oklch(0.13 0.027 255)",
+          "oklch(0.18 0.026 255)",
+          "oklch(0.25 0.024 255)",
+          "oklch(0.35 0.024 255)",
+          "oklch(0.42 0.023 255)",
+          "oklch(0.52 0.02 255)",
+          "oklch(0.68 0.015 255)",
+          "oklch(0.985 0.004 247)"
+        ]
+      },
+      "text-secondary": {
+        "role": "neutral",
+        "displayName": "Secondary Ink",
+        "canonical": "oklch(0.42 0.023 255)",
+        "tonalRamp": [
+          "oklch(0.13 0.027 255)",
+          "oklch(0.18 0.026 255)",
+          "oklch(0.25 0.024 255)",
+          "oklch(0.35 0.024 255)",
+          "oklch(0.42 0.023 255)",
+          "oklch(0.52 0.02 255)",
+          "oklch(0.68 0.015 255)",
+          "oklch(0.985 0.004 247)"
+        ]
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "oklch(0.52 0.02 255)",
+        "tonalRamp": [
+          "oklch(0.13 0.027 255)",
+          "oklch(0.18 0.026 255)",
+          "oklch(0.25 0.024 255)",
+          "oklch(0.35 0.024 255)",
+          "oklch(0.42 0.023 255)",
+          "oklch(0.52 0.02 255)",
+          "oklch(0.68 0.015 255)",
+          "oklch(0.985 0.004 247)"
+        ]
       }
     },
     "typographyMeta": {
@@ -175,10 +325,22 @@
         "displayName": "Display",
         "purpose": "Hero titles and large stat numbers only; DM Sans black, tight tracking."
       },
-      "headline": { "displayName": "Headline", "purpose": "Section headings and page titles." },
-      "title": { "displayName": "Title", "purpose": "Card titles and sub-section labels." },
-      "body": { "displayName": "Body", "purpose": "Primary copy in Geist; neutral and quiet." },
-      "label": { "displayName": "Small Label", "purpose": "Course codes, eyebrows, badges, uppercase action caps." }
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings and page titles."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card titles and sub-section labels."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Primary copy in Geist; neutral and quiet."
+      },
+      "label": {
+        "displayName": "Small Label",
+        "purpose": "Course codes, eyebrows, badges, uppercase action caps."
+      }
     },
     "shadows": [
       {
@@ -186,7 +348,11 @@
         "value": "0 1px 2px color-mix(in oklab, var(--text-heading) 8%, transparent)",
         "purpose": "Default for `.solid-card` list shells and resting surfaces."
       },
-      { "name": "surface-card-rest", "value": "0 1px 3px rgba(0, 0, 0, 0.05)", "purpose": "Resting `.surface-card`." },
+      {
+        "name": "surface-card-rest",
+        "value": "0 1px 3px rgba(0, 0, 0, 0.05)",
+        "purpose": "Resting `.surface-card`."
+      },
       {
         "name": "surface-card-hover",
         "value": "0 4px 12px rgba(0, 0, 0, 0.08)",
@@ -209,10 +375,26 @@
       }
     ],
     "motion": [
-      { "name": "fast", "value": "150ms", "purpose": "Hover states and buttons." },
-      { "name": "standard", "value": "250ms", "purpose": "Panels and navigation." },
-      { "name": "slow", "value": "350ms", "purpose": "Dialogs and large transitions." },
-      { "name": "ease-emphasized", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Slide-up entry animations." },
+      {
+        "name": "fast",
+        "value": "150ms",
+        "purpose": "Hover states and buttons."
+      },
+      {
+        "name": "standard",
+        "value": "250ms",
+        "purpose": "Panels and navigation."
+      },
+      {
+        "name": "slow",
+        "value": "350ms",
+        "purpose": "Dialogs and large transitions."
+      },
+      {
+        "name": "ease-emphasized",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Slide-up entry animations."
+      },
       {
         "name": "ease-press",
         "value": "cubic-bezier(0.2, 0.8, 0.2, 1)",
@@ -220,10 +402,22 @@
       }
     ],
     "breakpoints": [
-      { "name": "sm", "value": "640px" },
-      { "name": "md", "value": "768px" },
-      { "name": "lg", "value": "1024px" },
-      { "name": "xl", "value": "1280px" }
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
     ]
   },
   "components": [
@@ -290,6 +484,20 @@
       "description": "Signature semi-pill page header: flat pastel tint anchored to the top, black DM Sans title, action buttons on the right.",
       "html": "<header class=\"ds-page-header\"><div><p class=\"ds-page-header-eyebrow\">ACADEMICS</p><h1 class=\"ds-page-header-title\">Weekly attendance</h1></div><button class=\"ds-page-header-action\">REFRESH</button></header>",
       "css": ".ds-page-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 24px; border: 1px solid var(--border-muted, #dedee3); border-top: none; border-radius: 0 0 16px 16px; background: color-mix(in oklab, var(--theme-accent, #0ea5e9) 8%, var(--surface-secondary, #f5f5f7)); box-shadow: 0 2px 8px rgba(0,0,0,0.05); } .ds-page-header-eyebrow { margin: 0 0 4px; font-family: var(--font-geist, sans-serif); font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-muted, #85858f); } .ds-page-header-title { margin: 0; font-family: var(--font-dm-sans, sans-serif); font-size: 24px; font-weight: 900; letter-spacing: -0.02em; color: var(--text-heading, #2e2e37); } .ds-page-header-action { flex: none; padding: 8px 14px; border: 1px solid var(--border-muted, #dedee3); border-radius: 8px; background: var(--surface, #fff); color: var(--theme-accent, #0ea5e9); font-family: var(--font-geist, sans-serif); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; cursor: pointer; transition: background-color 150ms ease; } .ds-page-header-action:hover { background: var(--surface-hover, #f4f4f6); } .ds-page-header-action:focus-visible { outline: 2px solid var(--theme-accent, #0ea5e9); outline-offset: 2px; }"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "description": "Floating bottom pill on phones, sidebar on desktop; the active item is the only accented element.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-nav-item-active\" href=\"#\">Home</a><a class=\"ds-nav-item\" href=\"#\">Academics</a></nav>",
+      "css": ".ds-nav { display: inline-flex; align-items: center; gap: 4px; padding: 6px; border: 1px solid var(--border-muted, #dedee3); border-radius: 24px; background: var(--surface, #fff); box-shadow: 0 2px 8px rgba(0,0,0,0.10); } .ds-nav-item { padding: 8px 14px; border-radius: 8px; color: var(--text-secondary, #6b6b76); font-family: var(--font-geist, sans-serif); font-size: 13px; font-weight: 600; text-decoration: none; transition: background-color 150ms ease, color 150ms ease; } .ds-nav-item:hover { background: var(--surface-hover, #f4f4f6); color: var(--text-primary, #40404a); } .ds-nav-item-active { background: color-mix(in oklab, var(--theme-accent, #0ea5e9) 14%, transparent); color: var(--theme-accent, #0ea5e9); } .ds-nav-item:focus-visible { outline: 2px solid var(--theme-accent, #0ea5e9); outline-offset: 2px; }"
+    },
+    {
+      "name": "Material 3 Slider",
+      "kind": "custom",
+      "description": "Signature 14px pill track with an accent fill and an 8px dot thumb that swells while dragging.",
+      "html": "<label class=\"ds-slider\"><span class=\"ds-slider-track\"><span class=\"ds-slider-fill\"></span><span class=\"ds-slider-thumb\"></span></span></label>",
+      "css": ".ds-slider { display: block; width: 100%; cursor: pointer; } .ds-slider-track { position: relative; display: block; height: 14px; border-radius: 999px; background: #e4e4e7; } .ds-slider-fill { position: absolute; inset: 0 40% 0 0; border-radius: 999px; background: var(--theme-accent, #0ea5e9); } .ds-slider-thumb { position: absolute; top: 50%; left: 60%; width: 20px; height: 20px; transform: translate(-50%, -50%); border-radius: 999px; background: radial-gradient(circle, var(--theme-accent, #0ea5e9) 0 4px, transparent 4.5px); transition: transform 150ms ease; } .ds-slider:hover .ds-slider-thumb { transform: translate(-50%, -50%) scale(1.35); } @media (prefers-color-scheme: dark) { .ds-slider-track { background: #3f3f46; } }"
     }
   ],
   "narrative": {
@@ -305,32 +513,32 @@
     "rules": [
       {
         "name": "The Token-Only Rule",
-        "body": "No hardcoded color in a component. Write the semantic token or the aliased neutral family, never a raw hex or an off-scale step.",
+        "body": "No hardcoded color in a component.",
         "section": "colors"
       },
       {
         "name": "The One-Accent Rule",
-        "body": "One accent per screen. It signals action, selection, or progress; it is never used as a background wash for whole pages or as body text.",
+        "body": "One accent per screen.",
         "section": "colors"
       },
       {
         "name": "The Meaning Rule",
-        "body": "Green / amber / red are attendance and status language (safe / watch / critical) first. They must not be repurposed as decorative category colors.",
+        "body": "Green / amber / red are attendance and status language (safe / watch / critical) first.",
         "section": "colors"
       },
       {
         "name": "The Six-Sizes Rule",
-        "body": "Display 32 / Heading 24 / Subheading 20 / Body 16 / Caption 14 / Label 12 — nothing between, nothing beyond. Use weight and color for emphasis, not a new font size.",
+        "body": "Display 32 / Heading 24 / Subheading 20 / Body 16 / Caption 14 / Label 12 — nothing between, nothing beyond.",
         "section": "typography"
       },
       {
         "name": "The Heavy-Heading Rule",
-        "body": "Headings are font-black in DM Sans with tight tracking; body copy never borrows that weight.",
+        "body": "Headings are `font-black` in DM Sans with tight tracking (`tracking-tight`); body copy never borrows that weight.",
         "section": "typography"
       },
       {
         "name": "The Flat-At-Rest Rule",
-        "body": "Surfaces are flat at rest; a shadow is a response to state (hover, focus, elevation) or a genuine overlay. Never stack shadows to fake importance.",
+        "body": "Surfaces are flat at rest; a shadow is a response to state (hover, focus, elevation) or a genuine overlay.",
         "section": "elevation"
       }
     ],
