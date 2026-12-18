@@ -25,7 +25,9 @@ import {
   X,
   ChevronDown,
   Fingerprint,
+  GraduationCap,
 } from "lucide-react";
+import Link from "next/link";
 
 import { AnimatePresence, m } from "framer-motion";
 import {
@@ -2234,6 +2236,16 @@ export default function SimplifiedMobileHome({
                 <Fingerprint className="w-4 h-4 text-violet-600 dark:text-violet-400" />
                 <span>Biometric Attendance Log</span>
               </button>
+
+              {/* Grade Predictor: the standalone /predictor route, whose own
+                  header reads the same localStorage session as this shell. */}
+              <Link
+                href="/predictor"
+                className="sm:col-span-2 w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-sky-50/80 hover:bg-sky-100/80 dark:bg-sky-950/30 dark:hover:bg-sky-900/40 border border-sky-200/70 dark:border-sky-800/50 text-xs font-bold text-sky-700 dark:text-sky-300 hover:border-sky-300 dark:hover:border-sky-700 shadow-2xs active:scale-[0.98] transition-all cursor-pointer"
+              >
+                <GraduationCap className="w-4 h-4 text-sky-600 dark:text-sky-400" />
+                <span>Grade Predictor</span>
+              </Link>
 
               {/* Bug Report Button below Faculty Schedule */}
               <button
