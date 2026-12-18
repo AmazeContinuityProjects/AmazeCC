@@ -12,13 +12,13 @@ import {
   openLoginSyncSession,
   openSyncSession,
 } from "@/lib/sync-engine/sync-session";
-import { PREDICTOR_PUBLIC_SEMESTER, poolClassStats, predictorSemesterForVtopId } from "@/lib/predictorSemester";
+import { PREDICTOR_PUBLIC_SEMESTER, poolClassStats } from "@/lib/predictorSemester";
 import {
   buildEnrolledCourses,
   type EnrolledCourseItem,
 } from "@/components/custom/exams/marks-predictor/useCoursePredictionScope";
 import { getCustomCourses, type CustomCourseMock } from "@/lib/marksPredictorStorage";
-import { ToneBadge } from "../shared/primitives";
+import { IconButton, ToneBadge } from "../shared/primitives";
 import { useClassStatSources } from "./useClassStatSources";
 
 const MarksPredictorTab = dynamic(() => import("@/components/custom/exams/MarksPredictorTab"), {
@@ -176,16 +176,17 @@ export default function PredictorStudio() {
       if (ids.length === 0) return null;
       const a = poolClassStats(ids.map((id) => amazecc.byClass[id]));
       const u = poolClassStats(ids.map((id) => unicc.byClass[id]));
+      // Two pills, no label: they join the header's own wrapping row so the
+      // whole line block stays two rows on a phone, not three.
       return (
-        <div className="flex flex-wrap items-center gap-2 px-1 text-xs font-bold text-text-secondary dark:text-text-muted">
-          <span>Class stats for this subject</span>
+        <>
           <ToneBadge tone="indigo" size="sm">
             AmazeCC {a ? `μ ${a.mean.toFixed(1)} · n ${a.count}` : "no data"}
           </ToneBadge>
           <ToneBadge tone="violet" size="sm">
             UniCC {u ? `μ ${u.mean.toFixed(1)} · n ${u.count}` : "no data"}
           </ToneBadge>
-        </div>
+        </>
       );
     },
     [amazecc, unicc],
@@ -216,28 +217,21 @@ export default function PredictorStudio() {
     }
   }, [hydrate, isSyncing]);
 
-  const semester = predictorSemesterForVtopId(semesterId);
+  // The page header is the predictor's own; Sync rides its action row as one
+  // more square control instead of a second full-width title row above it.
+  const syncAction = (
+    <IconButton
+      className="relative hit-expand"
+      onClick={handleSync}
+      title={isSyncing ? "Syncing marks and stats…" : "Sync marks and stats"}
+      disabled={isSyncing}
+    >
+      <RefreshCw className={`w-4 h-4 ${isSyncing ? "animate-spin" : ""}`} />
+    </IconButton>
+  );
 
   return (
-    <div className="w-full space-y-4 pb-12">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-        <div className="flex items-center gap-2 min-w-0">
-          <h1 className="text-xl sm:text-2xl font-black font-outfit tracking-tight text-text-heading dark:text-white">
-            Grade Predictor
-          </h1>
-          <ToneBadge tone="indigo">{semester.shortLabel}</ToneBadge>
-        </div>
-        <button
-          type="button"
-          onClick={handleSync}
-          disabled={isSyncing}
-          className="inline-flex items-center justify-center gap-2 rounded-2xl bg-primary hover:bg-primary/90 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 text-primary-foreground font-bold px-5 py-2.5 text-sm shadow-xs transition-all cursor-pointer"
-        >
-          <RefreshCw className={`w-4 h-4 ${isSyncing ? "animate-spin" : ""}`} />
-          {isSyncing ? "Syncing…" : "Sync now"}
-        </button>
-      </div>
-
+    <div className="w-full pb-12">
       <MarksPredictorTab
         marksData={marksData}
         marksStats={mergedStats}
@@ -246,6 +240,7 @@ export default function PredictorStudio() {
         sourceForCourse={sourceForCourse}
         onSourceChange={handleSourceChange}
         courseSourceDetail={courseSourceDetail}
+        headerActionsExtra={syncAction}
       />
     </div>
   );

@@ -90,7 +90,8 @@ export default function PredictorPageView() {
                 />
                 <div className="flex items-center gap-2">
                   <span className="text-base sm:text-xl font-black tracking-tight font-outfit text-zinc-900 dark:text-white">
-                    AmazeCC <span className="text-info">Grade Prediction</span>
+                    <span className="hidden sm:inline">AmazeCC </span>
+                    <span className="text-info">Grade Prediction</span>
                   </span>
                   <span className="hidden md:inline-flex items-center text-xs font-extrabold uppercase px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20">
                     {PREDICTOR_PUBLIC_SEMESTER.shortLabel}

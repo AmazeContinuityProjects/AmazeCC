@@ -54,6 +54,8 @@ interface MarksPredictorTabProps {
   onSourceChange?: (course: EnrolledCourseItem, source: "amazecc" | "unicc") => void;
   /** Extra line above the course page, e.g. both sources' numbers for this course. */
   courseSourceDetail?: (course: EnrolledCourseItem) => ReactNode;
+  /** Extra square action beside the page's own controls (the /predictor Sync). */
+  headerActionsExtra?: ReactNode;
 }
 
 /**
@@ -94,6 +96,7 @@ export default function MarksPredictorTab({
   sourceForCourse,
   onSourceChange,
   courseSourceDetail,
+  headerActionsExtra,
 }: MarksPredictorTabProps) {
   const [viewMode, setViewMode] = useState<"list" | "course">("list");
   const [activeCourseCode, setActiveCourseCode] = useState<string>("");
@@ -298,7 +301,7 @@ export default function MarksPredictorTab({
           // into, so they share the back button's row like the curriculum
           // page's toolbar; the badge keeps the mode visible.
           <div ref={courseActionsRef} className="flex items-center gap-2 pt-0.5 shrink-0">
-            <ToneBadge tone="indigo">What-if</ToneBadge>
+            {headerActionsExtra}
           </div>
         ) : (
           // The list's square controls on the back button's row. Last is the
@@ -308,6 +311,7 @@ export default function MarksPredictorTab({
           // shows and the subject rows grow their hide/delete controls; off,
           // the pencil icon returns and the rows run full width again.
           <>
+            {headerActionsExtra}
             <IconButton
               onClick={() => setIsEditMode((on) => !on)}
               title={
@@ -331,12 +335,11 @@ export default function MarksPredictorTab({
         {viewMode === "list" ? (
           <>
             <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-              {/* SGPA leads the pair; CGPA's badge already reads "Projected"
-                  (or "VTOP" while the anchor stands untouched), so the subject
-                  word stays physically first in both labels — "SGPA
-                  Projected" / "CGPA Projected". Optimal still leads inside each
-                  tile; the maximisable reading — semester SGPA if everything
-                  were maxed — quotes beneath. */}
+              {/* SGPA leads the pair. CGPA's badge already reads "Projected"
+                  (or "VTOP" while the anchor stands untouched), so its label is
+                  just "CGPA" — repeating the badge truncated it on a phone.
+                  Optimal still leads inside each tile; the maximisable reading
+                  — semester SGPA if everything were maxed — quotes beneath. */}
               <StatTile
                 label="SGPA Projected"
                 value={gpa.optimalCredits > 0 ? gpa.optimalSgpa.toFixed(2) : "—"}
@@ -349,7 +352,7 @@ export default function MarksPredictorTab({
                 }
               />
               <StatTile
-                label="CGPA Projected"
+                label="CGPA"
                 value={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpa.toFixed(2)}
                 badge={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpaIsAnchor ? "VTOP" : "Projected"}
                 tone="cyan"
@@ -473,26 +476,25 @@ export default function MarksPredictorTab({
         ) : (
           <AnimatePresence mode="wait">
             {activeCourse ? (
-              <div key={activeCourse.courseCode} className="space-y-2">
-                {courseSourceDetail?.(activeCourse)}
-                <CoursePredictorPage
-                  course={activeCourse}
-                  marksStats={cohortStats}
-                  actionsSlotRef={courseActionsRef}
-                  sourceControl={
-                    sourceForCourse && onSourceChange ? (
-                      <SegmentedControl<"amazecc" | "unicc">
-                        options={[
-                          { value: "amazecc", label: "AmazeCC" },
-                          { value: "unicc", label: "UniCC" },
-                        ]}
-                        value={sourceForCourse(activeCourse)}
-                        onChange={(value) => onSourceChange(activeCourse, value)}
-                      />
-                    ) : undefined
-                  }
-                />
-              </div>
+              <CoursePredictorPage
+                key={activeCourse.courseCode}
+                course={activeCourse}
+                marksStats={cohortStats}
+                actionsSlotRef={courseActionsRef}
+                sourceDetail={courseSourceDetail?.(activeCourse)}
+                sourceControl={
+                  sourceForCourse && onSourceChange ? (
+                    <SegmentedControl<"amazecc" | "unicc">
+                      options={[
+                        { value: "amazecc", label: "AmazeCC" },
+                        { value: "unicc", label: "UniCC" },
+                      ]}
+                      value={sourceForCourse(activeCourse)}
+                      onChange={(value) => onSourceChange(activeCourse, value)}
+                    />
+                  ) : undefined
+                }
+              />
             ) : (
               <div
                 key="empty"
