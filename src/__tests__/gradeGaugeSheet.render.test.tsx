@@ -58,6 +58,26 @@ describe("GradeGaugeSheet", () => {
     expect(screen.getByText("class mean 65.0%")).toBeTruthy();
   });
 
+  it("highlights a tapped band and clears it on an outside tap", () => {
+    const classStats: ClassStats = { count: 50, mean: 65, sd: 8 };
+    const result = renderSheet({ classStats });
+    const index = result.boundaries.findIndex((band) => band.grade === "B");
+    const from = result.boundaries[index].limit;
+    const to = index === 0 ? 100 : result.boundaries[index - 1].limit;
+
+    const band = document.querySelector('[aria-label^="B grade"]');
+    expect(band).toBeTruthy();
+    fireEvent.click(band as Element);
+
+    expect(screen.getByText("B grade")).toBeTruthy();
+    expect(screen.getByText(new RegExp(`${from}–${to} marks`))).toBeTruthy();
+
+    // A tap anywhere else in the sheet removes the highlight.
+    fireEvent.click(screen.getByText(/Bands follow/));
+    expect(screen.queryByText("B grade")).toBeNull();
+    expect(screen.getByText("Tap a band for its grade range")).toBeTruthy();
+  });
+
   it("opens the full page from its button", () => {
     const onOpenDetails = vi.fn();
     renderSheet({ onOpenDetails });

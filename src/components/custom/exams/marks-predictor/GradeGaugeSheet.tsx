@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ChevronRight, Gauge, ShieldCheck, Users } from "lucide-react";
 import BottomSheet from "../../shared/BottomSheet";
-import { gradeAt, isRelativeGrading, type ClassStats } from "@/lib/gradeBoundaries";
+import { gradeAt, isRelativeGrading, type ClassStats, type GradedBoundary } from "@/lib/gradeBoundaries";
 import type { CoursePredictionResult } from "@/lib/marksPredictor";
 import { toneForGrade } from "@/lib/gradeHistory";
 import { TONE_TEXT } from "@/lib/uiTokens";
@@ -17,7 +17,8 @@ import type { EnrolledCourseItem } from "./useCoursePredictionScope";
  * `prediction.boundaries` (already curved or absolute per VIT v5.0 rules), the
  * mark is `currentStandingPct` read with `gradeAt` exactly as the ladder reads
  * it, and the mean/count are the same class statistics the predictor used.
- * The full page is one tap away, and it is where editing happens.
+ * Tapping a band names its range; the full page is one button away, and it is
+ * where editing happens.
  */
 const R = 84;
 const CX = 100;
@@ -28,18 +29,41 @@ const CY = 100;
  * plus a letter grade), not for the needle's base.
  */
 const HUB_R = 34;
+/** Band thickness; the letters ride inside it, so it has to hold 8.5px text. */
+const BAND = 18;
 /** Left-to-right semicircle; `pathLength={100}` makes dash units percentages. */
 const ARC = `M ${CX - R} ${CY} A ${R} ${R} 0 0 1 ${CX + R} ${CY}`;
 
-const GRADE_STROKE: Record<string, string> = {
-  S: "stroke-amber-500",
-  A: "stroke-emerald-500",
-  B: "stroke-blue-500",
-  C: "stroke-cyan-500",
-  D: "stroke-violet-500",
-  E: "stroke-red-500",
-  F: "stroke-red-400",
+/**
+ * Band colour and the letter colour that reads on it: light bands (amber,
+ * cyan, soft red) take near-black ink, saturated dark ones take white.
+ */
+const GRADE_STYLE: Record<string, { band: string; letter: string }> = {
+  S: { band: "stroke-amber-500", letter: "fill-zinc-900" },
+  A: { band: "stroke-emerald-500", letter: "fill-white" },
+  B: { band: "stroke-blue-500", letter: "fill-white" },
+  C: { band: "stroke-cyan-500", letter: "fill-zinc-900" },
+  D: { band: "stroke-violet-500", letter: "fill-white" },
+  E: { band: "stroke-red-500", letter: "fill-white" },
+  F: { band: "stroke-red-400", letter: "fill-zinc-900" },
 };
+
+/** One contiguous grade band on the 0-100 scale. */
+interface Segment {
+  grade: string;
+  from: number;
+  to: number;
+}
+
+/** The ladder as bands, top grade first; zero-width bands are dropped. */
+function ladderSegments(boundaries: readonly GradedBoundary[]): Segment[] {
+  const out: Segment[] = [];
+  boundaries.forEach((band, index) => {
+    const to = index === 0 ? 100 : boundaries[index - 1].limit;
+    if (to > band.limit) out.push({ grade: band.grade, from: band.limit, to });
+  });
+  return out;
+}
 
 /** Point on the arc for a 0-100 percentage (0 = left, 50 = top, 100 = right). */
 function polar(pct: number, radius: number): { x: number; y: number } {
@@ -47,16 +71,19 @@ function polar(pct: number, radius: number): { x: number; y: number } {
   return { x: CX + radius * Math.cos(angle), y: CY - radius * Math.sin(angle) };
 }
 
-function MeterGauge({ prediction, classStats }: { prediction: CoursePredictionResult; classStats: ClassStats | null }) {
-  const segments = useMemo(() => {
-    const out: Array<{ grade: string; from: number; to: number }> = [];
-    prediction.boundaries.forEach((band, index) => {
-      const to = index === 0 ? 100 : prediction.boundaries[index - 1].limit;
-      if (to > band.limit) out.push({ grade: band.grade, from: band.limit, to });
-    });
-    return out;
-  }, [prediction.boundaries]);
-
+function MeterGauge({
+  prediction,
+  classStats,
+  segments,
+  selectedGrade,
+  onSelectGrade,
+}: {
+  prediction: CoursePredictionResult;
+  classStats: ClassStats | null;
+  segments: Segment[];
+  selectedGrade: string | null;
+  onSelectGrade: (grade: string | null) => void;
+}) {
   // No mark entered yet → no needle and no letter: a pace cannot be read from
   // a course with nothing released (the engine's own rule, `optimalGrade`).
   const hasMark = prediction.optimalGrade !== null;
@@ -64,14 +91,14 @@ function MeterGauge({ prediction, classStats }: { prediction: CoursePredictionRe
   const grade = hasMark ? gradeAt(mark, prediction.boundaries) : null;
   const mean = classStats && classStats.count > 0 ? classStats.mean : null;
 
-  const needleTip = polar(mark, R - 16);
+  const needleTip = polar(mark, R - BAND / 2 - 6);
   const needleTail = polar(mark, HUB_R + 2);
-  const meanInner = mean === null ? null : polar(mean, R - 12);
-  const meanOuter = mean === null ? null : polar(mean, R + 4);
+  const meanInner = mean === null ? null : polar(mean, R - BAND / 2 - 2);
+  const meanOuter = mean === null ? null : polar(mean, R + BAND / 2 + 2);
 
   return (
     <svg
-      viewBox="0 0 200 140"
+      viewBox="0 -4 200 144"
       role="img"
       aria-label={
         hasMark
@@ -84,42 +111,71 @@ function MeterGauge({ prediction, classStats }: { prediction: CoursePredictionRe
         d={ARC}
         pathLength={100}
         fill="none"
-        strokeWidth={13}
+        strokeWidth={BAND}
         className="stroke-surface-tertiary dark:stroke-zinc-800"
       />
-      {segments.map((segment) => (
-        <path
-          key={segment.grade}
-          d={ARC}
-          pathLength={100}
-          fill="none"
-          strokeWidth={13}
-          strokeDasharray={`${segment.to - segment.from} 100`}
-          strokeDashoffset={-segment.from}
-          className={GRADE_STROKE[segment.grade] ?? "stroke-zinc-400"}
-        />
-      ))}
 
-      {/* Band letters, only where the band is wide enough to hold one. */}
-      {segments
-        .filter((segment) => segment.to - segment.from >= 6)
-        .map((segment) => {
-          const point = polar((segment.from + segment.to) / 2, R + 13);
-          return (
-            <text
-              key={`label-${segment.grade}`}
-              x={point.x}
-              y={point.y}
-              textAnchor="middle"
-              dominantBaseline="middle"
-              fontSize={9}
-              fontWeight={800}
-              className="fill-text-muted dark:fill-zinc-400"
-            >
-              {segment.grade}
-            </text>
-          );
-        })}
+      {segments.map((segment) => {
+        const width = segment.to - segment.from;
+        const style = GRADE_STYLE[segment.grade] ?? { band: "stroke-zinc-400", letter: "fill-white" };
+        const active = selectedGrade === segment.grade;
+        const dimmed = selectedGrade !== null && !active;
+        const mid = polar((segment.from + segment.to) / 2, R);
+        return (
+          <g
+            key={segment.grade}
+            role="button"
+            aria-label={`${segment.grade} grade, ${segment.from} to ${segment.to}`}
+            opacity={dimmed ? 0.45 : 1}
+            className="cursor-pointer"
+            onClick={(event) => {
+              event.stopPropagation();
+              onSelectGrade(active ? null : segment.grade);
+            }}
+          >
+            <path
+              d={ARC}
+              pathLength={100}
+              fill="none"
+              strokeWidth={active ? BAND + 4 : BAND}
+              strokeDasharray={`${width} 100`}
+              strokeDashoffset={-segment.from}
+              className={style.band}
+            />
+            {width >= 5 ? (
+              <text
+                x={mid.x}
+                y={mid.y}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize={8.5}
+                fontWeight={900}
+                className={style.letter}
+              >
+                {segment.grade}
+              </text>
+            ) : null}
+          </g>
+        );
+      })}
+
+      {/* Demarcation numbers outside the arc: where each band starts. */}
+      {segments.map((segment, index) =>
+        index === segments.length - 1 ? null : (
+          <text
+            key={`edge-${segment.grade}`}
+            x={polar(segment.from, R + BAND / 2 + 6).x}
+            y={polar(segment.from, R + BAND / 2 + 6).y}
+            textAnchor="middle"
+            dominantBaseline="central"
+            fontSize={6.5}
+            fontWeight={700}
+            className="fill-text-muted dark:fill-zinc-400"
+          >
+            {segment.from}
+          </text>
+        ),
+      )}
 
       {/* The class mean: a thick white radial tick, readable over any band. */}
       {meanInner && meanOuter ? (
@@ -201,6 +257,10 @@ export default function GradeGaugeSheet({
   const isRelative = isRelativeGrading(null, course.courseType);
   const classContext = isRelative ? classStats : null;
 
+  const segments = useMemo(() => ladderSegments(prediction.boundaries), [prediction.boundaries]);
+  const [selectedGrade, setSelectedGrade] = useState<string | null>(null);
+  const selected = segments.find((segment) => segment.grade === selectedGrade) ?? null;
+
   return (
     <BottomSheet
       onClose={onClose}
@@ -212,8 +272,30 @@ export default function GradeGaugeSheet({
       icon={<Gauge className="w-4 h-4" />}
       accent="bg-indigo-500/10 text-indigo-500 border-indigo-500/20"
     >
-      <div className="space-y-4 px-1 pt-1">
-        <MeterGauge prediction={prediction} classStats={classContext} />
+      {/* A tap anywhere in the sheet clears a band highlight; the bands
+          themselves stop propagation. */}
+      <div className="space-y-4 px-1 pt-1" onClick={() => setSelectedGrade(null)}>
+        <MeterGauge
+          prediction={prediction}
+          classStats={classContext}
+          segments={segments}
+          selectedGrade={selectedGrade}
+          onSelectGrade={setSelectedGrade}
+        />
+
+        <div className="min-h-6 flex items-center justify-center text-center">
+          {selected ? (
+            <p className="text-xs font-bold text-text-secondary dark:text-text-muted">
+              <span className={TONE_TEXT[toneForGrade(selected.grade)]}>{selected.grade} grade</span>
+              <span>
+                {" "}
+                · {selected.from}–{selected.to} marks · {selected.to - selected.from}% of the scale
+              </span>
+            </p>
+          ) : (
+            <p className="text-xs font-medium text-text-muted dark:text-zinc-500">Tap a band for its grade range</p>
+          )}
+        </div>
 
         {isRelative ? (
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-text-secondary dark:text-text-muted">
