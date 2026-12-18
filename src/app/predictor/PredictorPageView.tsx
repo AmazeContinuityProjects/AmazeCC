@@ -3,14 +3,15 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { BookOpen, LayoutDashboard, LogIn, UsersRound } from "lucide-react";
-import { useAtomValue } from "jotai";
-import { isLoggedInAtom } from "@/store";
+import { LayoutDashboard, LogIn, LogOut } from "lucide-react";
+import { useAtomValue, useSetAtom } from "jotai";
+import { credentialsAtom, demoModeAtom, isLoggedInAtom } from "@/store";
 import ThemeToggle from "@/components/custom/ThemeToggle";
 import { getAssetPath } from "@/lib/utils";
 import { useOverlayBackBoundary } from "@/lib/overlayStack";
 import { trackScreenView } from "@/lib/posthog";
 import AppHousing from "@/components/custom/app/AppHousing";
+import { forgetStoredCredentials, SIGNED_OUT_EVENT } from "@/lib/forgetDevice";
 import { openLoginSyncSession } from "@/lib/sync-engine/sync-session";
 import { PREDICTOR_PUBLIC_SEMESTER } from "@/lib/predictorSemester";
 
@@ -44,10 +45,27 @@ const PredictorStudio = dynamic(() => import("@/components/custom/predictor/Pred
 export default function PredictorPageView() {
   useOverlayBackBoundary("predictor-route");
   const isLoggedIn = useAtomValue(isLoggedInAtom);
+  const setIsLoggedIn = useSetAtom(isLoggedInAtom);
+  const setDemoMode = useSetAtom(demoModeAtom);
+  const setIDs = useSetAtom(credentialsAtom);
 
   useEffect(() => {
     trackScreenView("grade_prediction", isLoggedIn ? "dashboard" : "landing");
   }, [isLoggedIn]);
+
+  // Same sign-out contract as Friend Finder: forget only the credentials, keep
+  // everything the student built locally (tasks, saved plans, settings, theme),
+  // and announce it so the app's own shell can return to its landing page.
+  const handleLogout = () => {
+    forgetStoredCredentials();
+    setIsLoggedIn(false);
+    setDemoMode(false);
+    setIDs({ VtopUsername: "", VtopPassword: "", MoodleUsername: "", MoodlePassword: "" });
+    try {
+      document.documentElement.classList.remove("has-stored-session");
+    } catch {}
+    window.dispatchEvent(new CustomEvent(SIGNED_OUT_EVENT));
+  };
 
   return (
     <AppHousing route="predictor" semester={PREDICTOR_PUBLIC_SEMESTER.vtopId}>
@@ -82,31 +100,28 @@ export default function PredictorPageView() {
             </div>
 
             <div className="flex items-center gap-2 sm:gap-3">
-              <Link
-                href="/ffcs"
-                className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-zinc-300 hover:text-info transition-colors px-3 py-2 rounded-xl"
-              >
-                <BookOpen size={13} />
-                <span>FFCS Planner</span>
-              </Link>
-              <Link
-                href="/friend-finder"
-                className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 dark:text-zinc-300 hover:text-info transition-colors px-3 py-2 rounded-xl"
-              >
-                <UsersRound size={13} />
-                <span>Friend Finder</span>
-              </Link>
-
               {isLoggedIn ? (
-                <Link
-                  href="/"
-                  title="Open AmazeCC"
-                  aria-label="Open AmazeCC"
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-zinc-200 hover:text-info transition-colors p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-slate-200/80 dark:border-zinc-800 shadow-2xs active:scale-95"
-                >
-                  <LayoutDashboard size={14} className="shrink-0" />
-                  <span className="hidden sm:inline">Open AmazeCC</span>
-                </Link>
+                <>
+                  <Link
+                    href="/"
+                    title="Open AmazeCC"
+                    aria-label="Open AmazeCC"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-zinc-200 hover:text-info transition-colors p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-slate-200/80 dark:border-zinc-800 shadow-2xs active:scale-95"
+                  >
+                    <LayoutDashboard size={14} className="shrink-0" />
+                    <span className="hidden sm:inline">Open AmazeCC</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    title="Sign out"
+                    aria-label="Sign out"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-zinc-200 hover:text-red-500 transition-colors p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-slate-200/80 dark:border-zinc-800 shadow-2xs active:scale-95 cursor-pointer"
+                  >
+                    <LogOut size={14} className="shrink-0" />
+                    <span className="hidden sm:inline">Sign out</span>
+                  </button>
+                </>
               ) : (
                 <button
                   type="button"

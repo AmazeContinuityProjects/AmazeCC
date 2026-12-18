@@ -1,11 +1,25 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
-import { GraduationCap, Sparkles } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { RefreshCw } from "lucide-react";
 import { storage } from "@/lib/storage";
-import { PREDICTOR_PUBLIC_SEMESTER, PREDICTOR_SEMESTERS, type PredictorSemester } from "@/lib/predictorSemester";
-import { SegmentedControl, ToneBadge } from "../shared/primitives";
+import { syncEngine } from "@/lib/sync-engine";
+import { isAuthError } from "@/lib/sync-engine/errors";
+import {
+  appendSyncLine,
+  closeSyncSession,
+  openLoginSyncSession,
+  openSyncSession,
+} from "@/lib/sync-engine/sync-session";
+import { PREDICTOR_PUBLIC_SEMESTER, poolClassStats, predictorSemesterForVtopId } from "@/lib/predictorSemester";
+import {
+  buildEnrolledCourses,
+  type EnrolledCourseItem,
+} from "@/components/custom/exams/marks-predictor/useCoursePredictionScope";
+import { getCustomCourses, type CustomCourseMock } from "@/lib/marksPredictorStorage";
+import { ToneBadge } from "../shared/primitives";
+import { useClassStatSources } from "./useClassStatSources";
 
 const MarksPredictorTab = dynamic(() => import("@/components/custom/exams/MarksPredictorTab"), {
   ssr: false,
@@ -16,91 +30,223 @@ const MarksPredictorTab = dynamic(() => import("@/components/custom/exams/MarksP
   ),
 });
 
-const SemesterCatalogTab = dynamic(() => import("./SemesterCatalogTab"), {
-  ssr: false,
-  loading: () => (
-    <div className="flex min-h-[40vh] items-center justify-center" aria-busy="true">
-      <span className="animate-pulse text-sm text-slate-500 dark:text-gray-400">Loading the semester catalog…</span>
-    </div>
-  ),
-});
+type StatsSource = "amazecc" | "unicc";
 
-type StudioView = "mine" | "semester";
+/** Per-subject stats source survives visits; it is a preference, not session state. */
+const SOURCE_STORAGE_KEY = "amazecc_predictor_stats_source";
+
+function readSourceMap(): Record<string, StatsSource> {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(SOURCE_STORAGE_KEY) ?? "null");
+    if (!parsed || typeof parsed !== "object") return {};
+    const map: Record<string, StatsSource> = {};
+    for (const [code, source] of Object.entries(parsed)) {
+      if (source === "amazecc" || source === "unicc") map[code] = source;
+    }
+    return map;
+  } catch {
+    return {};
+  }
+}
+
+function writeSourceMap(map: Record<string, StatsSource>): void {
+  try {
+    window.localStorage.setItem(SOURCE_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    /* storage blocked: the choice still applies this visit */
+  }
+}
+
+/** The semester the stored marks belong to; settings is what the app writes. */
+function readSemesterId(): string {
+  try {
+    const settings = storage.settings.get() as { currSemesterID?: string } | null;
+    if (settings?.currSemesterID) return settings.currSemesterID;
+  } catch {
+    /* storage unavailable */
+  }
+  return PREDICTOR_PUBLIC_SEMESTER.vtopId;
+}
+
+const classIdOf = (value: unknown): string =>
+  String(value ?? "")
+    .trim()
+    .toUpperCase();
 
 /**
  * The signed-in predictor page.
  *
- * "My courses" is the app's own `MarksPredictorTab`, fed from the exact
- * localStorage keys the main app writes (`marks`, `marksStats`, `attendance`)
- * and its per-course predictor state store, so the page and the app are one
- * context, not a copy. "Semester courses" is the full Fall/Winter catalog with
- * pooled class statistics.
+ * One full-width column and one subject list: the separate "sources" panel was
+ * merged into the predictor, so each subject carries its own A/U choice and
+ * predicts against that source's class statistics. Both sources' numbers for
+ * the open subject stay visible on its page, so the choice is informed rather
+ * than blind.
  *
- * A `storage` listener keeps the tab live when the main app syncs in another
- * tab of the same origin.
+ * Everything is read from the exact localStorage keys the main app writes
+ * (`marks`, `marksStats`, `attendance`, settings), and a `storage` listener
+ * keeps it live when the app syncs in another tab. Sync runs the app's own
+ * engine ops (attendance + marks, then cohort stats) from this page.
  */
 export default function PredictorStudio() {
-  const [view, setView] = useState<StudioView>("mine");
-  const [semester, setSemester] = useState<PredictorSemester>(PREDICTOR_PUBLIC_SEMESTER);
   const [marksData, setMarksData] = useState<object>({});
   const [marksStats, setMarksStats] = useState<Record<string, unknown>>({});
   const [attendance, setAttendance] = useState<unknown[]>([]);
+  const [customCourses, setCustomCourses] = useState<CustomCourseMock[]>([]);
+  const [semesterId, setSemesterId] = useState<string>(PREDICTOR_PUBLIC_SEMESTER.vtopId);
+  const [sourceByCourse, setSourceByCourse] = useState<Record<string, StatsSource>>({});
+  const [isSyncing, setIsSyncing] = useState(false);
+
+  const hydrate = useCallback(() => {
+    setMarksData(storage.marks.get() ?? {});
+    setMarksStats((storage.marksStats.get() as Record<string, unknown> | null) ?? {});
+    setAttendance(storage.attendance.get()?.attendance ?? []);
+    setCustomCourses(getCustomCourses());
+    setSemesterId(readSemesterId());
+  }, []);
 
   useEffect(() => {
-    const hydrate = () => {
-      setMarksData(storage.marks.get() ?? {});
-      setMarksStats((storage.marksStats.get() as Record<string, unknown> | null) ?? {});
-      setAttendance(storage.attendance.get()?.attendance ?? []);
-    };
     hydrate();
-
+    setSourceByCourse(readSourceMap());
     const onStorage = () => hydrate();
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
+  }, [hydrate]);
+
+  const enrolledCourses: EnrolledCourseItem[] = useMemo(
+    () => buildEnrolledCourses(marksData, attendance, customCourses),
+    [marksData, attendance, customCourses],
+  );
+
+  /** Every class id the list can predict against, for the two servers. */
+  const classIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const course of enrolledCourses) {
+      for (const id of [course.theoryCourse?.classNbr, course.labCourse?.classNbr]) {
+        const key = classIdOf(id);
+        if (key) ids.add(key);
+      }
+    }
+    return [...ids].sort();
+  }, [enrolledCourses]);
+
+  const { amazecc, unicc } = useClassStatSources(classIds, semesterId);
+
+  /**
+   * The stats the predictor reads: the app's own payload with each enrolled
+   * class's overall figure overridden by its chosen source. Assessment-level
+   * stats are untouched (UniCC has none; AmazeCC's stay as synced).
+   */
+  const mergedStats = useMemo(() => {
+    const merged: Record<string, any> = { ...(marksStats as Record<string, any>) };
+    for (const course of enrolledCourses) {
+      const source = sourceByCourse[course.courseCode] ?? "amazecc";
+      const byClass = source === "unicc" ? unicc.byClass : amazecc.byClass;
+      for (const rawId of [course.theoryCourse?.classNbr, course.labCourse?.classNbr]) {
+        const classId = classIdOf(rawId);
+        const stat = classId ? byClass[classId] : undefined;
+        if (!stat || stat.count <= 0) continue;
+        merged[classId] = {
+          ...(merged[classId] ?? {}),
+          count: stat.count,
+          mean: stat.mean,
+          sd: stat.sd,
+        };
+      }
+    }
+    return merged;
+  }, [marksStats, enrolledCourses, sourceByCourse, amazecc, unicc]);
+
+  const sourceForCourse = useCallback(
+    (course: EnrolledCourseItem): StatsSource => sourceByCourse[course.courseCode] ?? "amazecc",
+    [sourceByCourse],
+  );
+
+  const handleSourceChange = useCallback((course: EnrolledCourseItem, source: StatsSource) => {
+    setSourceByCourse((prev) => {
+      const next = { ...prev, [course.courseCode]: source };
+      writeSourceMap(next);
+      return next;
+    });
   }, []);
 
-  return (
-    <div className="w-full max-w-4xl mx-auto space-y-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <SegmentedControl<StudioView>
-          options={[
-            { value: "mine", label: "My courses", icon: <Sparkles className="w-3.5 h-3.5" /> },
-            { value: "semester", label: "Semester courses", icon: <GraduationCap className="w-3.5 h-3.5" /> },
-          ]}
-          value={view}
-          onChange={setView}
-        />
-
-        {view === "semester" ? (
-          <div className="flex items-center gap-1.5">
-            {PREDICTOR_SEMESTERS.map((option) => (
-              <button
-                key={option.vtopId}
-                type="button"
-                aria-pressed={semester.vtopId === option.vtopId}
-                onClick={() => setSemester(option)}
-                className={`text-xs font-bold px-2.5 py-1 rounded-full border transition-colors cursor-pointer active:scale-[0.97] ${
-                  semester.vtopId === option.vtopId
-                    ? "bg-indigo-500/15 border-indigo-500/40 text-indigo-500"
-                    : "bg-surface border-border-strong text-muted-foreground hover:text-text-heading"
-                }`}
-              >
-                {option.shortLabel}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <ToneBadge tone="zinc" className="self-start sm:self-auto">
-            From your saved session
+  /** Both servers' numbers for the open subject, so the A/U choice stays visible. */
+  const courseSourceDetail = useCallback(
+    (course: EnrolledCourseItem) => {
+      const ids = [course.theoryCourse?.classNbr, course.labCourse?.classNbr].map(classIdOf).filter(Boolean);
+      if (ids.length === 0) return null;
+      const a = poolClassStats(ids.map((id) => amazecc.byClass[id]));
+      const u = poolClassStats(ids.map((id) => unicc.byClass[id]));
+      return (
+        <div className="flex flex-wrap items-center gap-2 px-1 text-xs font-bold text-text-secondary dark:text-text-muted">
+          <span>Class stats for this subject</span>
+          <ToneBadge tone="indigo" size="sm">
+            AmazeCC {a ? `μ ${a.mean.toFixed(1)} · n ${a.count}` : "no data"}
           </ToneBadge>
-        )}
+          <ToneBadge tone="violet" size="sm">
+            UniCC {u ? `μ ${u.mean.toFixed(1)} · n ${u.count}` : "no data"}
+          </ToneBadge>
+        </div>
+      );
+    },
+    [amazecc, unicc],
+  );
+
+  const handleSync = useCallback(async () => {
+    if (isSyncing) return;
+    setIsSyncing(true);
+    const semester = readSemesterId();
+    try {
+      openSyncSession("Grade Predictor Sync");
+      const { attRes, marksRes } = await syncEngine.sync<any>("attendanceMarks", { semesterId: semester });
+      if (attRes) storage.attendance.set(attRes);
+      if (marksRes) storage.marks.set(marksRes);
+      await syncEngine.sync("marksStats", { semesterId: semester }).catch(() => {
+        appendSyncLine("Cohort statistics unavailable, keeping last synced records", "error");
+      });
+      closeSyncSession(1200, "success");
+      hydrate();
+    } catch (err) {
+      if (isAuthError(err)) {
+        openLoginSyncSession();
+      } else {
+        closeSyncSession(3000, "error");
+      }
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [hydrate, isSyncing]);
+
+  const semester = predictorSemesterForVtopId(semesterId);
+
+  return (
+    <div className="w-full space-y-4 pb-12">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+        <div className="flex items-center gap-2 min-w-0">
+          <h1 className="text-xl sm:text-2xl font-black font-outfit tracking-tight text-text-heading dark:text-white">
+            Grade Predictor
+          </h1>
+          <ToneBadge tone="indigo">{semester.shortLabel}</ToneBadge>
+        </div>
+        <button
+          type="button"
+          onClick={handleSync}
+          disabled={isSyncing}
+          className="inline-flex items-center justify-center gap-2 rounded-2xl bg-primary hover:bg-primary/90 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 text-primary-foreground font-bold px-5 py-2.5 text-sm shadow-xs transition-all cursor-pointer"
+        >
+          <RefreshCw className={`w-4 h-4 ${isSyncing ? "animate-spin" : ""}`} />
+          {isSyncing ? "Syncing…" : "Sync now"}
+        </button>
       </div>
 
-      {view === "mine" ? (
-        <MarksPredictorTab marksData={marksData} marksStats={marksStats} attendance={attendance} />
-      ) : (
-        <SemesterCatalogTab semester={semester} />
-      )}
+      <MarksPredictorTab
+        marksData={marksData}
+        marksStats={mergedStats}
+        attendance={attendance}
+        fullWidth
+        sourceForCourse={sourceForCourse}
+        onSourceChange={handleSourceChange}
+        courseSourceDetail={courseSourceDetail}
+      />
     </div>
   );
 }
