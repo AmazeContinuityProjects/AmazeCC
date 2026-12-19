@@ -2,6 +2,7 @@
 
 import { effectiveClassStats, isEarlyEstimate, MIN_CURVE_SAMPLE } from "@/lib/gradeBoundaries";
 import ClassCurveEditor from "./ClassCurveEditor";
+import { gradeMargin } from "@/lib/gradeInsights";
 import PredictionDetailsSheet from "./PredictionDetailsSheet";
 import { useEffect, useState } from "react";
 import { AnimatePresence } from "framer-motion";
@@ -43,8 +44,16 @@ import { PredictorTourProvider, usePredictorTour } from "./tour/TourProvider";
 import AssessmentMarkSheet from "./AssessmentMarkSheet";
 import AddAssessmentSheet from "./AddAssessmentSheet";
 import GradeLadderChart, { type LadderBand } from "./GradeLadderChart";
+import SubjectMeterCard from "./SubjectMeterCard";
 import AssessmentRegimenEditor from "./AssessmentRegimenEditor";
 import TargetGradeSolver from "./TargetGradeSolver";
+
+/**
+ * The grade-insights playground is parked at the product owner's request.
+ * Flipping this back to true restores the ladder, curve editor and source
+ * control exactly as they were.
+ */
+const SHOW_GRADE_INSIGHTS = false;
 
 /* ------------------------------------------------------------------ */
 /* Per-assessment row: the outer list's row language; editing lives in  */
@@ -158,11 +167,10 @@ interface CoursePredictorPageProps {
    */
   actionsSlotRef?: RefObject<HTMLElement | null>;
   /**
-   * Which statistics source the grade boundaries below are drawn from, as a
-   * control the parent owns (the /predictor page's AmazeCC | UniCC switch).
-   * It sits in the boundaries header because that is what it moves.
+   * The statistics source's current label and the cycle action, for the
+   * meter card's one-tap switch (Auto → UniCC → AmazeCC).
    */
-  sourceControl?: ReactNode;
+  sourceCycle?: { label: string; onCycle: () => void };
   /**
    * Both sources' numbers for this subject, as compact pills. Rendered in the
    * same wrapping row as the type/credit badges so the header stays one block
@@ -181,7 +189,7 @@ function CoursePredictorPageInner({
   course,
   marksStats,
   actionsSlotRef,
-  sourceControl,
+  sourceCycle,
   sourceDetail,
   compact = false,
 }: CoursePredictorPageProps) {
@@ -334,13 +342,18 @@ function CoursePredictorPageInner({
   const {
     currentScoredScaled,
     currentStandingPct,
-    potentialPendingScaled,
     pointsLostScaled,
+    maxPossibleScaled,
     pacePct,
     theoryStats,
     labStats,
     optimalGrade,
+    maximisableGrade,
   } = prediction;
+  // How far the pace sits from the letters either side; null when no letter
+  // came from the ladder (an F from a pass condition has no "next band").
+  const margin =
+    optimalGrade && prediction.passIssues.length === 0 ? gradeMargin(pacePct, prediction.boundaries) : null;
   // The engine's ladder, expanded into the chart's band rows. The predicted
   // letter above is read by ceil-ing the standing onto these exact limits (the
   // same read gradeAt makes), so this chart alone justifies the letter.
@@ -504,7 +517,7 @@ function CoursePredictorPageInner({
           its content does. */}
       <div
         className={
-          compact
+          compact || !SHOW_GRADE_INSIGHTS
             ? "grid grid-cols-1 gap-5"
             : "grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(360px,1fr)] xl:items-start"
         }
@@ -514,6 +527,10 @@ function CoursePredictorPageInner({
           side-by-side pair. */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4" data-tour-id="predictor-stats">
             {/* Both cards open the same breakdown sheet. */}
+            {/* The meter below already carries the predicted letter and the
+                mark, so the pair spends its two slots on reads it cannot
+                show: the ceiling still reachable, and the climb to the next
+                letter. */}
             <button
               type="button"
               onClick={openDetails}
@@ -521,32 +538,37 @@ function CoursePredictorPageInner({
               className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
             >
               <StatTile
-                label="Predicted"
-                value={optimalGrade?.letter ?? "—"}
-                tone={optimalGrade?.tone ?? "zinc"}
-                sub={`${pacePct.toFixed(1)}% pace · ${potentialPendingScaled.toFixed(1)} pts pending`}
-                badge={prediction.isCurved ? "Curved" : undefined}
+                label="Maximisable"
+                value={maximisableGrade.letter}
+                tone={maximisableGrade.tone}
+                sub={`Max ${maxPossibleScaled.toFixed(1)} / 100`}
+                badge="Ceiling"
               />
             </button>
             <button
               type="button"
               onClick={openDetails}
-              aria-label="Open the class statistics"
+              aria-label="Open the grade breakdown"
               className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
             >
               <StatTile
-                label="Class curve"
-                value={classStats ? classStats.mean.toFixed(1) : "—"}
-                tone="amber"
-                sub={
-                  classStats
-                    ? `σ ${(effectiveClassStats(classStats)?.sd ?? classStats.sd).toFixed(1)} · n ${classStats.count}`
-                    : "no class data"
-                }
-                badge={classStats?.manual ? "Yours" : undefined}
+                label="Next grade"
+                value={margin?.next ? `+${(margin.toNext ?? 0).toFixed(1)}` : margin ? "Top" : "—"}
+                tone="cyan"
+                sub={margin?.next ? `points for ${margin.next}` : margin ? "already at S" : "enter a mark to read"}
               />
             </button>
           </div>
+
+          {/* The meter sits on the page, not only in the phone sheet: the
+              bands are the same engine ladder, and the button cycles which
+              server's statistics they are drawn from. */}
+          <SubjectMeterCard
+            prediction={prediction}
+            classStats={classStats}
+            courseType={course.courseType}
+            sourceCycle={sourceCycle}
+          />
 
           {/* Pass conditions the letter alone cannot explain (§9.4, §9.6, §9.7):
           when one applies, the F or N above comes from here, not the ladder. */}
@@ -654,100 +676,99 @@ function CoursePredictorPageInner({
           </div>
         </div>
 
-        <aside className="min-w-0">
-          {/* Grade boundaries — always visible: the ladder, the curve editor and
-          the statistics they are drawn from. The source control (AmazeCC |
-          UniCC) sits in this header because it moves exactly this ladder. */}
-          <div className="space-y-3" data-tour-id="predictor-ladder">
-            <SectionHeader
-              icon={Gauge}
-              title="Grade boundaries"
-              count={ladderBands.length}
-              right={
-                <div className="flex items-center gap-2">
-                  {sourceControl}
+        {/* Parked at the product owner's request: the ladder playground is kept
+            in code behind SHOW_GRADE_INSIGHTS so it can come back, but it no
+            longer takes a column or a scroll. */}
+        {SHOW_GRADE_INSIGHTS ? (
+          <aside className="min-w-0">
+            <div className="space-y-3" data-tour-id="predictor-ladder">
+              <SectionHeader
+                icon={Gauge}
+                title="Grade boundaries"
+                count={ladderBands.length}
+                right={
                   <ToneBadge tone="blue" size="sm">
                     Beta
                   </ToneBadge>
-                </div>
-              }
-            />
-            <div className="space-y-3">
-              {!prediction.isCurved && (
-                <p className="flex items-start gap-2 px-1 text-xs font-medium text-text-secondary dark:text-text-muted">
-                  <ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-px text-emerald-500" aria-hidden="true" />
-                  <span>Absolute grading: fixed percentage boundaries, not the class curve.</span>
-                </p>
-              )}
-              {/* Not dimmed while awaiting class data: the curve editor lives in
+                }
+              />
+              <div className="space-y-3">
+                {!prediction.isCurved && (
+                  <p className="flex items-start gap-2 px-1 text-xs font-medium text-text-secondary dark:text-text-muted">
+                    <ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-px text-emerald-500" aria-hidden="true" />
+                    <span>Absolute grading: fixed percentage boundaries, not the class curve.</span>
+                  </p>
+                )}
+                {/* Not dimmed while awaiting class data: the curve editor lives in
               this card and must not read as disabled. */}
-              <div className="rounded-2xl border border-border-muted dark:border-border card-surface px-4 py-4 space-y-3">
-                {/* The marks page's in-card stats line: dose · μ · σ above the bar —
+                <div className="rounded-2xl border border-border-muted dark:border-border card-surface px-4 py-4 space-y-3">
+                  {/* The marks page's in-card stats line: dose · μ · σ above the bar —
                   or the reader's own numbers, when they have set them. Shown on
                   every curve-eligible course, so a course still short of
                   classmates says how short, and offers the manual curve. */}
-                {curveEligible && (
-                  <div className="space-y-1.5">
-                    <p className="flex items-center gap-2 text-xs font-medium text-text-secondary dark:text-text-muted flex-wrap">
-                      <ToneDot
-                        tone={
-                          !prediction.isCurved
-                            ? "zinc"
-                            : classStats?.manual
-                              ? "indigo"
-                              : isEarlyEstimate(classStats)
-                                ? "amber"
-                                : "emerald"
-                        }
-                      />
-                      {prediction.isCurved && classStats ? (
-                        <span>
-                          {classStats.manual ? (
-                            <span className="font-bold text-text-heading">Your numbers</span>
-                          ) : (
-                            <>
-                              <span className="font-bold text-text-heading">{classStats.count}</span>{" "}
-                              {classStats.count === 1 ? "peer" : "peers"}
-                            </>
-                          )}
-                          <span aria-hidden="true"> · </span>μ{" "}
-                          <span className="font-bold text-text-heading">{classStats.mean.toFixed(1)}</span>
-                          <span aria-hidden="true"> · </span>σ{" "}
-                          <span className="font-bold text-text-heading">
-                            {(effectiveClassStats(classStats)?.sd ?? classStats.sd).toFixed(1)}
+                  {curveEligible && (
+                    <div className="space-y-1.5">
+                      <p className="flex items-center gap-2 text-xs font-medium text-text-secondary dark:text-text-muted flex-wrap">
+                        <ToneDot
+                          tone={
+                            !prediction.isCurved
+                              ? "zinc"
+                              : classStats?.manual
+                                ? "indigo"
+                                : isEarlyEstimate(classStats)
+                                  ? "amber"
+                                  : "emerald"
+                          }
+                        />
+                        {prediction.isCurved && classStats ? (
+                          <span>
+                            {classStats.manual ? (
+                              <span className="font-bold text-text-heading">Your numbers</span>
+                            ) : (
+                              <>
+                                <span className="font-bold text-text-heading">{classStats.count}</span>{" "}
+                                {classStats.count === 1 ? "peer" : "peers"}
+                              </>
+                            )}
+                            <span aria-hidden="true"> · </span>μ{" "}
+                            <span className="font-bold text-text-heading">{classStats.mean.toFixed(1)}</span>
+                            <span aria-hidden="true"> · </span>σ{" "}
+                            <span className="font-bold text-text-heading">
+                              {(effectiveClassStats(classStats)?.sd ?? classStats.sd).toFixed(1)}
+                            </span>
+                            {isEarlyEstimate(classStats) ? <span> · early estimate</span> : null}
                           </span>
-                          {isEarlyEstimate(classStats) ? <span> · early estimate</span> : null}
-                        </span>
-                      ) : syncedClassStats && syncedClassStats.count > 0 ? (
-                        <span>
-                          Only {syncedClassStats.count} {syncedClassStats.count === 1 ? "peer" : "peers"} so far — the
-                          curve needs {MIN_CURVE_SAMPLE}+, showing default bands
-                        </span>
-                      ) : (
-                        <span>No class data yet — showing default bands</span>
-                      )}
-                    </p>
-                    <ClassCurveEditor
-                      key={classStatsOverride ? `${classStatsOverride.mean}-${classStatsOverride.sd}` : "synced"}
-                      synced={syncedClassStats}
-                      override={classStatsOverride}
-                      onChange={setClassStatsOverride}
-                    />
-                  </div>
-                )}
-                <GradeLadderChart
-                  bands={ladderBands}
-                  standingGrade={standingGrade}
-                  currentPct={hasEnteredMarks ? currentStandingPct : null}
-                />
-                <p className="text-xs leading-relaxed text-text-secondary dark:text-text-muted font-medium">
-                  Your marks scaled to 100. The predicted letter is the released pace carried over the weight still to
-                  come.
-                </p>
+                        ) : syncedClassStats && syncedClassStats.count > 0 ? (
+                          <span>
+                            Only {syncedClassStats.count} {syncedClassStats.count === 1 ? "peer" : "peers"} so far — the
+                            curve needs {MIN_CURVE_SAMPLE}+, showing default bands
+                          </span>
+                        ) : (
+                          <span>No class data yet — showing default bands</span>
+                        )}
+                      </p>
+                      <ClassCurveEditor
+                        key={classStatsOverride ? `${classStatsOverride.mean}-${classStatsOverride.sd}` : "synced"}
+                        synced={syncedClassStats}
+                        override={classStatsOverride}
+                        onChange={setClassStatsOverride}
+                      />
+                    </div>
+                  )}
+                  <GradeLadderChart
+                    bands={ladderBands}
+                    standingGrade={standingGrade}
+                    currentPct={hasEnteredMarks ? currentStandingPct : null}
+                  />
+                  <p className="text-xs leading-relaxed text-text-secondary dark:text-text-muted font-medium">
+                    Your marks scaled to 100. The predicted letter is the released pace carried over the weight still to
+                    come.
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
-        </aside>
+          </aside>
+        ) : null}
       </div>
 
       {/* The one generic warning, at the page's end: the specifics above
