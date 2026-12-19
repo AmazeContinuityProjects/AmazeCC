@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { GraduationCap, LogOut, RefreshCw, Sparkles } from "lucide-react";
-import { request } from "@/lib/sync-engine/request-layer";
+import { syncEngine } from "@/lib/sync-engine";
 import { isAuthError } from "@/lib/sync-engine/errors";
 import {
   appendSyncLine,
@@ -245,9 +245,9 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
   /**
    * Sync the pinned semester's VTOP data into the predictor's own namespace.
    *
-   * Deliberately the request layer directly, not the `attendanceMarks` engine
-   * op: that op persists into the app's `marks` / `attendance` keys and would
-   * replace the student's selected semester with Fall data.
+   * One purpose-built op (`predictor`), not the `attendanceMarks` op: that one
+   * persists into the app's `marks` / `attendance` keys and would replace the
+   * student's selected semester with Fall data.
    */
   const handleSync = useCallback(async () => {
     if (isSyncing) return;
@@ -255,24 +255,18 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
     try {
       openSyncSession(`${SEMESTER.label} Sync`);
       appendSyncLine(`Fetching ${SEMESTER.label} attendance & marks…`, "loading");
-      const data = await request(
-        "attendance",
-        { semesterId: SEMESTER.vtopId },
-        { auth: "vtop", retry: { max: 1 }, timeoutMs: 60_000 },
-      );
-      if (!data?.attRes || !data?.marksRes) {
-        throw new Error("VTOP returned no marks for this semester.");
-      }
-      predictorData.attendance.set(SEMESTER.vtopId, data.attRes);
-      predictorData.marks.set(SEMESTER.vtopId, data.marksRes);
-      appendSyncLine(`Saved ${data.marksRes?.courses?.length ?? 0} courses to the predictor's own data.`, "success");
+      const result = await syncEngine.sync<{ courses?: number }>("predictor", {
+        semesterId: SEMESTER.vtopId,
+      });
+      appendSyncLine(`Saved ${result?.courses ?? 0} courses to the predictor's own data.`, "success");
       closeSyncSession(1200, "success");
       hydrate();
     } catch (err) {
       if (isAuthError(err)) {
         sessionBeforeLogin.current = storage.vtopSession.get()?.fetchedAt ?? 0;
         setAwaitingLogin(true);
-        openLoginSyncSession();
+        // Authenticate only: this page retries its own op once the sheet closes.
+        openLoginSyncSession("Sign in with VTOP", { light: true });
       } else {
         appendSyncLine(err instanceof Error ? err.message : String(err), "error");
         closeSyncSession(3000, "error");

@@ -40,6 +40,7 @@ export default function SyncSessionHost({
           attentionVersion={session.attentionVersion}
           outcome={session.outcome}
           notice={session.notice}
+          loginLight={session.loginLight}
           modeId={activeModeId}
           defaultModeId={activeModeId}
           modes={modes}

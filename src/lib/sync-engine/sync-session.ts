@@ -37,6 +37,12 @@ interface SyncSessionState {
   outcome: SyncOutcome;
   /** Set when the sheet was opened to report a condition, not a live run. */
   notice: SyncNotice;
+  /**
+   * The login notice was opened for a page that owns its own follow-up work
+   * (the grade predictor): authenticate only, no app-wide timetable/profile
+   * sync after the sign-in.
+   */
+  loginLight: boolean;
   presentation: SyncPresentation;
   /** Incremented for noteworthy info/errors so the floating notification expands. */
   attentionVersion: number;
@@ -57,6 +63,7 @@ let state: SyncSessionState = {
   runId: 0,
   outcome: null,
   notice: null,
+  loginLight: false,
   presentation: "sheet",
   attentionVersion: 0,
 };
@@ -94,6 +101,7 @@ export function openSyncSession(title: string, notice: SyncNotice = null) {
     runId: state.runId + 1,
     outcome: null,
     notice,
+    loginLight: false,
     // Runs are independent of who is drawing them: flipping presentation
     // mid-run must not be undone by the next `openSyncSession`.
     presentation: state.presentation,
@@ -120,8 +128,12 @@ export function openOfflineSyncSession() {
 /**
  * Open the sheet as a VTOP login notice, allowing unauthenticated or guest users
  * to authenticate directly inside the sync engine bottom sheet.
+ *
+ * `light` is for a caller that runs its own follow-up sync after sign-in (the
+ * grade predictor's single op): the sheet authenticates and closes instead of
+ * pulling the app's timetable and profile too.
  */
-export function openLoginSyncSession(title: string = "Sign in with VTOP") {
+export function openLoginSyncSession(title: string = "Sign in with VTOP", options?: { light?: boolean }) {
   if (closeTimer) {
     clearTimeout(closeTimer);
     closeTimer = null;
@@ -139,6 +151,7 @@ export function openLoginSyncSession(title: string = "Sign in with VTOP") {
     runId: state.runId + 1,
     outcome: null,
     notice: "login",
+    loginLight: options?.light === true,
     presentation: state.presentation,
     attentionVersion: 1,
   };
