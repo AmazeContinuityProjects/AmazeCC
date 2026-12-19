@@ -13,7 +13,6 @@ import {
   ListShell,
   PageShell,
   SectionHeader,
-  SegmentedControl,
   StatTile,
   ToneBadge,
 } from "../shared/primitives";
@@ -695,17 +694,21 @@ export default function MarksPredictorTab({
                     actionsSlotRef={courseActionsRef}
                     compact={isDualPane}
                     sourceDetail={renderSourceDetail(activeCourse)}
-                    sourceControl={
-                      <SegmentedControl<"auto" | "amazecc" | "unicc">
-                        options={[
-                          { value: "auto", label: "Auto", title: "Use whichever server has the larger sample" },
-                          { value: "amazecc", label: "AmazeCC" },
-                          { value: "unicc", label: "UniCC" },
-                        ]}
-                        value={sources.isSourceAuto(activeCourse) ? "auto" : sources.sourceForCourse(activeCourse)}
-                        onChange={(value) => sources.handleSourceChange(activeCourse, value)}
-                      />
-                    }
+                    sourceCycle={{
+                      label: sources.isSourceAuto(activeCourse)
+                        ? "Auto"
+                        : sources.sourceForCourse(activeCourse) === "unicc"
+                          ? "UniCC"
+                          : "AmazeCC",
+                      onCycle: () => {
+                        const order = ["auto", "unicc", "amazecc"] as const;
+                        const current = sources.isSourceAuto(activeCourse)
+                          ? "auto"
+                          : sources.sourceForCourse(activeCourse);
+                        const next = order[(order.indexOf(current) + 1) % order.length];
+                        sources.handleSourceChange(activeCourse, next);
+                      },
+                    }}
                   />
                 ) : (
                   <div
