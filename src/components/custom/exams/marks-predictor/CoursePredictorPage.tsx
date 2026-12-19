@@ -30,6 +30,7 @@ const ASSESSMENT_EDGE: Record<string, string> = {
   violet: "bg-violet-400/40",
 };
 import { assessmentStatsKey } from "@/lib/marksSync";
+import { TONE_TEXT } from "@/lib/uiTokens";
 import {
   GhostButton,
   IconButton,
@@ -127,9 +128,13 @@ function AssessmentStatRow({
       <ListRowText title={asm.title} titleTooltip={asm.title} subtitle={parts.join(" · ")} />
       <span className="flex items-center gap-2.5 shrink-0">
         {freeze.frozen ? <Lock className="w-3 h-3 text-zinc-400" aria-label="Weightage frozen" /> : null}
-        <ToneBadge tone={stateBadge.tone} size="sm">
+        {/* The number is the figure itself, not a chip around it: big,
+            tabular and toned, the way the academics hub reads its stats. */}
+        <span
+          className={`text-xl font-black font-outfit tabular-nums leading-none ${TONE_TEXT[stateBadge.tone] ?? TONE_TEXT.zinc}`}
+        >
           {stateBadge.text}
-        </ToneBadge>
+        </span>
         <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
       </span>
     </button>
