@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { AnimatePresence } from "framer-motion";
-import { Check, ChevronRight, Edit3, Eye, EyeOff, FlaskConical, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Check, ChevronRight, Edit3, Eye, EyeOff, FlaskConical, Plus, RotateCcw, Sparkles, Trash2 } from "lucide-react";
 import AddCustomCourseModal from "./marks-predictor/AddCustomCourseModal";
 import BottomSheet from "../shared/BottomSheet";
 import {
@@ -18,6 +18,7 @@ import {
   ToneBadge,
 } from "../shared/primitives";
 import { LIST_ROW, MICRO_LABEL } from "@/lib/uiTokens";
+import { storage } from "@/lib/storage";
 import { getAssetPath } from "@/lib/utils";
 import { useOverlayBack } from "@/lib/overlayStack";
 import ThemeToggle from "../ThemeToggle";
@@ -44,6 +45,7 @@ import {
 import CoursePredictorPage from "./marks-predictor/CoursePredictorPage";
 import GradeGaugeSheet from "./marks-predictor/GradeGaugeSheet";
 import GpaBreakdownSheet from "./marks-predictor/GpaBreakdownSheet";
+import { useCourseStatsSources } from "./marks-predictor/useCourseStatsSources";
 
 interface MarksPredictorTabProps {
   marksData: any;
@@ -59,22 +61,15 @@ interface MarksPredictorTabProps {
    */
   standaloneLogo?: boolean;
   /**
-   * Standalone hosts that offer two stats sources: which source a subject's
-   * prediction reads. When set, each row carries an A/U chip and the course
-   * page shows the switch. The host owns the choice and the stats it feeds in.
+   * The semester the class statistics are keyed to (the standalone page pins
+   * Fall 2026-27). The app omits it and the selected semester is read instead.
+   * The class ids themselves are what the two servers are asked about.
    */
-  sourceForCourse?: (course: EnrolledCourseItem) => "amazecc" | "unicc";
-  /** True while the subject follows the larger sample rather than a choice. */
-  isSourceAuto?: (course: EnrolledCourseItem) => boolean;
-  onSourceChange?: (course: EnrolledCourseItem, source: "amazecc" | "unicc" | "auto") => void;
-  /** Extra line above the course page, e.g. both sources' numbers for this course. */
-  courseSourceDetail?: (course: EnrolledCourseItem) => ReactNode;
+  statsSemesterId?: string;
   /** Extra square action beside the page's own controls (the /predictor Sync). */
   headerActionsExtra?: ReactNode;
   /** Standalone hosts: an explanatory block above the stat pair (empty data, a notice). */
   banner?: ReactNode;
-  /** Extra control in the Courses section header, beside Add Subject. */
-  coursesHeaderExtra?: ReactNode;
   /** Third header item under the title on the list view, e.g. a semester badge. */
   titleBadge?: ReactNode;
   /** One line about the host's data scope, moved to the notes at the page bottom. */
@@ -144,13 +139,9 @@ export default function MarksPredictorTab({
   setActiveSubTab,
   fullWidth = false,
   standaloneLogo = false,
-  sourceForCourse,
-  isSourceAuto,
-  onSourceChange,
-  courseSourceDetail,
+  statsSemesterId,
   headerActionsExtra,
   banner,
-  coursesHeaderExtra,
   titleBadge,
   semesterNote,
   initialCourseCode,
@@ -211,12 +202,32 @@ export default function MarksPredictorTab({
     [enrolledCourses, activeCourseCode],
   );
 
+  // The semester the two stat servers are asked about. The standalone page
+  // pins it; the app reads its own selection, which is also what its stored
+  // marks belong to.
+  const [statsSemester, setStatsSemester] = useState(statsSemesterId ?? "");
+  useEffect(() => {
+    if (statsSemesterId) {
+      setStatsSemester(statsSemesterId);
+      return;
+    }
+    try {
+      setStatsSemester((storage.settings.get() as { currSemesterID?: string } | null)?.currSemesterID ?? "");
+    } catch {
+      /* storage unavailable */
+    }
+  }, [statsSemesterId]);
+
+  // Per-subject stats source (Auto by default: the larger sample wins), shared
+  // by the app and the standalone page instead of reimplemented in a wrapper.
+  const sources = useCourseStatsSources(enrolledCourses, marksStats, statsSemester);
+
   // The grading context the engine read needs the REMAPPED cohort statistics —
   // `{ overall, assessments-by-title }` per class id — the same shape the marks
   // subpage builds before its ladder resolves. Reading the raw sync atom
   // directly found no `overall` key on any entry, which silently resolved
   // every curved course to the fixed ladder on this list.
-  const cohortStats = useRemappedCourseStats(marksStats, enrolledCourses);
+  const cohortStats = useRemappedCourseStats(sources.mergedStats, enrolledCourses);
 
   // One prediction per course, computed from whatever regimen is stored for it.
   // Read-only: the list never mutates a course's configuration, it just reflects it.
@@ -391,6 +402,30 @@ export default function MarksPredictorTab({
   const subtitle = viewMode === "course" ? activeCourse?.courseCode : titleBadge;
   const logoHeader = standaloneLogo && viewMode === "list";
 
+  // The Auto reset only exists while some subject carries a manual choice.
+  const autoForAll = sources.hasManualSource ? (
+    <GhostButton onClick={sources.resetSources} title="Let every subject pick the server with the larger sample">
+      <Sparkles className="w-3.5 h-3.5" />
+      Auto for all
+    </GhostButton>
+  ) : undefined;
+
+  /** Both servers' numbers for the open subject, as pills for its header. */
+  const renderSourceDetail = (course: EnrolledCourseItem) => {
+    const detail = sources.sourceDetailFor(course);
+    if (!detail) return null;
+    return (
+      <>
+        <ToneBadge tone="indigo" size="sm">
+          AmazeCC {detail.amazecc ? `μ ${detail.amazecc.mean.toFixed(1)} · n ${detail.amazecc.count}` : "no data"}
+        </ToneBadge>
+        <ToneBadge tone="violet" size="sm">
+          UniCC {detail.unicc ? `μ ${detail.unicc.mean.toFixed(1)} · n ${detail.unicc.count}` : "no data"}
+        </ToneBadge>
+      </>
+    );
+  };
+
   return (
     <PageShell
       eyebrow="Academics · Simulator"
@@ -503,7 +538,7 @@ export default function MarksPredictorTab({
                 count={enrolledCourses.length}
                 right={
                   <>
-                    {coursesHeaderExtra}
+                    {autoForAll}
                     <GhostButton onClick={() => setIsAddCustomOpen(true)} title="Add a custom subject">
                       <Plus className="w-3.5 h-3.5" />
                       Add Subject
@@ -524,7 +559,7 @@ export default function MarksPredictorTab({
                     const prediction = predictions.get(course.courseCode)!;
                     const deficit = prediction.pointsLostScaled;
                     const isIgnored = ignoredCodes.has(course.courseCode);
-                    const statsSource = sourceForCourse?.(course);
+                    const statsSource = sources.sourceForCourse(course);
                     return (
                       <div key={course.courseCode} className="flex items-stretch gap-2.5">
                         <button
@@ -608,9 +643,7 @@ export default function MarksPredictorTab({
             <div className="space-y-1 px-1 pt-2 text-xs leading-relaxed font-medium text-zinc-400 dark:text-zinc-500">
               {semesterNote ? <p>{semesterNote}</p> : null}
               <p>Sorted by where you have the most room to improve. Tap a subject to simulate it.</p>
-              {sourceForCourse ? (
-                <p>A/U shows each subject&apos;s stats source; Auto picks the larger sample.</p>
-              ) : null}
+              <p>A/U shows each subject&apos;s stats source; Auto picks the larger sample.</p>
             </div>
           </>
         ) : (
@@ -621,19 +654,17 @@ export default function MarksPredictorTab({
                 course={activeCourse}
                 marksStats={cohortStats}
                 actionsSlotRef={courseActionsRef}
-                sourceDetail={courseSourceDetail?.(activeCourse)}
+                sourceDetail={renderSourceDetail(activeCourse)}
                 sourceControl={
-                  sourceForCourse && onSourceChange ? (
-                    <SegmentedControl<"auto" | "amazecc" | "unicc">
-                      options={[
-                        { value: "auto", label: "Auto", title: "Use whichever server has the larger sample" },
-                        { value: "amazecc", label: "AmazeCC" },
-                        { value: "unicc", label: "UniCC" },
-                      ]}
-                      value={isSourceAuto?.(activeCourse) ? "auto" : sourceForCourse(activeCourse)}
-                      onChange={(value) => onSourceChange(activeCourse, value)}
-                    />
-                  ) : undefined
+                  <SegmentedControl<"auto" | "amazecc" | "unicc">
+                    options={[
+                      { value: "auto", label: "Auto", title: "Use whichever server has the larger sample" },
+                      { value: "amazecc", label: "AmazeCC" },
+                      { value: "unicc", label: "UniCC" },
+                    ]}
+                    value={sources.isSourceAuto(activeCourse) ? "auto" : sources.sourceForCourse(activeCourse)}
+                    onChange={(value) => sources.handleSourceChange(activeCourse, value)}
+                  />
                 }
               />
             ) : (
