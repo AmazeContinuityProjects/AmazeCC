@@ -152,12 +152,17 @@ export default function MarksPredictorTab({
   /** Phones open the gauge sheet first; the full page is its button. */
   const isMobileViewport = useMediaQuery("(max-width: 767px)");
   /**
-   * The FFCS planner's dual pane, applied to this page: from xl the subject
-   * list stays mounted on the left while the subject page works on the right.
-   * Below xl the page replaces the list, exactly as before.
+   * The FFCS planner's dual pane, applied to this page: from md (tablet and
+   * laptop widths) the subject list stays mounted on the left while the
+   * subject page works on the right. Below md the page replaces the list,
+   * exactly as before.
    */
-  const isWideViewport = useMediaQuery("(min-width: 1280px)");
+  const isWideViewport = useMediaQuery("(min-width: 768px)");
+  const isLgViewport = useMediaQuery("(min-width: 1024px)");
   const isDualPane = isWideViewport && viewMode === "course";
+  /** The dual pane below lg: the list is an index only, so it sheds the
+   *  columns that cannot fit and lets the subject pane carry the numbers. */
+  const isNarrowDualPane = isDualPane && !isLgViewport;
 
   /**
    * The subject page is a back-able overlay of the list, so the system back
@@ -413,7 +418,7 @@ export default function MarksPredictorTab({
   const autoForAll = sources.hasManualSource ? (
     <GhostButton onClick={sources.resetSources} title="Let every subject pick the server with the larger sample">
       <Sparkles className="w-3.5 h-3.5" />
-      Auto for all
+      {isNarrowDualPane ? "Auto" : "Auto for all"}
     </GhostButton>
   ) : undefined;
 
@@ -493,54 +498,58 @@ export default function MarksPredictorTab({
       >
         <div
           className={
-            isDualPane ? "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] xl:items-start gap-5" : ""
+            isDualPane ? "grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:items-start gap-5" : ""
           }
         >
           <div className={`min-w-0 space-y-3.5 ${viewMode === "course" && !isWideViewport ? "hidden" : ""}`}>
             {banner}
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-              {/* SGPA leads the pair. CGPA's badge already reads "Projected"
+            {/* In the narrow dual pane the subject on the right already shows
+                this pair; the list column is an index and keeps only rows. */}
+            {isNarrowDualPane ? null : (
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+                {/* SGPA leads the pair. CGPA's badge already reads "Projected"
                   (or "VTOP" while the anchor stands untouched), so its label is
                   just "CGPA" — repeating the badge truncated it on a phone.
                   Optimal still leads inside each tile; the maximisable reading
                   — semester SGPA if everything were maxed — quotes beneath. */}
-              <button
-                type="button"
-                onClick={() => setGpaSheet("sgpa")}
-                aria-label="Open the SGPA breakdown"
-                className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
-              >
-                <StatTile
-                  label="SGPA Projected"
-                  value={gpa.optimalCredits > 0 ? gpa.optimalSgpa.toFixed(2) : "—"}
-                  badge={`${gpa.optimalCredits} cr`}
-                  tone="indigo"
-                  sub={
-                    gpa.optimalCredits < gpa.semesterCredits
-                      ? `${gpa.optimalCredits}/${gpa.semesterCredits} graded · max ${gpa.maximisableSgpa.toFixed(2)}`
-                      : `maximisable ${gpa.maximisableSgpa.toFixed(2)}`
-                  }
-                />
-              </button>
-              <button
-                type="button"
-                onClick={() => setGpaSheet("cgpa")}
-                aria-label="Open the CGPA breakdown"
-                className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
-              >
-                <StatTile
-                  label="CGPA"
-                  value={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpa.toFixed(2)}
-                  badge={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpaIsAnchor ? "VTOP" : "Projected"}
-                  tone="cyan"
-                  sub={
-                    gpa.desirableCgpa == null
-                      ? "sync grades for a base figure"
-                      : `most desirable ${gpa.desirableCgpa.toFixed(2)}`
-                  }
-                />
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => setGpaSheet("sgpa")}
+                  aria-label="Open the SGPA breakdown"
+                  className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
+                >
+                  <StatTile
+                    label="SGPA Projected"
+                    value={gpa.optimalCredits > 0 ? gpa.optimalSgpa.toFixed(2) : "—"}
+                    badge={`${gpa.optimalCredits} cr`}
+                    tone="indigo"
+                    sub={
+                      gpa.optimalCredits < gpa.semesterCredits
+                        ? `${gpa.optimalCredits}/${gpa.semesterCredits} graded · max ${gpa.maximisableSgpa.toFixed(2)}`
+                        : `maximisable ${gpa.maximisableSgpa.toFixed(2)}`
+                    }
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGpaSheet("cgpa")}
+                  aria-label="Open the CGPA breakdown"
+                  className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
+                >
+                  <StatTile
+                    label="CGPA"
+                    value={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpa.toFixed(2)}
+                    badge={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpaIsAnchor ? "VTOP" : "Projected"}
+                    tone="cyan"
+                    sub={
+                      gpa.desirableCgpa == null
+                        ? "sync grades for a base figure"
+                        : `most desirable ${gpa.desirableCgpa.toFixed(2)}`
+                    }
+                  />
+                </button>
+              </div>
+            )}
 
             <div className="space-y-3 mt-2">
               <SectionHeader
@@ -552,7 +561,7 @@ export default function MarksPredictorTab({
                     {autoForAll}
                     <GhostButton onClick={() => setIsAddCustomOpen(true)} title="Add a custom subject">
                       <Plus className="w-3.5 h-3.5" />
-                      Add Subject
+                      {isNarrowDualPane ? "Add" : "Add Subject"}
                     </GhostButton>
                   </>
                 }
@@ -583,12 +592,14 @@ export default function MarksPredictorTab({
                             subtitle={`${course.courseCode} · ${typeLabel(course)} · ${course.credits} credits`}
                           />
                           <span className="flex items-center gap-3 shrink-0">
-                            <span className="w-20 text-right">
-                              <span className="block text-sm font-black font-outfit text-zinc-900 dark:text-white">
-                                {deficit > 0 ? `-${deficit.toFixed(1)}` : "0.0"}
+                            {isNarrowDualPane ? null : (
+                              <span className="w-20 text-right">
+                                <span className="block text-sm font-black font-outfit text-zinc-900 dark:text-white">
+                                  {deficit > 0 ? `-${deficit.toFixed(1)}` : "0.0"}
+                                </span>
+                                <span className={`block ${MICRO_LABEL}`}>pts lost</span>
                               </span>
-                              <span className={`block ${MICRO_LABEL}`}>pts lost</span>
-                            </span>
+                            )}
                             {statsSource ? (
                               // Which server's statistics this subject's
                               // prediction reads; switched on the course page.

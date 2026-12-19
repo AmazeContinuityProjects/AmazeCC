@@ -2,8 +2,9 @@
 
 import { effectiveClassStats, isEarlyEstimate, MIN_CURVE_SAMPLE } from "@/lib/gradeBoundaries";
 import ClassCurveEditor from "./ClassCurveEditor";
-import { gradeMargin, gradeRange } from "@/lib/gradeInsights";
+import PredictionDetailsSheet from "./PredictionDetailsSheet";
 import { useEffect, useState } from "react";
+import { AnimatePresence } from "framer-motion";
 import type { ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -30,11 +31,9 @@ import {
   StatTile,
   ToneBadge,
   ToneDot,
-  ToneLegend,
   useCarousel,
   type InsightSlide,
 } from "../../shared/primitives";
-import { estimateComponentGrades } from "@/lib/marksPredictor";
 import {
   isAssessmentPublished,
   isEmbeddedCourse,
@@ -235,12 +234,12 @@ function CoursePredictorPageInner({
   // read the same helper, so the three can no longer disagree.
   const isEmbedded = isEmbeddedCourse(course.courseType, course.theoryCourse, course.labCourse);
 
-  // Carousel slide count must be derived before the early return below — hooks
-  // cannot sit behind it. The slides (built once the prediction exists) push
-  // the theory/lab half pages under the same three conditionals.
-  const carouselCount =
-    3 + (isEmbedded && prediction?.theoryStats ? 1 : 0) + (isEmbedded && prediction?.labStats ? 1 : 0);
-  const carousel = useCarousel(carouselCount);
+  // Two summary cards, both opening the breakdown sheet: the detail that used
+  // to rotate through this carousel now lives in one place. The count is set
+  // before the early return because hooks cannot sit behind it.
+  const carousel = useCarousel(2);
+  /** The breakdown sheet, opened by either summary card. */
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   if (!prediction) return null;
 
@@ -354,13 +353,6 @@ function CoursePredictorPageInner({
     optimalGrade,
     maximisableGrade,
   } = prediction;
-  const theoryPace = theoryStats ? estimateComponentGrades(theoryStats, prediction.boundaries) : null;
-  const labPace = labStats ? estimateComponentGrades(labStats, prediction.boundaries) : null;
-
-  const scoredPercent = Math.min(100, Math.max(0, currentScoredScaled));
-  const pendingPercent = Math.min(100 - scoredPercent, Math.max(0, potentialPendingScaled));
-  const lostPercent = Math.min(100 - (scoredPercent + pendingPercent), Math.max(0, pointsLostScaled));
-
   // The engine's ladder, expanded into the chart's band rows. The predicted
   // letter above is read by ceil-ing the standing onto these exact limits (the
   // same read gradeAt makes), so this chart alone justifies the letter.
@@ -402,6 +394,10 @@ function CoursePredictorPageInner({
       null)
     : null;
 
+  const openDetails = () => setDetailsOpen(true);
+  // Two summary cards, both opening the breakdown sheet: the readings that
+  // used to rotate through here (secured, lost, margin, range, halves) now
+  // live in the sheet, which has room to explain them.
   const carouselSlides: InsightSlide[] = [
     {
       id: "maximisable",
@@ -409,72 +405,19 @@ function CoursePredictorPageInner({
       value: maximisableGrade.letter,
       sub: `Max ${maxPossibleScaled.toFixed(1)} / 100`,
       tone: maximisableGrade.tone,
+      onClick: openDetails,
     },
     {
-      id: "secured",
-      label: "Secured",
-      value: currentScoredScaled.toFixed(1),
-      sub: `Pending ${potentialPendingScaled.toFixed(1)} pts`,
-      tone: "indigo",
-    },
-    {
-      id: "lost",
-      label: "Points lost",
-      value: pointsLostScaled > 0 ? `-${pointsLostScaled.toFixed(1)}` : "0.0",
-      sub: "Room to improve",
-      tone: pointsLostScaled > 0 ? "red" : "emerald",
+      id: "class-curve",
+      label: "Class curve",
+      value: classStats ? classStats.mean.toFixed(1) : "—",
+      sub: classStats
+        ? `σ ${(effectiveClassStats(classStats)?.sd ?? classStats.sd).toFixed(1)} · n ${classStats.count}`
+        : "no class data",
+      tone: "amber",
+      onClick: openDetails,
     },
   ];
-  // How far the pace sits from the letters either side — only when the letter
-  // comes from the ladder (an F or N from a pass condition has no "next band").
-  const margin =
-    optimalGrade && prediction.passIssues.length === 0 ? gradeMargin(pacePct, prediction.boundaries) : null;
-  if (margin && (margin.next || margin.previous)) {
-    carouselSlides.splice(1, 0, {
-      id: "margin",
-      label: "Next grade",
-      value: margin.next ? `+${(margin.toNext ?? 0).toFixed(1)}` : "Top",
-      sub: [
-        margin.next ? `pace past this for ${margin.next}` : "already at S",
-        margin.previous && margin.cushion !== null
-          ? `${margin.cushion.toFixed(1)} cushion before ${margin.previous}`
-          : null,
-      ]
-        .filter(Boolean)
-        .join(" · "),
-      tone: margin.next ? "cyan" : "emerald",
-    });
-  }
-  // A curve from a handful of classmates is a wide estimate; say how wide.
-  const range =
-    optimalGrade && prediction.passIssues.length === 0 ? gradeRange(pacePct, classStats, prediction.isCurved) : null;
-  if (range && range.best !== range.worst) {
-    carouselSlides.splice(1, 0, {
-      id: "curve-range",
-      label: "Curve range",
-      value: `${range.worst}–${range.best}`,
-      sub: `Likely ${range.likely} · ${classStats?.count ?? 0} classmates so far`,
-      tone: "amber",
-    });
-  }
-  if (isEmbedded && theoryStats) {
-    carouselSlides.push({
-      id: "theory-half",
-      label: `Theory · ${prediction.theoryCredits} cr`,
-      value: theoryPace?.optimal?.letter ?? "—",
-      sub: `Scored ${theoryStats.scoredWeight.toFixed(1)} · lost ${theoryStats.lostWeight.toFixed(1)}`,
-      tone: theoryPace?.optimal?.tone ?? "blue",
-    });
-  }
-  if (isEmbedded && labStats) {
-    carouselSlides.push({
-      id: "lab-half",
-      label: `Lab · ${prediction.labCredits} cr`,
-      value: labPace?.optimal?.letter ?? "—",
-      sub: `Scored ${labStats.scoredWeight.toFixed(1)} · lost ${labStats.lostWeight.toFixed(1)}`,
-      tone: labPace?.optimal?.tone ?? "emerald",
-    });
-  }
 
   const theoryRemaining = remainingWeightFor(config.theory);
   const labRemaining = remainingWeightFor(config.lab);
@@ -593,7 +536,6 @@ function CoursePredictorPageInner({
         <ToneBadge tone="violet">
           {prediction.theoryCredits}T + {prediction.labCredits}L
         </ToneBadge>
-        {sourceDetail}
         {actionsEl ? null : (
           <>
             <span className="flex-1" />
@@ -617,13 +559,21 @@ function CoursePredictorPageInner({
           {/* One fixed stat card, one carousel stat card — the list page's
           side-by-side pair. */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4" data-tour-id="predictor-stats">
-            <StatTile
-              label="Predicted"
-              value={optimalGrade?.letter ?? "—"}
-              tone={optimalGrade?.tone ?? "zinc"}
-              sub={`${pacePct.toFixed(1)}% pace · ${potentialPendingScaled.toFixed(1)} pts pending`}
-              badge={prediction.isCurved ? "Curved" : undefined}
-            />
+            {/* Both cards open the same breakdown sheet. */}
+            <button
+              type="button"
+              onClick={openDetails}
+              aria-label="Open the grade breakdown"
+              className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
+            >
+              <StatTile
+                label="Predicted"
+                value={optimalGrade?.letter ?? "—"}
+                tone={optimalGrade?.tone ?? "zinc"}
+                sub={`${pacePct.toFixed(1)}% pace · ${potentialPendingScaled.toFixed(1)} pts pending`}
+                badge={prediction.isCurved ? "Curved" : undefined}
+              />
+            </button>
             <InsightCarousel slides={carouselSlides} carousel={carousel} />
           </div>
 
@@ -655,31 +605,6 @@ function CoursePredictorPageInner({
               ))}
             </div>
           )}
-
-          {/* Segmented progress */}
-          <div className="space-y-2.5">
-            <ToneLegend
-              items={[
-                { tone: "indigo", label: `Locked ${scoredPercent.toFixed(1)}%` },
-                { tone: "sky", label: `Pending ${pendingPercent.toFixed(1)}%` },
-                { tone: "red", label: `Lost ${lostPercent.toFixed(1)}%` },
-              ]}
-            />
-            <div className="h-3 w-full rounded-xl bg-surface-tertiary dark:bg-surface-secondary overflow-hidden flex">
-              <div
-                style={{ width: `${scoredPercent}%` }}
-                className="h-full bg-indigo-600 dark:bg-indigo-500 transition-all duration-300"
-              />
-              <div
-                style={{ width: `${pendingPercent}%` }}
-                className="h-full bg-sky-400 dark:bg-sky-500 transition-all duration-300"
-              />
-              <div
-                style={{ width: `${lostPercent}%` }}
-                className="h-full bg-red-500 dark:bg-red-600 transition-all duration-300"
-              />
-            </div>
-          </div>
 
           {/* "What do I need in the FAT?" is the question this page exists to
           answer, so the solver sits with the standing, not eight sections
@@ -898,6 +823,18 @@ function CoursePredictorPageInner({
           onClose={() => setAddFor(null)}
         />
       ) : null}
+      <AnimatePresence>
+        {detailsOpen ? (
+          <PredictionDetailsSheet
+            course={course}
+            prediction={prediction}
+            classStats={classStats}
+            sourceDetail={sourceDetail}
+            onClose={() => setDetailsOpen(false)}
+          />
+        ) : null}
+      </AnimatePresence>
+
       {actionsEl ? createPortal(predictorButtons, actionsEl) : null}
     </div>
   );
