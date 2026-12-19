@@ -42,6 +42,7 @@ import {
 } from "./marks-predictor/useCoursePredictionScope";
 import CoursePredictorPage from "./marks-predictor/CoursePredictorPage";
 import GradeGaugeSheet from "./marks-predictor/GradeGaugeSheet";
+import GpaBreakdownSheet from "./marks-predictor/GpaBreakdownSheet";
 
 interface MarksPredictorTabProps {
   marksData: any;
@@ -73,6 +74,10 @@ interface MarksPredictorTabProps {
   banner?: ReactNode;
   /** Extra control in the Courses section header, beside Add Subject. */
   coursesHeaderExtra?: ReactNode;
+  /** Third header item under the title on the list view, e.g. a semester badge. */
+  titleBadge?: ReactNode;
+  /** One line about the host's data scope, moved to the notes at the page bottom. */
+  semesterNote?: ReactNode;
   /**
    * Standalone hosts: reopen this course on mount. The host reads it from the
    * URL, so a refresh or a shared link lands on the same subject page.
@@ -145,6 +150,8 @@ export default function MarksPredictorTab({
   headerActionsExtra,
   banner,
   coursesHeaderExtra,
+  titleBadge,
+  semesterNote,
   initialCourseCode,
   onViewChange,
 }: MarksPredictorTabProps) {
@@ -157,6 +164,8 @@ export default function MarksPredictorTab({
     prediction: CoursePredictionResult;
     classStats: ClassStats | null;
   } | null>(null);
+  /** Which GPA tile's breakdown sheet is open. */
+  const [gpaSheet, setGpaSheet] = useState<"sgpa" | "cgpa" | null>(null);
   /** DOM slot in the shell's back-button row; the page portals its controls here. */
   const courseActionsRef = useRef<HTMLDivElement>(null);
   const [customCourses, setCustomCourses] = useState<CustomCourseMock[]>([]);
@@ -266,6 +275,18 @@ export default function MarksPredictorTab({
     );
   }, [enrolledCourses, refreshTrigger]);
 
+  // The per-subject rows the GPA sheets explain: the same predictions and
+  // exclusions the two tiles aggregate.
+  const gpaCourses = useMemo(
+    () =>
+      enrolledCourses.map((course) => ({
+        course,
+        prediction: predictions.get(course.courseCode)!,
+        ignored: ignoredCodes.has(course.courseCode),
+      })),
+    [enrolledCourses, predictions, ignoredCodes],
+  );
+
   // The headline pair above the subject list: where the semester's predicted
   // grades land as a GPA, and what that does to the cumulative figure. Both
   // readings come from the grade-insights engine's letters (`predictGpa`);
@@ -351,11 +372,10 @@ export default function MarksPredictorTab({
   };
 
   // The course's own name leads; the code is the identifier line under it.
+  // The list keeps only a short badge under its title - the explanations live
+  // at the bottom of the page, out of the first screen's way.
   const title = viewMode === "course" ? (activeCourse?.courseTitle ?? "Course") : "Marks Predictor";
-  const subtitle =
-    viewMode === "course"
-      ? activeCourse?.courseCode
-      : "Pick a course to test what-if scores and see exactly what each remaining assessment can still earn.";
+  const subtitle = viewMode === "course" ? activeCourse?.courseCode : titleBadge;
   const logoHeader = standaloneLogo && viewMode === "list";
 
   return (
@@ -425,28 +445,42 @@ export default function MarksPredictorTab({
                   just "CGPA" — repeating the badge truncated it on a phone.
                   Optimal still leads inside each tile; the maximisable reading
                   — semester SGPA if everything were maxed — quotes beneath. */}
-              <StatTile
-                label="SGPA Projected"
-                value={gpa.optimalCredits > 0 ? gpa.optimalSgpa.toFixed(2) : "—"}
-                badge={`${gpa.optimalCredits} cr`}
-                tone="indigo"
-                sub={
-                  gpa.optimalCredits < gpa.semesterCredits
-                    ? `${gpa.optimalCredits}/${gpa.semesterCredits} graded · max ${gpa.maximisableSgpa.toFixed(2)}`
-                    : `maximisable ${gpa.maximisableSgpa.toFixed(2)}`
-                }
-              />
-              <StatTile
-                label="CGPA"
-                value={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpa.toFixed(2)}
-                badge={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpaIsAnchor ? "VTOP" : "Projected"}
-                tone="cyan"
-                sub={
-                  gpa.desirableCgpa == null
-                    ? "sync grades for a base figure"
-                    : `most desirable ${gpa.desirableCgpa.toFixed(2)}`
-                }
-              />
+              <button
+                type="button"
+                onClick={() => setGpaSheet("sgpa")}
+                aria-label="Open the SGPA breakdown"
+                className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
+              >
+                <StatTile
+                  label="SGPA Projected"
+                  value={gpa.optimalCredits > 0 ? gpa.optimalSgpa.toFixed(2) : "—"}
+                  badge={`${gpa.optimalCredits} cr`}
+                  tone="indigo"
+                  sub={
+                    gpa.optimalCredits < gpa.semesterCredits
+                      ? `${gpa.optimalCredits}/${gpa.semesterCredits} graded · max ${gpa.maximisableSgpa.toFixed(2)}`
+                      : `maximisable ${gpa.maximisableSgpa.toFixed(2)}`
+                  }
+                />
+              </button>
+              <button
+                type="button"
+                onClick={() => setGpaSheet("cgpa")}
+                aria-label="Open the CGPA breakdown"
+                className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
+              >
+                <StatTile
+                  label="CGPA"
+                  value={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpa.toFixed(2)}
+                  badge={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpaIsAnchor ? "VTOP" : "Projected"}
+                  tone="cyan"
+                  sub={
+                    gpa.desirableCgpa == null
+                      ? "sync grades for a base figure"
+                      : `most desirable ${gpa.desirableCgpa.toFixed(2)}`
+                  }
+                />
+              </button>
             </div>
 
             <div className="space-y-3 mt-2">
@@ -464,11 +498,6 @@ export default function MarksPredictorTab({
                   </>
                 }
               />
-              <p className="px-1 -mt-1 text-sm text-pretty leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
-                Sorted by where you have the most room to improve. Tap one to simulate it.
-                {sourceForCourse ? " A/U shows each subject's stats source; Auto picks the larger sample." : ""}
-              </p>
-
               {enrolledCourses.length === 0 ? (
                 <div className="p-6 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 text-center">
                   <p className="text-sm font-bold text-zinc-500 dark:text-zinc-400">No courses found</p>
@@ -560,6 +589,16 @@ export default function MarksPredictorTab({
                 </ListShell>
               )}
             </div>
+
+            {/* The page's explanations, kept at the bottom so the first screen
+                is just the pair and the subjects. */}
+            <div className="space-y-1 px-1 pt-2 text-xs leading-relaxed font-medium text-zinc-400 dark:text-zinc-500">
+              {semesterNote ? <p>{semesterNote}</p> : null}
+              <p>Sorted by where you have the most room to improve. Tap a subject to simulate it.</p>
+              {sourceForCourse ? (
+                <p>A/U shows each subject&apos;s stats source; Auto picks the larger sample.</p>
+              ) : null}
+            </div>
           </>
         ) : (
           <AnimatePresence mode="wait">
@@ -629,6 +668,18 @@ export default function MarksPredictorTab({
               setGauge(null);
               openCourse(code);
             }}
+          />
+        ) : null}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {gpaSheet ? (
+          <GpaBreakdownSheet
+            kind={gpaSheet}
+            gpa={gpa}
+            cumulative={(marksData as { cgpa?: { cgpa?: unknown; creditsEarned?: unknown } } | null)?.cgpa ?? null}
+            courses={gpaCourses}
+            onClose={() => setGpaSheet(null)}
           />
         ) : null}
       </AnimatePresence>
