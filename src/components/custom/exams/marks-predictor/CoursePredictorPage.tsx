@@ -174,6 +174,12 @@ interface CoursePredictorPageProps {
    * instead of three stacked lines on a phone.
    */
   sourceDetail?: ReactNode;
+  /**
+   * One column at every width. The /predictor dual pane gives this page only
+   * a fraction of the viewport, and Tailwind's xl breakpoints are viewport-
+   * based, so its own xl split would overflow that pane.
+   */
+  compact?: boolean;
 }
 
 function CoursePredictorPageInner({
@@ -182,6 +188,7 @@ function CoursePredictorPageInner({
   actionsSlotRef,
   sourceControl,
   sourceDetail,
+  compact = false,
 }: CoursePredictorPageProps) {
   const {
     config,
@@ -599,7 +606,13 @@ function CoursePredictorPageInner({
           planner's desktop split: the working column at 2fr beside a 360px-min
           reference rail from xl, top-aligned so the shorter side ends where
           its content does. */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(360px,1fr)] xl:items-start">
+      <div
+        className={
+          compact
+            ? "grid grid-cols-1 gap-5"
+            : "grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(360px,1fr)] xl:items-start"
+        }
+      >
         <div className="space-y-5 min-w-0">
           {/* One fixed stat card, one carousel stat card — the list page's
           side-by-side pair. */}

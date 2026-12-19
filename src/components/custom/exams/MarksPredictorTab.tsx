@@ -151,6 +151,13 @@ export default function MarksPredictorTab({
   const [activeCourseCode, setActiveCourseCode] = useState<string>(initialCourseCode ?? "");
   /** Phones open the gauge sheet first; the full page is its button. */
   const isMobileViewport = useMediaQuery("(max-width: 767px)");
+  /**
+   * The FFCS planner's dual pane, applied to this page: from xl the subject
+   * list stays mounted on the left while the subject page works on the right.
+   * Below xl the page replaces the list, exactly as before.
+   */
+  const isWideViewport = useMediaQuery("(min-width: 1280px)");
+  const isDualPane = isWideViewport && viewMode === "course";
 
   /**
    * The subject page is a back-able overlay of the list, so the system back
@@ -484,8 +491,12 @@ export default function MarksPredictorTab({
       <div
         className={`w-full ${fullWidth ? "" : "max-w-3xl mx-auto"} space-y-3.5 pb-12 animate-in fade-in duration-200 text-left select-none overflow-hidden`}
       >
-        {viewMode === "list" ? (
-          <>
+        <div
+          className={
+            isDualPane ? "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] xl:items-start gap-5" : ""
+          }
+        >
+          <div className={`min-w-0 space-y-3.5 ${viewMode === "course" && !isWideViewport ? "hidden" : ""}`}>
             {banner}
             <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
               {/* SGPA leads the pair. CGPA's badge already reads "Projected"
@@ -645,49 +656,53 @@ export default function MarksPredictorTab({
               <p>Sorted by where you have the most room to improve. Tap a subject to simulate it.</p>
               <p>A/U shows each subject&apos;s stats source; Auto picks the larger sample.</p>
             </div>
-          </>
-        ) : (
-          <AnimatePresence mode="wait">
-            {activeCourse ? (
-              <CoursePredictorPage
-                key={activeCourse.courseCode}
-                course={activeCourse}
-                marksStats={cohortStats}
-                actionsSlotRef={courseActionsRef}
-                sourceDetail={renderSourceDetail(activeCourse)}
-                sourceControl={
-                  <SegmentedControl<"auto" | "amazecc" | "unicc">
-                    options={[
-                      { value: "auto", label: "Auto", title: "Use whichever server has the larger sample" },
-                      { value: "amazecc", label: "AmazeCC" },
-                      { value: "unicc", label: "UniCC" },
-                    ]}
-                    value={sources.isSourceAuto(activeCourse) ? "auto" : sources.sourceForCourse(activeCourse)}
-                    onChange={(value) => sources.handleSourceChange(activeCourse, value)}
+          </div>
+          {viewMode === "course" ? (
+            <div className="min-w-0">
+              <AnimatePresence mode="wait">
+                {activeCourse ? (
+                  <CoursePredictorPage
+                    key={activeCourse.courseCode}
+                    course={activeCourse}
+                    marksStats={cohortStats}
+                    actionsSlotRef={courseActionsRef}
+                    compact={isDualPane}
+                    sourceDetail={renderSourceDetail(activeCourse)}
+                    sourceControl={
+                      <SegmentedControl<"auto" | "amazecc" | "unicc">
+                        options={[
+                          { value: "auto", label: "Auto", title: "Use whichever server has the larger sample" },
+                          { value: "amazecc", label: "AmazeCC" },
+                          { value: "unicc", label: "UniCC" },
+                        ]}
+                        value={sources.isSourceAuto(activeCourse) ? "auto" : sources.sourceForCourse(activeCourse)}
+                        onChange={(value) => sources.handleSourceChange(activeCourse, value)}
+                      />
+                    }
                   />
-                }
-              />
-            ) : (
-              <div
-                key="empty"
-                className="p-6 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 text-center"
-              >
-                <p className="text-sm font-bold text-zinc-500 dark:text-zinc-400">No course selected</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setViewMode("list");
-                    onViewChange?.({ mode: "list", courseCode: "" });
-                    setRefreshTrigger((r) => r + 1);
-                  }}
-                  className="mt-3 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
-                >
-                  Back to the list
-                </button>
-              </div>
-            )}
-          </AnimatePresence>
-        )}
+                ) : (
+                  <div
+                    key="empty"
+                    className="p-6 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 text-center"
+                  >
+                    <p className="text-sm font-bold text-zinc-500 dark:text-zinc-400">No course selected</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setViewMode("list");
+                        onViewChange?.({ mode: "list", courseCode: "" });
+                        setRefreshTrigger((r) => r + 1);
+                      }}
+                      className="mt-3 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
+                    >
+                      Back to the list
+                    </button>
+                  </div>
+                )}
+              </AnimatePresence>
+            </div>
+          ) : null}
+        </div>
       </div>
 
       <AnimatePresence>
