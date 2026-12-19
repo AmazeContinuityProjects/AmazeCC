@@ -22,7 +22,6 @@ import {
 import { assessmentStatsKey } from "@/lib/marksSync";
 import {
   GhostButton,
-  InsightCarousel,
   IconButton,
   ListRowText,
   ListShell,
@@ -30,8 +29,6 @@ import {
   StatTile,
   ToneBadge,
   ToneDot,
-  useCarousel,
-  type InsightSlide,
 } from "../../shared/primitives";
 import {
   isAssessmentPublished,
@@ -231,10 +228,6 @@ function CoursePredictorPageInner({
   // read the same helper, so the three can no longer disagree.
   const isEmbedded = isEmbeddedCourse(course.courseType, course.theoryCourse, course.labCourse);
 
-  // Two summary cards, both opening the breakdown sheet: the detail that used
-  // to rotate through this carousel now lives in one place. The count is set
-  // before the early return because hooks cannot sit behind it.
-  const carousel = useCarousel(2);
   /** The breakdown sheet, opened by either summary card. */
   const [detailsOpen, setDetailsOpen] = useState(false);
 
@@ -343,12 +336,10 @@ function CoursePredictorPageInner({
     currentStandingPct,
     potentialPendingScaled,
     pointsLostScaled,
-    maxPossibleScaled,
     pacePct,
     theoryStats,
     labStats,
     optimalGrade,
-    maximisableGrade,
   } = prediction;
   // The engine's ladder, expanded into the chart's band rows. The predicted
   // letter above is read by ceil-ing the standing onto these exact limits (the
@@ -392,29 +383,6 @@ function CoursePredictorPageInner({
     : null;
 
   const openDetails = () => setDetailsOpen(true);
-  // Two summary cards, both opening the breakdown sheet: the readings that
-  // used to rotate through here (secured, lost, margin, range, halves) now
-  // live in the sheet, which has room to explain them.
-  const carouselSlides: InsightSlide[] = [
-    {
-      id: "maximisable",
-      label: "Maximisable",
-      value: maximisableGrade.letter,
-      sub: `Max ${maxPossibleScaled.toFixed(1)} / 100`,
-      tone: maximisableGrade.tone,
-      onClick: openDetails,
-    },
-    {
-      id: "class-curve",
-      label: "Class curve",
-      value: classStats ? classStats.mean.toFixed(1) : "—",
-      sub: classStats
-        ? `σ ${(effectiveClassStats(classStats)?.sd ?? classStats.sd).toFixed(1)} · n ${classStats.count}`
-        : "no class data",
-      tone: "amber",
-      onClick: openDetails,
-    },
-  ];
 
   const theoryRemaining = remainingWeightFor(config.theory);
   const labRemaining = remainingWeightFor(config.lab);
@@ -560,7 +528,24 @@ function CoursePredictorPageInner({
                 badge={prediction.isCurved ? "Curved" : undefined}
               />
             </button>
-            <InsightCarousel slides={carouselSlides} carousel={carousel} />
+            <button
+              type="button"
+              onClick={openDetails}
+              aria-label="Open the class statistics"
+              className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
+            >
+              <StatTile
+                label="Class curve"
+                value={classStats ? classStats.mean.toFixed(1) : "—"}
+                tone="amber"
+                sub={
+                  classStats
+                    ? `σ ${(effectiveClassStats(classStats)?.sd ?? classStats.sd).toFixed(1)} · n ${classStats.count}`
+                    : "no class data"
+                }
+                badge={classStats?.manual ? "Yours" : undefined}
+              />
+            </button>
           </div>
 
           {/* Pass conditions the letter alone cannot explain (§9.4, §9.6, §9.7):
