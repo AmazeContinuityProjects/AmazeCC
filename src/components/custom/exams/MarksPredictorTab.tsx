@@ -19,6 +19,7 @@ import {
 } from "../shared/primitives";
 import { LIST_ROW, MICRO_LABEL } from "@/lib/uiTokens";
 import { getAssetPath } from "@/lib/utils";
+import { useOverlayBack } from "@/lib/overlayStack";
 import ThemeToggle from "../ThemeToggle";
 import { toneForGrade } from "@/lib/gradeHistory";
 import { predictGpa } from "@/lib/predictorGpa";
@@ -159,6 +160,18 @@ export default function MarksPredictorTab({
   const [activeCourseCode, setActiveCourseCode] = useState<string>(initialCourseCode ?? "");
   /** Phones open the gauge sheet first; the full page is its button. */
   const isMobileViewport = useMediaQuery("(max-width: 767px)");
+
+  /**
+   * The subject page is a back-able overlay of the list, so the system back
+   * gesture (predictive back included) returns to the list instead of leaving
+   * the predictor. Sheets opened on top register after this entry, so they
+   * dismiss first, LIFO.
+   */
+  useOverlayBack("predictor-course", viewMode === "course", () => {
+    setViewMode("list");
+    onViewChange?.({ mode: "list", courseCode: "" });
+    setRefreshTrigger((r) => r + 1);
+  });
   const [gauge, setGauge] = useState<{
     course: EnrolledCourseItem;
     prediction: CoursePredictionResult;
