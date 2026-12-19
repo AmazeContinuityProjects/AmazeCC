@@ -170,7 +170,6 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
     <div className="w-full pb-12">
       <MarksPredictorTab
         marksData={marksData}
-        marksStats={{}}
         attendance={attendance}
         fullWidth
         standaloneLogo

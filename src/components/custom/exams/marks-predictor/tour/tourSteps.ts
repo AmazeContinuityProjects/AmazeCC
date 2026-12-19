@@ -8,8 +8,10 @@
  *
  * A step whose target is missing renders the card centred with no spotlight
  * rather than skipping: an anchor lost to a layout change should still teach,
- * not silently vanish from the tour. The last step deliberately targets the
- * "Grade insights" header, so the tour points at where the ladder lives.
+ * not silently vanish from the tour. Steps here target only what the page
+ * renders today; the grade-boundaries ladder is parked behind
+ * `SHOW_GRADE_INSIGHTS` in CoursePredictorPage, so its step left the script
+ * with it (restore it there when the ladder comes back).
  */
 
 export interface TourStep {
@@ -24,27 +26,22 @@ export interface TourStep {
  * that everyone — including those who already sat through it — should see it
  * again.
  */
-export const TOUR_VERSION = 1;
+export const TOUR_VERSION = 2;
 
 export const TOUR_STEPS: readonly TourStep[] = [
   {
     target: "predictor-stats",
     title: "Your predicted grade",
-    body: "Everything on this page reacts to the marks you enter. This card shows where the course is heading — swipe it for the ceiling, the points you have pocketed, and what is already lost.",
+    body: "Everything on this page reacts to the marks you enter. These cards show the ceiling still reachable and the climb to the next grade; tap either for the full breakdown.",
   },
   {
     target: "predictor-assessments",
     title: "Enter your marks",
-    body: "Tap any test to set what you expect on it. Marks faculty already posted open locked, with an 'Edit anyway' way past. Use Simulate… to fill every blank at once.",
+    body: "Tap any test to set what you expect on it. Marks faculty already posted open locked, with an 'Edit anyway' way past. The All 100% / 90% chips fill every blank at once.",
   },
   {
     target: "predictor-target",
     title: "Set a goal",
     body: "Pick the grade you are aiming for. Once every other assessment has a mark, this card answers exactly what you need in the FAT.",
-  },
-  {
-    target: "predictor-ladder",
-    title: "Your standing, scaled to 100",
-    body: "Your entered marks are scaled onto the grade ladder — tests you have left empty don't count against you.",
   },
 ];

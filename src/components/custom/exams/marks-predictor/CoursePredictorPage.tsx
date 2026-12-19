@@ -10,7 +10,9 @@ import type { ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
 import {
   AlertTriangle,
+  BookOpen,
   ChevronRight,
+  FlaskConical,
   Gauge,
   HelpCircle,
   Lock,
@@ -20,6 +22,7 @@ import {
   ShieldCheck,
   Zap,
 } from "lucide-react";
+import { ICON_WELL, TONE_ICON_TILE } from "@/lib/uiTokens";
 import { assessmentStatsKey } from "@/lib/marksSync";
 import {
   GhostButton,
@@ -63,6 +66,8 @@ const SHOW_GRADE_INSIGHTS = false;
 function AssessmentStatRow({
   asm,
   tone,
+  component,
+  icon,
   cohortStat,
   onOpen,
 }: {
@@ -79,6 +84,10 @@ function AssessmentStatRow({
     lostWeight: number;
   };
   tone: "blue" | "emerald" | "violet";
+  /** Which half this row belongs to; also names the leading tile for AT. */
+  component: "theory" | "lab";
+  /** Glyph in the leading tile: a book for theory, a flask for lab. */
+  icon: ReactNode;
   /** μ/σ the class synced for this assessment (null = no data yet). */
   cohortStat?: { count: number; mean: number; sd: number } | null;
   onOpen: () => void;
@@ -104,7 +113,13 @@ function AssessmentStatRow({
       onClick={onOpen}
       className="w-full flex items-center gap-3.5 py-3.5 px-4 text-left cursor-pointer min-w-0 group"
     >
-      <ToneDot tone={tone} />
+      {/* The hub grammar: a leading tone tile identifies the row's kind at a
+          glance, the way the FFCS generator's section rows do. The tile is
+          decorative, so the kind is repeated for assistive tech. */}
+      <span aria-hidden="true" className={`${ICON_WELL} ${TONE_ICON_TILE[tone] ?? TONE_ICON_TILE.zinc}`}>
+        {icon}
+      </span>
+      <span className="sr-only">{component === "lab" ? "Lab assessment" : "Theory assessment"}</span>
       <ListRowText title={asm.title} titleTooltip={asm.title} subtitle={parts.join(" · ")} />
       <span className="flex items-center gap-2.5 shrink-0">
         {freeze.frozen ? <Lock className="w-3 h-3 text-zinc-400" aria-label="Weightage frozen" /> : null}
@@ -459,6 +474,10 @@ function CoursePredictorPageInner({
               key={asm.id}
               asm={asm}
               tone={tone}
+              component={component}
+              icon={
+                component === "lab" ? <FlaskConical className="w-4.5 h-4.5" /> : <BookOpen className="w-4.5 h-4.5" />
+              }
               cohortStat={
                 assessmentStats?.[assessmentStatsKey(component, asm.title)] ?? assessmentStats?.[asm.title] ?? null
               }
@@ -670,7 +689,7 @@ function CoursePredictorPageInner({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-              {renderHalf("blue", "Theory", "theory", theoryStats, "bg-indigo-500", theoryRemaining)}
+              {renderHalf("blue", "Theory", "theory", theoryStats, "bg-blue-500", theoryRemaining)}
               {renderHalf("emerald", "Lab", "lab", labStats, "bg-emerald-500", labRemaining)}
             </div>
           </div>

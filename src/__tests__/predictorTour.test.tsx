@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
 import { PredictorTourProvider, usePredictorTour } from "../components/custom/exams/marks-predictor/tour/TourProvider";
-import { TOUR_VERSION } from "../components/custom/exams/marks-predictor/tour/tourSteps";
+import { TOUR_STEPS, TOUR_VERSION } from "../components/custom/exams/marks-predictor/tour/tourSteps";
 import { closeTopOverlayFromPop } from "../lib/overlayStack";
 import { installLocalStorage, stubScrollIntoView } from "./helpers/localStorage";
 
@@ -84,8 +84,8 @@ describe("the predictor tour", () => {
     passAutoStartDelay();
     expect(screen.getByRole("dialog")).toBeTruthy();
 
-    // Walk it to the end (four steps).
-    for (let step = 1; step <= 4; step++) {
+    // Walk it to the end, however many steps the script has.
+    for (let step = 1; step <= TOUR_STEPS.length; step++) {
       click(/finish|next/i);
     }
 
@@ -129,7 +129,7 @@ describe("the predictor tour", () => {
     passAutoStartDelay();
 
     const card = screen.getByRole("dialog");
-    expect(card.getAttribute("aria-label")).toContain("of 4");
+    expect(card.getAttribute("aria-label")).toContain(`of ${TOUR_STEPS.length}`);
   });
 
   it("keeps Back disabled on the first step", () => {

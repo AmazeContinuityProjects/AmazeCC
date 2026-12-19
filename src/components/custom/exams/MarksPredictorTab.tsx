@@ -16,7 +16,7 @@ import {
   StatTile,
   ToneBadge,
 } from "../shared/primitives";
-import { LIST_ROW, MICRO_LABEL } from "@/lib/uiTokens";
+import { LIST_ROW, MICRO_LABEL, TONE_BADGE } from "@/lib/uiTokens";
 import { storage } from "@/lib/storage";
 import { getAssetPath } from "@/lib/utils";
 import { useOverlayBack } from "@/lib/overlayStack";
@@ -104,6 +104,9 @@ interface MarksPredictorTabProps {
  * is the theory half of a blended theory+lab pair — "ETL"; "Theory Only"
  * collapses to "TO" and "Lab Only" to "LO".
  */
+/** Stable empty default: a fresh `{}` each render would re-run the stats remap. */
+const EMPTY_MARKS_STATS: Record<string, any> = {};
+
 const typeLabel = (course: EnrolledCourseItem) => {
   const type = course.courseType.toLowerCase();
   if (type.includes("theory only")) return "TO";
@@ -133,7 +136,7 @@ function PredictorLogoLeading() {
 
 export default function MarksPredictorTab({
   marksData,
-  marksStats = {},
+  marksStats = EMPTY_MARKS_STATS,
   attendance = [],
   setActiveSubTab,
   fullWidth = false,
@@ -602,12 +605,25 @@ export default function MarksPredictorTab({
                           onClick={() => openCourseOrGauge(course)}
                           className={`${LIST_ROW} cursor-pointer group flex-1 min-w-0 ${isIgnored ? "opacity-55" : ""}`}
                         >
+                          {/* The hub grammar: the grade is the leading tile,
+                              so the row scans as [state] [subject] [meta]. */}
+                          <span
+                            aria-hidden="true"
+                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border font-black font-outfit text-sm ${TONE_BADGE[toneForGrade(prediction.optimalGrade?.letter ?? "")] ?? TONE_BADGE.zinc}`}
+                          >
+                            {isIgnored ? <EyeOff className="w-4 h-4" /> : (prediction.optimalGrade?.letter ?? "–")}
+                          </span>
+                          <span className="sr-only">
+                            {isIgnored
+                              ? "Ignored subject"
+                              : `Predicted grade ${prediction.optimalGrade?.letter ?? "not available"}`}
+                          </span>
                           <ListRowText
                             title={course.courseTitle}
                             subtitle={`${course.courseCode} · ${typeLabel(course)} · ${course.credits} credits`}
                           />
                           <span className="flex items-center gap-3 shrink-0">
-                            {isNarrowDualPane ? null : (
+                            {isNarrowDualPane || isIgnored ? null : (
                               <span className="w-20 text-right">
                                 <span className="block text-sm font-black font-outfit text-zinc-900 dark:text-white">
                                   {deficit > 0 ? `-${deficit.toFixed(1)}` : "0.0"}
@@ -623,17 +639,14 @@ export default function MarksPredictorTab({
                               </ToneBadge>
                             ) : null}
                             {isIgnored ? (
-                              // The pair no longer counts this course, so the
-                              // letter yields to the exclusion badge; the row
-                              // keeps its prediction until it is not ignored.
-                              <ToneBadge tone="zinc" size="lg">
+                              // The pair no longer counts this course; the
+                              // leading tile already carries the exclusion
+                              // glyph, this names it. Small, so the row keeps
+                              // room for the subject on a phone.
+                              <ToneBadge tone="zinc" size="sm">
                                 Ignored
                               </ToneBadge>
-                            ) : (
-                              <ToneBadge tone={toneForGrade(prediction.optimalGrade?.letter ?? "")} size="lg">
-                                {prediction.optimalGrade?.letter ?? "—"}
-                              </ToneBadge>
-                            )}
+                            ) : null}
                             <ChevronRight className="w-4 h-4 text-zinc-400" />
                           </span>
                         </button>

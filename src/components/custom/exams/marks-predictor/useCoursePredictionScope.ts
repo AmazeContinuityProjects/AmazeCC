@@ -527,6 +527,11 @@ export function useCoursePredictionScope(course: EnrolledCourseItem | null, mark
   const reset = () => {
     resetCoursePredictorState(courseCode);
     setConfig(buildCourseConfig(course, null));
+    // The stored values are gone, but this page also holds them in live state:
+    // a manual curve (or goal) would keep applying to the prediction until a
+    // remount unless it is cleared here too.
+    setClassStatsOverrideState(null);
+    setTargetScore(null);
   };
 
   // One course's class ladder: the class distribution VTOP exposed for its
