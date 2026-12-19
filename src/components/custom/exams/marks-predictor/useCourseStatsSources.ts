@@ -25,7 +25,9 @@ const SOURCE_STORAGE_KEY = "amazecc_predictor_stats_source";
 
 export function readSourceMap(): Record<string, StatsSource> {
   try {
-    const parsed = JSON.parse(window.localStorage.getItem(SOURCE_STORAGE_KEY) ?? "null");
+    // The global, read lazily: the same access pattern as marksPredictorStorage,
+    // and it is what tests can stub.
+    const parsed = JSON.parse(localStorage.getItem(SOURCE_STORAGE_KEY) ?? "null");
     if (!parsed || typeof parsed !== "object") return {};
     const map: Record<string, StatsSource> = {};
     for (const [code, source] of Object.entries(parsed)) {
@@ -39,7 +41,7 @@ export function readSourceMap(): Record<string, StatsSource> {
 
 function writeSourceMap(map: Record<string, StatsSource>): void {
   try {
-    window.localStorage.setItem(SOURCE_STORAGE_KEY, JSON.stringify(map));
+    localStorage.setItem(SOURCE_STORAGE_KEY, JSON.stringify(map));
   } catch {
     /* storage blocked: the choice still applies this visit */
   }
