@@ -33,7 +33,7 @@ export default function SubjectMeterCard({
 
   return (
     <div
-      className="rounded-2xl border border-border-muted dark:border-border card-surface p-4 space-y-2.5"
+      className="rounded-2xl border border-border-muted dark:border-border card-surface p-4 py-5 space-y-3.5"
       onClick={() => setSelectedGrade(null)}
     >
       <div className="flex items-center justify-between gap-2 px-1">

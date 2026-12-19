@@ -102,11 +102,11 @@ function AssessmentStatRow({
     <button
       type="button"
       onClick={onOpen}
-      className="w-full flex items-center gap-3 py-3 px-4 text-left cursor-pointer min-w-0 group"
+      className="w-full flex items-center gap-3.5 py-3.5 px-4 text-left cursor-pointer min-w-0 group"
     >
       <ToneDot tone={tone} />
       <ListRowText title={asm.title} titleTooltip={asm.title} subtitle={parts.join(" · ")} />
-      <span className="flex items-center gap-2 shrink-0">
+      <span className="flex items-center gap-2.5 shrink-0">
         {freeze.frozen ? <Lock className="w-3 h-3 text-zinc-400" aria-label="Weightage frozen" /> : null}
         <ToneBadge tone={stateBadge.tone} size="sm">
           {stateBadge.text}
@@ -439,8 +439,8 @@ function CoursePredictorPageInner({
     if (!stats || stats.assessments.length === 0) return null;
     const rows = visibleRows(stats, component);
     return (
-      <div className="space-y-2 min-w-0">
-        <div className="flex items-center justify-between gap-2 min-w-0 px-1">
+      <div className="space-y-2.5 min-w-0">
+        <div className="flex items-center justify-between gap-2 min-w-0 px-1 pb-0.5">
           <div className="flex items-center gap-2 min-w-0">
             <span className={`w-2.5 h-2.5 rounded-full ${dotClass} shrink-0`} />
             <h4 className="text-xs font-black text-text-heading dark:text-white font-outfit uppercase tracking-wider truncate">
@@ -478,7 +478,7 @@ function CoursePredictorPageInner({
               type="button"
               onClick={() => setAddFor(component)}
               title={`Add an assessment — ${remaining} weightage points still open`}
-              className="w-full flex items-center gap-3 py-3 px-4 text-left cursor-pointer min-w-0 group"
+              className="w-full flex items-center gap-3.5 py-3.5 px-4 text-left cursor-pointer min-w-0 group"
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-dashed border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400">
                 <Plus className="h-4.5 w-4.5" />
@@ -506,7 +506,7 @@ function CoursePredictorPageInner({
   };
 
   return (
-    <div className="w-full space-y-5">
+    <div className="w-full space-y-7">
       {/* The type/credit facts live in the PageShell subtitle now, so only the
           controls remain here before they portal into the parent's action row. */}
       {actionsEl ? null : <div className="flex items-center justify-end gap-2 min-w-0">{predictorButtons}</div>}
@@ -522,7 +522,7 @@ function CoursePredictorPageInner({
             : "grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(360px,1fr)] xl:items-start"
         }
       >
-        <div className="space-y-5 min-w-0">
+        <div className="space-y-7 min-w-0">
           {/* One fixed stat card, one carousel stat card — the list page's
           side-by-side pair. */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4" data-tour-id="predictor-stats">
@@ -628,7 +628,7 @@ function CoursePredictorPageInner({
           an even share. Tapping a row opens the mark sheet; a half's Add opens
           the add form for the weight still open. Every edit — marks, regimen,
           add — is a bottom sheet. */}
-          <div className="space-y-3" data-tour-id="predictor-assessments">
+          <div className="space-y-4" data-tour-id="predictor-assessments">
             <SectionHeader
               icon={Zap}
               title="Assessments"
@@ -669,7 +669,7 @@ function CoursePredictorPageInner({
               ))}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
               {renderHalf("blue", "Theory", "theory", theoryStats, "bg-indigo-500", theoryRemaining)}
               {renderHalf("emerald", "Lab", "lab", labStats, "bg-emerald-500", labRemaining)}
             </div>
