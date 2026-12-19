@@ -1,4 +1,5 @@
 import { storage } from "../storage";
+import { predictorData } from "../predictorData";
 import { credentialManager } from "./credential-manager";
 import { apiRequest } from "./request-layer";
 import { registerOp, type OpCtx } from "./operation-registry";
@@ -430,6 +431,32 @@ registerOp({
     persist("marksStats", fresh);
     ctx.bridge.setAtom(dataAtoms.marksStatsAtom, fresh);
     return { stats: fresh };
+  },
+});
+
+// The grade predictor's own sync: one semester's attendance + marks into the
+// predictor's storage namespace. It deliberately does not touch the app's
+// `marks` / `attendance` keys (see predictorData), so it can run for a
+// semester that is not the app's current one without replacing it.
+registerOp({
+  name: "predictor",
+  auth: "vtop",
+  meta: {
+    label: "Grade Predictor",
+    description: "Attendance and marks for the predictor's own semester store.",
+    category: "academics",
+    cost: "medium",
+    needsSemester: true,
+  },
+  async run(ctx, args) {
+    const semesterId = (args?.semesterId as string) || "CH20262701";
+    const data = await ctx.request("attendance", { semesterId }, { auth: "vtop", retry: { max: 1 } });
+    if (!data?.attRes || !data?.marksRes) {
+      throw new Error("VTOP returned no marks for this semester.");
+    }
+    predictorData.attendance.set(semesterId, data.attRes);
+    predictorData.marks.set(semesterId, data.marksRes);
+    return { semesterId, courses: data.marksRes?.courses?.length ?? 0 };
   },
 });
 

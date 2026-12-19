@@ -60,6 +60,8 @@ interface SyncNotificationProps {
   outcome?: "success" | "error" | null;
   /** Non-run reason the sheet was opened; replaces the progress UI when set. */
   notice?: SyncNotice;
+  /** Login only: the opening page runs its own follow-up sync afterwards. */
+  loginLight?: boolean;
   /** Re-attempt the sync from the offline notice. */
   onRetry?: () => void;
   /** Current sync mode id; when `modes` is set a switcher renders in the sheet. */
@@ -140,6 +142,7 @@ export default function SyncNotification({
   onDismiss,
   outcome = null,
   notice = null,
+  loginLight = false,
   onRetry,
   modeId,
   defaultModeId,
@@ -248,8 +251,12 @@ export default function SyncNotification({
       appendSyncLine("VTOP session established successfully", "success");
       setSyncProgress(55);
 
-      // 4. New user (Full Sync) vs Returning user (Quick Sync)
-      if (isNewStudent) {
+      // 4. New user (Full Sync) vs Returning user (Quick Sync). A light login
+      //    skips both: the page that opened the sheet runs its own single op.
+      if (loginLight) {
+        appendSyncLine("Signed in. Returning to the page…", "success");
+        setSyncProgress(95);
+      } else if (isNewStudent) {
         appendSyncLine("New student account detected — performing full sync…", "loading");
         try {
           await syncEngine.sync("studentProfile");
