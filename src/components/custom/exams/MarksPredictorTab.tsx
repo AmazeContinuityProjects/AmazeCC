@@ -3,7 +3,19 @@
 import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { AnimatePresence } from "framer-motion";
-import { Check, ChevronRight, Edit3, Eye, EyeOff, FlaskConical, Plus, RotateCcw, Sparkles, Trash2 } from "lucide-react";
+import {
+  Check,
+  ChevronRight,
+  Edit3,
+  Eye,
+  EyeOff,
+  FlaskConical,
+  Plus,
+  RotateCcw,
+  Settings2,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import AddCustomCourseModal from "./marks-predictor/AddCustomCourseModal";
 import BottomSheet from "../shared/BottomSheet";
 import {
@@ -189,6 +201,8 @@ export default function MarksPredictorTab({
   const [customCourses, setCustomCourses] = useState<CustomCourseMock[]>([]);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [isAddCustomOpen, setIsAddCustomOpen] = useState(false);
+  /** The Courses header's settings sheet: add subject + Auto for all. */
+  const [isCourseSettingsOpen, setIsCourseSettingsOpen] = useState(false);
   /** The overall-reset confirmation sheet — destructive, so it asks first. */
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   /** The custom subject's code awaiting its delete confirmation. */
@@ -432,14 +446,6 @@ export default function MarksPredictorTab({
     );
   const logoHeader = standaloneLogo && viewMode === "list";
 
-  // The Auto reset only exists while some subject carries a manual choice.
-  const autoForAll = sources.hasManualSource ? (
-    <GhostButton onClick={sources.resetSources} title="Let every subject pick the server with the larger sample">
-      <Sparkles className="w-3.5 h-3.5" />
-      {isNarrowDualPane ? "Auto" : "Auto for all"}
-    </GhostButton>
-  ) : undefined;
-
   /** Both servers' numbers for the open subject, as pills for its header. */
   const renderSourceDetail = (course: EnrolledCourseItem) => {
     const detail = sources.sourceDetailFor(course);
@@ -575,13 +581,9 @@ export default function MarksPredictorTab({
                 title="Courses"
                 count={enrolledCourses.length}
                 right={
-                  <>
-                    {autoForAll}
-                    <GhostButton onClick={() => setIsAddCustomOpen(true)} title="Add a custom subject">
-                      <Plus className="w-3.5 h-3.5" />
-                      {isNarrowDualPane ? "Add" : "Add Subject"}
-                    </GhostButton>
-                  </>
+                  <IconButton onClick={() => setIsCourseSettingsOpen(true)} title="Course list settings">
+                    <Settings2 className="w-4 h-4" />
+                  </IconButton>
                 }
               />
               {enrolledCourses.length === 0 ? (
@@ -602,20 +604,59 @@ export default function MarksPredictorTab({
                       <div key={course.courseCode} className="flex items-stretch gap-2.5">
                         <button
                           type="button"
-                          onClick={() => openCourseOrGauge(course)}
+                          onClick={() =>
+                            isEditMode
+                              ? course.isCustom
+                                ? setDeleteCourseCode(course.courseCode)
+                                : handleToggleIgnored(course.courseCode, !isIgnored)
+                              : openCourseOrGauge(course)
+                          }
+                          title={
+                            isEditMode
+                              ? course.isCustom
+                                ? `Remove ${course.courseTitle}`
+                                : isIgnored
+                                  ? "Include this subject in SGPA and CGPA again"
+                                  : "Exclude this subject from SGPA and CGPA"
+                              : undefined
+                          }
                           className={`${LIST_ROW} cursor-pointer group flex-1 min-w-0 ${isIgnored ? "opacity-55" : ""}`}
                         >
-                          {/* The hub grammar: the grade is the leading tile,
-                              so the row scans as [state] [subject] [meta]. */}
+                          {/* The hub grammar: the leading tile is the row's state.
+                              In edit mode it becomes the action itself (eye to
+                              exclude, trash for a custom subject) instead of a
+                              second control on the right. */}
                           <span
                             aria-hidden="true"
-                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border font-black font-outfit text-sm ${TONE_BADGE[toneForGrade(prediction.optimalGrade?.letter ?? "")] ?? TONE_BADGE.zinc}`}
+                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border font-black font-outfit text-sm ${
+                              isEditMode
+                                ? course.isCustom
+                                  ? TONE_BADGE.red
+                                  : isIgnored
+                                    ? TONE_BADGE.emerald
+                                    : TONE_BADGE.zinc
+                                : (TONE_BADGE[toneForGrade(prediction.optimalGrade?.letter ?? "")] ?? TONE_BADGE.zinc)
+                            }`}
                           >
-                            {isIgnored ? <EyeOff className="w-4 h-4" /> : (prediction.optimalGrade?.letter ?? "–")}
+                            {isEditMode ? (
+                              course.isCustom ? (
+                                <Trash2 className="w-4 h-4" />
+                              ) : isIgnored ? (
+                                <Eye className="w-4 h-4" />
+                              ) : (
+                                <EyeOff className="w-4 h-4" />
+                              )
+                            ) : (
+                              (prediction.optimalGrade?.letter ?? "–")
+                            )}
                           </span>
                           <span className="sr-only">
-                            {isIgnored
-                              ? "Ignored subject"
+                            {isEditMode
+                              ? course.isCustom
+                                ? "Remove subject"
+                                : isIgnored
+                                  ? "Include subject in GPA"
+                                  : "Exclude subject from GPA"
                               : `Predicted grade ${prediction.optimalGrade?.letter ?? "not available"}`}
                           </span>
                           <ListRowText
@@ -650,37 +691,6 @@ export default function MarksPredictorTab({
                             <ChevronRight className="w-4 h-4 text-zinc-400" />
                           </span>
                         </button>
-                        {/* The row's own control sits outside the row button —
-                            one button nested in another is invalid HTML. One
-                            square control per subject: delete for a custom
-                            subject (which is wholly ours), exclude for a real
-                            one (which is VTOP's and can only be ignored).
-                            Both only surface while the corner edit toggle is
-                            on; a row closed out of edit mode keeps its dimmed
-                            text and Ignored badge, so an exclusion is legible
-                            without the controls that made it. */}
-                        {isEditMode &&
-                          (course.isCustom ? (
-                            <IconButton
-                              className="self-center"
-                              onClick={() => setDeleteCourseCode(course.courseCode)}
-                              title={`Remove ${course.courseTitle}`}
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </IconButton>
-                          ) : (
-                            <IconButton
-                              className="self-center"
-                              onClick={() => handleToggleIgnored(course.courseCode, !isIgnored)}
-                              title={
-                                isIgnored
-                                  ? "Include this subject in SGPA and CGPA again"
-                                  : "Exclude this subject from SGPA and CGPA"
-                              }
-                            >
-                              {isIgnored ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
-                            </IconButton>
-                          ))}
                       </div>
                     );
                   })}
@@ -756,6 +766,55 @@ export default function MarksPredictorTab({
             onAddCourse={handleAddCustomCourse}
           />
         )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {isCourseSettingsOpen ? (
+          <BottomSheet
+            onClose={() => setIsCourseSettingsOpen(false)}
+            overlayId="predictor-course-settings"
+            placement="bottom-center"
+            maxWidth="max-w-md"
+            title="Course list"
+            subtitle="Actions for every subject"
+            icon={<Settings2 className="w-4 h-4" />}
+            accent="bg-indigo-500/10 text-indigo-500 border-indigo-500/20"
+          >
+            <div className="px-1 pt-1">
+              <ListShell>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCourseSettingsOpen(false);
+                    setIsAddCustomOpen(true);
+                  }}
+                  className={`${LIST_ROW} cursor-pointer group`}
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-indigo-500/20 bg-indigo-500/10 text-indigo-500">
+                    <Plus className="w-4 h-4" />
+                  </span>
+                  <ListRowText title="Add subject" subtitle="A custom subject to simulate" />
+                  <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
+                </button>
+                <button
+                  type="button"
+                  disabled={!sources.hasManualSource}
+                  onClick={() => {
+                    setIsCourseSettingsOpen(false);
+                    sources.resetSources();
+                  }}
+                  className={`${LIST_ROW} cursor-pointer group disabled:opacity-45 disabled:cursor-not-allowed`}
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-500">
+                    <Sparkles className="w-4 h-4" />
+                  </span>
+                  <ListRowText title="Auto for all" subtitle="Return every subject to the larger sample" />
+                  <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
+                </button>
+              </ListShell>
+            </div>
+          </BottomSheet>
+        ) : null}
       </AnimatePresence>
 
       <AnimatePresence>
