@@ -411,7 +411,23 @@ export default function MarksPredictorTab({
   // The list keeps only a short badge under its title - the explanations live
   // at the bottom of the page, out of the first screen's way.
   const title = viewMode === "course" ? (activeCourse?.courseTitle ?? "Course") : "Marks Predictor";
-  const subtitle = viewMode === "course" ? activeCourse?.courseCode : titleBadge;
+  const activePrediction = activeCourse ? predictions.get(activeCourse.courseCode) : null;
+  // The course page's facts ride the code line itself: one compact line
+  // instead of a separate badge row under the header.
+  const subtitle =
+    viewMode === "course" && activeCourse ? (
+      <span className="inline-flex flex-wrap items-center gap-1.5">
+        <span>{activeCourse.courseCode}</span>
+        <ToneBadge tone="zinc" size="sm">
+          {activeCourse.courseType}
+        </ToneBadge>
+        <ToneBadge tone="violet" size="sm">
+          {activePrediction?.theoryCredits ?? 0}T + {activePrediction?.labCredits ?? 0}L
+        </ToneBadge>
+      </span>
+    ) : (
+      titleBadge
+    );
   const logoHeader = standaloneLogo && viewMode === "list";
 
   // The Auto reset only exists while some subject carries a manual choice.

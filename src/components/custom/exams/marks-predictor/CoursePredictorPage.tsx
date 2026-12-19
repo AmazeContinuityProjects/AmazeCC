@@ -9,7 +9,6 @@ import type { ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
 import {
   AlertTriangle,
-  ChevronDown,
   ChevronRight,
   Gauge,
   HelpCircle,
@@ -214,8 +213,6 @@ function CoursePredictorPageInner({
   } | null>(null);
   /** The half the add-assessment sheet targets. */
   const [addFor, setAddFor] = useState<"theory" | "lab" | null>(null);
-  /** Req 6: the loud batch-simulate chips sit behind one toggle. */
-  const [showSimulate, setShowSimulate] = useState(false);
   // The parent's action row hands over a DOM slot; refs land during the commit,
   // so the first paint falls back to the inline header line and the portal
   // adopts the row on the next tick.
@@ -529,20 +526,9 @@ function CoursePredictorPageInner({
 
   return (
     <div className="w-full space-y-5">
-      {/* Header line: the PageShell already carries the code and title, so this
-          line only carries the regimen facts and their controls. */}
-      <div className="flex flex-wrap items-center gap-2 min-w-0">
-        <ToneBadge tone="zinc">{course.courseType}</ToneBadge>
-        <ToneBadge tone="violet">
-          {prediction.theoryCredits}T + {prediction.labCredits}L
-        </ToneBadge>
-        {actionsEl ? null : (
-          <>
-            <span className="flex-1" />
-            {predictorButtons}
-          </>
-        )}
-      </div>
+      {/* The type/credit facts live in the PageShell subtitle now, so only the
+          controls remain here before they portal into the parent's action row. */}
+      {actionsEl ? null : <div className="flex items-center justify-end gap-2 min-w-0">{predictorButtons}</div>}
 
       {/* One column through lg (the phone reading order), then the FFCS
           planner's desktop split: the working column at 2fr beside a 360px-min
@@ -576,17 +562,6 @@ function CoursePredictorPageInner({
             </button>
             <InsightCarousel slides={carouselSlides} carousel={carousel} />
           </div>
-
-          {/* The honesty line lives beside the headline numbers, not at the
-          bottom of the reference section. The full wording stays in Grade
-          insights for anyone who opens it. */}
-          <p className="flex items-start gap-2 px-1 -mt-1 text-xs text-pretty leading-relaxed text-amber-700 dark:text-amber-400 font-medium">
-            <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" aria-hidden="true" />
-            <span>
-              <strong className="font-black">Just a prediction.</strong> Based on marks you entered, not an official
-              result — your actual grade may differ.
-            </span>
-          </p>
 
           {/* Pass conditions the letter alone cannot explain (§9.4, §9.6, §9.7):
           when one applies, the F or N above comes from here, not the ladder. */}
@@ -664,35 +639,27 @@ function CoursePredictorPageInner({
               Tap a test to edit its mark. Locked rows are posted by faculty.
             </p>
 
+            {/* The batch simulations are one tap away, not behind a menu:
+                four chips that fill every blank except the frozen FAT. */}
             <div className="flex gap-1.5 overflow-x-auto scrollbar-none pb-1 -mx-1 px-1 items-center">
-              <button
-                type="button"
-                onClick={() => setShowSimulate((v) => !v)}
-                aria-expanded={showSimulate}
-                className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 min-h-11 rounded-xl bg-surface dark:bg-surface-secondary text-zinc-600 dark:text-zinc-300 text-xs font-black border border-border-strong cursor-pointer shadow-3xs whitespace-nowrap transition-colors hover:text-text-heading active:bg-surface-secondary dark:active:bg-surface-tertiary"
-              >
-                Simulate…
-                <ChevronDown className={`w-3 h-3 transition-transform ${showSimulate ? "rotate-180" : ""}`} />
-              </button>
-              {showSimulate &&
-                [
-                  {
-                    pct: 100,
-                    tone: "text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 border-emerald-500/20",
-                  },
-                  { pct: 90, tone: "text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 border-indigo-500/20" },
-                  { pct: 80, tone: "text-cyan-600 dark:text-cyan-400 hover:bg-cyan-500/10 border-cyan-500/20" },
-                  { pct: 50, tone: "text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 border-amber-500/20" },
-                ].map(({ pct, tone }) => (
-                  <button
-                    key={pct}
-                    type="button"
-                    onClick={() => handleBatchSimulate(pct)}
-                    className={`shrink-0 px-2.5 py-1.5 min-h-11 rounded-xl bg-surface dark:bg-surface-secondary ${tone} text-xs font-black border cursor-pointer shadow-3xs whitespace-nowrap transition-colors hover:text-current active:bg-surface-secondary`}
-                  >
-                    All {pct}%
-                  </button>
-                ))}
+              {[
+                {
+                  pct: 100,
+                  tone: "text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 border-emerald-500/20",
+                },
+                { pct: 90, tone: "text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 border-indigo-500/20" },
+                { pct: 80, tone: "text-cyan-600 dark:text-cyan-400 hover:bg-cyan-500/10 border-cyan-500/20" },
+                { pct: 50, tone: "text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 border-amber-500/20" },
+              ].map(({ pct, tone }) => (
+                <button
+                  key={pct}
+                  type="button"
+                  onClick={() => handleBatchSimulate(pct)}
+                  className={`shrink-0 px-2.5 py-1.5 min-h-11 rounded-xl bg-surface dark:bg-surface-secondary ${tone} text-xs font-black border cursor-pointer shadow-3xs whitespace-nowrap transition-colors hover:text-current active:bg-surface-secondary`}
+                >
+                  All {pct}%
+                </button>
+              ))}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
@@ -797,6 +764,16 @@ function CoursePredictorPageInner({
           </div>
         </aside>
       </div>
+
+      {/* The one generic warning, at the page's end: the specifics above
+          (pass conditions, bands) already say what each number is. */}
+      <p className="flex items-start gap-2 px-1 text-xs text-pretty leading-relaxed text-amber-700 dark:text-amber-400 font-medium">
+        <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" aria-hidden="true" />
+        <span>
+          <strong className="font-black">Just a prediction.</strong> Based on marks you entered, not an official result
+          — your actual grade may differ.
+        </span>
+      </p>
 
       {/* Sheets — the one route in and out of assessment editing. The mark
           sheet binds the live assessment (resolved by id from the current
