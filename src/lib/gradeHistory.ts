@@ -1,5 +1,5 @@
 import { formatSemesterName } from "@/lib/formatSemesterName";
-import { GRADE_HEX, GRADE_TONE } from "@/lib/gradeColors";
+import { GRADE_BAR_CLASS, GRADE_TONE } from "@/lib/gradeColors";
 import type { AssessmentItem, CourseItem } from "@/types/data/marks";
 import type { GradeBreakdown, GradeItem, GradeResultsMap } from "@/types/data/allgrades";
 
@@ -234,13 +234,13 @@ export const toneForGrade = (grade: string | undefined | null): string =>
  * decision is shared — the Tailwind recipe each screen paints with stays local.
  */
 export const GRADE_BAR: Record<string, string> = {
-  S: `bg-[${GRADE_HEX.S}]`,
-  A: `bg-[${GRADE_HEX.A}]`,
-  B: `bg-[${GRADE_HEX.B}]`,
-  C: `bg-[${GRADE_HEX.C}]`,
-  D: `bg-[${GRADE_HEX.D}]`,
-  E: `bg-[${GRADE_HEX.E}]`,
-  F: `bg-[${GRADE_HEX.F}]`,
+  S: GRADE_BAR_CLASS.S,
+  A: GRADE_BAR_CLASS.A,
+  B: GRADE_BAR_CLASS.B,
+  C: GRADE_BAR_CLASS.C,
+  D: GRADE_BAR_CLASS.D,
+  E: GRADE_BAR_CLASS.E,
+  F: GRADE_BAR_CLASS.F,
   N: "bg-zinc-400",
   P: "bg-violet-500",
 };

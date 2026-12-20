@@ -57,7 +57,7 @@ import { readSettings, settingsAtom } from "@/store/settingsAtoms";
 import { useSetAtom } from "jotai";
 import { storage, getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import { normalizeCourse } from "@/lib/courseNormalizer";
-import { GRADE_HEX, GRADE_TONE } from "@/lib/gradeColors";
+import { GRADE_TONE } from "@/lib/gradeColors";
 import { buildCategoryRows, splitCurriculumRows, num, type CategoryRow } from "@/lib/curriculum";
 
 // ── helpers & constants ──────────────────────────────────────────────
@@ -83,13 +83,13 @@ const normalizeDistributionType = (raw?: string) => {
 };
 
 const GRADE_COLORS: Record<string, string> = {
-  S: `text-[${GRADE_HEX.S}] border-[${GRADE_HEX.S}]/20 bg-[${GRADE_HEX.S}]/10`,
-  A: `text-[${GRADE_HEX.A}] border-[${GRADE_HEX.A}]/20 bg-[${GRADE_HEX.A}]/10`,
-  B: `text-[${GRADE_HEX.B}] border-[${GRADE_HEX.B}]/20 bg-[${GRADE_HEX.B}]/10`,
-  C: `text-[${GRADE_HEX.C}] border-[${GRADE_HEX.C}]/20 bg-[${GRADE_HEX.C}]/10`,
-  D: `text-[${GRADE_HEX.D}] border-[${GRADE_HEX.D}]/20 bg-[${GRADE_HEX.D}]/10`,
-  E: `text-[${GRADE_HEX.E}] border-[${GRADE_HEX.E}]/20 bg-[${GRADE_HEX.E}]/10`,
-  F: `text-[${GRADE_HEX.F}] border-[${GRADE_HEX.F}]/20 bg-[${GRADE_HEX.F}]/10`,
+  S: "text-[#B39EE3] border-[#B39EE3]/20 bg-[#B39EE3]/10",
+  A: "text-[#8BB3E1] border-[#8BB3E1]/20 bg-[#8BB3E1]/10",
+  B: "text-[#9AD1AF] border-[#9AD1AF]/20 bg-[#9AD1AF]/10",
+  C: "text-[#C7CE69] border-[#C7CE69]/20 bg-[#C7CE69]/10",
+  D: "text-[#F2C45E] border-[#F2C45E]/20 bg-[#F2C45E]/10",
+  E: "text-[#EC9D5D] border-[#EC9D5D]/20 bg-[#EC9D5D]/10",
+  F: "text-[#DA5E61] border-[#DA5E61]/20 bg-[#DA5E61]/10",
   P: "text-violet-500 border-violet-500/20 bg-violet-500/10",
   N: "text-gray-400 border-gray-400/20 bg-gray-400/10",
 };

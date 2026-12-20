@@ -1,7 +1,6 @@
 "use client";
 
 import { TEXT_BLOCK } from "@/lib/uiTokens";
-import { GRADE_HEX } from "@/lib/gradeColors";
 import { useMemo } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useTheme } from "next-themes";
@@ -290,13 +289,13 @@ export function useAppCommands(input: AppCommandInputs) {
     };
     const gradeDetail = (g: any) => {
       const gradeColors: Record<string, string> = {
-        S: `text-[${GRADE_HEX.S}] bg-[${GRADE_HEX.S}]/10 border-[${GRADE_HEX.S}]/20`,
-        A: `text-[${GRADE_HEX.A}] bg-[${GRADE_HEX.A}]/10 border-[${GRADE_HEX.A}]/20`,
-        B: `text-[${GRADE_HEX.B}] bg-[${GRADE_HEX.B}]/10 border-[${GRADE_HEX.B}]/20`,
-        C: `text-[${GRADE_HEX.C}] bg-[${GRADE_HEX.C}]/10 border-[${GRADE_HEX.C}]/20`,
-        D: `text-[${GRADE_HEX.D}] bg-[${GRADE_HEX.D}]/10 border-[${GRADE_HEX.D}]/20`,
-        E: `text-[${GRADE_HEX.E}] bg-[${GRADE_HEX.E}]/10 border-[${GRADE_HEX.E}]/20`,
-        F: `text-[${GRADE_HEX.F}] bg-[${GRADE_HEX.F}]/10 border-[${GRADE_HEX.F}]/20`,
+        S: "text-[#B39EE3] bg-[#B39EE3]/10 border-[#B39EE3]/20",
+        A: "text-[#8BB3E1] bg-[#8BB3E1]/10 border-[#8BB3E1]/20",
+        B: "text-[#9AD1AF] bg-[#9AD1AF]/10 border-[#9AD1AF]/20",
+        C: "text-[#C7CE69] bg-[#C7CE69]/10 border-[#C7CE69]/20",
+        D: "text-[#F2C45E] bg-[#F2C45E]/10 border-[#F2C45E]/20",
+        E: "text-[#EC9D5D] bg-[#EC9D5D]/10 border-[#EC9D5D]/20",
+        F: "text-[#DA5E61] bg-[#DA5E61]/10 border-[#DA5E61]/20",
         N: "text-gray-700 bg-gray-100 border-gray-300/50",
       };
       const gc = gradeColors[g.grade] || gradeColors.N;

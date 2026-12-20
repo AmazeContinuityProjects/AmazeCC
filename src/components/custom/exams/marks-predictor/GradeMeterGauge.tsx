@@ -26,17 +26,17 @@ export const GAUGE_BAND = 18;
 const ARC = `M ${GAUGE_CX - GAUGE_R} ${GAUGE_CY} A ${GAUGE_R} ${GAUGE_R} 0 0 1 ${GAUGE_CX + GAUGE_R} ${GAUGE_CY}`;
 
 /**
- * Band colour and the letter colour that reads on it: light bands (amber,
- * cyan, soft red) take near-black ink, saturated dark ones take white.
+ * Band colour and the letter colour that reads on it: light bands take
+ * near-black ink, saturated dark ones take white.
  */
-const GRADE_STYLE: Record<string, { band: string; letter: string }> = {
-  S: { band: `stroke-[${GRADE_HEX.S}]`, letter: "fill-zinc-900" },
-  A: { band: `stroke-[${GRADE_HEX.A}]`, letter: "fill-white" },
-  B: { band: `stroke-[${GRADE_HEX.B}]`, letter: "fill-white" },
-  C: { band: `stroke-[${GRADE_HEX.C}]`, letter: "fill-zinc-900" },
-  D: { band: `stroke-[${GRADE_HEX.D}]`, letter: "fill-white" },
-  E: { band: `stroke-[${GRADE_HEX.E}]`, letter: "fill-white" },
-  F: { band: `stroke-[${GRADE_HEX.F}]`, letter: "fill-zinc-900" },
+const GRADE_STYLE: Record<string, { stroke: string; letter: string }> = {
+  S: { stroke: GRADE_HEX.S, letter: "fill-zinc-900" },
+  A: { stroke: GRADE_HEX.A, letter: "fill-white" },
+  B: { stroke: GRADE_HEX.B, letter: "fill-white" },
+  C: { stroke: GRADE_HEX.C, letter: "fill-zinc-900" },
+  D: { stroke: GRADE_HEX.D, letter: "fill-white" },
+  E: { stroke: GRADE_HEX.E, letter: "fill-white" },
+  F: { stroke: GRADE_HEX.F, letter: "fill-zinc-900" },
 };
 
 /** One contiguous grade band on the 0-100 scale. */
@@ -136,7 +136,7 @@ export default function GradeMeterGauge({
         const dispFrom = gaugeDisplayPct(segment.from, prediction.boundaries, compactFBand);
         const dispTo = gaugeDisplayPct(segment.to, prediction.boundaries, compactFBand);
         const width = dispTo - dispFrom;
-        const style = GRADE_STYLE[segment.grade] ?? { band: "stroke-zinc-400", letter: "fill-white" };
+        const style = GRADE_STYLE[segment.grade] ?? { stroke: "#a1a1aa", letter: "fill-white" };
         const active = selectedGrade === segment.grade;
         const dimmed = selectedGrade !== null && !active;
         const mid = polar((dispFrom + dispTo) / 2, GAUGE_R);
@@ -163,7 +163,7 @@ export default function GradeMeterGauge({
               strokeWidth={active ? GAUGE_BAND + 4 : GAUGE_BAND}
               strokeDasharray={`${width} 100`}
               strokeDashoffset={-dispFrom}
-              className={style.band}
+              style={{ stroke: style.stroke }}
             />
             {width >= 5 ? (
               <text
