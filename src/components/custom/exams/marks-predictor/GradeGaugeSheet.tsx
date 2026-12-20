@@ -2,11 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { ChevronRight, Gauge, ShieldCheck, Users } from "lucide-react";
+import { useAtomValue } from "jotai";
 import BottomSheet from "../../shared/BottomSheet";
 import { isRelativeGrading, type ClassStats } from "@/lib/gradeBoundaries";
 import type { CoursePredictionResult } from "@/lib/marksPredictor";
 import { toneForGrade } from "@/lib/gradeHistory";
 import { TONE_TEXT } from "@/lib/uiTokens";
+import { settingsAtom } from "@/store/settingsAtoms";
 import GradeMeterGauge, { ladderSegments } from "./GradeMeterGauge";
 import type { EnrolledCourseItem } from "./useCoursePredictionScope";
 
@@ -44,6 +46,8 @@ export default function GradeGaugeSheet({
   const segments = useMemo(() => ladderSegments(prediction.boundaries), [prediction.boundaries]);
   const [selectedGrade, setSelectedGrade] = useState<string | null>(null);
   const selected = segments.find((segment) => segment.grade === selectedGrade) ?? null;
+  const settings = useAtomValue(settingsAtom);
+  const compactFBand = settings.predictorCompactFBand ?? true;
 
   return (
     <BottomSheet
@@ -65,6 +69,7 @@ export default function GradeGaugeSheet({
           segments={segments}
           selectedGrade={selectedGrade}
           onSelectGrade={setSelectedGrade}
+          compactFBand={compactFBand}
         />
 
         <div className="min-h-6 flex items-center justify-center text-center">

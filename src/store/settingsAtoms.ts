@@ -29,6 +29,8 @@ export type Settings = {
   blurGrades?: boolean;
   /** Blur grades, attendance, marks and fees app-wide (screen sharing, showing your phone). */
   privacyMode?: boolean;
+  /** Compact the F band on the predictor grade meter so S–E get most of the scale (default: true). */
+  predictorCompactFBand?: boolean;
   colorPalette?: string;
   customPalette?: {
     accent: string;
@@ -123,6 +125,7 @@ export const defaultSettings: Settings = {
   showProfilePhoto: true,
   blurGrades: false,
   privacyMode: false,
+  predictorCompactFBand: true,
   colorPalette: "default",
   cardSurfaceZinc: false,
   customPalette: {
