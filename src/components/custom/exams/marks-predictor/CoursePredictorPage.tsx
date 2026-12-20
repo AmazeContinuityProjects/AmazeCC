@@ -13,7 +13,6 @@ import {
   ChevronRight,
   Gauge,
   HelpCircle,
-  Lock,
   Plus,
   RotateCcw,
   Sliders,
@@ -118,16 +117,21 @@ function AssessmentStatRow({
       className="relative w-full flex items-center gap-3.5 py-3.5 px-4 text-left cursor-pointer min-w-0 group"
     >
       {/* A pale edge line, not an icon: it groups the half without adding a
-          second colour story to a row that already has a state badge. The bar
-          is decorative, so the kind is repeated for assistive tech. */}
+          second colour story to a row that already has a state badge. A locked
+          weightage greys the line instead of stamping a padlock on the row. The
+          bar is decorative, so the kind is repeated for assistive tech. */}
       <span
         aria-hidden="true"
-        className={`absolute inset-y-0 left-0 w-1 ${ASSESSMENT_EDGE[tone] ?? "bg-zinc-400/30"}`}
+        className={`absolute inset-y-0 left-0 w-1 ${
+          freeze.frozen ? "bg-zinc-400/35" : (ASSESSMENT_EDGE[tone] ?? "bg-zinc-400/30")
+        }`}
       />
-      <span className="sr-only">{component === "lab" ? "Lab assessment" : "Theory assessment"}</span>
+      <span className="sr-only">
+        {component === "lab" ? "Lab assessment" : "Theory assessment"}
+        {freeze.frozen ? ", weightage locked" : ""}
+      </span>
       <ListRowText title={asm.title} titleTooltip={asm.title} subtitle={parts.join(" · ")} />
       <span className="flex items-center gap-2.5 shrink-0">
-        {freeze.frozen ? <Lock className="w-3 h-3 text-zinc-400" aria-label="Weightage frozen" /> : null}
         {/* The number is the figure itself, not a chip around it: big,
             tabular and toned, the way the academics hub reads its stats. */}
         <span
