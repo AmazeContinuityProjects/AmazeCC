@@ -41,6 +41,9 @@ export interface EnrolledCourseItem {
   theoryCourse?: any;
   labCourse?: any;
   isCustom?: boolean;
+  /** Explicit component credit split (used for custom courses / known splits). */
+  theoryCredits?: number;
+  labCredits?: number;
 }
 
 export interface CourseConfig {
@@ -49,6 +52,12 @@ export interface CourseConfig {
   theoryCredits: number;
   labCredits: number;
 }
+
+const componentCreditsFor = (payload: any, isLab: boolean): number => {
+  const credits = safeNumber(payload?.credits, 0);
+  if (credits > 0) return credits;
+  return isLab ? 1 : 3;
+};
 
 /**
  * The weightage facts a regimen may not touch.
@@ -251,8 +260,16 @@ export function buildCourseConfig(course: EnrolledCourseItem | null, saved?: Sto
   const hasLabPayload = Boolean(course.labCourse);
   const isEmbedded = isEmbeddedCourse(course.courseType, course.theoryCourse, course.labCourse);
 
-  const theoryCredits = saved?.theoryCredits ?? (isLabOnly && !hasTheoryPayload ? 0 : 3);
-  const labCredits = saved?.labCredits ?? (hasLabText || isEmbedded || hasLabPayload ? 1 : 0);
+  const theoryCredits =
+    saved?.theoryCredits ??
+    (hasTheoryPayload
+      ? componentCreditsFor(course.theoryCourse, false)
+      : (course.theoryCredits ?? (!isLabOnly ? 3 : 0)));
+  const labCredits =
+    saved?.labCredits ??
+    (hasLabPayload
+      ? componentCreditsFor(course.labCourse, true)
+      : (course.labCredits ?? (hasLabText || isEmbedded ? 1 : 0)));
 
   let theory = saved?.theoryAssessments;
   let lab = saved?.labAssessments;
@@ -294,16 +311,10 @@ export function buildEnrolledCourses(
 ): EnrolledCourseItem[] {
   const map = new Map<string, EnrolledCourseItem>();
 
-  const classCreditsFor = (payload: any, isLab: boolean) => {
-    const credits = safeNumber(payload?.credits, 0);
-    if (credits > 0) return credits;
-    return isLab ? 1 : 3;
-  };
-
   const componentSum = (item: EnrolledCourseItem): number => {
     if (item.isCustom) return item.credits;
-    const theory = item.theoryCourse ? classCreditsFor(item.theoryCourse, false) : 0;
-    const lab = item.labCourse ? classCreditsFor(item.labCourse, true) : 0;
+    const theory = item.theoryCourse ? componentCreditsFor(item.theoryCourse, false) : 0;
+    const lab = item.labCourse ? componentCreditsFor(item.labCourse, true) : 0;
     return theory + lab;
   };
 
@@ -324,7 +335,7 @@ export function buildEnrolledCourses(
         courseCode: baseCode,
         courseTitle,
         courseType: String(payload?.courseType ?? "").trim() || (isLab ? "Lab Only" : "Theory Only"),
-        credits: classCreditsFor(payload, isLab),
+        credits: componentCreditsFor(payload, isLab),
         courseSystem: String(payload?.courseSystem ?? "").trim() || undefined,
         theoryCourse: !isLab ? payload : undefined,
         labCourse: isLab ? payload : undefined,
@@ -396,6 +407,8 @@ export function buildEnrolledCourses(
       courseTitle: custom.courseTitle,
       courseType: custom.courseType,
       credits: custom.theoryCredits + custom.labCredits,
+      theoryCredits: custom.theoryCredits,
+      labCredits: custom.labCredits,
       isCustom: true,
     });
   });
