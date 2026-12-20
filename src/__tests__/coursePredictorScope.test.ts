@@ -156,6 +156,30 @@ describe("buildCourseConfig — embedded defaults", () => {
     expect(roster[0].credits).toBe(4); // 3 + 1 fallbacks
   });
 
+  it("uses the VTOP component credit split for embedded courses (e.g. 1+1)", () => {
+    const roster = buildEnrolledCourses(
+      {
+        courses: [
+          theoryPayload({ courseCode: "GER1001", courseTitle: "German", courseType: "Embedded Theory", credits: "1" }),
+          labPayload({
+            courseCode: "GER1001",
+            courseTitle: "German",
+            courseType: "Lab Only",
+            credits: "1",
+            slot: "L1+L2",
+          }),
+        ],
+      } as any,
+      undefined,
+      [],
+    );
+    expect(roster).toHaveLength(1);
+    expect(roster[0].credits).toBe(2);
+    const config = buildCourseConfig(roster[0], null);
+    expect(config.theoryCredits).toBe(1);
+    expect(config.labCredits).toBe(1);
+  });
+
   it("lets a stored regimen override the defaults", () => {
     const item = buildEnrolledCourses({ courses: [theoryPayload(), labPayload()] } as any, undefined, [])[0];
     const config = buildCourseConfig(item, {
