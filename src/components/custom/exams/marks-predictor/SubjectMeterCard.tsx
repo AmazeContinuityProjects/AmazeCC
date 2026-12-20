@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { Gauge, RefreshCw, ShieldCheck, Users } from "lucide-react";
+import { useAtomValue } from "jotai";
 import { effectiveClassStats, isRelativeGrading, type ClassStats } from "@/lib/gradeBoundaries";
 import type { CoursePredictionResult } from "@/lib/marksPredictor";
 import { toneForGrade } from "@/lib/gradeHistory";
 import { TONE_TEXT } from "@/lib/uiTokens";
+import { settingsAtom } from "@/store/settingsAtoms";
 import GradeMeterGauge, { ladderSegments } from "./GradeMeterGauge";
 
 /**
@@ -27,6 +29,8 @@ export default function SubjectMeterCard({
   sourceCycle?: { label: string; onCycle: () => void };
 }) {
   const [selectedGrade, setSelectedGrade] = useState<string | null>(null);
+  const settings = useAtomValue(settingsAtom);
+  const compactFBand = settings.predictorCompactFBand ?? true;
   const segments = ladderSegments(prediction.boundaries);
   const selected = segments.find((segment) => segment.grade === selectedGrade) ?? null;
   const isRelative = isRelativeGrading(null, courseType);
@@ -63,6 +67,7 @@ export default function SubjectMeterCard({
         segments={segments}
         selectedGrade={selectedGrade}
         onSelectGrade={(grade) => setSelectedGrade((current) => (current === grade ? null : grade))}
+        compactFBand={compactFBand}
       />
 
       {/* The class behind the curve: mean, pooled σ and how many students

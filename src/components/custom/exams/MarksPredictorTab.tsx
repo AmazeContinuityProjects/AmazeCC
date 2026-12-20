@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { AnimatePresence } from "framer-motion";
+import { useAtom } from "jotai";
 import {
   Check,
   ChevronRight,
@@ -37,6 +38,7 @@ import { storage } from "@/lib/storage";
 import { getAssetPath } from "@/lib/utils";
 import { useOverlayBack } from "@/lib/overlayStack";
 import ThemeToggle from "../ThemeToggle";
+import { settingsAtom } from "@/store/settingsAtoms";
 import { toneForGrade } from "@/lib/gradeHistory";
 import { predictGpa } from "@/lib/predictorGpa";
 import { manualClassStats, type ClassStats } from "@/lib/gradeBoundaries";
@@ -184,6 +186,7 @@ export default function MarksPredictorTab({
   /** The dual pane below lg: the list is an index only, so it sheds the
    *  columns that cannot fit and lets the subject pane carry the numbers. */
   const isNarrowDualPane = isDualPane && !isLgViewport;
+  const [settings, setSettings] = useAtom(settingsAtom);
 
   /**
    * The subject page is a back-able overlay of the list, so the system back
@@ -860,6 +863,31 @@ export default function MarksPredictorTab({
                   <div className="flex items-center gap-3 px-4 py-2.5">
                     <ListRowText title="Theme" subtitle="Light or dark" />
                     <ThemeToggle />
+                  </div>
+                  <div className="flex items-center gap-3 px-4 py-2.5">
+                    <ListRowText title="Compact F band" subtitle="Keep F small so S–E fill the meter" />
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={settings.predictorCompactFBand ?? true}
+                      onClick={() =>
+                        setSettings((prev) => ({
+                          ...prev,
+                          predictorCompactFBand: !(prev.predictorCompactFBand ?? true),
+                        }))
+                      }
+                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
+                        (settings.predictorCompactFBand ?? true)
+                          ? "bg-indigo-500 border-indigo-500"
+                          : "bg-surface-secondary border-border-strong"
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                          (settings.predictorCompactFBand ?? true) ? "translate-x-6" : "translate-x-1"
+                        }`}
+                      />
+                    </button>
                   </div>
                   {onSignOut ? (
                     <button type="button" onClick={onSignOut} className={`${LIST_ROW} cursor-pointer group`}>
