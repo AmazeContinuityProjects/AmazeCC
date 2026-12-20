@@ -167,7 +167,7 @@ describe("estimateGrade — the predictor reads the same ladder", () => {
     // the exact mismatch the user saw between the marks page and the list.
     expect(estimateGrade(67, curved)).toEqual({
       letter: "A",
-      tone: "cyan",
+      tone: "a",
       description: "Excellent (9 Grade Points)",
     });
   });

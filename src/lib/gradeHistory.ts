@@ -1,6 +1,9 @@
 import { formatSemesterName } from "@/lib/formatSemesterName";
+import { GRADE_HEX, GRADE_TONE } from "@/lib/gradeColors";
 import type { AssessmentItem, CourseItem } from "@/types/data/marks";
 import type { GradeBreakdown, GradeItem, GradeResultsMap } from "@/types/data/allgrades";
+
+export { GRADE_TONE };
 
 /**
  * Grade history, as numbers.
@@ -217,27 +220,6 @@ export function gradePoints(grade: string | undefined | null): number | null {
   return GRADE_POINTS_LOOKUP[key] === undefined ? null : GRADE_POINTS_LOOKUP[key];
 }
 
-/**
- * Grade -> `TONE_BADGE` tone.
- *
- * Deliberately coarser than a one-hue-per-grade ladder: the token recipe has six
- * semantic hues, so `E` and `F` share `red`. That collapse is not a compromise to
- * make here — a failing grade is a failing grade, and two shades of the same red
- * were never distinguishable at list size anyway. `Cyan` and `violet` carry the
- * middle of the ladder instead of inventing hues for it.
- */
-export const GRADE_TONE: Record<string, string> = {
-  S: "amber",
-  A: "emerald",
-  B: "blue",
-  C: "cyan",
-  D: "violet",
-  E: "red",
-  F: "red",
-  N: "zinc",
-  P: "violet",
-};
-
 export const toneForGrade = (grade: string | undefined | null): string =>
   GRADE_TONE[
     String(grade ?? "")
@@ -252,13 +234,13 @@ export const toneForGrade = (grade: string | undefined | null): string =>
  * decision is shared — the Tailwind recipe each screen paints with stays local.
  */
 export const GRADE_BAR: Record<string, string> = {
-  S: "bg-amber-500",
-  A: "bg-emerald-500",
-  B: "bg-blue-500",
-  C: "bg-cyan-500",
-  D: "bg-violet-500",
-  E: "bg-red-500",
-  F: "bg-red-600",
+  S: `bg-[${GRADE_HEX.S}]`,
+  A: `bg-[${GRADE_HEX.A}]`,
+  B: `bg-[${GRADE_HEX.B}]`,
+  C: `bg-[${GRADE_HEX.C}]`,
+  D: `bg-[${GRADE_HEX.D}]`,
+  E: `bg-[${GRADE_HEX.E}]`,
+  F: `bg-[${GRADE_HEX.F}]`,
   N: "bg-zinc-400",
   P: "bg-violet-500",
 };
