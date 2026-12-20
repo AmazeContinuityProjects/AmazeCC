@@ -10,11 +10,14 @@ import {
   Eye,
   EyeOff,
   FlaskConical,
+  LogOut,
   Plus,
   RotateCcw,
+  Server,
   Settings2,
   Sparkles,
   Trash2,
+  UserRound,
 } from "lucide-react";
 import AddCustomCourseModal from "./marks-predictor/AddCustomCourseModal";
 import BottomSheet from "../shared/BottomSheet";
@@ -25,6 +28,7 @@ import {
   ListShell,
   PageShell,
   SectionHeader,
+  SegmentedControl,
   StatTile,
   ToneBadge,
 } from "../shared/primitives";
@@ -92,6 +96,8 @@ interface MarksPredictorTabProps {
   initialCourseCode?: string;
   /** Reports list/course transitions so the host can keep the URL in step. */
   onViewChange?: (view: { mode: "list" | "course"; courseCode: string }) => void;
+  /** Sign-out action, surfaced in the settings hub. */
+  onSignOut?: () => void;
 }
 
 /**
@@ -160,6 +166,7 @@ export default function MarksPredictorTab({
   semesterNote,
   initialCourseCode,
   onViewChange,
+  onSignOut,
 }: MarksPredictorTabProps) {
   const [viewMode, setViewMode] = useState<"list" | "course">(initialCourseCode ? "course" : "list");
   const [activeCourseCode, setActiveCourseCode] = useState<string>(initialCourseCode ?? "");
@@ -201,7 +208,7 @@ export default function MarksPredictorTab({
   const [customCourses, setCustomCourses] = useState<CustomCourseMock[]>([]);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [isAddCustomOpen, setIsAddCustomOpen] = useState(false);
-  /** The Courses header's settings sheet: add subject + Auto for all. */
+  /** The header's settings hub: sources, list actions, theme, account, reset. */
   const [isCourseSettingsOpen, setIsCourseSettingsOpen] = useState(false);
   /** The overall-reset confirmation sheet — destructive, so it asks first. */
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
@@ -491,15 +498,14 @@ export default function MarksPredictorTab({
             {headerActionsExtra}
           </div>
         ) : (
-          // The list's square controls on the back button's row. Last is the
-          // overall reset — it stays resident in the corner it always sat in,
-          // reachable with the edit mode off as much as on, and asks before
-          // doing anything. Before it, the edit toggle: on, the check icon
-          // shows and the subject rows grow their hide/delete controls; off,
-          // the pencil icon returns and the rows run full width again.
+          // Three controls on the list: sync (from the host), the settings hub
+          // and the edit toggle. Sources, theme, sign-out and the overall reset
+          // live inside the hub instead of competing for this corner.
           <>
-            {standaloneLogo ? <ThemeToggle /> : null}
             {headerActionsExtra}
+            <IconButton onClick={() => setIsCourseSettingsOpen(true)} title="Settings">
+              <Settings2 className="w-4 h-4" />
+            </IconButton>
             <IconButton
               onClick={() => setIsEditMode((on) => !on)}
               title={
@@ -509,9 +515,6 @@ export default function MarksPredictorTab({
               }
             >
               {isEditMode ? <Check className="w-4 h-4" /> : <Edit3 className="w-4 h-4" />}
-            </IconButton>
-            <IconButton onClick={() => setIsResetConfirmOpen(true)} title="Reset every course's predictor stats">
-              <RotateCcw className="w-4 h-4" />
             </IconButton>
           </>
         )
@@ -576,16 +579,7 @@ export default function MarksPredictorTab({
             )}
 
             <div className="space-y-3 mt-2">
-              <SectionHeader
-                icon={FlaskConical}
-                title="Courses"
-                count={enrolledCourses.length}
-                right={
-                  <IconButton onClick={() => setIsCourseSettingsOpen(true)} title="Course list settings">
-                    <Settings2 className="w-4 h-4" />
-                  </IconButton>
-                }
-              />
+              <SectionHeader icon={FlaskConical} title="Courses" count={enrolledCourses.length} />
               {enrolledCourses.length === 0 ? (
                 <div className="p-6 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 text-center">
                   <p className="text-sm font-bold text-zinc-500 dark:text-zinc-400">No courses found</p>
@@ -599,7 +593,6 @@ export default function MarksPredictorTab({
                     const prediction = predictions.get(course.courseCode)!;
                     const deficit = prediction.pointsLostScaled;
                     const isIgnored = ignoredCodes.has(course.courseCode);
-                    const statsSource = sources.sourceForCourse(course);
                     // Every test already carries a faculty-posted mark: there
                     // is no room left to improve, so the row reports the final
                     // total instead of a points-lost figure that can only be 0.
@@ -685,13 +678,6 @@ export default function MarksPredictorTab({
                                 <span className={`block ${MICRO_LABEL}`}>pts lost</span>
                               </span>
                             )}
-                            {statsSource ? (
-                              // Which server's statistics this subject's
-                              // prediction reads; switched on the course page.
-                              <ToneBadge tone={statsSource === "unicc" ? "violet" : "indigo"} size="sm">
-                                {statsSource === "unicc" ? "U" : "A"}
-                              </ToneBadge>
-                            ) : null}
                             {isIgnored ? (
                               // The pair no longer counts this course; the
                               // leading tile already carries the exclusion
@@ -788,43 +774,118 @@ export default function MarksPredictorTab({
             overlayId="predictor-course-settings"
             placement="bottom-center"
             maxWidth="max-w-md"
-            title="Course list"
-            subtitle="Actions for every subject"
+            title="Settings"
+            subtitle="Sources, subjects and account"
             icon={<Settings2 className="w-4 h-4" />}
             accent="bg-indigo-500/10 text-indigo-500 border-indigo-500/20"
           >
-            <div className="px-1 pt-1">
-              <ListShell>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsCourseSettingsOpen(false);
-                    setIsAddCustomOpen(true);
-                  }}
-                  className={`${LIST_ROW} cursor-pointer group`}
-                >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-indigo-500/20 bg-indigo-500/10 text-indigo-500">
-                    <Plus className="w-4 h-4" />
-                  </span>
-                  <ListRowText title="Add subject" subtitle="A custom subject to simulate" />
-                  <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
-                </button>
-                <button
-                  type="button"
-                  disabled={!sources.hasManualSource}
-                  onClick={() => {
-                    setIsCourseSettingsOpen(false);
-                    sources.resetSources();
-                  }}
-                  className={`${LIST_ROW} cursor-pointer group disabled:opacity-45 disabled:cursor-not-allowed`}
-                >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-500">
-                    <Sparkles className="w-4 h-4" />
-                  </span>
-                  <ListRowText title="Auto for all" subtitle="Return every subject to the larger sample" />
-                  <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
-                </button>
-              </ListShell>
+            <div className="space-y-4 px-1 pt-1">
+              {/* Per-subject statistics source. */}
+              <section className="space-y-2">
+                <SectionHeader
+                  icon={Server}
+                  title="Stats sources"
+                  count={enrolledCourses.filter((course) => !course.isCustom).length}
+                />
+                <ListShell>
+                  {enrolledCourses
+                    .filter((course) => !course.isCustom)
+                    .map((course) => {
+                      const detail = sources.sourceDetailFor(course);
+                      return (
+                        <div key={course.courseCode} className="flex items-center gap-3 px-4 py-2.5">
+                          <ListRowText
+                            title={course.courseTitle}
+                            subtitle={`${course.courseCode} · A ${detail?.amazecc?.count ?? 0} · U ${detail?.unicc?.count ?? 0}`}
+                          />
+                          <SegmentedControl<"auto" | "amazecc" | "unicc">
+                            options={[
+                              { value: "auto", label: "Auto", title: "Use the server with the larger sample" },
+                              { value: "amazecc", label: "AmazeCC" },
+                              { value: "unicc", label: "UniCC" },
+                            ]}
+                            value={sources.isSourceAuto(course) ? "auto" : sources.sourceForCourse(course)}
+                            onChange={(value) => sources.handleSourceChange(course, value)}
+                          />
+                        </div>
+                      );
+                    })}
+                </ListShell>
+                <p className="px-1 text-xs font-medium leading-relaxed text-text-muted dark:text-zinc-500">
+                  Auto reads whichever server has the larger sample (A = AmazeCC, U = UniCC). A manual pick is
+                  remembered per subject.
+                </p>
+              </section>
+
+              {/* List-level actions. */}
+              <section className="space-y-2">
+                <SectionHeader icon={FlaskConical} title="Course list" />
+                <ListShell>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsCourseSettingsOpen(false);
+                      setIsAddCustomOpen(true);
+                    }}
+                    className={`${LIST_ROW} cursor-pointer group`}
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-indigo-500/20 bg-indigo-500/10 text-indigo-500">
+                      <Plus className="w-4 h-4" />
+                    </span>
+                    <ListRowText title="Add subject" subtitle="A custom subject to simulate" />
+                    <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!sources.hasManualSource}
+                    onClick={() => {
+                      setIsCourseSettingsOpen(false);
+                      sources.resetSources();
+                    }}
+                    className={`${LIST_ROW} cursor-pointer group disabled:opacity-45 disabled:cursor-not-allowed`}
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-500">
+                      <Sparkles className="w-4 h-4" />
+                    </span>
+                    <ListRowText title="Auto for all" subtitle="Return every subject to the larger sample" />
+                    <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
+                  </button>
+                </ListShell>
+              </section>
+
+              {/* Appearance, account and the destructive reset. */}
+              <section className="space-y-2">
+                <SectionHeader icon={UserRound} title="App & account" />
+                <ListShell>
+                  <div className="flex items-center gap-3 px-4 py-2.5">
+                    <ListRowText title="Theme" subtitle="Light or dark" />
+                    <ThemeToggle />
+                  </div>
+                  {onSignOut ? (
+                    <button type="button" onClick={onSignOut} className={`${LIST_ROW} cursor-pointer group`}>
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-zinc-500/20 bg-zinc-500/10 text-zinc-500 dark:text-zinc-300">
+                        <LogOut className="w-4 h-4" />
+                      </span>
+                      <ListRowText title="Sign out" subtitle="Forget this device's login" />
+                      <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsCourseSettingsOpen(false);
+                      setIsResetConfirmOpen(true);
+                    }}
+                    className={`${LIST_ROW} cursor-pointer group`}
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-red-500/20 bg-red-500/10 text-red-500">
+                      <RotateCcw className="w-4 h-4" />
+                    </span>
+                    <ListRowText title="Reset predictor stats" subtitle="Every subject back to VTOP marks" />
+                    <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
+                  </button>
+                </ListShell>
+              </section>
             </div>
           </BottomSheet>
         ) : null}

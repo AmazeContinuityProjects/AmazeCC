@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LogOut, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { syncEngine } from "@/lib/sync-engine";
 import { isAuthError } from "@/lib/sync-engine/errors";
 import {
@@ -130,22 +130,17 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
     if (fetchedAt > sessionBeforeLogin.current) void handleSync();
   }, [awaitingLogin, syncSession.open, handleSync]);
 
+  // Sync is the host's one header action; the settings hub carries sign-out,
+  // theme and the rest.
   const syncAction = (
-    <>
-      <IconButton
-        className="relative hit-expand"
-        onClick={handleSync}
-        title={isSyncing ? "Syncing Fall data…" : `Sync ${SEMESTER.shortLabel} data`}
-        disabled={isSyncing}
-      >
-        <RefreshCw className={`w-4 h-4 ${isSyncing ? "animate-spin" : ""}`} />
-      </IconButton>
-      {onSignOut ? (
-        <IconButton className="relative hit-expand" onClick={onSignOut} title="Sign out">
-          <LogOut className="w-4 h-4" />
-        </IconButton>
-      ) : null}
-    </>
+    <IconButton
+      className="relative hit-expand"
+      onClick={handleSync}
+      title={isSyncing ? "Syncing Fall data…" : `Sync ${SEMESTER.shortLabel} data`}
+      disabled={isSyncing}
+    >
+      <RefreshCw className={`w-4 h-4 ${isSyncing ? "animate-spin" : ""}`} />
+    </IconButton>
   );
 
   const banner = hasData ? undefined : (
@@ -180,6 +175,7 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
         headerActionsExtra={syncAction}
         initialCourseCode={initialCourseCode}
         onViewChange={handleViewChange}
+        onSignOut={onSignOut}
       />
     </div>
   );
