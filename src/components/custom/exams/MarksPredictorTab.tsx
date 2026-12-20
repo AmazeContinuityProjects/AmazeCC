@@ -600,6 +600,15 @@ export default function MarksPredictorTab({
                     const deficit = prediction.pointsLostScaled;
                     const isIgnored = ignoredCodes.has(course.courseCode);
                     const statsSource = sources.sourceForCourse(course);
+                    // Every test already carries a faculty-posted mark: there
+                    // is no room left to improve, so the row reports the final
+                    // total instead of a points-lost figure that can only be 0.
+                    const assessments = [
+                      ...(prediction.theoryStats?.assessments ?? []),
+                      ...(prediction.labStats?.assessments ?? []),
+                    ];
+                    const allPosted =
+                      assessments.length > 0 && assessments.every((asm) => !asm.isPending && !asm.isSimulated);
                     return (
                       <div key={course.courseCode} className="flex items-stretch gap-2.5">
                         <button
@@ -664,7 +673,11 @@ export default function MarksPredictorTab({
                             subtitle={`${course.courseCode} · ${typeLabel(course)} · ${course.credits} credits`}
                           />
                           <span className="flex items-center gap-3 shrink-0">
-                            {isNarrowDualPane || isIgnored ? null : (
+                            {isNarrowDualPane || isIgnored ? null : allPosted ? (
+                              <span className="w-20 text-right text-sm font-black font-outfit tabular-nums text-emerald-600 dark:text-emerald-400">
+                                {prediction.currentStandingPct.toFixed(1)}%
+                              </span>
+                            ) : (
                               <span className="w-20 text-right">
                                 <span className="block text-sm font-black font-outfit text-zinc-900 dark:text-white">
                                   {deficit > 0 ? `-${deficit.toFixed(1)}` : "0.0"}
