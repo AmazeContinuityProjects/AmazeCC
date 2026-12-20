@@ -1,6 +1,7 @@
 "use client";
 
 import { gradeAt, type ClassStats, type GradedBoundary } from "@/lib/gradeBoundaries";
+import { GRADE_HEX } from "@/lib/gradeColors";
 import { toneForGrade } from "@/lib/gradeHistory";
 import type { CoursePredictionResult } from "@/lib/marksPredictor";
 import { TONE_TEXT } from "@/lib/uiTokens";
@@ -29,13 +30,13 @@ const ARC = `M ${GAUGE_CX - GAUGE_R} ${GAUGE_CY} A ${GAUGE_R} ${GAUGE_R} 0 0 1 $
  * cyan, soft red) take near-black ink, saturated dark ones take white.
  */
 const GRADE_STYLE: Record<string, { band: string; letter: string }> = {
-  S: { band: "stroke-amber-500", letter: "fill-zinc-900" },
-  A: { band: "stroke-emerald-500", letter: "fill-white" },
-  B: { band: "stroke-blue-500", letter: "fill-white" },
-  C: { band: "stroke-cyan-500", letter: "fill-zinc-900" },
-  D: { band: "stroke-violet-500", letter: "fill-white" },
-  E: { band: "stroke-red-500", letter: "fill-white" },
-  F: { band: "stroke-red-400", letter: "fill-zinc-900" },
+  S: { band: `stroke-[${GRADE_HEX.S}]`, letter: "fill-zinc-900" },
+  A: { band: `stroke-[${GRADE_HEX.A}]`, letter: "fill-white" },
+  B: { band: `stroke-[${GRADE_HEX.B}]`, letter: "fill-white" },
+  C: { band: `stroke-[${GRADE_HEX.C}]`, letter: "fill-zinc-900" },
+  D: { band: `stroke-[${GRADE_HEX.D}]`, letter: "fill-white" },
+  E: { band: `stroke-[${GRADE_HEX.E}]`, letter: "fill-white" },
+  F: { band: `stroke-[${GRADE_HEX.F}]`, letter: "fill-zinc-900" },
 };
 
 /** One contiguous grade band on the 0-100 scale. */

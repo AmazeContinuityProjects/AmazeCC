@@ -1,6 +1,7 @@
 "use client";
 
 import { TONE_TEXT } from "@/lib/uiTokens";
+import { GRADE_HEX } from "@/lib/gradeColors";
 import { GRADE_BAR, toneForGrade } from "@/lib/gradeHistory";
 
 /**
@@ -14,13 +15,13 @@ import { GRADE_BAR, toneForGrade } from "@/lib/gradeHistory";
  * about where a band starts again.
  */
 const GRADE_TINT: Record<string, string> = {
-  S: "bg-amber-500/15",
-  A: "bg-emerald-500/15",
-  B: "bg-blue-500/15",
-  C: "bg-cyan-500/15",
-  D: "bg-violet-500/15",
-  E: "bg-red-500/15",
-  F: "bg-red-500/10",
+  S: `bg-[${GRADE_HEX.S}]/15`,
+  A: `bg-[${GRADE_HEX.A}]/15`,
+  B: `bg-[${GRADE_HEX.B}]/15`,
+  C: `bg-[${GRADE_HEX.C}]/15`,
+  D: `bg-[${GRADE_HEX.D}]/15`,
+  E: `bg-[${GRADE_HEX.E}]/15`,
+  F: `bg-[${GRADE_HEX.F}]/15`,
   N: "bg-zinc-500/10",
   P: "bg-violet-500/15",
 };

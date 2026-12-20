@@ -135,11 +135,7 @@ export interface CoursePredictionResult {
 }
 
 export type PassIssue = {
-  code:
-    | "theory-fat-below-40"
-    | "theory-fat-pace-below-40"
-    | "component-below-50"
-    | "component-pace-below-50";
+  code: "theory-fat-below-40" | "theory-fat-pace-below-40" | "component-below-50" | "component-pace-below-50";
   component: "theory" | "lab" | "project";
   /** Whether it is already decided (a recorded mark) or a projection from pace. */
   certain: boolean;
@@ -400,13 +396,13 @@ export const estimateComponentGrades = (stats: ComponentStats, boundaries?: Grad
 
 // Letter metadata: tone + copy per grade, read once via gradeAt.
 const GRADE_META: Record<GradedBoundary["grade"], { tone: string; description: string }> = {
-  S: { tone: "emerald", description: "Outstanding (10 Grade Points)" },
-  A: { tone: "cyan", description: "Excellent (9 Grade Points)" },
-  B: { tone: "blue", description: "Very Good (8 Grade Points)" },
-  C: { tone: "indigo", description: "Good (7 Grade Points)" },
-  D: { tone: "violet", description: "Average (6 Grade Points)" },
-  E: { tone: "amber", description: "Pass (5 Grade Points)" },
-  F: { tone: "red", description: "Fail (0 Grade Points)" },
+  S: { tone: "s", description: "Outstanding (10 Grade Points)" },
+  A: { tone: "a", description: "Excellent (9 Grade Points)" },
+  B: { tone: "b", description: "Very Good (8 Grade Points)" },
+  C: { tone: "c", description: "Good (7 Grade Points)" },
+  D: { tone: "d", description: "Average (6 Grade Points)" },
+  E: { tone: "e", description: "Pass (5 Grade Points)" },
+  F: { tone: "f", description: "Fail (0 Grade Points)" },
 };
 
 /**
@@ -414,7 +410,11 @@ const GRADE_META: Record<GradedBoundary["grade"], { tone: string; description: s
  * component) when a lab or project component ends below 50%. Worth 0 points,
  * as `gradeHistory.gradePoints` already scores it.
  */
-const N_GRADE = { letter: "N", tone: "zinc", description: "Not completed — re-register the component (0 Grade Points)" };
+const N_GRADE = {
+  letter: "N",
+  tone: "zinc",
+  description: "Not completed — re-register the component (0 Grade Points)",
+};
 const F_GRADE = { letter: "F", ...GRADE_META.F };
 
 /** "fat" / "final assessment" in a title; mirrors `isFinalExamAssessment`. */
@@ -437,7 +437,7 @@ const isFinalExamTitle = (title: string) => /fat|final assessment/i.test(String(
  */
 function passConditions(
   theory: ComponentStats | null,
-  halves: Array<ComponentStats | null>
+  halves: Array<ComponentStats | null>,
 ): { pace: "F" | "N" | null; ceiling: "F" | "N" | null; issues: PassIssue[] } {
   const issues: PassIssue[] = [];
   let pace: "F" | "N" | null = null;

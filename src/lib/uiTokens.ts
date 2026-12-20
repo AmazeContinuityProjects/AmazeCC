@@ -16,6 +16,8 @@
  * schedule, …) can all speak the same visual dialect.
  */
 
+import { GRADE_HEX } from "@/lib/gradeColors";
+
 /**
  * The shared tile surface. Every "card" in the app is this panel; only the
  * padding, layout and sizing utilities on top differ.
@@ -124,6 +126,13 @@ export const TONE_BADGE: Record<string, string> = {
   violet: "bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20",
   cyan: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/20",
   zinc: "bg-surface-secondary text-text-secondary dark:text-text-muted border-border-muted",
+  s: `bg-[${GRADE_HEX.S}]/10 text-[${GRADE_HEX.S}] border-[${GRADE_HEX.S}]/20`,
+  a: `bg-[${GRADE_HEX.A}]/10 text-[${GRADE_HEX.A}] border-[${GRADE_HEX.A}]/20`,
+  b: `bg-[${GRADE_HEX.B}]/10 text-[${GRADE_HEX.B}] border-[${GRADE_HEX.B}]/20`,
+  c: `bg-[${GRADE_HEX.C}]/10 text-[${GRADE_HEX.C}] border-[${GRADE_HEX.C}]/20`,
+  d: `bg-[${GRADE_HEX.D}]/10 text-[${GRADE_HEX.D}] border-[${GRADE_HEX.D}]/20`,
+  e: `bg-[${GRADE_HEX.E}]/10 text-[${GRADE_HEX.E}] border-[${GRADE_HEX.E}]/20`,
+  f: `bg-[${GRADE_HEX.F}]/10 text-[${GRADE_HEX.F}] border-[${GRADE_HEX.F}]/20`,
 };
 
 export const TONE_TEXT: Record<string, string> = {
@@ -136,6 +145,13 @@ export const TONE_TEXT: Record<string, string> = {
   violet: "text-violet-600 dark:text-violet-400",
   cyan: "text-cyan-600 dark:text-cyan-400",
   zinc: "text-text-secondary dark:text-text-muted",
+  s: `text-[${GRADE_HEX.S}]`,
+  a: `text-[${GRADE_HEX.A}]`,
+  b: `text-[${GRADE_HEX.B}]`,
+  c: `text-[${GRADE_HEX.C}]`,
+  d: `text-[${GRADE_HEX.D}]`,
+  e: `text-[${GRADE_HEX.E}]`,
+  f: `text-[${GRADE_HEX.F}]`,
 };
 
 export const TONE_ICON_TILE: Record<string, string> = {
@@ -150,6 +166,13 @@ export const TONE_ICON_TILE: Record<string, string> = {
   // (a repository, a brand mark). `TONE_BADGE.zinc` reads the surface tokens;
   // this one stays a fixed step so it still reads as a tile on both surfaces.
   zinc: "bg-zinc-500/10 border-zinc-500/20 text-zinc-600 dark:text-zinc-300",
+  s: `bg-[${GRADE_HEX.S}]/10 border-[${GRADE_HEX.S}]/20 text-[${GRADE_HEX.S}]`,
+  a: `bg-[${GRADE_HEX.A}]/10 border-[${GRADE_HEX.A}]/20 text-[${GRADE_HEX.A}]`,
+  b: `bg-[${GRADE_HEX.B}]/10 border-[${GRADE_HEX.B}]/20 text-[${GRADE_HEX.B}]`,
+  c: `bg-[${GRADE_HEX.C}]/10 border-[${GRADE_HEX.C}]/20 text-[${GRADE_HEX.C}]`,
+  d: `bg-[${GRADE_HEX.D}]/10 border-[${GRADE_HEX.D}]/20 text-[${GRADE_HEX.D}]`,
+  e: `bg-[${GRADE_HEX.E}]/10 border-[${GRADE_HEX.E}]/20 text-[${GRADE_HEX.E}]`,
+  f: `bg-[${GRADE_HEX.F}]/10 border-[${GRADE_HEX.F}]/20 text-[${GRADE_HEX.F}]`,
 };
 
 export const EMPTY_STATE =

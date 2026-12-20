@@ -1,6 +1,7 @@
 "use client";
 
 import { TEXT_BLOCK } from "@/lib/uiTokens";
+import { GRADE_HEX } from "@/lib/gradeColors";
 import { useMemo } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useTheme } from "next-themes";
@@ -289,13 +290,14 @@ export function useAppCommands(input: AppCommandInputs) {
     };
     const gradeDetail = (g: any) => {
       const gradeColors: Record<string, string> = {
-        S: "text-emerald-700 dark:text-emerald-400 bg-emerald-50  dark:bg-emerald-900/20 border-emerald-200/50 dark:border-emerald-800/30",
-        A: "text-blue-700 dark:text-blue-400 bg-blue-50  dark:bg-blue-900/20 border-blue-200/50 dark:border-blue-800/30",
-        B: "text-amber-700 dark:text-amber-400 bg-amber-50  dark:bg-amber-900/20 border-amber-200/50 dark:border-amber-800/30",
-        C: "text-orange-700 dark:text-orange-400 bg-orange-50  dark:bg-orange-900/20 border-orange-200/50 dark:border-orange-800/30",
-        D: "text-red-700 dark:text-red-400 bg-red-50  dark:bg-red-900/20 border-red-200/50 dark:border-red-800/30",
-        F: "text-red-800 dark:text-red-300 bg-red-100  dark:bg-red-900/30 border-red-300/50 dark:border-red-800/40",
-        N: "text-gray-700 dark:text-gray-400 bg-gray-100  dark:bg-gray-800/40 border-gray-300/50 dark:border-gray-700/30",
+        S: `text-[${GRADE_HEX.S}] bg-[${GRADE_HEX.S}]/10 border-[${GRADE_HEX.S}]/20`,
+        A: `text-[${GRADE_HEX.A}] bg-[${GRADE_HEX.A}]/10 border-[${GRADE_HEX.A}]/20`,
+        B: `text-[${GRADE_HEX.B}] bg-[${GRADE_HEX.B}]/10 border-[${GRADE_HEX.B}]/20`,
+        C: `text-[${GRADE_HEX.C}] bg-[${GRADE_HEX.C}]/10 border-[${GRADE_HEX.C}]/20`,
+        D: `text-[${GRADE_HEX.D}] bg-[${GRADE_HEX.D}]/10 border-[${GRADE_HEX.D}]/20`,
+        E: `text-[${GRADE_HEX.E}] bg-[${GRADE_HEX.E}]/10 border-[${GRADE_HEX.E}]/20`,
+        F: `text-[${GRADE_HEX.F}] bg-[${GRADE_HEX.F}]/10 border-[${GRADE_HEX.F}]/20`,
+        N: "text-gray-700 bg-gray-100 border-gray-300/50",
       };
       const gc = gradeColors[g.grade] || gradeColors.N;
       return (

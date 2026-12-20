@@ -552,52 +552,56 @@ function CoursePredictorPageInner({
         }
       >
         <div className="space-y-7 min-w-0">
-          {/* One fixed stat card, one carousel stat card — the list page's
+          {/* The pair and the meter that explains it read as one block; the
+              sections after keep the wider rhythm. */}
+          <div className="space-y-3">
+            {/* One fixed stat card, one carousel stat card — the list page's
           side-by-side pair. */}
-          <div className="grid grid-cols-2 gap-3 sm:gap-4" data-tour-id="predictor-stats">
-            {/* Both cards open the same breakdown sheet. */}
-            {/* The meter below already carries the predicted letter and the
+            <div className="grid grid-cols-2 gap-3 sm:gap-4" data-tour-id="predictor-stats">
+              {/* Both cards open the same breakdown sheet. */}
+              {/* The meter below already carries the predicted letter and the
                 mark, so the pair spends its two slots on reads it cannot
                 show: the ceiling still reachable, and the climb to the next
                 letter. */}
-            <button
-              type="button"
-              onClick={openDetails}
-              aria-label="Open the grade breakdown"
-              className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
-            >
-              <StatTile
-                label="Maximisable"
-                value={maximisableGrade.letter}
-                tone={maximisableGrade.tone}
-                sub={`Max ${maxPossibleScaled.toFixed(1)} / 100`}
-                badge="Ceiling"
-              />
-            </button>
-            <button
-              type="button"
-              onClick={openDetails}
-              aria-label="Open the grade breakdown"
-              className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
-            >
-              <StatTile
-                label="Next grade"
-                value={margin?.next ? `+${(margin.toNext ?? 0).toFixed(1)}` : margin ? "Top" : "—"}
-                tone="cyan"
-                sub={margin?.next ? `points for ${margin.next}` : margin ? "already at S" : "enter a mark to read"}
-              />
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={openDetails}
+                aria-label="Open the grade breakdown"
+                className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
+              >
+                <StatTile
+                  label="Maximisable"
+                  value={maximisableGrade.letter}
+                  tone={maximisableGrade.tone}
+                  sub={`Max ${maxPossibleScaled.toFixed(1)} / 100`}
+                  badge="Ceiling"
+                />
+              </button>
+              <button
+                type="button"
+                onClick={openDetails}
+                aria-label="Open the grade breakdown"
+                className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
+              >
+                <StatTile
+                  label="Next grade"
+                  value={margin?.next ? `+${(margin.toNext ?? 0).toFixed(1)}` : margin ? "Top" : "—"}
+                  tone="cyan"
+                  sub={margin?.next ? `points for ${margin.next}` : margin ? "already at S" : "enter a mark to read"}
+                />
+              </button>
+            </div>
 
-          {/* The meter sits on the page, not only in the phone sheet: the
+            {/* The meter sits on the page, not only in the phone sheet: the
               bands are the same engine ladder, and the button cycles which
               server's statistics they are drawn from. */}
-          <SubjectMeterCard
-            prediction={prediction}
-            classStats={classStats}
-            courseType={course.courseType}
-            sourceCycle={sourceCycle}
-          />
+            <SubjectMeterCard
+              prediction={prediction}
+              classStats={classStats}
+              courseType={course.courseType}
+              sourceCycle={sourceCycle}
+            />
+          </div>
 
           {/* Pass conditions the letter alone cannot explain (§9.4, §9.6, §9.7):
           when one applies, the F or N above comes from here, not the ladder. */}

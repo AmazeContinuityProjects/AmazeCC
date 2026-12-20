@@ -57,6 +57,7 @@ import { readSettings, settingsAtom } from "@/store/settingsAtoms";
 import { useSetAtom } from "jotai";
 import { storage, getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import { normalizeCourse } from "@/lib/courseNormalizer";
+import { GRADE_HEX, GRADE_TONE } from "@/lib/gradeColors";
 import { buildCategoryRows, splitCurriculumRows, num, type CategoryRow } from "@/lib/curriculum";
 
 // ── helpers & constants ──────────────────────────────────────────────
@@ -82,13 +83,13 @@ const normalizeDistributionType = (raw?: string) => {
 };
 
 const GRADE_COLORS: Record<string, string> = {
-  S: "text-amber-500 border-amber-500/20 bg-amber-500/10",
-  A: "text-emerald-500 border-emerald-500/20 bg-emerald-500/10",
-  B: "text-blue-500 border-blue-500/20 bg-blue-500/10",
-  C: "text-cyan-500 border-cyan-500/20 bg-cyan-500/10",
-  D: "text-orange-500 border-orange-500/20 bg-orange-500/10",
-  E: "text-red-400 border-red-400/20 bg-red-400/10",
-  F: "text-red-600 border-red-600/20 bg-red-600/10",
+  S: `text-[${GRADE_HEX.S}] border-[${GRADE_HEX.S}]/20 bg-[${GRADE_HEX.S}]/10`,
+  A: `text-[${GRADE_HEX.A}] border-[${GRADE_HEX.A}]/20 bg-[${GRADE_HEX.A}]/10`,
+  B: `text-[${GRADE_HEX.B}] border-[${GRADE_HEX.B}]/20 bg-[${GRADE_HEX.B}]/10`,
+  C: `text-[${GRADE_HEX.C}] border-[${GRADE_HEX.C}]/20 bg-[${GRADE_HEX.C}]/10`,
+  D: `text-[${GRADE_HEX.D}] border-[${GRADE_HEX.D}]/20 bg-[${GRADE_HEX.D}]/10`,
+  E: `text-[${GRADE_HEX.E}] border-[${GRADE_HEX.E}]/20 bg-[${GRADE_HEX.E}]/10`,
+  F: `text-[${GRADE_HEX.F}] border-[${GRADE_HEX.F}]/20 bg-[${GRADE_HEX.F}]/10`,
   P: "text-violet-500 border-violet-500/20 bg-violet-500/10",
   N: "text-gray-400 border-gray-400/20 bg-gray-400/10",
 };
@@ -109,25 +110,6 @@ const GRADE_POINTS: Record<string, number> = {
   E: 5,
   F: 0,
   N: 0,
-};
-
-/**
- * Grade -> `TONE_BADGE` tone, for the pill in the predictor's plan.
- *
- * Deliberately coarser than `GRADE_COLORS` above: the token recipe only carries
- * six semantic hues, and the grades that collapse together (E and F) are the
- * ones a reader should read the same way anyway. `GRADE_COLORS` still owns the
- * per-grade text in the completed list, where all eight are distinguishable.
- */
-const GRADE_TONE: Record<string, string> = {
-  S: "amber",
-  A: "emerald",
-  B: "blue",
-  C: "cyan",
-  D: "violet",
-  E: "red",
-  F: "red",
-  N: "zinc",
 };
 
 const GRADE_CHOICES = ["S", "A", "B", "C", "D", "E", "F", "N"] as const;
