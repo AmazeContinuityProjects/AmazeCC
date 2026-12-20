@@ -127,6 +127,8 @@ interface MarksPredictorTabProps {
 /** Stable empty default: a fresh `{}` each render would re-run the stats remap. */
 const EMPTY_MARKS_STATS: Record<string, any> = {};
 
+const isNonGradedCourse = (courseCode: string) => /N$/i.test(String(courseCode || "").trim());
+
 const typeLabel = (course: EnrolledCourseItem) => {
   const type = course.courseType.toLowerCase();
   if (type.includes("theory only")) return "TO";
@@ -359,8 +361,9 @@ export default function MarksPredictorTab({
       predictGpa(
         enrolledCourses
           // Excluded, not hidden: an ignored subject is inert for the
-          // aggregation but keeps its row and its own prediction.
-          .filter((c) => !ignoredCodes.has(c.courseCode))
+          // aggregation but keeps its row and its own prediction. Course codes
+          // ending with "N" are non-graded and do not count into CGPA.
+          .filter((c) => !ignoredCodes.has(c.courseCode) && !isNonGradedCourse(c.courseCode))
           .map((c) => ({
             credits: c.credits,
             optimal: paceGrades[c.courseCode] ?? null,
@@ -596,6 +599,7 @@ export default function MarksPredictorTab({
                     const prediction = predictions.get(course.courseCode)!;
                     const deficit = prediction.pointsLostScaled;
                     const isIgnored = ignoredCodes.has(course.courseCode);
+                    const isNonGraded = isNonGradedCourse(course.courseCode);
                     // Every test already carries a faculty-posted mark: there
                     // is no room left to improve, so the row reports the final
                     // total instead of a points-lost figure that can only be 0.
@@ -681,7 +685,11 @@ export default function MarksPredictorTab({
                                 <span className={`block ${MICRO_LABEL}`}>pts lost</span>
                               </span>
                             )}
-                            {isIgnored ? (
+                            {isNonGraded ? (
+                              <ToneBadge tone="zinc" size="sm">
+                                Non-graded
+                              </ToneBadge>
+                            ) : isIgnored ? (
                               // The pair no longer counts this course; the
                               // leading tile already carries the exclusion
                               // glyph, this names it. Small, so the row keeps
