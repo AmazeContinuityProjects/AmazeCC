@@ -175,11 +175,13 @@ class SyncEngine {
     const results: SyncModeResults[] = [];
     const errors: { op: string; message: string }[] = [];
     let aborted = false;
+    let stopBackground = false;
     const foreground = foregroundSteps(mode);
 
     for (let start = 0; start < foreground.length;) {
       if (signal?.aborted) {
         aborted = true;
+        stopBackground = true;
         break;
       }
       const first = foreground[start];
@@ -209,6 +211,7 @@ class SyncEngine {
         if ("error" in outcome) {
           if (isAbortError(outcome.error)) {
             aborted = true;
+            stopBackground = true;
             continue;
           }
           errors.push({ op: outcome.step.op, message: outcome.message });
@@ -247,9 +250,12 @@ class SyncEngine {
       await Promise.allSettled(tasks);
     };
 
-    if (!aborted) {
+    if (!stopBackground) {
       if (awaitBackground) await runBg(results, errors);
-      else void runBg([], []); // fire-and-forget: no post-return mutation of caller-visible arrays
+      else {
+        // Fire-and-forget: best-effort background execution. Results may settle later.
+        void runBg(results, errors);
+      }
     }
 
     return { mode, results, errors, aborted };

@@ -1,16 +1,16 @@
-import { getMountOrder, listMounts } from "./apis/registry";
+import { listMounts } from "./apis/registry";
 
 function getApiBase(): string {
   try {
-    const order = getMountOrder();
     const mounts = listMounts();
-    const top = mounts.find((m) => m.id === order[0]) ?? mounts[0];
-    return (top?.baseUrl || "https://api.amazecc.com").replace(/\/+$/, "");
+    const legacy = mounts.find((m) => m.id === "legacy");
+    return (legacy?.baseUrl || "https://api.amazecc.com").replace(/\/+$/, "");
   } catch {
     return "https://api.amazecc.com";
   }
 }
 
+/** Primary AmazeCC API base (legacy mount). */
 export const API_BASE = getApiBase();
 
 /**

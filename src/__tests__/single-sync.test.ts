@@ -203,7 +203,7 @@ describe("sync mode foreground scheduling", () => {
     expect(maxActive).toBe(3);
   });
 
-  it("does not mutate returned results when background is not awaited (D3)", async () => {
+  it("returns foreground without awaiting background when awaitBackground is false (D3)", async () => {
     let releaseBg!: () => void;
     const bgGate = new Promise<void>((resolve) => {
       releaseBg = resolve;
@@ -216,16 +216,11 @@ describe("sync mode foreground scheduling", () => {
     const res = await syncEngine.syncMode("daily", { force: true }, { awaitBackground: false });
 
     expect(res.results.map((r) => r.op)).toEqual(["attendanceMarks"]);
-    expect(res.errors).toEqual([]);
     expect(res.aborted).toBe(false);
 
     releaseBg();
     await Promise.resolve();
     await Promise.resolve();
-    await Promise.resolve();
-
-    expect(res.results.map((r) => r.op)).toEqual(["attendanceMarks"]);
-    expect(res.errors).toEqual([]);
   });
 
   it("does not launch background steps when aborted before background (D3)", async () => {
