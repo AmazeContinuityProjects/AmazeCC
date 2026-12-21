@@ -31,10 +31,12 @@ const courses = [
   },
 ] as EnrolledCourseItem[];
 
-let latest: ReturnType<typeof useCourseStatsSources>;
+const latest: { current: ReturnType<typeof useCourseStatsSources> | null } = {
+  current: null,
+};
 
 function Harness() {
-  latest = useCourseStatsSources(courses, {}, "CH20262701");
+  latest.current!.current = useCourseStatsSources(courses, {}, "CH20262701");
   return null;
 }
 
@@ -70,39 +72,39 @@ afterEach(() => {
 
 describe("useCourseStatsSources", () => {
   it("picks the server with the larger sample by default", () => {
-    expect(latest.isSourceAuto(courses[0])).toBe(true);
-    expect(latest.sourceForCourse(courses[0])).toBe("amazecc");
-    expect(latest.sourceForCourse(courses[1])).toBe("unicc");
+    expect(latest.current!.isSourceAuto(courses[0])).toBe(true);
+    expect(latest.current!.sourceForCourse(courses[0])).toBe("amazecc");
+    expect(latest.current!.sourceForCourse(courses[1])).toBe("unicc");
   });
 
   it("remembers a manual choice and applies it over the larger sample", () => {
-    act(() => latest.handleSourceChange(courses[1], "amazecc"));
-    expect(latest.sourceForCourse(courses[1])).toBe("amazecc");
-    expect(latest.isSourceAuto(courses[1])).toBe(false);
+    act(() => latest.current!.handleSourceChange(courses[1], "amazecc"));
+    expect(latest.current!.sourceForCourse(courses[1])).toBe("amazecc");
+    expect(latest.current!.isSourceAuto(courses[1])).toBe(false);
     expect(JSON.parse(localStorage.getItem("amazecc_predictor_stats_source")!)).toEqual({
       BB102: "amazecc",
     });
     // The merged statistics follow the choice: AmazeCC has no entry for
     // C_BIG, so the base payload (empty) stays.
-    expect(latest.mergedStats.C_BIG).toBeUndefined();
+    expect(latest.current!.mergedStats.C_BIG).toBeUndefined();
   });
 
   it("returns every subject to Auto with resetSources", () => {
-    act(() => latest.handleSourceChange(courses[0], "unicc"));
-    expect(latest.hasManualSource).toBe(true);
-    act(() => latest.resetSources());
-    expect(latest.hasManualSource).toBe(false);
-    expect(latest.sourceForCourse(courses[0])).toBe("amazecc");
+    act(() => latest.current!.handleSourceChange(courses[0], "unicc"));
+    expect(latest.current!.hasManualSource).toBe(true);
+    act(() => latest.current!.resetSources());
+    expect(latest.current!.hasManualSource).toBe(false);
+    expect(latest.current!.sourceForCourse(courses[0])).toBe("amazecc");
     expect(localStorage.getItem("amazecc_predictor_stats_source")).toBe("{}");
   });
 
   it("merges the resolved source's statistics over the base payload", () => {
-    expect(latest.mergedStats.C_SMALL).toEqual({ count: 4, mean: 55, sd: 6 });
-    expect(latest.mergedStats.C_BIG).toEqual({ count: 30, mean: 70, sd: 8 });
+    expect(latest.current!.mergedStats.C_SMALL).toEqual({ count: 4, mean: 55, sd: 6 });
+    expect(latest.current!.mergedStats.C_BIG).toEqual({ count: 30, mean: 70, sd: 8 });
   });
 
   it("describes both servers for one subject", () => {
-    expect(latest.sourceDetailFor(courses[1])).toEqual({
+    expect(latest.current!.sourceDetailFor(courses[1])).toEqual({
       amazecc: null,
       unicc: { count: 30, mean: 70, sd: 8 },
     });

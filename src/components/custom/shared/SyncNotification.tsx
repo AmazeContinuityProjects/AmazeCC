@@ -522,7 +522,6 @@ export default function SyncNotification({
     if (authFailure || effectiveOutcome === "error") {
       setIsMinimized(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authFailure, effectiveOutcome]);
 
   // Server telemetry label
