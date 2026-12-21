@@ -53,8 +53,13 @@ describe("a manual curve is taken exactly as typed", () => {
 
   it("is not pooled toward the typical σ", () => {
     expect(effectiveSd(mine)).toBe(4);
-    // S = 60 + 6 = 66, A = 62, B = 58 — exactly the typed σ.
-    expect(buildGradeBoundaries(mine, true).slice(0, 3).map((b) => b.limit)).toEqual([66, 62, 58]);
+    // Raw σ math gives S = 60 + 6 = 66, but S is floored at 80 (top grade needs a
+    // solid aggregate); A = 62, B = 58 still follow the typed σ.
+    expect(
+      buildGradeBoundaries(mine, true)
+        .slice(0, 3)
+        .map((b) => b.limit),
+    ).toEqual([80, 62, 58]);
   });
 
   it("is neither an early estimate nor given an uncertainty range", () => {

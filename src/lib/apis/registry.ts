@@ -71,24 +71,27 @@ export function isFailoverStatus(status: number): boolean {
   return FAIL_STATUSES.has(status);
 }
 
+let preferredMountMemory: string | null = null;
+
 /** Read the user's preferred mount id from localStorage (never throws). */
 export function getPreferredMount(): string | null {
-  if (typeof window === "undefined" || typeof localStorage === "undefined") return null;
+  if (typeof window === "undefined" || typeof localStorage === "undefined") return preferredMountMemory;
   try {
-    return localStorage.getItem("amazecc_api_pref");
+    return localStorage.getItem("amazecc_api_pref") ?? preferredMountMemory;
   } catch {
-    return null;
+    return preferredMountMemory;
   }
 }
 
 /** Persist the user's preferred mount id ("auto" clears it). */
 export function setPreferredMount(id: string | "auto"): void {
+  preferredMountMemory = id === "auto" ? null : id;
   if (typeof window === "undefined" || typeof localStorage === "undefined") return;
   try {
     if (id === "auto") localStorage.removeItem("amazecc_api_pref");
     else localStorage.setItem("amazecc_api_pref", id);
   } catch {
-    // storage unavailable - the in-memory preference is lost, nothing else
+    // storage unavailable - keep the in-memory preference
   }
 }
 
