@@ -78,6 +78,18 @@ let dismissedRunId = -1;
 let engineManagedRunId = -1;
 let engineActiveOperations = 0;
 let engineRunFailed = false;
+let engineRunAborted = false;
+
+function resetEngineOwnership() {
+  engineManagedRunId = -1;
+  engineActiveOperations = 0;
+  engineRunFailed = false;
+  engineRunAborted = false;
+}
+
+function isEngineOwnedRun(runId: number = state.runId): boolean {
+  return engineManagedRunId === runId;
+}
 
 function emit() {
   listeners.forEach((l) => l());
@@ -89,10 +101,11 @@ export function openSyncSession(title: string, notice: SyncNotice = null) {
     closeTimer = null;
   }
   resetActiveSignal();
-  dismissedRunId = -1;
-  engineManagedRunId = -1;
-  engineActiveOperations = 0;
-  engineRunFailed = false;
+  // If a manual session takes over while engine-owned ops are active, suppress
+  // late auto-reopens from those orphaned ops.
+  const orphaningEngineRun = isEngineOwnedRun() && engineActiveOperations > 0;
+  dismissedRunId = orphaningEngineRun ? state.runId : -1;
+  resetEngineOwnership();
   state = {
     open: true,
     title,
@@ -139,10 +152,9 @@ export function openLoginSyncSession(title: string = "Sign in with VTOP", option
     closeTimer = null;
   }
   resetActiveSignal();
-  dismissedRunId = -1;
-  engineManagedRunId = -1;
-  engineActiveOperations = 0;
-  engineRunFailed = false;
+  const orphaningEngineRun = isEngineOwnedRun() && engineActiveOperations > 0;
+  dismissedRunId = orphaningEngineRun ? state.runId : -1;
+  resetEngineOwnership();
   state = {
     open: true,
     title,
@@ -226,6 +238,7 @@ export function closeSyncSession(holdMs: number = DEFAULT_HOLD_MS, outcome: Excl
   if (closeTimer) clearTimeout(closeTimer);
   closeTimer = setTimeout(() => {
     if (state.runId === runId) {
+      if (isEngineOwnedRun(runId)) resetEngineOwnership();
       state = { ...state, open: false };
       emit();
     }
@@ -235,15 +248,14 @@ export function closeSyncSession(holdMs: number = DEFAULT_HOLD_MS, outcome: Excl
 
 /** User-dismissed mid-flight: close now, cancel in-flight requests, and suppress re-opens from this run. */
 export function dismissSyncSession() {
+  const shouldCancel = state.open && state.notice !== "offline";
   dismissedRunId = state.runId;
-  engineManagedRunId = -1;
-  engineActiveOperations = 0;
-  engineRunFailed = false;
+  resetEngineOwnership();
   if (closeTimer) {
     clearTimeout(closeTimer);
     closeTimer = null;
   }
-  cancelAllRequests("Sync dismissed by user");
+  if (shouldCancel) cancelAllRequests("Sync dismissed by user");
   if (state.open) {
     state = { ...state, open: false };
     emit();
@@ -370,36 +382,66 @@ subscribeUniccLogEvents((e) => {
  */
 export function handleEngineProgressEvent(e: ProgressEvent) {
   const meta = OP_LABELS[e.op] || { label: getOpLabel(e.op), delta: 5 };
+  const manualOpen = state.open && !isEngineOwnedRun();
+  const isDismissedRun = dismissedRunId !== null && dismissedRunId === state.runId && !isEngineOwnedRun();
+
+  // Manual session owns UI. Suppress orphaned engine events after takeover.
+  // Keep legacy manual-session logging for non-takeover sessions.
+  const takeoverSuppressed = manualOpen && dismissedRunId !== -1;
+  if (takeoverSuppressed) return;
+  // Never resurrect or mutate UI for an explicitly dismissed run.
+  if (isDismissedRun) return;
+
   if (e.phase === "start") {
-    if (state.open && engineManagedRunId === state.runId && engineActiveOperations === 0 && state.outcome !== null) {
+    if (manualOpen) {
+      appendSyncLine(`Fetching ${meta.label}…`, "loading");
+      return;
+    }
+    if (state.open && isEngineOwnedRun() && engineActiveOperations === 0 && state.outcome !== null) {
       // A second standalone action began while the previous result was being
       // held on screen. Give the new action its own progress lifecycle.
       openSyncSession("VTOP Sync");
       engineManagedRunId = state.runId;
-    } else if (!state.open && dismissedRunId !== state.runId) {
+    } else if (!state.open) {
       openSyncSession("VTOP Sync");
       engineManagedRunId = state.runId;
     }
-    if (engineManagedRunId === state.runId) engineActiveOperations++;
+    if (!isEngineOwnedRun()) return;
+    engineActiveOperations++;
     appendSyncLine(`Fetching ${meta.label}…`, "loading");
   } else if (e.phase === "done") {
-    ensureSyncSession("VTOP Sync");
+    if (manualOpen) {
+      appendSyncLine(`${meta.label} fetched`, "success");
+      return;
+    }
+    if (!state.open) return;
+    if (!isEngineOwnedRun()) return;
     appendSyncLine(`${meta.label} fetched`, "success");
     bumpSyncProgress(meta.delta);
     finishEngineManagedOperation(false);
   } else if (e.phase === "error") {
-    ensureSyncSession("VTOP Sync");
-    const detail = e.error && "message" in e.error ? ` — ${e.error.message}` : "";
-    appendSyncLine(`${meta.label} failed${detail}`, "error");
-    finishEngineManagedOperation(true);
+    const isAbort = e.error?.kind === "aborted";
+    const detail = !isAbort && e.error && "message" in e.error ? ` — ${e.error.message}` : "";
+    const line = `${meta.label} ${isAbort ? "cancelled" : `failed${detail}`}`;
+    const status = isAbort ? ("info" as const) : ("error" as const);
+    if (manualOpen) {
+      appendSyncLine(line, status);
+      return;
+    }
+    if (!state.open) return;
+    if (!isEngineOwnedRun()) return;
+    appendSyncLine(line, status);
+    finishEngineManagedOperation(!isAbort, isAbort);
   }
 }
 
-function finishEngineManagedOperation(failed: boolean) {
-  if (engineManagedRunId !== state.runId) return;
+function finishEngineManagedOperation(failed: boolean, aborted = false) {
+  if (!isEngineOwnedRun()) return;
   engineRunFailed ||= failed;
+  engineRunAborted ||= aborted;
   engineActiveOperations = Math.max(0, engineActiveOperations - 1);
   if (engineActiveOperations === 0) {
-    closeSyncSession(DEFAULT_HOLD_MS, engineRunFailed ? "error" : "success");
+    const outcome = engineRunFailed ? "error" : engineRunAborted ? "error" : "success";
+    closeSyncSession(DEFAULT_HOLD_MS, outcome);
   }
 }

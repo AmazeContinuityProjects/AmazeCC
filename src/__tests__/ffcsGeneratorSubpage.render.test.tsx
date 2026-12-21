@@ -153,7 +153,6 @@ describe("FFCSGeneratorSubpage", () => {
     // bounds a pathological stack that refuses to empty regardless.
     let guard = 0;
     while (closeTopOverlayFromPop() && guard++ < 25) {
-      // eslint-disable-next-line no-await-in-loop
       await act(async () => {});
     }
     // So is the generator's private picks key: one test's tick must not seed

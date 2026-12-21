@@ -6,7 +6,7 @@ describe("API registry", () => {
     const chain = resolveOperation("attendance", "vtop");
     expect(chain.map((r) => r.mount.id)).toEqual(["legacy", "hono", "unicc"]);
     expect(chain[0].url).toBe("https://api.amazecc.com/api/attendance");
-    expect(chain[1].url).toBe("https://hono.amazecc.com/api/attendance");
+    expect(chain[1].url).toBe("https://backup.amazecc.com/api/attendance");
   });
 
   it("can switch to Hono centrally while retaining supported fallback endpoints", () => {

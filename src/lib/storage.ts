@@ -525,6 +525,7 @@ const RAW_STRING_KEYS = new Set([
   "demoMode",
   "app-icon",
   "amazecc_api_pref",
+  "amazecc_api_order",
   "amazecc_custom_api_url",
   "amazecc_active_api_url",
   "amazecc_feedback_email",

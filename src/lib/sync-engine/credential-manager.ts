@@ -1,4 +1,4 @@
-import { request, setAuthProvider, cancelAllRequests, type AuthCreds } from "./request-layer";
+import { request, setAuthProvider, type AuthCreds } from "./request-layer";
 import { AuthError, backoff } from "./errors";
 import { storage } from "../storage";
 import { pingVtopDirectly } from "../vtopHealth";
@@ -26,7 +26,28 @@ export const VTOP_SESSION_MAX_AGE_MS = 10 * 60 * 1000;
  * Single owner of all sessions (VTOP + EventHub) and the give-up/backoff logic.
  * Supersedes the duplicated logic in auth.ts and event-hub.ts.
  */
+/**
+ * Credential/session boundary:
+ * - owns VTOP + EventHub session credentials and stored IDs (unified)
+ * - AmazeID/OAuth2/DPoP stays separate (different token model) in oauth2.ts
+ */
 class CredentialManager {
+  private ids: Ids | null = null;
+
+  getIds(): Ids {
+    if (this.ids) return this.ids;
+    const stored = storage.ids.get();
+    if (!stored?.VtopUsername) throw new Error("SyncEngine: not logged in");
+    this.ids = stored;
+    return this.ids;
+  }
+  setIds(ids: Ids) {
+    this.ids = ids;
+  }
+  clearIds() {
+    this.ids = null;
+  }
+
   private vtop: VtopCreds | null = null;
   private eventHub: string | null = null;
   /**
@@ -244,10 +265,20 @@ class CredentialManager {
     if (this.vtop && !opts.forceNew) return this.vtop;
 
     if (typeof window !== "undefined" && !opts.demoMode && ids.VtopUsername !== "demo") {
-      const isUp = await pingVtopDirectly(4000);
-      if (!isUp) {
-        cancelAllRequests("VTOP is down");
-        throw new AuthError("VTOP portal unreachable (vtopcc.vit.ac.in is down)", "vtop");
+      // Startup/quick health hint only. Do not block API access when vtopcc is
+      // unreachable from the browser/network but AmazeCC APIs are still online.
+      try {
+        const { getLastApiHealth, probeApiHealth } = await import("../apiHealth");
+        const health = getLastApiHealth() ?? (await probeApiHealth({ timeoutMs: 2500 }));
+        const anyApiOk = Object.values(health?.mounts ?? {}).some((m) => m.ok);
+        const vtopOk = health?.vtop?.ok ?? (await pingVtopDirectly(2500));
+        if (!vtopOk && !anyApiOk) {
+          throw new AuthError("VTOP portal unreachable and no AmazeCC API is reachable right now.", "vtop");
+        }
+        // If vtop is down but an API is online, continue: the API may still serve/login.
+      } catch (e) {
+        if (e instanceof AuthError) throw e;
+        // Health probe failed unexpectedly; do not block login.
       }
     }
 
@@ -347,6 +378,7 @@ class CredentialManager {
   }
 
   clearCache(): void {
+    this.clearIds();
     this.vtop = null;
     storage.vtopSession.remove();
     this.eventHub = null;

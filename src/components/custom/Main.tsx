@@ -125,6 +125,10 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
   } = useDashboardNavigator();
 
   useEffect(() => {
+    void import("@/lib/apiHealth").then(({ probeApiHealth }) => probeApiHealth()).catch(() => {});
+  }, []);
+
+  useEffect(() => {
     if (!appHydrated) return;
     trackScreenView(activeTab, activeSubTab, {
       attendanceSubTab: activeAttendanceSubTab,
@@ -291,7 +295,6 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
       void handleReloadRequest();
     }, delay);
     return () => window.clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settings.autoSyncInterval, handleReloadRequest, isReloading]);
   // Switching modes persists the preference AND re-runs the reload with it,
   // so the sheet switcher is one tap, not two.

@@ -83,6 +83,23 @@ describe("runPageSync lifecycle", () => {
     expect(order).toEqual(["first", "second"]);
   });
 
+  it("advances progress as each step/group completes", async () => {
+    const progressAtStart: number[] = [];
+    vi.spyOn(syncEngine, "sync").mockImplementation(async () => {
+      progressAtStart.push(getSyncSessionSnapshot().progress);
+      return "ok";
+    });
+
+    await runPageSync({
+      title: "Multi",
+      steps: [{ op: "a" }, { op: "b" }, { op: "c" }, { op: "d" }],
+    });
+
+    expect(progressAtStart).toEqual([0, 25, 50, 75]);
+    expect(getSyncSessionSnapshot().progress).toBe(100);
+    expect(getSyncSessionSnapshot().outcome).toBe("success");
+  });
+
   it("runs explicitly grouped page steps concurrently and waits for both before closing", async () => {
     const order: string[] = [];
     let releaseGroup!: () => void;
@@ -130,6 +147,17 @@ describe("runPageSync lifecycle", () => {
     expect(getSyncSessionSnapshot().lines.some((l) => l.text.includes("VTOP busy"))).toBe(true);
   });
 
+  it("closes cleanly on abort without faking success", async () => {
+    const abortErr = new DOMException("Aborted", "AbortError");
+    vi.spyOn(syncEngine, "sync").mockRejectedValue(abortErr);
+    const result = await runPageSync({ title: "Grades", steps: [{ op: "grades" }] });
+    expect(result).toBeNull();
+    expect(getSyncSessionSnapshot().outcome).toBe("error");
+    expect(getSyncSessionSnapshot().lines.some((l) => l.text === "Sync cancelled.")).toBe(true);
+    vi.runAllTimers();
+    expect(isSyncSessionOpen()).toBe(false);
+  });
+
   it("shows the offline notice and runs nothing when offline", async () => {
     const online = Object.getOwnPropertyDescriptor(window.navigator, "onLine");
     Object.defineProperty(window.navigator, "onLine", { value: false, configurable: true });
@@ -173,5 +201,52 @@ describe("sync mode foreground scheduling", () => {
     await syncEngine.syncMode("monthly", { force: true }, { awaitBackground: true });
 
     expect(maxActive).toBe(3);
+  });
+
+  it("does not mutate returned results when background is not awaited (D3)", async () => {
+    let releaseBg!: () => void;
+    const bgGate = new Promise<void>((resolve) => {
+      releaseBg = resolve;
+    });
+    vi.spyOn(syncEngine, "sync").mockImplementation(async (name: string) => {
+      if (name !== "attendanceMarks") await bgGate;
+      return name;
+    });
+
+    const res = await syncEngine.syncMode("daily", { force: true }, { awaitBackground: false });
+
+    expect(res.results.map((r) => r.op)).toEqual(["attendanceMarks"]);
+    expect(res.errors).toEqual([]);
+    expect(res.aborted).toBe(false);
+
+    releaseBg();
+    await Promise.resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(res.results.map((r) => r.op)).toEqual(["attendanceMarks"]);
+    expect(res.errors).toEqual([]);
+  });
+
+  it("does not launch background steps when aborted before background (D3)", async () => {
+    const controller = new AbortController();
+    const calls: string[] = [];
+    vi.spyOn(syncEngine, "sync").mockImplementation(async (name: string) => {
+      calls.push(name);
+      if (name === "attendanceMarks") controller.abort();
+      return name;
+    });
+
+    const res = await syncEngine.syncMode(
+      "daily",
+      { force: true },
+      { awaitBackground: false, signal: controller.signal },
+    );
+
+    expect(calls).toEqual(["attendanceMarks"]);
+    expect(res.aborted).toBe(true);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(calls).toEqual(["attendanceMarks"]);
   });
 });

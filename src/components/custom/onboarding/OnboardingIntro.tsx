@@ -38,7 +38,7 @@ import { isLoggedInAtom } from "@/store";
 import { useSyncSession, type SyncLogLine } from "@/lib/sync-engine/sync-session";
 import { classifyAuthFailure, type AuthFailureKind } from "@/lib/sync-engine/errors";
 import { getActiveApiUrl, setActiveApiUrl, PRIMARY_API_URL, BACKUP_API_URL } from "@/lib/fetch-utils";
-import { listMounts, mountServes, getPreferredMount, setPreferredMount } from "@/lib/apis/registry";
+import { listMounts, mountServes, getPreferredMount, preferMount } from "@/lib/apis/registry";
 import { useUniccTarget, setUniccTarget } from "@/lib/useUniccTarget";
 import SelectField from "../shared/primitives/SelectField";
 
@@ -151,12 +151,10 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
   }, []);
 
   const handleApiChange = (mountId: string) => {
-    // The picker selects the preferred mount for every op it serves; other ops
-    // fall through the ordered chain as usual. UniCC additionally flips the
-    // legacy failover order (its allowlisted nine first).
+    // Move selected mount to top of priority order for normal + failover.
     const chosen = listMounts().find((m) => m.id === mountId);
     if (!chosen) return;
-    setPreferredMount(mountId);
+    preferMount(mountId);
     if (mountId === "unicc") {
       setUniccTarget("unicc");
       setActiveApi(PRIMARY_API_URL);
@@ -164,8 +162,15 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
       return;
     }
     setUniccTarget("amazecc");
-    setActiveApiUrl(chosen.baseUrl);
-    setActiveApi(chosen.baseUrl);
+    // Keep legacy global host in sync for old code paths/fallbacks.
+    const legacyBase =
+      mountId === "hono"
+        ? BACKUP_API_URL || chosen.baseUrl
+        : mountId === "legacy"
+          ? PRIMARY_API_URL || chosen.baseUrl
+          : chosen.baseUrl;
+    setActiveApiUrl(legacyBase);
+    setActiveApi(legacyBase);
   };
 
   const submit = async (event: React.FormEvent) => {

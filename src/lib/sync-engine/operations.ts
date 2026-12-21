@@ -27,6 +27,27 @@ import {
   type SocialSyncState,
 } from "../../store/socialAtoms";
 
+let defaultOpsRegistered = false;
+const defaultOpDefs: Array<Parameters<typeof registerOp>[0]> = [];
+
+function defineOp(op: Parameters<typeof registerOp>[0]): void {
+  defaultOpDefs.push(op);
+}
+
+/**
+ * Register the built-in sync operations once. Safe to call multiple times.
+ * Existing callers that import the sync-engine entrypoint get this implicitly;
+ * direct/factory-style callers can invoke it explicitly.
+ */
+export function registerDefaultOps(): void {
+  if (defaultOpsRegistered) return;
+  defaultOpsRegistered = true;
+  for (const op of defaultOpDefs) registerOp(op);
+}
+
+/** Idempotent alias for explicit bootstrap/setup code. */
+export const ensureDefaultOpsRegistered = registerDefaultOps;
+
 /**
  * The term the last successful social sync wrote. Module-level because the
  * cache is global to the app, and comparing against the freshly-derived
@@ -315,7 +336,7 @@ function distributeFfcsCache(ctx: OpCtx, ffcs: any, semesterId?: string) {
 }
 
 // attendance + marks (combined, as the original fetchAttendanceAndMarks)
-registerOp({
+defineOp({
   name: "attendanceMarks",
   auth: "vtop",
   critical: true,
@@ -347,7 +368,7 @@ registerOp({
 });
 
 // Cohort marks statistics, per class.
-registerOp({
+defineOp({
   name: "marksStats",
   auth: "vtop",
   meta: {
@@ -438,7 +459,7 @@ registerOp({
 // predictor's storage namespace. It deliberately does not touch the app's
 // `marks` / `attendance` keys (see predictorData), so it can run for a
 // semester that is not the app's current one without replacing it.
-registerOp({
+defineOp({
   name: "predictor",
   auth: "vtop",
   meta: {
@@ -530,7 +551,7 @@ function coreChildArgs(args: Record<string, unknown> | undefined): {
   };
 }
 
-registerOp({
+defineOp({
   name: "grades",
   auth: "vtop",
   meta: {
@@ -547,7 +568,7 @@ registerOp({
   },
 });
 
-registerOp({
+defineOp({
   name: "schedule",
   auth: "vtop",
   meta: {
@@ -567,7 +588,7 @@ registerOp({
   },
 });
 
-registerOp({
+defineOp({
   name: "hostel",
   auth: "vtop",
   meta: {
@@ -586,7 +607,7 @@ registerOp({
   },
 });
 
-registerOp({
+defineOp({
   name: "calendar",
   auth: "vtop",
   meta: {
@@ -607,7 +628,7 @@ registerOp({
   },
 });
 
-registerOp({
+defineOp({
   name: "all-grades",
   auth: "vtop",
   meta: {
@@ -623,7 +644,7 @@ registerOp({
   },
 });
 
-registerOp({
+defineOp({
   name: "coursePage",
   auth: "vtop",
   meta: {
@@ -707,7 +728,7 @@ registerOp({
 });
 
 // core data: unified grades (summary+history) / schedule / hostel / calendar / profileImages
-registerOp({
+defineOp({
   name: "core",
   auth: "vtop",
   critical: true,
@@ -808,7 +829,7 @@ registerOp({
   },
 });
 
-registerOp({
+defineOp({
   name: "officialOd",
   auth: "vtop",
   meta: {
@@ -842,7 +863,7 @@ registerOp({
   },
 });
 
-registerOp({
+defineOp({
   name: "whoami",
   auth: "vtop",
   meta: {
@@ -860,7 +881,7 @@ registerOp({
   },
 });
 
-registerOp({
+defineOp({
   name: "studentProfile",
   auth: "vtop",
   meta: {
@@ -880,7 +901,7 @@ registerOp({
   },
 });
 
-registerOp({
+defineOp({
   name: "pastAttendance",
   auth: "vtop",
   meta: {
@@ -909,7 +930,7 @@ registerOp({
   },
 });
 
-registerOp({
+defineOp({
   name: "fresher",
   auth: "vtop",
   meta: {
@@ -929,7 +950,7 @@ registerOp({
   },
 });
 
-registerOp({
+defineOp({
   name: "buses",
   auth: "none",
   meta: {
@@ -949,7 +970,7 @@ registerOp({
   },
 });
 
-registerOp({
+defineOp({
   name: "transport",
   auth: "vtop",
   meta: {
@@ -965,7 +986,7 @@ registerOp({
   },
 });
 
-registerOp({
+defineOp({
   name: "events",
   auth: "eventhub",
   meta: {
@@ -1072,7 +1093,7 @@ function adaptFinanceResults(financeRes: any, requested: string[]): Record<strin
   return out;
 }
 
-registerOp({
+defineOp({
   name: "bulk",
   auth: "vtop",
   meta: {
@@ -1170,7 +1191,7 @@ registerOp({
   },
 });
 
-registerOp({
+defineOp({
   name: "lms",
   auth: "vtop",
   meta: {
@@ -1207,7 +1228,7 @@ registerOp({
   },
 });
 
-registerOp({
+defineOp({
   name: "circulars",
   auth: "vtop",
   meta: {
@@ -1226,7 +1247,7 @@ registerOp({
   },
 });
 
-registerOp({
+defineOp({
   name: "curriculum",
   auth: "vtop",
   meta: {
@@ -1252,7 +1273,7 @@ registerOp({
   },
 });
 
-registerOp({
+defineOp({
   name: "qcm",
   auth: "vtop",
   meta: {
@@ -1280,7 +1301,7 @@ registerOp({
   },
 });
 
-registerOp({
+defineOp({
   name: "ffcs",
   auth: "vtop",
   meta: {
@@ -1310,7 +1331,7 @@ registerOp({
   },
 });
 
-registerOp({
+defineOp({
   name: "social",
   auth: "vtop",
   meta: {
@@ -1384,7 +1405,7 @@ registerOp({
   },
 });
 
-registerOp({
+defineOp({
   name: "finance",
   auth: "vtop",
   meta: {
@@ -1418,7 +1439,7 @@ registerOp({
   },
 });
 
-registerOp({
+defineOp({
   name: "notifications-subscribe",
   auth: "none",
   meta: {
@@ -1434,7 +1455,7 @@ registerOp({
   },
 });
 
-registerOp({
+defineOp({
   name: "biometric",
   auth: "vtop",
   meta: {
@@ -1454,3 +1475,6 @@ registerOp({
     return list;
   },
 });
+
+// Preserve direct-import compatibility (tests/legacy modules importing this file).
+registerDefaultOps();

@@ -747,7 +747,6 @@ export default function CourseDetailSubpage({
       .map((e: any) => e?.data?.materials?.semesterSubId || e?.data?.semesterSubId)
       .find(Boolean);
     return fromDetail || "";
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedGroup?.semesterSubId, attendanceData?.semester, viewDetail]);
 
   const getVtopClassId = useCallback(() => {

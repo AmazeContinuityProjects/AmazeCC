@@ -20,7 +20,7 @@ describe("mount spec loader", () => {
       JSON.stringify({
         order: ["hono", "legacy"],
         mounts: {
-          hono: { lib: "hono", enabled: true, baseUrl: "https://hono.amazecc.com", name: "AmazeCC (EU)" },
+          hono: { lib: "hono", enabled: true, baseUrl: "https://backup.amazecc.com", name: "AmazeCC (EU)" },
           legacy: { lib: "legacy", enabled: true },
         },
       }),

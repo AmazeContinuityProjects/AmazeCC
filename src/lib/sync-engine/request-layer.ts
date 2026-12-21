@@ -1,8 +1,50 @@
-import { fetchWithTimeout } from "../fetch-utils";
-import { resolveApiRoute } from "../workerBase";
-import { resolveOperation } from "../apis/registry";
+﻿import { resolveApiRoute } from "../workerBase";
+
+const DEFAULT_TIMEOUT_MS = 60000;
+async function fetchWithTimeout(url: string, options: RequestInit, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<Response> {
+  const timeoutController = new AbortController();
+  const timeoutReason =
+    typeof DOMException !== "undefined"
+      ? new DOMException(`Request timed out after ${timeoutMs}ms`, "TimeoutError")
+      : Object.assign(new Error(`Request timed out after ${timeoutMs}ms`), { name: "TimeoutError" });
+  const timer = setTimeout(() => timeoutController.abort(timeoutReason), timeoutMs);
+  const userSignal = options.signal as AbortSignal | undefined | null;
+  if (userSignal?.aborted) {
+    clearTimeout(timer);
+    throw userSignal.reason ?? new DOMException("signal is aborted without reason", "AbortError");
+  }
+  let signal: AbortSignal = timeoutController.signal;
+  if (userSignal) {
+    if (typeof (AbortSignal as any).any === "function") {
+      signal = (AbortSignal as any).any([userSignal, timeoutController.signal]);
+    } else {
+      const onAbort = () =>
+        timeoutController.abort(
+          userSignal.reason ?? new DOMException("signal is aborted without reason", "AbortError"),
+        );
+      userSignal.addEventListener("abort", onAbort, { once: true });
+    }
+  }
+  try {
+    return await fetch(url, { ...options, signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+import { resolveOperation, isFailoverStatus } from "../apis/registry";
 import { AuthError, TransientError, sleep, backoff, isAuthFailMessage } from "./errors";
 import type { AuthDomain } from "./types";
+
+export class HttpError extends Error {
+  readonly status: number;
+  readonly body: unknown;
+  constructor(status: number, message: string, body: unknown) {
+    super(message);
+    this.name = "HttpError";
+    this.status = status;
+    this.body = body;
+  }
+}
 
 export interface RequestOpts {
   method?: "GET" | "POST";
@@ -15,13 +57,6 @@ export interface RequestOpts {
   bypassDedupe?: boolean;
 }
 
-/**
- * What a session looks like to the request layer.
- *
- * Exported because `CredentialManager.getCreds` returns the same shape and used
- * to declare its own copy of it. Three declarations of one contract is how the
- * `cookies` type drifted out of step with what the backends actually send.
- */
 export interface AuthCreds {
   cookies?: string | string[];
   authorizedID?: string;
@@ -30,16 +65,13 @@ export interface AuthCreds {
 }
 
 type AuthProvider = (domain: AuthDomain) => Promise<AuthCreds | null>;
-
 let authProvider: AuthProvider | null = null;
 export function setAuthProvider(p: AuthProvider): void {
   authProvider = p;
 }
 
 const inflight = new Map<string, Promise<unknown>>();
-
 let activeAbortController: AbortController | null = null;
-
 export function getActiveSignal(): AbortSignal | undefined {
   return activeAbortController?.signal;
 }
@@ -68,141 +100,211 @@ export function resetActiveSignal(): AbortSignal {
   return activeAbortController.signal;
 }
 
-export async function request(path: string, body?: unknown, opts: RequestOpts = {}): Promise<any> {
-  const method = opts.method ?? "POST";
-  const auth = opts.auth ?? "vtop";
-  const mountChain = resolveOperation(path, auth);
-  if (mountChain.length === 0) {
-    throw new TransientError(`No API mount serves '${path}' with auth '${auth}'`, 0);
+type ResolvedMount = { url: string; method: "GET" | "POST" };
+
+function waitWithSignal<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(signal.reason ?? new DOMException("Request cancelled", "AbortError"));
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => {
+      signal.removeEventListener("abort", onAbort);
+      reject(signal.reason ?? new DOMException("Request cancelled", "AbortError"));
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(
+      (v) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(v);
+      },
+      (e) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(e);
+      },
+    );
+  });
+}
+
+async function withDedupe<T>(
+  key: string | undefined,
+  bypass: boolean | undefined,
+  fn: () => Promise<T>,
+  signal?: AbortSignal,
+): Promise<T> {
+  if (!key || bypass) return fn();
+  const existing = inflight.get(key);
+  if (existing) return waitWithSignal(existing as Promise<T>, signal);
+  const p = fn();
+  inflight.set(key, p as Promise<unknown>);
+  // Cleanup follows shared promise settlement, not caller abort.
+  void p.finally(() => {
+    if (inflight.get(key) === p) inflight.delete(key);
+  });
+  return waitWithSignal(p, signal);
+}
+
+async function attachAuthBody(auth: "vtop" | "eventhub" | "none", body: unknown): Promise<unknown> {
+  if (auth !== "vtop" && auth !== "eventhub") return body;
+  if (!authProvider) throw new TransientError("Auth provider not configured");
+  const creds = await authProvider(auth);
+  if (!creds) throw new AuthError("Not authenticated", auth);
+  const merged: Record<string, unknown> = { ...((body as Record<string, unknown>) ?? {}) };
+  if (auth === "vtop") {
+    merged.cookies = creds.cookies;
+    merged.authorizedID = creds.authorizedID;
+    merged.csrf = creds.csrf;
+  } else {
+    merged.jsessionid = (creds as { jsessionid?: string }).jsessionid;
   }
-  const dedupeKey = opts.dedupeKey ?? `${method}:${path}:${JSON.stringify(body ?? "")}`;
+  return merged;
+}
 
-  if (!opts.bypassDedupe) {
-    const existing = inflight.get(dedupeKey);
-    if (existing) return existing as Promise<any>;
-  }
+async function readParsed(res: Response, parse: "json" | "raw" | "text" | "blob") {
+  if (parse === "raw") return res;
+  if (parse === "blob") return await res.blob();
+  if (parse === "text") return await res.text();
+  return await res.json().catch(() => ({}) as Record<string, unknown>);
+}
 
-  const effectiveSignal = opts.signal ?? getActiveSignal();
-  if (effectiveSignal?.aborted) {
-    throw effectiveSignal.reason ?? new DOMException("Request cancelled", "AbortError");
-  }
-
-  const max = opts.retry?.max ?? 2;
-  const base = opts.retry?.baseMs ?? 1000;
-
-  const run = async (): Promise<any> => {
-    let lastErr: unknown;
-    let mountIndex = 0;
-    for (let attempt = 0; attempt <= max; attempt++) {
-      const mount = mountChain[Math.min(mountIndex, mountChain.length - 1)];
-      try {
-        let finalBody: unknown = body;
-        if (opts.auth === "vtop" || opts.auth === "eventhub") {
-          if (!authProvider) throw new TransientError("Auth provider not configured");
-          const creds = await authProvider(opts.auth);
-          if (!creds) throw new AuthError("Not authenticated", opts.auth);
-          if (opts.auth === "vtop") {
-            finalBody = {
-              ...(body as Record<string, unknown>),
-              cookies: creds.cookies,
-              authorizedID: creds.authorizedID,
-              csrf: creds.csrf,
-            };
-          } else {
-            finalBody = {
-              ...(body as Record<string, unknown>),
-              jsessionid: (creds as { jsessionid?: string }).jsessionid,
-            };
-          }
-        }
-
-        const res = await fetchWithTimeout(
-          mount.url,
-          {
-            method: mount.method,
-            headers: { "Content-Type": "application/json" },
-            body: finalBody && mount.method !== "GET" ? JSON.stringify(finalBody) : undefined,
-            signal: effectiveSignal,
-          },
-          opts.timeoutMs ?? 60000,
-        );
-
-        const json = await res.json().catch(() => ({}) as Record<string, unknown>);
-        const failed = json && (json as { success?: boolean }).success === false;
-        if (failed && isAuthFailMessage((json as { message?: string }).message)) {
-          const domain: AuthDomain =
-            opts.auth === "vtop" || opts.auth === "eventhub" ? opts.auth : (opts.authFailDomain ?? "vtop");
-          throw new AuthError((json as { message?: string }).message || "Authentication failed", domain);
-        }
-        if (!res.ok) throw new TransientError(`HTTP ${res.status}`, backoff(base, attempt));
-        return json;
-      } catch (err) {
-        lastErr = err;
-        if (err instanceof AuthError) throw err;
-        // Caller-cancelled: never retry, never wrap - propagate the AbortError as-is
-        // so UI can silently ignore it instead of showing "TransientError: AbortError".
-        if (effectiveSignal?.aborted || (err instanceof Error && err.name === "AbortError" && effectiveSignal)) {
-          throw err;
-        }
-        if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError") && !effectiveSignal) {
-          // No caller signal involved, so this abort came from our own timeout.
-          // Fail over to the next mount if there is one, else retry it like any
-          // transient failure with a clear message.
-          const timeoutErr = new TransientError(
-            `Request to ${path} timed out after ${opts.timeoutMs ?? 60000}ms - please retry`,
-            backoff(base, attempt),
-          );
-          if (mountIndex < mountChain.length - 1) {
-            mountIndex++;
-            continue;
-          }
-          if (attempt < max) {
-            await sleep(timeoutErr.retryAfterMs);
-            continue;
-          }
-          throw timeoutErr;
-        }
-        // A transient failure (5xx / network): fail over to the next mount if
-        // one is left; only spend the retry budget on the last mount.
-        if (mountIndex < mountChain.length - 1) {
-          mountIndex++;
-          continue;
-        }
-        if (err instanceof TransientError) {
-          if (attempt < max) {
-            await sleep(err.retryAfterMs);
-            continue;
-          }
-          throw err;
-        }
-        if (attempt < max) {
-          await sleep(backoff(base, attempt));
-          continue;
-        }
-        throw new TransientError(
-          err instanceof Error ? `${err.name}: ${err.message}` : String(err),
-          backoff(base, attempt),
-        );
-      }
-    }
-    throw lastErr;
-  };
-
-  const p = run();
-  if (!opts.bypassDedupe) inflight.set(dedupeKey, p);
-  try {
-    return await p;
-  } finally {
-    if (!opts.bypassDedupe) inflight.delete(dedupeKey);
+function maybeThrowAuthFail(json: any, auth: "vtop" | "eventhub" | "amazeId" | "none", authFailDomain?: AuthDomain) {
+  const failed = json && json.success === false;
+  if (failed && isAuthFailMessage(json.message)) {
+    const domain: AuthDomain = auth === "vtop" || auth === "eventhub" ? auth : (authFailDomain ?? "vtop");
+    throw new AuthError(json.message || "Authentication failed", domain);
   }
 }
 
-/**
- * Public, single-chokepoint network client. Every component should call this
- * instead of `fetch`/`fetchWithTimeout`. Attaches VTOP/EventHub credentials for
- * `auth` modes, supports JSON/FormData/string bodies, query strings, and returns
- * raw/blob/text/json. Auth-failure responses trigger an AuthError (give-up flow).
- */
+async function runMountChain(opts: {
+  mounts: ResolvedMount[];
+  pathLabel: string;
+  method: "GET" | "POST" | "PATCH";
+  auth: "vtop" | "eventhub" | "amazeId" | "none";
+  authFailDomain?: AuthDomain;
+  body?: unknown;
+  headers?: Record<string, string>;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  retry?: { max?: number; baseMs?: number };
+  parse?: "json" | "raw" | "text" | "blob";
+  allowFailover?: boolean;
+}): Promise<any> {
+  const mounts = opts.mounts;
+  if (mounts.length === 0) throw new TransientError(`No API mount serves '${opts.pathLabel}'`, 0);
+  const effectiveSignal = opts.signal ?? getActiveSignal();
+  if (effectiveSignal?.aborted) throw effectiveSignal.reason ?? new DOMException("Request cancelled", "AbortError");
+  const max = opts.retry?.max ?? 2;
+  const base = opts.retry?.baseMs ?? 1000;
+  const parse = opts.parse ?? "json";
+  let lastErr: unknown;
+  let mountIndex = 0;
+  for (let attempt = 0; attempt <= max; attempt++) {
+    const mount = mounts[Math.min(mountIndex, mounts.length - 1)];
+    try {
+      const actualMethod = (mount.method || opts.method) as "GET" | "POST" | "PATCH";
+      const headers: Record<string, string> = { ...(opts.headers || {}) };
+      let body: BodyInit | undefined;
+      if ((actualMethod === "POST" || actualMethod === "PATCH") && opts.body !== undefined) {
+        if (opts.body instanceof FormData) body = opts.body;
+        else if (typeof opts.body === "string") {
+          body = opts.body;
+          headers["Content-Type"] = headers["Content-Type"] || "application/x-www-form-urlencoded";
+        } else {
+          const merged =
+            opts.auth === "vtop" || opts.auth === "eventhub" ? await attachAuthBody(opts.auth, opts.body) : opts.body;
+          body = JSON.stringify(merged ?? {});
+          headers["Content-Type"] = headers["Content-Type"] || "application/json";
+        }
+      }
+      const res = await fetchWithTimeout(
+        mount.url,
+        {
+          method: actualMethod,
+          headers,
+          body: body && actualMethod !== "GET" ? body : undefined,
+          signal: effectiveSignal,
+        },
+        opts.timeoutMs ?? 60000,
+      );
+      const parsed = await readParsed(res, parse);
+      if (parse === "json") maybeThrowAuthFail(parsed, opts.auth, opts.authFailDomain);
+      if (res.ok) return parsed;
+      // D11: failover/retry transient 5xx for all parse modes (raw callers still get Response on ok).
+      if (opts.allowFailover !== false && isFailoverStatus(res.status)) {
+        throw new TransientError(`HTTP ${res.status}`, backoff(base, attempt));
+      }
+      if (parse === "raw") return parsed; // non-ok non-failover raw response: caller decides
+      if (parse !== "json") throw new HttpError(res.status, `HTTP ${res.status}`, parsed);
+      const json = parsed as any;
+      throw new HttpError(res.status, json?.message || json?.error || `HTTP ${res.status}`, json);
+    } catch (err) {
+      lastErr = err;
+      if (err instanceof AuthError || err instanceof HttpError) throw err;
+      if (effectiveSignal?.aborted || (err instanceof Error && err.name === "AbortError" && effectiveSignal)) throw err;
+      if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError") && !effectiveSignal) {
+        const timeoutErr = new TransientError(
+          `Request to ${opts.pathLabel} timed out after ${opts.timeoutMs ?? 60000}ms - please retry`,
+          backoff(base, attempt),
+        );
+        if (opts.allowFailover !== false && mountIndex < mounts.length - 1) {
+          mountIndex++;
+          continue;
+        }
+        if (attempt < max) {
+          await sleep(timeoutErr.retryAfterMs);
+          continue;
+        }
+        throw timeoutErr;
+      }
+      if (opts.allowFailover !== false && mountIndex < mounts.length - 1) {
+        mountIndex++;
+        continue;
+      }
+      if (err instanceof TransientError) {
+        if (attempt < max) {
+          await sleep(err.retryAfterMs);
+          continue;
+        }
+        throw err;
+      }
+      if (attempt < max) {
+        await sleep(backoff(base, attempt));
+        continue;
+      }
+      throw new TransientError(
+        err instanceof Error ? `${err.name}: ${err.message}` : String(err),
+        backoff(base, attempt),
+      );
+    }
+  }
+  throw lastErr;
+}
+
+export async function request(path: string, body?: unknown, opts: RequestOpts = {}): Promise<any> {
+  const method = opts.method ?? "POST";
+  const auth = opts.auth ?? "vtop";
+  const mounts = resolveOperation(path, auth).map((r) => ({ url: r.url, method: r.method }));
+  const dedupeKey = opts.dedupeKey ?? `${method}:${path}:${JSON.stringify(body ?? "")}`;
+  const callerSignal = opts.signal ?? getActiveSignal();
+  return withDedupe(
+    dedupeKey,
+    opts.bypassDedupe,
+    () =>
+      runMountChain({
+        mounts,
+        pathLabel: path,
+        method,
+        auth,
+        authFailDomain: opts.authFailDomain,
+        body,
+        signal: opts.bypassDedupe ? callerSignal : getActiveSignal(),
+        timeoutMs: opts.timeoutMs,
+        retry: opts.retry,
+        parse: "json",
+        allowFailover: true,
+      }),
+    opts.bypassDedupe ? undefined : callerSignal,
+  );
+}
+
 export interface ApiOptions {
   method?: "GET" | "POST" | "PATCH";
   body?: unknown;
@@ -214,76 +316,85 @@ export interface ApiOptions {
   timeoutMs?: number;
 }
 
+function mapAuth(auth: ApiOptions["auth"]): "vtop" | "eventhub" | "amazeId" | "none" {
+  if (auth === "eventhub") return "eventhub";
+  if (auth === "amazeId") return "amazeId";
+  if (auth === "vtop") return "vtop";
+  return "none";
+}
+
+function withQuery(url: string, query?: Record<string, string | number>) {
+  if (!query || !Object.keys(query).length) return url;
+  const qs = Object.entries(query)
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
+    .join("&");
+  return url + (url.includes("?") ? "&" : "?") + qs;
+}
+
 export async function apiRequest(path: string, opts: ApiOptions = {}): Promise<any> {
-  const auth = opts.auth ?? "none";
+  const auth = mapAuth(opts.auth ?? "none");
   const method = opts.method ?? (opts.body !== undefined ? "POST" : "GET");
+  const callerSignal = opts.signal ?? getActiveSignal();
 
-  let url: string;
   if (/^https?:\/\//.test(path)) {
-    url = path;
-  } else {
-    const clean = path.replace(/^\/+/, "").replace(/^api\//, "");
-    url = resolveApiRoute(clean, auth);
-  }
-
-  if (opts.query && Object.keys(opts.query).length) {
-    const qs = Object.entries(opts.query)
-      .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
-      .join("&");
-    url += (url.includes("?") ? "&" : "?") + qs;
-  }
-
-  const headers: Record<string, string> = { ...(opts.headers || {}) };
-  let body: BodyInit | undefined;
-
-  if ((method === "POST" || method === "PATCH") && opts.body !== undefined) {
-    if (opts.body instanceof FormData) {
-      body = opts.body;
-    } else if (typeof opts.body === "string") {
-      body = opts.body;
-      headers["Content-Type"] = headers["Content-Type"] || "application/x-www-form-urlencoded";
-    } else {
-      // Only ask the credential manager for something when this request is
-      // actually authenticated. Fetching creds for an `auth: "none"` post was
-      // pure waste — neither branch below uses them — but not free waste:
-      // `getCreds("vtop")` re-authenticates when its session is stale, and a
-      // VTOP re-auth solves a captcha. So an unauthenticated EventHub action
-      // could block for the length of a captcha solve before it was even sent.
-      const creds = (auth === "vtop" || auth === "eventhub") && authProvider ? await authProvider(auth) : null;
-      const merged: Record<string, unknown> = { ...(opts.body as Record<string, unknown>) };
-      if (auth === "vtop" && creds) {
-        if (creds.cookies) merged.cookies = creds.cookies;
-        if (creds.authorizedID) merged.authorizedID = creds.authorizedID;
-        if (creds.csrf) merged.csrf = creds.csrf;
-      } else if (auth === "eventhub" && creds?.jsessionid) {
-        merged.jsessionid = creds.jsessionid;
+    if (callerSignal?.aborted) throw callerSignal.reason ?? new DOMException("Request cancelled", "AbortError");
+    const headers: Record<string, string> = { ...(opts.headers || {}) };
+    let body: BodyInit | undefined;
+    if ((method === "POST" || method === "PATCH") && opts.body !== undefined) {
+      if (opts.body instanceof FormData) body = opts.body;
+      else if (typeof opts.body === "string") {
+        body = opts.body;
+        headers["Content-Type"] = headers["Content-Type"] || "application/x-www-form-urlencoded";
+      } else {
+        const merged = auth === "vtop" || auth === "eventhub" ? await attachAuthBody(auth, opts.body) : opts.body;
+        body = JSON.stringify(merged ?? {});
+        headers["Content-Type"] = headers["Content-Type"] || "application/json";
       }
-      body = JSON.stringify(merged);
-      headers["Content-Type"] = headers["Content-Type"] || "application/json";
     }
-  }
-
-  const effectiveSignal = opts.signal ?? getActiveSignal();
-  if (effectiveSignal?.aborted) {
-    throw effectiveSignal.reason ?? new DOMException("Request cancelled", "AbortError");
-  }
-
-  const res = await fetchWithTimeout(url, { method, headers, body, signal: effectiveSignal }, opts.timeoutMs ?? 60000);
-
-  if (opts.parse === "raw") return res;
-  if (opts.parse === "blob") return await res.blob();
-  if (opts.parse === "text") return await res.text();
-
-  const json = await res.json().catch(() => ({}) as Record<string, unknown>);
-  if (
-    json &&
-    (json as { success?: boolean }).success === false &&
-    isAuthFailMessage((json as { message?: string }).message)
-  ) {
-    throw new AuthError(
-      (json as { message?: string }).message || "Authentication failed",
-      auth === "eventhub" ? "eventhub" : "vtop",
+    const res = await fetchWithTimeout(
+      withQuery(path, opts.query),
+      { method, headers, body, signal: callerSignal },
+      opts.timeoutMs ?? 60000,
     );
+    const parse = opts.parse ?? "json";
+    const parsed = await readParsed(res, parse);
+    if (parse === "json") maybeThrowAuthFail(parsed, auth);
+    if (!res.ok) {
+      if (isFailoverStatus(res.status)) throw new TransientError(`HTTP ${res.status}`, 0);
+      if (parse === "raw") return parsed;
+      if (parse !== "json") throw new HttpError(res.status, `HTTP ${res.status}`, parsed);
+      const j: any = parsed;
+      throw new HttpError(res.status, j?.message || j?.error || `HTTP ${res.status}`, j);
+    }
+    return parsed;
   }
-  return json;
+
+  const clean = path.replace(/^\/+/, "").replace(/^api\//, "");
+  const resolved = resolveOperation(clean, auth);
+  const mounts = (
+    resolved.length ? resolved : [{ url: resolveApiRoute(clean, auth), method: method as "GET" | "POST" }]
+  ).map((r: any) => ({
+    url: withQuery(r.url, opts.query),
+    method: (r.method ?? method) as "GET" | "POST",
+  }));
+  const dedupeKey = `${method}:${clean}:${JSON.stringify(opts.query ?? "")}:${JSON.stringify(opts.body ?? "")}:${auth}`;
+  return withDedupe(
+    dedupeKey,
+    false,
+    () =>
+      runMountChain({
+        mounts,
+        pathLabel: clean,
+        method,
+        auth,
+        body: opts.body,
+        headers: opts.headers,
+        signal: getActiveSignal(),
+        timeoutMs: opts.timeoutMs,
+        retry: { max: 1, baseMs: 1000 },
+        parse: opts.parse ?? "json",
+        allowFailover: true,
+      }),
+    callerSignal,
+  );
 }
