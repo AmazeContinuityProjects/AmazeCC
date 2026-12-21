@@ -16,6 +16,9 @@ import { cachePublicDefinition } from "./cache";
 import { uniccDefinition } from "./unicc";
 import { loadMountSpec, type MountSpecEntry } from "./spec";
 
+const ORDER_KEY = "amazecc_api_order";
+const PREF_KEY = "amazecc_api_pref";
+
 /** lib key (in the spec) -> the definition file providing the behavior. */
 const LIBS: Record<string, ApiDefinition> = {
   "cache-public": cachePublicDefinition,
@@ -72,27 +75,83 @@ export function isFailoverStatus(status: number): boolean {
 }
 
 let preferredMountMemory: string | null = null;
+let mountOrderMemory: string[] | null = null;
+
+function readStorage(key: string): string | null {
+  if (typeof window === "undefined" || typeof localStorage === "undefined") return null;
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key: string, value: string | null): void {
+  if (typeof window === "undefined" || typeof localStorage === "undefined") return;
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    // storage unavailable - keep in-memory state
+  }
+}
+
+function normalizeOrder(order: string[]): string[] {
+  const known = new Set(MOUNTS.map((m) => m.mountId));
+  const out: string[] = [];
+  for (const id of order) {
+    if (known.has(id) && !out.includes(id)) out.push(id);
+  }
+  for (const m of MOUNTS) {
+    if (!out.includes(m.mountId)) out.push(m.mountId);
+  }
+  return out;
+}
 
 /** Read the user's preferred mount id from localStorage (never throws). */
 export function getPreferredMount(): string | null {
-  if (typeof window === "undefined" || typeof localStorage === "undefined") return preferredMountMemory;
-  try {
-    return localStorage.getItem("amazecc_api_pref") ?? preferredMountMemory;
-  } catch {
-    return preferredMountMemory;
-  }
+  return readStorage(PREF_KEY) ?? preferredMountMemory;
 }
 
 /** Persist the user's preferred mount id ("auto" clears it). */
 export function setPreferredMount(id: string | "auto"): void {
   preferredMountMemory = id === "auto" ? null : id;
-  if (typeof window === "undefined" || typeof localStorage === "undefined") return;
-  try {
-    if (id === "auto") localStorage.removeItem("amazecc_api_pref");
-    else localStorage.setItem("amazecc_api_pref", id);
-  } catch {
-    // storage unavailable - keep the in-memory preference
+  writeStorage(PREF_KEY, preferredMountMemory);
+}
+
+/** User-defined mount priority order (full list of mount ids). */
+export function getMountOrder(): string[] {
+  const raw = readStorage(ORDER_KEY);
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return normalizeOrder(parsed.filter((x): x is string => typeof x === "string"));
+    } catch {
+      // fall through
+    }
   }
+  if (mountOrderMemory) return normalizeOrder(mountOrderMemory);
+  return MOUNTS.map((m) => m.mountId);
+}
+
+/** Persist full mount priority order. Unknown/missing ids are normalized. */
+export function setMountOrder(order: string[]): void {
+  mountOrderMemory = normalizeOrder(order);
+  writeStorage(ORDER_KEY, JSON.stringify(mountOrderMemory));
+}
+
+/** Move one mount to the front (convenience for "prefer this server"). */
+export function preferMount(id: string): void {
+  setPreferredMount(id);
+  const order = getMountOrder().filter((x) => x !== id);
+  setMountOrder([id, ...order]);
+}
+
+export function resetMountOrder(): void {
+  mountOrderMemory = null;
+  preferredMountMemory = null;
+  writeStorage(ORDER_KEY, null);
+  writeStorage(PREF_KEY, null);
 }
 
 function eligible(mount: MountedApi, op: string, auth: ApiAuth): ApiRoute | null {
@@ -107,14 +166,23 @@ function eligible(mount: MountedApi, op: string, auth: ApiAuth): ApiRoute | null
   return route;
 }
 
+function orderedMounts(): MountedApi[] {
+  const order = getMountOrder();
+  const rank = new Map(order.map((id, i) => [id, i]));
+  const preferred = getPreferredMount();
+  return [...MOUNTS].sort((a, b) => {
+    if (preferred) {
+      if (a.mountId === preferred && b.mountId !== preferred) return -1;
+      if (b.mountId === preferred && a.mountId !== preferred) return 1;
+    }
+    return (rank.get(a.mountId) ?? 999) - (rank.get(b.mountId) ?? 999);
+  });
+}
+
 /** Ordered candidates for an operation, filtered for mount + auth fit. */
 export function resolveOperation(op: string, auth: ApiAuth = "vtop"): ResolvedRoute[] {
   const out: ResolvedRoute[] = [];
-  const preferred = getPreferredMount();
-  const mounts = preferred
-    ? [...MOUNTS].sort((a, b) => (a.mountId === preferred ? -1 : b.mountId === preferred ? 1 : 0))
-    : MOUNTS;
-  for (const mount of mounts) {
+  for (const mount of orderedMounts()) {
     const route = eligible(mount, op, auth);
     if (!route) continue;
     out.push({
@@ -144,8 +212,9 @@ export function explainOperation(op: string, auth: ApiAuth = "vtop") {
 }
 
 /** Mount list for UIs — name/order/baseUrl, only enabled mounts. */
+/** Mount list for UIs - name/order/baseUrl, only enabled mounts. */
 export function listMounts() {
-  return MOUNTS.map((m) => ({ id: m.mountId, lib: m.id, name: m.name, baseUrl: m.baseUrl, title: m.title }));
+  return orderedMounts().map((m) => ({ id: m.mountId, lib: m.id, name: m.name, baseUrl: m.baseUrl, title: m.title }));
 }
 
 /** Does the named mount serve `op` for `auth`? Used by pickers to hide irrelevant mounts. */

@@ -220,13 +220,14 @@ describe("login notice", () => {
 
 describe("engine progress feed", () => {
   it("logs start and done per op with progress bumps", () => {
-    openSyncSession("VTOP Sync");
     handleEngineProgressEvent({ op: "attendanceMarks", phase: "start" });
+    handleEngineProgressEvent({ op: "grades", phase: "start" });
     handleEngineProgressEvent({ op: "attendanceMarks", phase: "done" });
     const texts = getSyncSessionSnapshot().lines.map((l) => l.text);
     expect(texts).toContain("Fetching Attendance & Marks…");
     expect(texts).toContain("Attendance & Marks fetched");
     expect(getSyncSessionSnapshot().progress).toBe(25);
+    handleEngineProgressEvent({ op: "grades", phase: "done" });
   });
 
   it("logs per-request child ops inside core", () => {
@@ -255,6 +256,33 @@ describe("engine progress feed", () => {
     expect(last.status).toBe("error");
     expect(last.text).toContain("Core data bundle failed");
     expect(last.text).toContain("HTTP 500");
+  });
+
+  it("treats aborted ops as cancelled, not normal failures", () => {
+    handleEngineProgressEvent({ op: "attendanceMarks", phase: "start" });
+    handleEngineProgressEvent({
+      op: "attendanceMarks",
+      phase: "error",
+      error: { kind: "aborted" },
+    });
+    const lines = getSyncSessionSnapshot().lines;
+    const last = lines[lines.length - 1];
+    expect(last.status).toBe("info");
+    expect(last.text).toContain("Attendance & Marks cancelled");
+    expect(last.text).not.toContain("failed");
+    // aborted should not be presented as a fake success
+    expect(getSyncSessionSnapshot().outcome).toBe("error");
+  });
+
+  it("does not leak orphaned engine events into a manual takeover session (D5)", () => {
+    handleEngineProgressEvent({ op: "attendanceMarks", phase: "start" });
+    openLoginSyncSession("Sign in with VTOP");
+    const before = getSyncSessionSnapshot().lines.map((l) => l.text);
+    handleEngineProgressEvent({ op: "attendanceMarks", phase: "error", error: { kind: "aborted" } });
+    handleEngineProgressEvent({ op: "attendanceMarks", phase: "done" });
+    const after = getSyncSessionSnapshot();
+    expect(after.notice).toBe("login");
+    expect(after.lines.map((l) => l.text)).toEqual(before);
   });
 
   it("formats lines back into the legacy message string", () => {

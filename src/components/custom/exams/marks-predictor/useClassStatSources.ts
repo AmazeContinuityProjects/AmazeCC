@@ -110,10 +110,13 @@ export function useClassStatSources(classIds: readonly string[], semesterId: str
         while (alive && cursor < classIds.length) {
           const classId = classIds[cursor++];
           try {
-            const url = `${UNICC_API_URL}/api/attendance/marks?classId=${encodeURIComponent(classId)}`;
-            const response = await fetch(url, { signal: requestSignal(controller.signal) });
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const payload = (await response.json()) as Partial<ClassStatEntry>;
+            // Route through transport layer (no sync popup). Absolute URL = single-shot.
+            const payload = (await api(`${UNICC_API_URL}/api/attendance/marks?classId=${encodeURIComponent(classId)}`, {
+              method: "GET",
+              auth: "none",
+              signal: requestSignal(controller.signal),
+              timeoutMs: REQUEST_TIMEOUT_MS,
+            })) as Partial<ClassStatEntry>;
             const count = Number(payload.count);
             const mean = Number(payload.mean);
             const sd = Number(payload.sd);

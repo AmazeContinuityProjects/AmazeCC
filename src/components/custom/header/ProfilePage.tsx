@@ -3,6 +3,7 @@
 import { syncEngine } from "@/lib/sync-engine";
 import { updatePostHogPersonName } from "@/lib/posthog";
 import { switchApiHost, hasBackupApi, getActiveApiUrl, BACKUP_API_URL, type ApiHostChoice } from "@/lib/fetch-utils";
+import { getMountOrder, listMounts, preferMount, resetMountOrder, setMountOrder } from "@/lib/apis/registry";
 import {
   X,
   Save,
@@ -339,6 +340,7 @@ export default function ProfilePage({
     }
     return "";
   });
+  const [, setMountOrderState] = useState<string[]>(() => getMountOrder());
 
   const [profileData, setProfileData] = useState<any>(null);
   const [profileImages, setProfileImages] = useState<any>(null);
@@ -475,6 +477,15 @@ export default function ProfilePage({
   const applyApiChoice = (choice: ApiHostChoice, url?: string) => {
     switchApiHost(choice, url);
     setApiChoice(choice);
+    // Keep registry priority in sync with legacy host switch.
+    if (choice === "default") {
+      preferMount("legacy");
+      setMountOrderState(getMountOrder());
+    }
+    if (choice === "backup") {
+      preferMount("hono");
+      setMountOrderState(getMountOrder());
+    }
   };
 
   const saveCustomApiUrl = () => {
@@ -2346,53 +2357,131 @@ export default function ProfilePage({
               <Link2 size={18} />
             </div>
             <div className={TEXT_BLOCK}>
-              <span className="font-bold text-sm text-zinc-900 dark:text-white block">API Endpoint</span>
-              <span className={`${TEXT_META} block mt-0.5`}>Switch between the production API and its mirror</span>
+              <span className="font-bold text-sm text-zinc-900 dark:text-white block">API Priority Order</span>
+              <span className={`${TEXT_META} block mt-0.5`}>
+                Choose which server is tried first. Failover moves down the list only on timeout/network/5xx.
+              </span>
             </div>
           </div>
 
-          <SegmentedControl
-            value={apiChoice}
-            onChange={(choice) => {
-              if (choice === "custom") {
-                // Reveal the field first; applying an empty URL would just
-                // drop the app back to primary and read as a no-op.
-                setApiChoice("custom");
-                return;
-              }
-              applyApiChoice(choice);
-            }}
-            options={[
-              { value: "default", label: "Default" },
-              ...(hasBackupApi() ? [{ value: "backup" as ApiHostChoice, label: "Mirror" }] : []),
-              { value: "custom", label: "Custom" },
-            ]}
-          />
+          <div className="space-y-2">
+            {listMounts().map((m, idx) => {
+              const order = getMountOrder();
+              return (
+                <div
+                  key={m.id}
+                  className="flex items-center gap-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/40 px-3 py-2"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-bold text-zinc-900 dark:text-white truncate">
+                      {idx + 1}. {m.name}
+                    </div>
+                    <div className="text-[11px] text-zinc-500 font-mono truncate">{m.baseUrl}</div>
+                  </div>
+                  <button
+                    type="button"
+                    className="px-2 py-1 text-xs font-bold rounded-lg border border-zinc-200 dark:border-zinc-700"
+                    onClick={() => {
+                      preferMount(m.id);
+                      setMountOrderState(getMountOrder());
+                      if (m.id === "legacy") applyApiChoice("default");
+                      else if (m.id === "hono") applyApiChoice("backup");
+                    }}
+                  >
+                    Use first
+                  </button>
+                  <button
+                    type="button"
+                    className="px-2 py-1 text-xs font-bold rounded-lg border border-zinc-200 dark:border-zinc-700"
+                    disabled={idx === 0}
+                    onClick={() => {
+                      const next = [...order];
+                      if (idx <= 0) return;
+                      [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                      setMountOrder(next);
+                      setMountOrderState(getMountOrder());
+                    }}
+                  >
+                    Up
+                  </button>
+                  <button
+                    type="button"
+                    className="px-2 py-1 text-xs font-bold rounded-lg border border-zinc-200 dark:border-zinc-700"
+                    disabled={idx === order.length - 1}
+                    onClick={() => {
+                      const next = [...order];
+                      if (idx >= next.length - 1) return;
+                      [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]];
+                      setMountOrder(next);
+                      setMountOrderState(getMountOrder());
+                    }}
+                  >
+                    Down
+                  </button>
+                </div>
+              );
+            })}
+          </div>
 
-          {apiChoice === "custom" && (
-            <div className="flex gap-2">
-              <input
-                type="url"
-                placeholder="https://api.amazecc.com"
-                value={customApiInput}
-                onChange={(e) => setCustomApiInput(e.target.value)}
-                className={`${FIELD_INPUT} flex-1`}
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className="px-3 py-2 text-xs font-bold rounded-xl border border-zinc-200 dark:border-zinc-700"
+              onClick={() => {
+                resetMountOrder();
+                setMountOrderState(getMountOrder());
+                applyApiChoice("default");
+              }}
+            >
+              Reset order
+            </button>
+          </div>
+
+          <details className="text-sm">
+            <summary className="cursor-pointer font-bold text-zinc-700 dark:text-zinc-300">
+              Advanced: custom legacy host
+            </summary>
+            <div className="mt-2 space-y-2">
+              <SegmentedControl
+                value={apiChoice}
+                onChange={(choice) => {
+                  if (choice === "custom") {
+                    setApiChoice("custom");
+                    return;
+                  }
+                  applyApiChoice(choice);
+                }}
+                options={[
+                  { value: "default", label: "Default" },
+                  ...(hasBackupApi() ? [{ value: "backup" as ApiHostChoice, label: "Mirror" }] : []),
+                  { value: "custom", label: "Custom" },
+                ]}
               />
-              <button
-                type="button"
-                onClick={saveCustomApiUrl}
-                disabled={!customApiInput.trim()}
-                className="px-4 py-2 text-sm font-bold text-primary-foreground bg-primary hover:bg-primary/90 rounded-xl transition-all cursor-pointer disabled:opacity-50"
-              >
-                Save
-              </button>
+              {apiChoice === "custom" && (
+                <div className="flex gap-2">
+                  <input
+                    type="url"
+                    placeholder="https://api.amazecc.com"
+                    value={customApiInput}
+                    onChange={(e) => setCustomApiInput(e.target.value)}
+                    className={`${FIELD_INPUT} flex-1`}
+                  />
+                  <button
+                    type="button"
+                    onClick={saveCustomApiUrl}
+                    disabled={!customApiInput.trim()}
+                    className="px-4 py-2 text-sm font-bold text-primary-foreground bg-primary hover:bg-primary/90 rounded-xl transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    Save
+                  </button>
+                </div>
+              )}
+              <p className="text-sm leading-relaxed text-text-secondary dark:text-text-muted font-medium">
+                Legacy active host: <span className="font-mono">{getActiveApiUrl()}</span> (used by old fallback paths
+                only).
+              </p>
             </div>
-          )}
-
-          <p className="text-sm leading-relaxed text-text-secondary dark:text-text-muted font-medium">
-            Active: <span className="font-mono">{getActiveApiUrl()}</span>
-            {" · "}New requests use it immediately.
-          </p>
+          </details>
         </div>
 
         {/* Backup Settings */}

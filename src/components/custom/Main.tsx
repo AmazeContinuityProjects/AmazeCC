@@ -125,6 +125,10 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
   } = useDashboardNavigator();
 
   useEffect(() => {
+    void import("@/lib/apiHealth").then(({ probeApiHealth }) => probeApiHealth()).catch(() => {});
+  }, []);
+
+  useEffect(() => {
     if (!appHydrated) return;
     trackScreenView(activeTab, activeSubTab, {
       attendanceSubTab: activeAttendanceSubTab,

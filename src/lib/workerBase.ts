@@ -1,4 +1,17 @@
-import { API_BASE } from "./fetch-utils";
+import { getMountOrder, listMounts } from "./apis/registry";
+
+function getApiBase(): string {
+  try {
+    const order = getMountOrder();
+    const mounts = listMounts();
+    const top = mounts.find((m) => m.id === order[0]) ?? mounts[0];
+    return (top?.baseUrl || "https://api.amazecc.com").replace(/\/+$/, "");
+  } catch {
+    return "https://api.amazecc.com";
+  }
+}
+
+export const API_BASE = getApiBase();
 
 /**
  * Base URL of the Cloudflare Worker (`cache.amazecc.com`).
@@ -103,7 +116,7 @@ export function resolveApiRoute(path: string, auth?: string): string {
     const workerPath = WORKER_ROUTES.get(path);
     if (workerPath) return `${WORKER_BASE}${workerPath}`;
   }
-  return `${API_BASE}/api/${path}`;
+  return `${getApiBase()}/api/${path}`;
 }
 
 /** Whether a route is served by the Worker. Tests and diagnostics use this. */
