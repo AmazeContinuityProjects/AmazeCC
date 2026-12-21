@@ -26,6 +26,11 @@ export const VTOP_SESSION_MAX_AGE_MS = 10 * 60 * 1000;
  * Single owner of all sessions (VTOP + EventHub) and the give-up/backoff logic.
  * Supersedes the duplicated logic in auth.ts and event-hub.ts.
  */
+/**
+ * Credential/session boundary:
+ * - owns VTOP + EventHub session credentials and stored IDs (unified)
+ * - AmazeID/OAuth2/DPoP stays separate (different token model) in oauth2.ts
+ */
 class CredentialManager {
   private ids: Ids | null = null;
 
