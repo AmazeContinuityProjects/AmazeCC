@@ -37,7 +37,7 @@ class CredentialManager {
   getIds(): Ids {
     if (this.ids) return this.ids;
     const stored = storage.ids.get();
-    if (!stored?.VtopUsername) throw new Error("SyncEngine: not logged in");
+    if (!stored?.VtopUsername) throw new Error("SyncEngine: not logged in (missing credentials)");
     this.ids = stored;
     return this.ids;
   }
