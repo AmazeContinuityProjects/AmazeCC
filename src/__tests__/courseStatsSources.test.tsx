@@ -36,7 +36,7 @@ const latest: { current: ReturnType<typeof useCourseStatsSources> | null } = {
 };
 
 function Harness() {
-  latest.current!.current = useCourseStatsSources(courses, {}, "CH20262701");
+  latest.current = useCourseStatsSources(courses, {}, "CH20262701");
   return null;
 }
 
