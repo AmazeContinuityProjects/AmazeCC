@@ -13,6 +13,7 @@ export const legacyDefinition: ApiDefinition = {
   baseUrl: (process.env.NEXT_PUBLIC_API_URL || "https://api.amazecc.com").replace(/\/+$/, ""),
   auth: ["vtop", "eventhub", "none"],
   routeFor(op) {
+    if (op === "status" || op === "health") return { method: "GET", path: `/api/${op}`, auth: "none" };
     // Hono-only services: legacy has no /api/enroll (it lives at
     // /api/services/enroll on the Worker) and no curves route at all.
     if (op === "curves" || op === "enroll") return null;

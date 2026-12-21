@@ -49,6 +49,20 @@ describe("API registry", () => {
     expect(chain[0].mount.id).toBe("cache");
   });
 
+  it.each(["status", "health"])("resolves %s as a public GET on both API mounts", (operation) => {
+    expect(
+      resolveOperation(operation, "none").map(({ mount, method, url, route }) => ({
+        mount: mount.id,
+        method,
+        url,
+        auth: route.auth,
+      })),
+    ).toEqual([
+      { mount: "legacy", method: "GET", url: `https://api.amazecc.com/api/${operation}`, auth: "none" },
+      { mount: "hono", method: "GET", url: `https://backup.amazecc.com/api/${operation}`, auth: "none" },
+    ]);
+  });
+
   it("routes login to the primary legacy mount (forwards creds from caller)", () => {
     const chain = resolveOperation("login", "none");
     expect(chain[0].mount.id).toBe("legacy");

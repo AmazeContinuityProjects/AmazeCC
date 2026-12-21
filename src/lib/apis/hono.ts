@@ -26,6 +26,7 @@ export const honoDefinition: ApiDefinition = {
   baseUrl: (process.env.NEXT_PUBLIC_HONO_API_URL || "https://backup.amazecc.com").replace(/\/+$/, ""),
   auth: ["vtop", "eventhub", "amazeId", "none"],
   routeFor(op) {
+    if (op === "status" || op === "health") return { method: "GET", path: `/api/${op}`, auth: "none" };
     // Services live under /api/services/* on hono (legacy has them at /api/<op>).
     if (op === "faculty/schools") return { method: "GET", path: "/api/services/faculty/schools" };
     const services = new Set(["curves", "marks/tokens", "enroll", "faculty/scrape"]);
