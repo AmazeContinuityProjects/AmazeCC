@@ -1,11 +1,10 @@
-﻿import { beforeEach, describe, expect, it, vi } from "vitest";
+﻿import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const fetchMock = vi.fn();
 const resolveOperation = vi.fn();
 const resolveApiRoute = vi.fn();
 const isFailoverStatus = vi.fn(() => false);
 
-vi.stubGlobal("fetch", fetchMock);
 vi.mock("../lib/workerBase", () => ({ resolveApiRoute }));
 vi.mock("../lib/apis/registry", () => ({ resolveOperation, isFailoverStatus }));
 
@@ -37,6 +36,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 
 describe("request-layer dedupe (D4)", () => {
   beforeEach(() => {
+    vi.stubGlobal("fetch", fetchMock);
     vi.resetModules();
     fetchMock.mockReset();
     resolveOperation.mockReset();
