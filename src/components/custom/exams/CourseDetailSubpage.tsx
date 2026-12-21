@@ -2,7 +2,7 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { downloadCourseMaterialProxy } from "@/lib/courseMaterials";
 import { api } from "@/lib/sync-engine";
-import { assessmentStatsKey, getFrozenKeys, remapCohortStats } from "@/lib/marksSync";
+import { assessmentStatsKey, remapCohortStats } from "@/lib/marksSync";
 import { BackButton } from "../shared";
 import {
   EmptyPanel,
@@ -16,7 +16,6 @@ import {
   StatTile,
   TitleBlock,
   ToneBadge,
-  ToneDot,
   ToneLegend,
   useCarousel,
   type InsightSlide,
@@ -32,21 +31,12 @@ import {
   SPINNER_ICON,
 } from "@/lib/uiTokens";
 import { toneForGrade, gradePoints } from "@/lib/gradeHistory";
-import {
-  buildGradeBoundaries,
-  effectiveClassStats,
-  hasUsableClassStats,
-  isEarlyEstimate,
-  MIN_CURVE_SAMPLE,
-} from "@/lib/gradeBoundaries";
 import { buildAttendanceDayCardsMap, ATTENDANCE_DAYS } from "@/lib/attendanceTimetable";
-import GradeLadderChart from "./marks-predictor/GradeLadderChart";
 import {
   XCircle,
   BookOpen,
   Target,
   Clock,
-  Info,
   Activity,
   ChevronRight,
   FileText,
@@ -60,7 +50,6 @@ import {
   Sparkles,
   CheckSquare,
   Plus,
-  ShieldCheck,
   StickyNote,
   Download,
   FileDown,
@@ -102,6 +91,7 @@ import HeatMap from "@uiw/react-heat-map";
 import dynamic from "next/dynamic";
 import CourseQBankTab from "./CourseQBankTab";
 import CoursePredictorPage from "./marks-predictor/CoursePredictorPage";
+import CourseGradeInsightCard from "./marks-predictor/CourseGradeInsightCard";
 import { getTargetAttendancePct } from "@/store/settingsAtoms";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import { ATT_DOT, ATT_TONE, historyLetter, historyScore, historyTermLabel, scoreBarTone } from "./courseDetailHelpers";
@@ -119,7 +109,6 @@ import {
   getCourseCredits,
   getCourseTotal,
   getCourseStats,
-  normalisedPct,
   checkIsRelative,
   AssessmentRow,
 } from "./courseHelpers";
@@ -1364,27 +1353,7 @@ export default function CourseDetailSubpage({
     selectedGroup?.theory ? selectedGroup?.lab : null,
   );
   const courseStats = selectedGroup ? getCourseStats(selectedGroup) : { maxPossible: 0, projected: 0 };
-  const stats = selectedGroup ? allStats[mainCourse?.classNbr]?.overall : null;
   const asmStats = selectedGroup ? allStats[mainCourse?.classNbr]?.assessments || {} : {};
-
-  // Assessments the server holds that this device cannot update — no local previous
-  // mark to state, so they stand as recorded. Counted per course for the badge below;
-  // see `syncMarksDiff` for how the list is produced. Computed inline (not memoized):
-  // the list is a handful of keys, and a memo would need a reactive trigger that
-  // isn't actually read — which is exactly what the exhaustive-deps rule forbids.
-  const frozenCount = (() => {
-    if (!selectedGroup) return 0;
-    const ids = new Set(
-      [selectedGroup.theory?.classNbr, selectedGroup.lab?.classNbr].filter(
-        (id): id is string => typeof id === "string" && id.length > 0,
-      ),
-    );
-    if (ids.size === 0) return 0;
-    return getFrozenKeys().filter((k) => {
-      const sep = k.indexOf("::");
-      return sep > 0 && ids.has(k.slice(0, sep));
-    }).length;
-  })();
 
   const isSelectedPastSemester = selectedGroup?.semesterSubId && selectedGroup.semesterSubId !== "Current";
   let selectedPastGrade = "";
@@ -2469,170 +2438,18 @@ export default function CourseDetailSubpage({
           {/* Grade Insights */}
           <div className="space-y-3">
             <SectionHeader icon={Gauge} title="Grade insights" right={<ToneBadge tone="blue">Beta</ToneBadge>} />
-            <details className="group text-xs leading-relaxed text-text-secondary dark:text-text-muted">
-              <summary className="cursor-pointer list-none inline-flex items-center gap-1 font-semibold text-text-heading hover:underline">
-                <Info className="h-3.5 w-3.5" /> How this works &amp; why it is safe
-              </summary>
-              <div className={`${TILE_CARD} mt-3 space-y-2 text-xs font-medium`}>
-                <p>
-                  <strong>Proof of concept:</strong> an accurate class curve needs the class average and standard
-                  deviation, which means aggregating the marks of every student. That cannot be done securely on your
-                  device alone — your device would need the rest of the class&apos;s performance to work out your
-                  relative rank.
-                </p>
-                <p>
-                  <strong>Privacy first:</strong> when you sync fresh marks, your client transmits only the changes,
-                  wrapped in a scrambled anonymous hash of your ID so the server can skip a duplicate. The server
-                  aggregates the numbers in-memory with Welford&apos;s algorithm, updates the class-wide statistics and
-                  then <strong>immediately discards</strong> them. Your individual marks are never stored.
-                </p>
-              </div>
-            </details>
-            {frozenCount > 0 && (
-              <div className="flex items-center gap-2 px-1">
-                <ToneBadge tone="zinc">{frozenCount} pinned</ToneBadge>
-                <span className="text-xs text-text-muted font-medium">
-                  Stand as recorded — no earlier mark on this device to update from.
-                </span>
-              </div>
-            )}
-          </div>
-
-          {!isRelative && (
-            <div className={`${TILE_CARD} flex items-center gap-3.5`}>
-              <span
-                className={`h-11 w-11 shrink-0 rounded-2xl border flex items-center justify-center ${TONE_ICON_TILE.emerald}`}
-              >
-                <ShieldCheck className="h-5 w-5" />
-              </span>
-              <div className="min-w-0">
-                <h4 className="text-sm font-bold text-text-heading font-outfit tracking-tight">
-                  Absolute grading enforced
-                </h4>
-                <p className="text-xs text-text-secondary dark:text-text-muted font-medium mt-0.5">
-                  Your grade comes from fixed percentage boundaries, not from how the class performed.
-                </p>
-              </div>
-            </div>
-          )}
-
-          <div className="space-y-4">
-            {(() => {
-              // The band table reads the shared ladder (`gradeBoundaries.ts` —
-              // the same builder feeding the marks predictor), so the marks
-              // page and the predictor cannot disagree about where a band
-              // starts again. Chart-only figures below (`width`, `range`)
-              // derive locally from those shared limits.
-              const [sBoundary, aLower, bLower, cLower, dLower, eLower] = buildGradeBoundaries(
-                isRelative ? stats : null,
-                isRelative,
-              ).map((band) => band.limit);
-
-              // `width` is how many percentage points the band spans, so the
-              // bar reads as "how much room is in this grade" rather than a
-              // second copy of the threshold.
-              const boundaries = [
-                { grade: "S", limit: sBoundary, width: 100 - sBoundary, range: `≥ ${sBoundary}` },
-                { grade: "A", limit: aLower, width: sBoundary - aLower, range: `≥ ${aLower}` },
-                { grade: "B", limit: bLower, width: aLower - bLower, range: `≥ ${bLower}` },
-                { grade: "C", limit: cLower, width: bLower - cLower, range: `≥ ${cLower}` },
-                { grade: "D", limit: dLower, width: cLower - dLower, range: `≥ ${dLower}` },
-                { grade: "E", limit: eLower, width: dLower - eLower, range: `≥ ${eLower}` },
-                { grade: "F", limit: 0, width: eLower, range: `< ${eLower}` },
-              ];
-
-              let theoryScored = 0,
-                theoryPercent = 0;
-              let labScored = 0,
-                labPercent = 0;
-              if (selectedGroup?.theory) {
-                const t = getAssessmentTotals(selectedGroup.theory.assessments || []);
-                theoryScored = t.weighted;
-                theoryPercent = t.weightPercent;
-              }
-              if (selectedGroup?.lab) {
-                const t = getAssessmentTotals(selectedGroup.lab.assessments || []);
-                labScored = t.weighted;
-                labPercent = t.weightPercent;
-              }
-              const theoryCredits = selectedGroup?.theory ? getCourseCredits(selectedGroup.theory) : 0;
-              const labCredits = selectedGroup?.lab ? getCourseCredits(selectedGroup.lab) : 0;
-              const totalCredits = theoryCredits + labCredits;
-              const currentWeightedScore =
-                totalCredits > 0
-                  ? (theoryCredits * theoryScored + labCredits * labScored) / totalCredits
-                  : theoryScored;
-              const currentWeightPercent =
-                totalCredits > 0
-                  ? (theoryCredits * theoryPercent + labCredits * labPercent) / totalCredits
-                  : theoryPercent;
-
-              // The ladder is a 0-100 percentage scale; the two figures above are
-              // raw weightage-point totals, which mid-term are out of whatever has
-              // been released rather than out of 100. Comparing them directly put a
-              // student on a genuine 90% into band D. So normalise before comparing.
-              const currentPct = normalisedPct(currentWeightedScore, currentWeightPercent);
-
-              // The band the student is standing in right now. Drives the
-              // "You are here" marker and the target-grade emphasis.
-              // Grade reads ceil the student's weightage to the next whole
-              // number — how the boundary tables calculate — so a 79.5
-              // standing is read against 80. The displayed percentages
-              // below stay fractional; only this band read ceils.
-              const standing = boundaries.find((b) => Math.ceil(currentPct) >= b.limit);
-              // Fewer than MIN_CURVE_SAMPLE contributors (or the server's empty
-              // placeholder) is not a curve: the ladder above already fell back
-              // to absolute, so say so. The σ shown is the one the ladder used.
-              const statsMissing = isRelative && !hasUsableClassStats(stats);
-              const used = effectiveClassStats(stats);
-              const early = isEarlyEstimate(stats);
-
-              return (
-                <>
-                  <div className="space-y-3">
-                    <SectionHeader
-                      icon={Gauge}
-                      title="Grade boundaries"
-                      count={boundaries.length}
-                      right={statsMissing ? <ToneBadge tone="zinc">Awaiting class data</ToneBadge> : null}
-                    />
-                    {/* One proportional bar rather than seven stacked rows — the
-                            shared GradeLadderChart the course predictor page renders
-                            too, so the two screens cannot disagree about where a
-                            band starts again. */}
-                    <div className={`${TILE_CARD} ${statsMissing ? "opacity-60 grayscale" : ""}`}>
-                      {isRelative && (
-                        <p className="mb-2.5 flex items-center gap-2 text-xs font-medium text-text-secondary dark:text-text-muted flex-wrap">
-                          <ToneDot tone={statsMissing ? "zinc" : early ? "amber" : "emerald"} />
-                          {statsMissing ? (
-                            <span>
-                              {stats?.count > 0
-                                ? `Only ${stats.count} ${stats.count === 1 ? "peer" : "peers"} so far — the curve needs ${MIN_CURVE_SAMPLE}+, showing default bands`
-                                : "No class data yet — showing default bands"}
-                            </span>
-                          ) : (
-                            <span>
-                              <span className="font-bold text-text-heading">{stats.count}</span>{" "}
-                              {stats.count === 1 ? "peer" : "peers"}
-                              <span aria-hidden="true"> · </span>μ{" "}
-                              <span className="font-bold text-text-heading">{formatNumber(stats.mean)}</span>
-                              <span aria-hidden="true"> · </span>σ{" "}
-                              <span className="font-bold text-text-heading">{formatNumber(used?.sd ?? stats.sd)}</span>
-                              {early ? <span> · early estimate</span> : null}
-                            </span>
-                          )}
-                        </p>
-                      )}
-                      <GradeLadderChart
-                        bands={boundaries}
-                        standingGrade={statsMissing ? null : (standing?.grade ?? null)}
-                        currentPct={statsMissing ? null : currentPct}
-                      />
-                    </div>
-                  </div>
-                </>
-              );
-            })()}
+            <CourseGradeInsightCard
+              course={{
+                courseCode: selectedGroup?.courseCode ?? selectedCode,
+                courseTitle: selectedGroup?.courseTitle ?? "",
+                courseType: mainCourse?.courseType ?? "Theory Only",
+                credits: Number(mainCourse?.credits ?? 0) || (isEmbedded ? 4 : 3),
+                courseSystem: mainCourse?.courseSystem,
+                theoryCourse: selectedGroup?.theory,
+                labCourse: selectedGroup?.lab,
+              }}
+              baseStats={allStats}
+            />
           </div>
         </div>
       )}
