@@ -1,7 +1,7 @@
 import type { ApiDefinition } from "./types";
 
 /**
- * amazecc-api-hono (https://hono.amazecc.com) - the Cloudflare Worker that is
+ * amazecc-api-hono (https://backup.amazecc.com) - the Cloudflare Worker that is
  * the backup API host (api.amazecc.com is primary; see spec.json).
  *
  * Native shape - NOT compatible with the legacy host for a few operations:
@@ -23,7 +23,7 @@ import type { ApiDefinition } from "./types";
 export const honoDefinition: ApiDefinition = {
   id: "hono",
   title: "AmazeCC (Cloudflare Workers)",
-  baseUrl: (process.env.NEXT_PUBLIC_HONO_API_URL || "https://hono.amazecc.com").replace(/\/+$/, ""),
+  baseUrl: (process.env.NEXT_PUBLIC_HONO_API_URL || "https://backup.amazecc.com").replace(/\/+$/, ""),
   auth: ["vtop", "eventhub", "amazeId", "none"],
   routeFor(op) {
     // Services live under /api/services/* on hono (legacy has them at /api/<op>).

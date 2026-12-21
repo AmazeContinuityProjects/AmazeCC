@@ -8,7 +8,7 @@ import { getMountOrder, listMounts, preferMount, resetMountOrder } from "./apis/
  */
 
 export const PRIMARY_API_URL = process.env.NEXT_PUBLIC_API_URL || "https://api.amazecc.com";
-export const BACKUP_API_URL = process.env.NEXT_PUBLIC_BACKUP_API_URL || "https://hono.amazecc.com";
+export const BACKUP_API_URL = process.env.NEXT_PUBLIC_BACKUP_API_URL || "https://backup.amazecc.com";
 
 export type ApiHostChoice = "default" | "backup" | "custom";
 

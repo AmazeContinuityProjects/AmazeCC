@@ -9,7 +9,7 @@
     },
     "hono": {
       "lib": "hono",
-      "baseUrl": "https://hono.amazecc.com",
+      "baseUrl": "https://backup.amazecc.com",
       "name": "AmazeCC (Workers)",
       "enabled": true
     },
