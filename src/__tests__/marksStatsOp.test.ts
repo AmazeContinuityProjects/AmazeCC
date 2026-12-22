@@ -1,7 +1,16 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { getOp } from "@/lib/sync-engine/operation-registry";
-import "@/lib/sync-engine/operations";
 import { marksStatsAtom } from "@/store/dataAtoms";
+
+// The op reads public cohort stats from cache.amazecc.com through the transport.
+// Mock it so the test never depends on the network (CI got an HTTP 403 there).
+const apiRequestMock = vi.fn();
+vi.mock("@/lib/sync-engine/request-layer", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/sync-engine/request-layer")>();
+  return { ...actual, apiRequest: (...args: unknown[]) => apiRequestMock(...args) };
+});
+
+import "@/lib/sync-engine/operations";
 
 /**
  * The `marksStats` engine op.
@@ -88,6 +97,8 @@ const FROZEN = {
 
 describe("marksStats op", () => {
   beforeEach(() => {
+    apiRequestMock.mockReset();
+    apiRequestMock.mockRejectedValue(new Error("cache down"));
     localStorage.clear();
     localStorage.setItem("marks", JSON.stringify(MARKS));
     localStorage.setItem("frozen_marks_CH20252601", JSON.stringify(FROZEN));
