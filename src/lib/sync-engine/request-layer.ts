@@ -100,7 +100,7 @@ export function resetActiveSignal(): AbortSignal {
   return activeAbortController.signal;
 }
 
-type ResolvedMount = { url: string; method: "GET" | "POST" };
+type ResolvedMount = { url: string; method: "GET" | "POST" | "PATCH" };
 
 function waitWithSignal<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
   if (!signal) return promise;
@@ -378,7 +378,7 @@ export async function apiRequest(path: string, opts: ApiOptions = {}): Promise<a
     resolved.length ? resolved : [{ url: resolveApiRoute(clean, auth), method: method as "GET" | "POST" }]
   ).map((r: any) => ({
     url: withQuery(r.url, opts.query),
-    method: (r.method ?? method) as "GET" | "POST",
+    method: (r.route?.method ?? method) as "GET" | "POST" | "PATCH",
   }));
   const dedupeKey = `${method}:${clean}:${JSON.stringify(opts.query ?? "")}:${JSON.stringify(opts.body ?? "")}:${auth}`;
   return withDedupe(

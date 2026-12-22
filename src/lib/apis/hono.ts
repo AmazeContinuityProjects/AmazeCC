@@ -63,10 +63,10 @@ export const honoDefinition: ApiDefinition = {
       "profile/phone",
     ]);
     if (amazeIdRoutes.has(op) || op.startsWith("cabshare/") || op.startsWith("profile/") || op.startsWith("social/")) {
-      return { method: "POST", path: `/api/${op}`, auth: "amazeId" };
+      return { path: `/api/${op}`, auth: "amazeId" };
     }
 
     // Every remote scraper is also aliased at /api/<op> and behaves like legacy.
-    return { method: "POST", path: `/api/${op}` };
+    return { path: `/api/${op}` };
   },
 };
