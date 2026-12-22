@@ -384,7 +384,27 @@ export default function AttendanceCalendarView({
                     </div>
                     {status && (
                       <div className="mt-auto text-left flex flex-col gap-1.5">
-                        <span className="sr-only">{status}</span>
+                        <span
+                          className={`text-xs font-bold uppercase tracking-wider ${
+                            isODTracker
+                              ? status === "valid od"
+                                ? "text-emerald-600 dark:text-emerald-400"
+                                : status === "wasted od"
+                                  ? "text-red-600 dark:text-red-400"
+                                  : "text-amber-600 dark:text-amber-400"
+                              : status === "present"
+                                ? "text-emerald-600 dark:text-emerald-400"
+                                : status === "absent"
+                                  ? "text-red-600 dark:text-red-400"
+                                  : status.includes("half-day")
+                                    ? "text-amber-600 dark:text-amber-400"
+                                    : status.includes("partially absent")
+                                      ? "text-red-600 dark:text-red-400"
+                                      : "text-amber-600 dark:text-amber-400"
+                          }`}
+                        >
+                          {status}
+                        </span>
 
                         {isMissed && exactDateStr && (
                           <button
