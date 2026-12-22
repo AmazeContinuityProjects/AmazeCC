@@ -2,6 +2,8 @@ import { useSyncExternalStore } from "react";
 import type { ProgressEvent } from "./types";
 import { getOpMeta } from "./operation-registry";
 import { classifyAuthFailure } from "./errors";
+import { diffSnapshots, takeSnapshot, type DataSnapshot } from "../syncChanges";
+import { recordSyncLog } from "../syncLog";
 import { subscribeUniccLogEvents } from "../unicc-fallback";
 import { cancelAllRequests, resetActiveSignal } from "./request-layer";
 
@@ -79,6 +81,9 @@ let engineManagedRunId = -1;
 let engineActiveOperations = 0;
 let engineRunFailed = false;
 let engineRunAborted = false;
+// Data as it was when a real run opened, so the sync log can say what changed.
+let runSnapshot: DataSnapshot | null = null;
+let runStartedAt = 0;
 
 function resetEngineOwnership() {
   engineManagedRunId = -1;
@@ -120,7 +125,18 @@ export function openSyncSession(title: string, notice: SyncNotice = null) {
     presentation: state.presentation,
     attentionVersion: notice ? 1 : 0,
   };
+  // A real run (not an offline/login notice): remember the data as it was.
+  runSnapshot = notice ? null : safeSnapshot();
+  runStartedAt = Date.now();
   emit();
+}
+
+function safeSnapshot(): DataSnapshot | null {
+  try {
+    return takeSnapshot();
+  } catch {
+    return null;
+  }
 }
 
 /** Switch between the floating sheet and an in-page host (see `SyncPresentation`). */
@@ -167,6 +183,7 @@ export function openLoginSyncSession(title: string = "Sign in with VTOP", option
     presentation: state.presentation,
     attentionVersion: 1,
   };
+  runSnapshot = null;
   emit();
 }
 
@@ -217,6 +234,25 @@ export function bumpSyncProgress(delta: number) {
 export function closeSyncSession(holdMs: number = DEFAULT_HOLD_MS, outcome: Exclude<SyncOutcome, null> = "success") {
   if (!state.open) return;
   setSyncProgress(100);
+  // What this run changed, and one line in the sync log.
+  if (runSnapshot) {
+    const after = outcome === "success" ? safeSnapshot() : null;
+    const changes = after ? diffSnapshots(runSnapshot, after) : null;
+    const firstError = state.lines.find((l) => l.status === "error")?.text;
+    try {
+      recordSyncLog({
+        at: Date.now(),
+        title: state.title,
+        ok: outcome === "success",
+        ms: Date.now() - runStartedAt,
+        changes,
+        ...(outcome === "error" && firstError ? { error: firstError } : {}),
+      });
+    } catch {
+      /* the log is a convenience */
+    }
+    runSnapshot = null;
+  }
   state = { ...state, outcome };
   emit();
 
@@ -248,6 +284,7 @@ export function closeSyncSession(holdMs: number = DEFAULT_HOLD_MS, outcome: Excl
 
 /** User-dismissed mid-flight: close now, cancel in-flight requests, and suppress re-opens from this run. */
 export function dismissSyncSession() {
+  runSnapshot = null;
   const shouldCancel = state.open && state.notice !== "offline";
   dismissedRunId = state.runId;
   resetEngineOwnership();

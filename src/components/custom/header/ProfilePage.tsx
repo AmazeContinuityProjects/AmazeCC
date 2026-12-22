@@ -18,13 +18,9 @@ import {
   ChevronRight,
   RefreshCcw,
   Sliders,
-  Info,
   Key,
-  Grid,
   Search,
   Keyboard,
-  Palette,
-  GraduationCap,
   Check,
   Edit3,
   Copy,
@@ -70,12 +66,15 @@ import { getAssetPath } from "@/lib/utils";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import { getPinLabel } from "@/lib/navigation/registry";
 import { parentOf } from "@/lib/settingsNav";
+import { privacyCategories, setPrivacyMode } from "@/lib/privacyMode";
+import { SECTIONS, DRILLDOWNS, type SectionId, type SettingsScreen } from "./settings/sections";
 import { RegistrationModalContent, BankDayStatusModal } from "./ProfileModals";
 import config from "../../../../config.json";
 import PushNotificationManager from "./PushNotificationManager";
 import PwaInstallCard from "../shared/PwaInstallCard";
 import LocalStorageSubpage from "../footer/LocalStorageSubpage";
 import ChangelogModal from "./ChangelogModal";
+import SyncLogCard from "../shared/SyncLogCard";
 import HallOfFameModal from "./HallOfFameModal";
 import TeamModal from "./TeamModal";
 import AboutBody from "./AboutBody";
@@ -95,124 +94,14 @@ import { useTheme } from "next-themes";
 // this page uses its own 14px spelling instead of editing that token.
 const TEXT_META = "text-sm text-text-secondary dark:text-text-muted";
 
-export type SectionId =
-  "profile" | "credentials" | "preferences" | "academic" | "sync" | "sync-modes" | "navigation" | "advanced" | "about";
-
-export interface SectionConfig {
-  id: SectionId;
-  label: string;
-  subtitle: string;
-  icon: any;
-  iconBg: string;
-  iconColor: string;
-}
-
-/**
- * The settings screens: the category hub, then one per section.
- *
- * Module scope so the array is referentially stable — `useSubpageStack` keeps
- * `screens` in a `useMemo`, and a list rebuilt on every render would make the
- * stack's identity churn with it.
- */
-type SettingsScreen = "hub" | SectionId | "storage";
-
-/**
- * Screens that are a drill-down inside a section rather than a section of their
- * own. They are in the back-stack — so `back()` from one lands on the section
- * it was opened from — but they are not in `SECTIONS`, so the hub does not list
- * them as categories. `storage` is the only one so far; it used to be a
- * full-screen overlay with its own header and close button, which meant a
- * second copy of the chrome and a back stack of exactly one entry.
- */
-const DRILLDOWNS: Record<Exclude<SettingsScreen, "hub" | SectionId>, { label: string; subtitle: string }> = {
-  storage: {
-    label: "Local Storage",
-    subtitle: "Every key this browser is holding for the app",
-  },
-};
-
-/**
- * Category icons identify a destination, never a status. Every row uses the
- * same neutral well and the single accent; green / amber / red are reserved for
- * attendance and sync state elsewhere on this page.
- */
-const SECTION_ICON_BG = "bg-zinc-500/10 border-zinc-500/20";
-const SECTION_ICON_COLOR = "text-info";
-
-export const SECTIONS: SectionConfig[] = [
-  {
-    id: "profile",
-    label: "Student Profile",
-    subtitle: "Personal information, mentors, residential status, and records",
-    icon: User,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
-  },
-  {
-    id: "credentials",
-    label: "VTOP Credentials",
-    subtitle: "Portal logins, password change, and stored session keys",
-    icon: Key,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
-  },
-  {
-    id: "preferences",
-    label: "Appearance & Theme",
-    subtitle: "Theme modes, color palettes, dashboard layouts, and privacy",
-    icon: Palette,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
-  },
-  {
-    id: "academic",
-    label: "Academic & Schedule",
-    subtitle: "Active term semesters, target attendance, and residential status",
-    icon: GraduationCap,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
-  },
-  {
-    id: "sync",
-    label: "Data Sync & Cache",
-    subtitle: "Auto-refresh intervals, low data mode, and background sync modules",
-    icon: RefreshCcw,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
-  },
-  {
-    id: "sync-modes",
-    label: "Sync Modes",
-    subtitle: "Quick, balanced and full sweeps plus your own custom modes",
-    icon: Sliders,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
-  },
-  {
-    id: "navigation",
-    label: "Mobile & Navigation",
-    subtitle: "Pinned bottom bar tabs and push notifications",
-    icon: Grid,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
-  },
-  {
-    id: "advanced",
-    label: "Advanced & System",
-    subtitle: "Local storage database, custom API endpoints, backup, and restore",
-    icon: Shield,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
-  },
-  {
-    id: "about",
-    label: "About & Community",
-    subtitle: "Version history, changelog, hall of fame, and useful campus links",
-    icon: Info,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
-  },
-];
+export {
+  SECTIONS,
+  DRILLDOWNS,
+  semesterLabel,
+  type SectionConfig,
+  type SectionId,
+  type SettingsScreen,
+} from "./settings/sections";
 
 const COLOR_PALETTES = [
   { id: "default", label: "Default", swatches: ["#0ea5e9", "#ffffff", "#f8fafc"] },
@@ -841,6 +730,9 @@ export default function ProfilePage({
     return SECTIONS;
   }, []);
 
+  /** Hub headings, in the order the settings groups should read. */
+  const GROUP_ORDER = ["Account", "App", "Study", "Data"] as const;
+
   const filteredSections = useMemo(() => {
     if (!searchQuery.trim()) return availableSections;
     const q = searchQuery.toLowerCase().trim();
@@ -869,6 +761,7 @@ export default function ProfilePage({
         value:
           (theme ?? resolvedTheme) === "system" ? "System" : (resolvedTheme ?? theme) === "dark" ? "Dark" : "Light",
       },
+      "home-privacy": { value: privacyCategories(settings).length ? "Private" : "Off" },
       academic: { value: currSemesterID ? formatSemesterName(currSemesterID) : "—" },
       sync: {
         value: sync === "off" ? "Manual" : sync === "15m" ? "15 min" : sync === "30m" ? "30 min" : "1 hour",
@@ -1650,55 +1543,9 @@ export default function ProfilePage({
 
       {/* Privacy & Visibility Toggles Card */}
       <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5 space-y-4">
-        <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">Privacy & Visibility</h3>
+        <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">Audio & Feedback</h3>
 
         <div className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
-          <div className="flex items-center justify-between py-3">
-            <div>
-              <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Privacy Mode</p>
-              <p className={TEXT_META}>
-                Blur grades, attendance, marks and fees everywhere, for screen sharing or showing your phone. Hover or
-                tap a value to peek. Shortcut: Alt/Option + P
-              </p>
-            </div>
-            <Switch
-              checked={settings?.privacyMode ?? false}
-              onCheckedChange={(val) => updateSetting("privacyMode", val)}
-            />
-          </div>
-
-          <div className="flex items-center justify-between py-3">
-            <div>
-              <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Grades Anonymizer Mode</p>
-              <p className={TEXT_META}>
-                Blur CGPA, GPA, and course grades to protect privacy in public (hover to reveal)
-              </p>
-            </div>
-            <Switch
-              checked={settings?.blurGrades ?? false}
-              onCheckedChange={(val) => updateSetting("blurGrades", val)}
-            />
-          </div>
-
-          <div className="flex items-center justify-between py-3">
-            <div>
-              <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Show GPA on Dashboard</p>
-              <p className={TEXT_META}>Display cumulative CGPA score cards on the home page and sidebar</p>
-            </div>
-            <Switch checked={settings?.showGpa ?? false} onCheckedChange={(val) => updateSetting("showGpa", val)} />
-          </div>
-
-          <div className="flex items-center justify-between py-3">
-            <div>
-              <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Show Profile Photo</p>
-              <p className={TEXT_META}>Render student avatar in headers, navigation rails, and profile cards</p>
-            </div>
-            <Switch
-              checked={settings?.showProfilePhoto ?? false}
-              onCheckedChange={(val) => updateSetting("showProfilePhoto", val)}
-            />
-          </div>
-
           <div className="flex items-center justify-between py-3">
             <div>
               <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Sound & Action Audio</p>
@@ -1828,6 +1675,126 @@ export default function ProfilePage({
       </div>
     </div>
   );
+
+  // 2b. Home & privacy Section
+  const renderHomePrivacyContent = () => {
+    const selectedPrivacyCategories = privacyCategories(settings);
+    return (
+      <div className="space-y-6">
+        <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5 space-y-4">
+          <div>
+            <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">Home</h3>
+            <p className={TEXT_META}>What the Home screen shows.</p>
+          </div>
+
+          <div className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
+            <div className="flex items-center justify-between gap-3 py-3">
+              <div>
+                <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Swipe up to open Modules</p>
+                <p className={TEXT_META}>Swipe up on the phone navigation bar to open Modules.</p>
+              </div>
+              <Switch
+                checked={settings?.swipeUpModules !== false}
+                onCheckedChange={(val) => updateSetting("swipeUpModules", val)}
+              />
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3">
+              <div>
+                <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Tasks on Home</p>
+                <p className={TEXT_META}>
+                  Display task badges inline with timetable classes or in a dedicated section below
+                </p>
+              </div>
+              <SelectField
+                value={settings?.tasksInlineOnHome !== false ? "inline" : "separate"}
+                onChange={(val) => updateSetting("tasksInlineOnHome", val === "inline")}
+                options={[
+                  { value: "inline", label: "Inline (3rd line on each class)" },
+                  { value: "separate", label: "Clean classes (section below)" },
+                ]}
+                className="shrink-0"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 py-3">
+              <div>
+                <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Show GPA on Home</p>
+                <p className={TEXT_META}>Display cumulative CGPA score cards on the home page and sidebar</p>
+              </div>
+              <Switch checked={settings?.showGpa ?? false} onCheckedChange={(val) => updateSetting("showGpa", val)} />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 py-3">
+              <div>
+                <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Show my VTOP photo</p>
+                <p className={TEXT_META}>
+                  Off: the AmazeCC logo shows instead. On: your VTOP photo shows on Home, the sidebar and your profile
+                </p>
+              </div>
+              <Switch
+                checked={settings?.showProfilePhoto ?? false}
+                onCheckedChange={(val) => {
+                  updateSetting("profilePhotoChosen", true);
+                  updateSetting("showProfilePhoto", val);
+                }}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5 space-y-4">
+          <div>
+            <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">Privacy</h3>
+            <p className={TEXT_META}>
+              Cover your CGPA and GPA on Home and in the sidebar when someone can see your screen. Every other page
+              shows them. Hover or tap a covered value to peek.
+            </p>
+          </div>
+
+          <div className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
+            <div className="flex items-center justify-between gap-3 py-3">
+              <div>
+                <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Privacy mode</p>
+                <p className={TEXT_META}>Hides CGPA and GPA. Shortcut: Alt/Option + P</p>
+              </div>
+              <Switch
+                checked={selectedPrivacyCategories.length > 0}
+                onCheckedChange={(val) => setSettings((prev: any) => setPrivacyMode(prev, val))}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div>
+                <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Cover style</p>
+                <p className={TEXT_META}>Comic is text; Marker is an opaque scribble.</p>
+              </div>
+              <SelectField
+                value={settings?.privacyCoverStyle ?? "comic"}
+                onChange={(style) => updateSetting("privacyCoverStyle", style as "comic" | "marker")}
+                options={[
+                  { value: "comic", label: "Comic  #@%!" },
+                  { value: "marker", label: "Marker" },
+                ]}
+                className="w-36 shrink-0"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 py-3">
+              <div>
+                <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Remove the CGPA card from Home</p>
+                <p className={TEXT_META}>With privacy mode on, Home leaves the card out instead of covering it</p>
+              </div>
+              <Switch
+                checked={settings?.privacyRemoveCgpaCard !== false}
+                onCheckedChange={(val) => updateSetting("privacyRemoveCgpaCard", val)}
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   // 3. Academic & Schedule Section
   const renderAcademicContent = () => (
@@ -2242,7 +2209,14 @@ export default function ProfilePage({
             />
           </div>
         </div>
+
+        <GhostButton onClick={() => screens.go("sync-modes")} className="w-full justify-center py-2.5">
+          <Sliders size={14} className="text-indigo-500" />
+          <span>Sync Modes &amp; Custom Sweeps</span>
+        </GhostButton>
       </div>
+
+      <SyncLogCard />
     </div>
   );
 
@@ -2650,6 +2624,8 @@ export default function ProfilePage({
         return renderCredentialsContent();
       case "preferences":
         return renderPreferencesContent();
+      case "home-privacy":
+        return renderHomePrivacyContent();
       case "academic":
         return renderAcademicContent();
       case "sync":
@@ -2951,48 +2927,59 @@ export default function ProfilePage({
                       {/* The empty `ListShell` is only rendered when there is something
                   to put in it — otherwise a search with no hits drew a bare
                   2px-bordered box above the "no match" panel. */}
-                      {filteredSections.length > 0 ? (
-                        <ListShell>
-                          {filteredSections.map((sec) => {
-                            const Icon = sec.icon;
-                            const summary = sectionSummary[sec.id];
-                            return (
-                              <button
-                                key={sec.id}
-                                type="button"
-                                onClick={() => screens.go(sec.id)}
-                                className={`${LIST_ROW} cursor-pointer active:bg-zinc-100/70 dark:active:bg-zinc-800/60`}
-                              >
-                                <div className={`${ICON_WELL} ${sec.iconBg} ${sec.iconColor}`}>
-                                  <Icon className="w-5 h-5" />
-                                </div>
-                                <ListRowText
-                                  title={sec.label}
-                                  subtitle={sec.subtitle}
-                                  titleTag="h3"
-                                  titleTooltip={sec.label}
-                                />
-                                <div className="flex items-center gap-2 shrink-0">
-                                  <span
-                                    className={cn(
-                                      "text-sm font-black font-outfit tracking-tight leading-none truncate max-w-24 sm:max-w-32",
-                                      summary.tone === "emerald"
-                                        ? "text-emerald-600 dark:text-emerald-400"
-                                        : summary.tone === "red"
-                                          ? "text-red-600 dark:text-red-400"
-                                          : summary.tone === "amber"
-                                            ? "text-amber-600 dark:text-amber-400"
-                                            : "text-zinc-700 dark:text-zinc-200",
-                                    )}
-                                  >
-                                    {summary.value}
-                                  </span>
-                                  <ChevronRight className="w-4 h-4 text-zinc-400" />
-                                </div>
-                              </button>
-                            );
-                          })}
-                        </ListShell>
+                      {filteredSections.filter((sec) => sec.group).length > 0 ? (
+                        GROUP_ORDER.map((group) => {
+                          const rows = filteredSections.filter((sec) => sec.group === group);
+                          if (rows.length === 0) return null;
+                          return (
+                            <div key={group} className="space-y-2">
+                              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 px-1">
+                                {group}
+                              </h3>
+                              <ListShell>
+                                {rows.map((sec) => {
+                                  const Icon = sec.icon;
+                                  const summary = sectionSummary[sec.id];
+                                  return (
+                                    <button
+                                      key={sec.id}
+                                      type="button"
+                                      onClick={() => screens.go(sec.id)}
+                                      className={`${LIST_ROW} cursor-pointer active:bg-zinc-100/70 dark:active:bg-zinc-800/60`}
+                                    >
+                                      <div className={`${ICON_WELL} ${sec.iconBg} ${sec.iconColor}`}>
+                                        <Icon className="w-5 h-5" />
+                                      </div>
+                                      <ListRowText
+                                        title={sec.label}
+                                        subtitle={sec.subtitle}
+                                        titleTag="h3"
+                                        titleTooltip={sec.label}
+                                      />
+                                      <div className="flex items-center gap-2 shrink-0">
+                                        <span
+                                          className={cn(
+                                            "text-sm font-black font-outfit tracking-tight leading-none truncate max-w-24 sm:max-w-32",
+                                            summary.tone === "emerald"
+                                              ? "text-emerald-600 dark:text-emerald-400"
+                                              : summary.tone === "red"
+                                                ? "text-red-600 dark:text-red-400"
+                                                : summary.tone === "amber"
+                                                  ? "text-amber-600 dark:text-amber-400"
+                                                  : "text-zinc-700 dark:text-zinc-200",
+                                          )}
+                                        >
+                                          {summary.value}
+                                        </span>
+                                        <ChevronRight className="w-4 h-4 text-zinc-400" />
+                                      </div>
+                                    </button>
+                                  );
+                                })}
+                              </ListShell>
+                            </div>
+                          );
+                        })
                       ) : (
                         <EmptyPanel
                           icon={<Search className="h-7 w-7" />}

@@ -26,9 +26,19 @@ export type Settings = {
   targetAttendance?: number;
   showGpa?: boolean;
   showProfilePhoto?: boolean;
+  /** Set once the student flips the photo switch; until then the default applies. */
+  profilePhotoChosen?: boolean;
   blurGrades?: boolean;
   /** Blur grades, attendance, marks and fees app-wide (screen sharing, showing your phone). */
   privacyMode?: boolean;
+  /** Individually chosen values to cover in Privacy mode. */
+  privacyCategories?: string[];
+  /** With CGPA hidden in Privacy Mode, drop the CGPA card from Home (default on). */
+  privacyRemoveCgpaCard?: boolean;
+  /** Comic is text grawlix; marker is the optional blackout cover. */
+  privacyCoverStyle?: "comic" | "marker";
+  /** Open Modules by swiping up on the mobile navigation bar. */
+  swipeUpModules?: boolean;
   /** Compact the F band on the predictor grade meter so S–E get most of the scale (default: true). */
   predictorCompactFBand?: boolean;
   colorPalette?: string;
@@ -125,6 +135,10 @@ export const defaultSettings: Settings = {
   showProfilePhoto: true,
   blurGrades: false,
   privacyMode: false,
+  privacyCategories: [],
+  privacyRemoveCgpaCard: true,
+  privacyCoverStyle: "comic",
+  swipeUpModules: true,
   predictorCompactFBand: true,
   colorPalette: "default",
   cardSurfaceZinc: false,
@@ -194,7 +208,18 @@ const settingsStorage = {
     try {
       const raw = localStorage.getItem("settings");
       if (!raw) return initialValue;
-      const merged = { ...initialValue, ...JSON.parse(raw) } as Settings;
+      const saved = JSON.parse(raw);
+      const merged = { ...initialValue, ...saved } as Settings;
+      // The old single switches (CGPAHidden, blurGrades) become privacy mode,
+      // so nobody who had CGPA hidden is uncovered by the revamp.
+      if (!("privacyCategories" in saved)) {
+        if (saved.privacyMode) {
+          merged.privacyCategories = ["cgpa"];
+        } else if (saved.CGPAHidden || saved.blurGrades) {
+          merged.privacyMode = true;
+          merged.privacyCategories = ["cgpa"];
+        }
+      }
       merged.defaultSyncMode = normalizeDefaultSyncMode(merged.defaultSyncMode) as Settings["defaultSyncMode"];
       // Legacy pickers stored "manual" for what is now "off".
       if ((merged.autoSyncInterval as string) === "manual") {
