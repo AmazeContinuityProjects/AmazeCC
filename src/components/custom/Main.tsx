@@ -128,6 +128,35 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
     void import("@/lib/apiHealth").then(({ probeApiHealth }) => probeApiHealth()).catch(() => {});
   }, []);
 
+  // One-time predictor cache reset after the embedded-course credit fix, then
+  // a silent re-pull when a VTOP session already exists (never a captcha at
+  // boot; the predictor page prompts when there is no session).
+  useEffect(() => {
+    void (async () => {
+      try {
+        const { resetGradePredictorKeys } = await import("@/lib/storageRepair");
+        if (!resetGradePredictorKeys()) return;
+        const { storage } = await import("@/lib/storage");
+        const { VTOP_SESSION_MAX_AGE_MS } = await import("@/lib/sync-engine/credential-manager");
+        const session = storage.vtopSession.get();
+        // Only with a session that is still fresh: a stale one would make the
+        // engine log in (captcha) at boot, which must never happen silently.
+        if (
+          !session?.cookies?.length ||
+          !session.fetchedAt ||
+          Date.now() - session.fetchedAt >= VTOP_SESSION_MAX_AGE_MS
+        ) {
+          return;
+        }
+        const { syncEngine } = await import("@/lib/sync-engine");
+        const { PREDICTOR_PUBLIC_SEMESTER } = await import("@/lib/predictorSemester");
+        await syncEngine.sync("predictor", { semesterId: PREDICTOR_PUBLIC_SEMESTER.vtopId }, { silent: true });
+      } catch {
+        /* offline / not signed in: the predictor page re-syncs when opened */
+      }
+    })();
+  }, []);
+
   useEffect(() => {
     if (!appHydrated) return;
     trackScreenView(activeTab, activeSubTab, {

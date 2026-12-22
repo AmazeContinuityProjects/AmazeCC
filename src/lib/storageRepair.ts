@@ -105,3 +105,41 @@ export function takeResyncRequest(store: Storage = localStorage): boolean {
     return false;
   }
 }
+
+/**
+ * Bump this when a predictor data-shape fix has to re-pull everyone's cached
+ * predictor data. v2: embedded-course credit split (VTOP component credits).
+ */
+const PREDICTOR_RESET_KEY = "amazecc_predictor_reset_v2";
+
+/** The grade predictor's own caches: per-course state and custom courses. */
+const PREDICTOR_EXACT_KEYS = ["uni_cc_marks_predictor_state", "uni_cc_marks_predictor_custom_courses"];
+/** The predictor's namespaced VTOP data (`amazecc_predictor_data_v1_<kind>_<semester>`). */
+const PREDICTOR_KEY_PREFIXES = ["amazecc_predictor_data_v1"];
+
+/**
+ * One-time reset of the grade predictor's cached data.
+ *
+ * A credit-distribution fix only applies when marks are parsed again, so
+ * students who cached predictor data before the fix kept the old numbers.
+ * Clearing the caches makes the predictor re-fetch; returns true exactly once
+ * per version so the caller can force that re-sync.
+ */
+export function resetGradePredictorKeys(store: Storage = localStorage): boolean {
+  try {
+    if (store.getItem(PREDICTOR_RESET_KEY) === "1") return false;
+    const doomed: string[] = [];
+    for (let i = 0; i < store.length; i++) {
+      const key = store.key(i);
+      if (!key) continue;
+      if (PREDICTOR_EXACT_KEYS.includes(key) || PREDICTOR_KEY_PREFIXES.some((p) => key.startsWith(p))) {
+        doomed.push(key);
+      }
+    }
+    doomed.forEach((key) => store.removeItem(key));
+    store.setItem(PREDICTOR_RESET_KEY, "1");
+    return true;
+  } catch {
+    return false;
+  }
+}
