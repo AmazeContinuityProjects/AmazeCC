@@ -25,6 +25,8 @@ export type Settings = {
   isDayscholarWithBus: boolean;
   targetAttendance?: number;
   showGpa?: boolean;
+  /** Display size: scales text, spacing and controls (root font-size). */
+  uiSize?: "compact" | "default" | "large";
   showProfilePhoto?: boolean;
   /** Set once the student flips the photo switch; until then the default applies. */
   profilePhotoChosen?: boolean;

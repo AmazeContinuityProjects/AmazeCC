@@ -74,6 +74,7 @@ import PushNotificationManager from "./PushNotificationManager";
 import PwaInstallCard from "../shared/PwaInstallCard";
 import LocalStorageSubpage from "../footer/LocalStorageSubpage";
 import ChangelogModal from "./ChangelogModal";
+import LocalDataBackupCard from "./LocalDataBackupCard";
 import SyncLogCard from "../shared/SyncLogCard";
 import HallOfFameModal from "./HallOfFameModal";
 import TeamModal from "./TeamModal";
@@ -1464,6 +1465,24 @@ export default function ProfilePage({
           </div>
         </div>
 
+        {/* Display size */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800">
+          <div>
+            <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Display size</p>
+            <p className={TEXT_META}>Scales text, spacing and controls together</p>
+          </div>
+          <SelectField
+            value={settings?.uiSize === "compact" || settings?.uiSize === "large" ? settings.uiSize : "default"}
+            onChange={(val) => updateSetting("uiSize", val)}
+            options={[
+              { value: "compact", label: "Compact" },
+              { value: "default", label: "Default" },
+              { value: "large", label: "Large" },
+            ]}
+            className="shrink-0"
+          />
+        </div>
+
         {/* Timetable Pill Style */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800">
           <div>
@@ -1628,49 +1647,6 @@ export default function ProfilePage({
             checked={settings?.cardSurfaceZinc ?? false}
             onCheckedChange={(val) => updateSetting("cardSurfaceZinc", val)}
           />
-        </div>
-      </div>
-
-      {/* App Icon Card */}
-      <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5 space-y-4">
-        <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">Application Icon</h3>
-        <p className={TEXT_META}>Choose which icon is displayed across header brandings</p>
-
-        <div className="flex gap-4 pt-1">
-          <button
-            onClick={() => handleIconChange("default")}
-            className={`flex flex-col items-center gap-2 p-3 rounded-2xl border transition-all cursor-pointer ${
-              appIcon === "default"
-                ? "border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/40 ring-1 ring-indigo-500/20"
-                : "border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
-            }`}
-          >
-            <img
-              loading="lazy"
-              decoding="async"
-              src={getAssetPath("/logo.png")}
-              alt="Default Icon"
-              className="w-12 h-12 rounded-xl shadow-xs object-cover"
-            />
-            <span className="text-sm font-bold text-zinc-700 dark:text-zinc-300">Default</span>
-          </button>
-          <button
-            onClick={() => handleIconChange("fire")}
-            className={`flex flex-col items-center gap-2 p-3 rounded-2xl border transition-all cursor-pointer ${
-              appIcon === "fire"
-                ? "border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/40 ring-1 ring-indigo-500/20"
-                : "border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
-            }`}
-          >
-            <img
-              loading="lazy"
-              decoding="async"
-              src={getAssetPath("/images/icons/fire.png")}
-              alt="Fire Icon"
-              className="w-12 h-12 rounded-xl shadow-xs object-cover"
-            />
-            <span className="text-sm font-bold text-zinc-700 dark:text-zinc-300">Fire</span>
-          </button>
         </div>
       </div>
     </div>
@@ -2301,6 +2277,50 @@ export default function ProfilePage({
   // 6. Advanced & System Section
   const renderAdvancedContent = () => (
     <div className="space-y-6">
+      <LocalDataBackupCard />
+
+      {/* App Icon Card */}
+      <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5 space-y-4">
+        <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">Application Icon</h3>
+        <p className={TEXT_META}>Choose which icon is displayed across header brandings</p>
+
+        <div className="flex gap-4 pt-1">
+          <button
+            onClick={() => handleIconChange("default")}
+            className={`flex flex-col items-center gap-2 p-3 rounded-2xl border transition-all cursor-pointer ${
+              appIcon === "default"
+                ? "border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/40 ring-1 ring-indigo-500/20"
+                : "border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
+            }`}
+          >
+            <img
+              loading="lazy"
+              decoding="async"
+              src={getAssetPath("/logo.png")}
+              alt="Default Icon"
+              className="w-12 h-12 rounded-xl shadow-xs object-cover"
+            />
+            <span className="text-sm font-bold text-zinc-700 dark:text-zinc-300">Default</span>
+          </button>
+          <button
+            onClick={() => handleIconChange("fire")}
+            className={`flex flex-col items-center gap-2 p-3 rounded-2xl border transition-all cursor-pointer ${
+              appIcon === "fire"
+                ? "border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/40 ring-1 ring-indigo-500/20"
+                : "border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
+            }`}
+          >
+            <img
+              loading="lazy"
+              decoding="async"
+              src={getAssetPath("/images/icons/fire.png")}
+              alt="Fire Icon"
+              className="w-12 h-12 rounded-xl shadow-xs object-cover"
+            />
+            <span className="text-sm font-bold text-zinc-700 dark:text-zinc-300">Fire</span>
+          </button>
+        </div>
+      </div>
       <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 divide-y divide-zinc-100 dark:divide-zinc-800/60 overflow-hidden">
         {/* Local Storage — a drill-down, so it pushes a screen on the settings
             stack and inherits this page's header and back button, rather than
