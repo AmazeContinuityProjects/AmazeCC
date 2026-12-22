@@ -2,14 +2,22 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { api } from "@/lib/sync-engine";
 import { runPageSync } from "@/lib/sync-engine/single-sync";
-import SubpageLayout from "../shared/SubpageLayout";
 import { Skeleton } from "@amazecontinuityprojects/amazeui";
 import BottomSheet from "../shared/BottomSheet";
-import { AnimatePresence } from "framer-motion";
-import { AlertTriangle, Bell, CalendarDays, Download, FileText, RefreshCcw, Search, X } from "lucide-react";
+import { AnimatePresence, m } from "framer-motion";
+import { AlertTriangle, Bell, Calendar, ChevronRight, Download, FileText, RefreshCcw, Search, X } from "lucide-react";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
-import { EmptyPanel, SelectField, ToneBadge } from "../shared/primitives";
-import { TILE_CARD } from "@/lib/uiTokens";
+import {
+  EmptyPanel,
+  GhostButton,
+  ListRowText,
+  ListShell,
+  PageShell,
+  SectionHeader,
+  SelectField,
+  ToneBadge,
+} from "../shared/primitives";
+import { LIST_ROW, MICRO_LABEL, TILE_CARD } from "@/lib/uiTokens";
 
 interface Creds {
   cookies: string[];
@@ -64,7 +72,7 @@ function parseCircularDate(title: string): Date | null {
   return new Date(year, month, day);
 }
 
-/** The title without the `[ date ]` tail and the `.pdf`, for a card heading. */
+/** The title without the `[ date ]` tail and the `.pdf`, for a row heading. */
 function cleanTitle(title: string): string {
   return title
     .replace(/\s*\[\s*\d{1,2}[-/\s][A-Za-z]{3,}[-/\s]\d{4}\s*\]\s*$/, "")
@@ -124,8 +132,13 @@ const dateKeyOf = (d: Date) =>
 const dayLabel = (d: Date) =>
   d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 
-/** One release card: what it is, where it came from, and a download action. */
-function ReleaseCard({ release, creds }: { release: Release; creds: Creds | null }) {
+/**
+ * One circular, as the compressed row the OD-hours list uses: icon well, title
+ * + source, chevron. The download lives in the expanded detail so the row
+ * itself stays one tap target.
+ */
+function ReleaseRow({ release, creds }: { release: Release; creds: Creds | null }) {
+  const [expanded, setExpanded] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
@@ -159,35 +172,51 @@ function ReleaseCard({ release, creds }: { release: Release; creds: Creds | null
   const source = release.path.join(" · ");
 
   return (
-    <div className="rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-white dark:bg-zinc-900/80 p-4 transition-colors hover:border-zinc-300 dark:hover:border-zinc-700">
-      <div className="flex items-start gap-3">
-        <div className="p-2 rounded-xl bg-zinc-500/10 text-zinc-500 dark:text-zinc-400 shrink-0">
-          <FileText className="w-4 h-4" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-zinc-900 dark:text-white leading-snug">{release.clean}</p>
-          {source ? (
-            <p className="mt-1 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 truncate" title={source}>
-              {source}
-            </p>
-          ) : null}
-        </div>
-        <button
-          type="button"
-          onClick={() => void download()}
-          disabled={!creds || downloading}
-          className="p-2 min-h-11 min-w-11 flex items-center justify-center rounded-xl text-zinc-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:text-blue-400 dark:hover:bg-blue-950/30 disabled:opacity-40 transition-colors cursor-pointer shrink-0"
-          title="Download"
-          aria-label={`Download ${release.clean}`}
-        >
-          <Download className={`w-4 h-4 ${downloading ? "animate-pulse" : ""}`} />
-        </button>
-      </div>
-      {downloadError ? (
-        <p role="alert" className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">
-          {downloadError}
-        </p>
-      ) : null}
+    <div>
+      <button
+        type="button"
+        onClick={() => setExpanded((v) => !v)}
+        className={`${LIST_ROW} cursor-pointer`}
+        aria-expanded={expanded}
+      >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-zinc-200/70 bg-zinc-50 text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
+          <FileText className="h-4.5 w-4.5" />
+        </span>
+        <ListRowText title={release.clean} subtitle={source || "AmazeCC circulars"} titleTag="h4" />
+        <ChevronRight
+          className={`h-4 w-4 text-zinc-400 shrink-0 transition-transform duration-200 ${expanded ? "rotate-90" : ""}`}
+        />
+      </button>
+
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <m.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.22, ease: "easeInOut" }}
+            className="overflow-hidden"
+          >
+            <div className="px-4 pb-4 pt-1 space-y-3 border-t border-zinc-100 dark:border-zinc-800/80">
+              <p className="pt-2.5 text-xs font-medium text-zinc-500 dark:text-zinc-400 break-words">{release.title}</p>
+              {source ? (
+                <p className="text-xs text-zinc-400 dark:text-zinc-500">
+                  <span className="font-bold uppercase tracking-wider">From</span> {source}
+                </p>
+              ) : null}
+              <GhostButton onClick={() => void download()} className="w-full justify-center py-2.5">
+                <Download className="h-3.5 w-3.5" />
+                <span>{downloading ? "Downloading…" : "Download PDF"}</span>
+              </GhostButton>
+              {downloadError ? (
+                <p role="alert" className="text-xs font-medium text-red-600 dark:text-red-400">
+                  {downloadError}
+                </p>
+              ) : null}
+            </div>
+          </m.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -333,10 +362,6 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
       });
   }, []);
 
-  // `SubpageLayout` from amazeui renders its back button unconditionally — unlike
-  // this repo's `PageShell`, it does not hide the control when `onBack` is
-  // absent. So every branch below has to supply a real one; an empty arrow
-  // function renders a button that swallows the tap and does nothing.
   const leave = onBack ?? (() => setActiveTab?.("attendance"));
 
   const circulars: CircularItem[] = data?.circulars || [];
@@ -356,10 +381,7 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
     });
   }, [releases, office, query]);
 
-  /**
-   * The release timeline: one group per published date, newest first. Files
-   * without a readable date fall to the end under their own heading.
-   */
+  /** The release timeline: one group per published date, newest first. */
   const byDate = useMemo(() => {
     const groups = new Map<string, { date: Date | null; items: Release[] }>();
     for (const release of filtered) {
@@ -371,22 +393,34 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
     return [...groups.values()].sort((a, b) => (b.date?.getTime() ?? -Infinity) - (a.date?.getTime() ?? -Infinity));
   }, [filtered]);
 
+  const shell = {
+    eyebrow: "Academics · Circulars",
+    title: "Circulars",
+    subtitle: "Every circular VTOP has published, newest first",
+    onBack: leave,
+  };
+
+  const reloadAction = (
+    <button
+      onClick={() => {
+        void refreshCirculars();
+      }}
+      className="relative hit-expand p-2.5 rounded-full bg-blue-50  dark:bg-slate-800 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-slate-700 active:bg-blue-200 dark:active:bg-slate-600 transition-colors"
+      title="Reload"
+    >
+      <RefreshCcw className="w-5 h-5" />
+    </button>
+  );
+
   if ((!creds && !data) || loading) {
     return (
-      <SubpageLayout title="Circulars" onBack={leave}>
+      <PageShell {...shell} actions={reloadAction}>
         {error ? (
           <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
             <AlertTriangle className="h-9 w-9 text-amber-500" />
             <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">Could not load circulars</p>
             <p className="text-xs text-gray-500 dark:text-gray-400 max-w-xs">{error}</p>
-            <button
-              onClick={() => {
-                void refreshCirculars();
-              }}
-              className="mt-1 px-4 py-2 min-h-11 rounded-xl bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-xs font-extrabold uppercase tracking-wider transition-colors cursor-pointer"
-            >
-              Try again
-            </button>
+            <GhostButton onClick={() => void refreshCirculars()}>Try again</GhostButton>
           </div>
         ) : (
           <div className="space-y-3">
@@ -394,45 +428,31 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
             <Skeleton className="h-64 w-full rounded-2xl" />
           </div>
         )}
-      </SubpageLayout>
+      </PageShell>
     );
   }
 
   return (
-    <SubpageLayout
-      title="Circulars"
-      onBack={leave}
-      action={
-        <button
-          onClick={() => {
-            void refreshCirculars();
-          }}
-          className="relative hit-expand p-2.5 rounded-full bg-blue-50  dark:bg-slate-800 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-slate-700 active:bg-blue-200 dark:active:bg-slate-600 transition-colors"
-          title="Reload"
-        >
-          <RefreshCcw className="w-5 h-5" />
-        </button>
-      }
-    >
+    <PageShell {...shell} actions={reloadAction}>
       <AnimatePresence>
         {newCirculars.length > 0 && <NewCircularsModal circulars={newCirculars} onClose={() => setNewCirculars([])} />}
       </AnimatePresence>
 
       {error && (
-        <div className="p-4 text-sm text-red-600  dark:text-red-500 bg-red-50  dark:bg-red-900/20 rounded-2xl mb-4">
+        <div className="p-4 text-sm text-red-600  dark:text-red-500 bg-red-50  dark:bg-red-900/20 rounded-2xl">
           {error}
         </div>
       )}
 
       {releases.length === 0 && !error ? (
         <EmptyPanel
-          icon={<FileText className="h-7 w-7" />}
-          title="No circulars found"
-          description="Nothing has been published to your VTOP circulars yet."
+          icon={<FileText className="w-7 h-7" />}
+          title="No circulars yet"
+          description="Circulars published by the university will appear here once your data syncs from VTOP."
         />
       ) : (
         <div className="space-y-4">
-          {/* Search + source filter: the timeline is long, and the one thing a
+          {/* Search + source filter: the list is long, and the one thing a
               reader arrives with is a name or an office. */}
           <div className={`${TILE_CARD} space-y-3`}>
             <div className="relative">
@@ -455,9 +475,7 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
               )}
             </div>
             <div className="flex items-center gap-2">
-              <span className="shrink-0 text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                Office
-              </span>
+              <span className={`shrink-0 ${MICRO_LABEL}`}>Office</span>
               <div className="min-w-0 flex-1">
                 <SelectField
                   value={office}
@@ -468,9 +486,11 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
             </div>
           </div>
 
+          <SectionHeader icon={Calendar} title="Releases" count={filtered.length} />
+
           {byDate.length === 0 ? (
             <EmptyPanel
-              icon={<Search className="h-7 w-7" />}
+              icon={<Search className="w-7 h-7" />}
               title="No circulars match"
               description={`Nothing matches "${query}". Try a different word.`}
             />
@@ -478,26 +498,25 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
             <div className="space-y-5">
               {byDate.map((group) => (
                 <section key={group.date ? dateKeyOf(group.date) : "undated"} className="space-y-2">
-                  <div className="flex items-center gap-2.5 px-1">
-                    <span className="h-2 w-2 rounded-full bg-indigo-500 shadow-[0_0_0_3px_rgba(99,102,241,0.15)] shrink-0" />
-                    <CalendarDays className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500" />
+                  <div className="flex items-center gap-2 px-1">
+                    <span className="h-2 w-2 rounded-full bg-indigo-500 shrink-0" />
                     <h3 className="text-xs font-black uppercase tracking-wider text-zinc-600 dark:text-zinc-300">
                       {group.date ? dayLabel(group.date) : "Undated"}
                     </h3>
                     <ToneBadge tone="zinc">{group.items.length}</ToneBadge>
                     <span className="h-px flex-1 bg-zinc-200/70 dark:bg-zinc-800/70" />
                   </div>
-                  <div className="space-y-2">
+                  <ListShell>
                     {group.items.map((release) => (
-                      <ReleaseCard key={`${release.id}-${release.title}`} release={release} creds={creds} />
+                      <ReleaseRow key={`${release.id}-${release.title}`} release={release} creds={creds} />
                     ))}
-                  </div>
+                  </ListShell>
                 </section>
               ))}
             </div>
           )}
         </div>
       )}
-    </SubpageLayout>
+    </PageShell>
   );
 }
