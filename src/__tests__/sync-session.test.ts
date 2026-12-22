@@ -153,7 +153,7 @@ describe("rejected credentials", () => {
   });
 
   it("only holds for failures a different password could fix", async () => {
-    const { classifyAuthFailure } = await import("../lib/sync-engine/errors");
+    const { classifyAuthFailure, isCaptchaFailMessage } = await import("../lib/sync-engine/errors");
 
     // The server named the credential as wrong: the saved password is the fix.
     expect(classifyAuthFailure("Invalid Username / Password")).toBe("bad-credentials");
@@ -168,6 +168,10 @@ describe("rejected credentials", () => {
     expect(classifyAuthFailure("Too many failed login attempts")).toBe("unknown");
     expect(classifyAuthFailure("Account locked, try again later")).toBe("unknown");
     expect(classifyAuthFailure("Captcha required")).toBe("unknown");
+    expect(classifyAuthFailure("Invalid Captcha")).toBe("unknown");
+    expect(isCaptchaFailMessage("Invalid Captcha")).toBe(true);
+    expect(isCaptchaFailMessage("Captcha required")).toBe(false);
+    expect(isCaptchaFailMessage("Invalid Username / Password")).toBe(false);
 
     // Not a sign-in failure at all.
     expect(classifyAuthFailure("Core data bundle failed — HTTP 500")).toBe(null);

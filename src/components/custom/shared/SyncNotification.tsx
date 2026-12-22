@@ -7,10 +7,16 @@ import { BACKUP_API_URL, PRIMARY_API_URL, getActiveApiUrl, setActiveApiUrl, hasB
 import { UNICC_API_URL, resetUniccActivity } from "@/lib/unicc-fallback";
 import { useUniccActivity, useUniccTarget, setUniccTarget, isUniccFallbackEnabled } from "@/lib/useUniccTarget";
 import { pingVtopDirectly, VTOP_PORTAL_URL } from "@/lib/vtopHealth";
-import { appendSyncLine, closeSyncSession, setSyncNotice, setSyncProgress } from "@/lib/sync-engine/sync-session";
+import {
+  appendSyncLine,
+  closeSyncSession,
+  setSyncNotice,
+  setSyncProgress,
+  openLoginSyncSession,
+} from "@/lib/sync-engine/sync-session";
 import { cancelAllRequests } from "@/lib/sync-engine/request-layer";
 import type { SyncNotice } from "@/lib/sync-engine/sync-session";
-import { classifyAuthFailure } from "@/lib/sync-engine/errors";
+import { classifyAuthFailure, isCaptchaFailMessage, CAPTCHA_REJECTED_MESSAGE } from "@/lib/sync-engine/errors";
 import type { AuthFailureKind } from "@/lib/sync-engine/errors";
 import type { SyncMode } from "@/lib/sync-engine/sync-modes";
 import { syncEngine } from "@/lib/sync-engine";
@@ -339,7 +345,15 @@ export default function SyncNotification({
       closeSyncSession(1500, "success");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Authentication failed";
-      appendSyncLine(`Sync error: ${msg}`, "error");
+      if (isCaptchaFailMessage(msg)) {
+        // Not a password problem: our server solved the captcha wrong. Say so
+        // and let the student retry without touching their credentials.
+        appendSyncLine(CAPTCHA_REJECTED_MESSAGE, "error");
+        appendSyncLine("Tap Try Again to retry the sign-in.", "info");
+        setLoginError(CAPTCHA_REJECTED_MESSAGE);
+      } else {
+        appendSyncLine(`Sync error: ${msg}`, "error");
+      }
       closeSyncSession(0, "error");
     } finally {
       setIsLoggingIn(false);
@@ -425,6 +439,13 @@ export default function SyncNotification({
     }
     return kind;
   })();
+
+  // A rejected captcha is a server-side failure with its own wording: never
+  // present it as a password problem or send the student to VTOP.
+  const captchaFailure = logLines.some((line) => {
+    const { text, status } = parseLogLine(line, false);
+    return status === "error" && isCaptchaFailMessage(text);
+  });
 
   // Auto-expand console if an unexpected non-auth error occurs
   useEffect(() => {
@@ -998,7 +1019,11 @@ export default function SyncNotification({
                   className="flex flex-col items-center text-center py-6 px-4 w-full"
                 >
                   {/* ICON BADGE */}
-                  {authFailure ? (
+                  {captchaFailure ? (
+                    <div className="w-14 h-14 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center border border-amber-500/25 shadow-lg shadow-amber-500/20 ring-1 ring-amber-500/30">
+                      <RefreshCw className="w-7 h-7" strokeWidth={2.2} />
+                    </div>
+                  ) : authFailure ? (
                     <div className="w-14 h-14 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center border border-amber-500/25 shadow-lg shadow-amber-500/20 ring-1 ring-amber-500/30">
                       <KeyRound className="w-7 h-7" strokeWidth={2.2} />
                     </div>
@@ -1010,16 +1035,20 @@ export default function SyncNotification({
 
                   {/* HEADLINE */}
                   <h4 className="mt-3.5 text-base font-black text-slate-900 dark:text-white font-outfit">
-                    {authFailure === "bad-credentials"
-                      ? "Check Your Password"
-                      : authFailure
-                        ? "Sign-in Rejected"
-                        : "Sync Failed"}
+                    {captchaFailure
+                      ? "Captcha Rejected"
+                      : authFailure === "bad-credentials"
+                        ? "Check Your Password"
+                        : authFailure
+                          ? "Sign-in Rejected"
+                          : "Sync Failed"}
                   </h4>
 
                   {/* EXPLANATORY DESCRIPTION */}
                   <p className="mt-1 text-xs font-medium text-slate-500 dark:text-zinc-400 max-w-[280px] leading-relaxed">
-                    {authFailure === "bad-credentials" ? (
+                    {captchaFailure ? (
+                      "Our server sent VTOP a wrong captcha. That's on us, not your password - retry the sign-in and we'll solve a fresh one."
+                    ) : authFailure === "bad-credentials" ? (
                       "VTOP rejected your saved credentials. Update your password or reset it directly on the university portal."
                     ) : authFailure ? (
                       <>
@@ -1036,7 +1065,30 @@ export default function SyncNotification({
 
                   {/* ACTION BUTTONS ROW */}
                   <div className="w-full flex flex-col gap-2 mt-5">
-                    {authFailure === "bad-credentials" ? (
+                    {captchaFailure ? (
+                      <div className="w-full flex items-center gap-2">
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDismiss();
+                          }}
+                          className="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 font-bold text-xs uppercase tracking-wider transition-all cursor-pointer"
+                        >
+                          Dismiss
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setLoginError(null);
+                            openLoginSyncSession("Sign in with VTOP", loginLight ? { light: true } : undefined);
+                          }}
+                          className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold text-xs uppercase tracking-wider transition-all cursor-pointer shadow-md shadow-indigo-600/20"
+                        >
+                          <RefreshCw size={12} />
+                          <span>Try Again</span>
+                        </button>
+                      </div>
+                    ) : authFailure === "bad-credentials" ? (
                       <div className="w-full flex flex-col gap-2">
                         {onChangePassword && (
                           <button

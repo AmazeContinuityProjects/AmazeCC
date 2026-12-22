@@ -1,5 +1,5 @@
 import { request, setAuthProvider, type AuthCreds } from "./request-layer";
-import { AuthError, backoff } from "./errors";
+import { AuthError, backoff, isCaptchaFailMessage, CAPTCHA_REJECTED_MESSAGE } from "./errors";
 import { storage } from "../storage";
 import { pingVtopDirectly } from "../vtopHealth";
 import type { AuthDomain, Ids, VtopCreds } from "./types";
@@ -293,11 +293,17 @@ class CredentialManager {
         { auth: "none", authFailDomain: "vtop", retry: { max: 1 }, timeoutMs: 120000 },
       );
     } catch (e) {
-      if (e instanceof AuthError) this.markFailed("vtop", ids);
+      if (e instanceof AuthError) {
+        // A rejected captcha is our server's fault, not the student's
+        // credentials - don't enter the credential backoff, just let them retry.
+        if (isCaptchaFailMessage(e.message)) throw new AuthError(CAPTCHA_REJECTED_MESSAGE, "vtop");
+        this.markFailed("vtop", ids);
+      }
       throw e;
     }
 
     if (!res || res.success === false || !res.authorizedID || !res.cookies) {
+      if (isCaptchaFailMessage(res?.message)) throw new AuthError(CAPTCHA_REJECTED_MESSAGE, "vtop");
       this.markFailed("vtop", ids);
       throw new AuthError(res?.message || "Login failed", "vtop");
     }
