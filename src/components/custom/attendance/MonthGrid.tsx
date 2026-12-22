@@ -67,6 +67,8 @@ export default function MonthGrid({
   onMonthChange,
   onSelectDay,
   selectedDateKey = null,
+  hideAttendance = false,
+  showMonthTabs = true,
   className = "",
 }: {
   months: CalendarMonthModel[];
@@ -75,6 +77,10 @@ export default function MonthGrid({
   onSelectDay: (day: CalendarDayModel, month: CalendarMonthModel) => void;
   /** Ring on the day the sheet is open for. */
   selectedDateKey?: string | null;
+  /** Privacy mode: drop attendance dots, keep event dots. */
+  hideAttendance?: boolean;
+  /** The scrolling month chips; off when the caller has its own month header. */
+  showMonthTabs?: boolean;
   className?: string;
 }) {
   const today = todayKey();
@@ -89,11 +95,13 @@ export default function MonthGrid({
 
   return (
     <div className={cn("w-full min-w-0 flex flex-col gap-3", className)}>
-      <ChipTabs
-        options={monthOptions}
-        value={month.id}
-        onChange={(id) => onMonthChange(months.findIndex((m) => m.id === id))}
-      />
+      {showMonthTabs ? (
+        <ChipTabs
+          options={monthOptions}
+          value={month.id}
+          onChange={(id) => onMonthChange(months.findIndex((m) => m.id === id))}
+        />
+      ) : null}
 
       {/* One scroll container holds the weekday header and every cell, so the
           header travels with the grid instead of staying pinned over it. A
@@ -124,16 +132,22 @@ export default function MonthGrid({
             {month.days.map((day) => {
               const isToday = day.dateKey === today;
               const isSelected = day.dateKey === selectedDateKey;
-              const markers = dayMarkers(day);
+              const markers = dayMarkers(day, hideAttendance);
               const eventCount = day.events.filter((e) => e.kind !== "class" && e.kind !== "working").length;
+              // A weekend VTOP leaves out is just a day off, not an unknown.
+              const wd = day.fullDate.getDay();
+              const look = day.dayType === "other" && (wd === 0 || wd === 6) ? "nonInstructional" : day.dayType;
+              const accessibleDayType = day.noClassReason
+                ? `${DAY_TYPE_TEXT[day.dayType]}: ${day.noClassReason}`
+                : DAY_TYPE_TEXT[day.dayType];
 
               return (
                 <button
                   key={day.dateKey}
                   type="button"
                   onClick={() => onSelectDay(day, month)}
-                  title={`${formatDayLabel(day)} · ${DAY_TYPE_TEXT[day.dayType]}`}
-                  aria-label={`${formatDayLabel(day)}, ${DAY_TYPE_TEXT[day.dayType]}${
+                  title={`${formatDayLabel(day)} · ${accessibleDayType}`}
+                  aria-label={`${formatDayLabel(day)}, ${accessibleDayType}${
                     eventCount ? `, ${eventCount} events` : ""
                   }${day.taskCount ? `, ${day.taskCount} tasks due` : ""}`}
                   // A day cell navigates, it does not toggle: `aria-current="date"`
@@ -141,7 +155,7 @@ export default function MonthGrid({
                   aria-current={isToday ? "date" : undefined}
                   className={cn(
                     CELL,
-                    TINT[day.dayType],
+                    TINT[look],
                     isSelected && RING,
                     isToday && !isSelected && "ring-1 ring-inset ring-zinc-400 dark:ring-zinc-600",
                     "hover:bg-zinc-100 dark:hover:bg-zinc-800/60 active:scale-95",
@@ -150,11 +164,11 @@ export default function MonthGrid({
                   <span
                     className={cn(
                       "text-xs font-black font-outfit leading-none",
-                      day.dayType === "holiday"
+                      look === "holiday"
                         ? "text-red-600 dark:text-red-400"
-                        : day.dayType === "semiholiday"
+                        : look === "semiholiday"
                           ? "text-amber-600 dark:text-amber-400"
-                          : day.dayType === "nonInstructional"
+                          : look === "nonInstructional"
                             ? "text-sky-600 dark:text-sky-400"
                             : "text-zinc-900 dark:text-white",
                     )}
@@ -194,4 +208,25 @@ function formatDayLabel(day: CalendarDayModel): string {
     day: "numeric",
     month: "short",
   });
+}
+
+/** Placeholder grid while the academic calendar loads (kept to our cell shape). */
+export function MonthGridSkeleton() {
+  return (
+    <div className="w-full flex flex-col gap-3" role="status" aria-label="Loading academic calendar" aria-busy="true">
+      <div className="grid grid-cols-7 gap-1" aria-hidden>
+        {WEEKDAY_SHORT.map((day) => (
+          <div key={day} className="flex h-6 items-center justify-center">
+            <div className="h-3 w-6 rounded bg-zinc-200 dark:bg-zinc-800 animate-pulse" />
+          </div>
+        ))}
+        {Array.from({ length: 35 }, (_, index) => (
+          <div key={index} className="flex aspect-square items-center justify-center">
+            <div className="h-full w-full rounded-xl bg-zinc-100 dark:bg-zinc-900 animate-pulse" />
+          </div>
+        ))}
+      </div>
+      <span className="sr-only">Loading academic calendar…</span>
+    </div>
+  );
 }

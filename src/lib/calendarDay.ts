@@ -1,4 +1,10 @@
-import { isHolidayEvent, isInstructionalEvent, isNonInstructionalEvent, matchImportantEvent, prettySeriesName } from "./analyzeCalendar";
+import {
+  isHolidayEvent,
+  isInstructionalEvent,
+  isNonInstructionalEvent,
+  matchImportantEvent,
+  prettySeriesName,
+} from "./analyzeCalendar";
 import { canonicalSeriesName, sameSeries } from "./examSeries";
 import { isDueOnDay } from "./taskMatch";
 import type { CalendarInput } from "@/types/data/semTT";
@@ -41,15 +47,7 @@ export const CALENDAR_TYPES = {
 export type CalendarTypeKey = keyof typeof CALENDAR_TYPES;
 
 /** Every kind of thing that can land on a day, in one union. */
-export type EventKind =
-  | "exam"
-  | "milestone"
-  | "assignment"
-  | "od"
-  | "class"
-  | "holiday"
-  | "working"
-  | "event";
+export type EventKind = "exam" | "milestone" | "assignment" | "od" | "class" | "holiday" | "working" | "event";
 
 /**
  * A calendar event as it arrives — from VTOP, or from one of the sources
@@ -152,12 +150,7 @@ export type CalendarDayEvent = {
  * off, and it is what the old page did: "no instructional" was in the holiday
  * keyword list, so every non-teaching working day came back as a holiday.
  */
-export type DayType =
-  | "instructional"
-  | "semiholiday"
-  | "nonInstructional"
-  | "holiday"
-  | "other";
+export type DayType = "instructional" | "semiholiday" | "nonInstructional" | "holiday" | "other";
 
 export type DayClassRecord = {
   courseCode: string;
@@ -207,6 +200,13 @@ export type CalendarDayModel = {
    */
   dayOrder?: TeachingDay;
   dayType: DayType;
+  /**
+   * Why a "no classes, college open" day has no classes, in words. VTOP
+   * rarely says (its entry is just "No Instructional Day / General"), so
+   * this is inferred: weekend, exam day, before classes start, or after
+   * the last teaching day. Unset on other day types.
+   */
+  noClassReason?: string;
   events: CalendarDayEvent[];
   attendance: DayAttendance;
   /** Number of unfinished tasks due today. */
@@ -227,6 +227,19 @@ export type CalendarMonthModel = {
 
 /** An event with no meaningful text still has to render as something. */
 const GENERIC_TITLE = "Untitled event";
+/** Titles that name a type of day, not what the day is. */
+const GENERIC_DAY_TITLE = /^(holiday|general|event|untitled event|no instructional day|non instructional day)$/i;
+
+/** A two-word version of `noClassReason` for a calendar cell. */
+export function shortNoClassReason(reason: string | undefined): string | undefined {
+  if (!reason) return reason;
+  if (/hasn't published/i.test(reason)) return "Not published";
+  if (/skips this day/i.test(reason)) return "Not listed";
+  if (/^weekend/i.test(reason)) return "Weekend";
+  if (/after the last teaching day/i.test(reason)) return "Exams & break";
+  if (/no-teaching day but/i.test(reason)) return "No teaching";
+  return reason;
+}
 
 const KIND_TONE: Record<EventKind, string> = {
   exam: "amber",
@@ -269,7 +282,9 @@ export const LEGEND_ITEMS = [
 const SEMI_HOLIDAY_KEYWORDS = ["cat - i", "cat - ii", "technovit", "vibrance", "oneday"];
 
 function stripPrefix(text: string, prefix: string): string {
-  return String(text ?? "").replace(prefix, "").trim();
+  return String(text ?? "")
+    .replace(prefix, "")
+    .trim();
 }
 
 function makeEvent(partial: Omit<CalendarDayEvent, "priority" | "tone"> & { priority?: number }): CalendarDayEvent {
@@ -308,6 +323,8 @@ const TYPE_WORDS = [
   "holiday",
   "working day",
   "working",
+  // VTOP's category for most holidays; not a reason (team review 2026-12-20).
+  "general",
 ];
 
 function isTypeWord(value: string): boolean {
@@ -328,14 +345,17 @@ function isTypeWord(value: string): boolean {
  */
 export type TeachingDay = "MON" | "TUE" | "WED" | "THU" | "FRI" | "SAT" | "SUN";
 
-export const TEACHING_DAYS: readonly TeachingDay[] = [
-  "MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN",
-];
+export const TEACHING_DAYS: readonly TeachingDay[] = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 
 /** `Mon`, `Thu`, … for display, from a `MON`-first key. */
 export const TEACHING_DAY_LABEL: Record<TeachingDay, string> = {
-  MON: "Monday", TUE: "Tuesday", WED: "Wednesday", THU: "Thursday",
-  FRI: "Friday", SAT: "Saturday", SUN: "Sunday",
+  MON: "Monday",
+  TUE: "Tuesday",
+  WED: "Wednesday",
+  THU: "Thursday",
+  FRI: "Friday",
+  SAT: "Saturday",
+  SUN: "Sunday",
 };
 
 /**
@@ -356,13 +376,24 @@ export const TEACHING_DAY_LABEL: Record<TeachingDay, string> = {
 const WEEKDAY_IN_TEXT = /\b(mon|tue|tues|wed|weds|thu|thur|thurs|fri|sat|sun)[a-z]*/gi;
 
 const WEEKDAY_KEY: Record<string, TeachingDay> = {
-  mon: "MON", monday: "MON",
-  tue: "TUE", tues: "TUE", tuesday: "TUE",
-  wed: "WED", weds: "WED", wednesday: "WED",
-  thu: "THU", thur: "THU", thurs: "THU", thursday: "THU",
-  fri: "FRI", friday: "FRI",
-  sat: "SAT", saturday: "SAT",
-  sun: "SUN", sunday: "SUN",
+  mon: "MON",
+  monday: "MON",
+  tue: "TUE",
+  tues: "TUE",
+  tuesday: "TUE",
+  wed: "WED",
+  weds: "WED",
+  wednesday: "WED",
+  thu: "THU",
+  thur: "THU",
+  thurs: "THU",
+  thursday: "THU",
+  fri: "FRI",
+  friday: "FRI",
+  sat: "SAT",
+  saturday: "SAT",
+  sun: "SUN",
+  sunday: "SUN",
 };
 
 function lastWeekdayIn(text: string): TeachingDay | undefined {
@@ -423,10 +454,7 @@ export function parseDayOrder(events: RawCalendarEvent[]): TeachingDay | undefin
  * feature exists to prevent, so anything that reads a day's classes has to be
  * able to say *why* they are not that weekday's.
  */
-export function dayOrderNote(day: {
-  dayOrder?: TeachingDay;
-  fullDate: Date;
-}): string | undefined {
+export function dayOrderNote(day: { dayOrder?: TeachingDay; fullDate: Date }): string | undefined {
   if (!day.dayOrder) return undefined;
   const actual = TEACHING_DAYS[(day.fullDate.getDay() + 6) % 7];
   if (actual === day.dayOrder) return undefined;
@@ -468,6 +496,9 @@ function dayTypeTitle(e: RawCalendarEvent, fallback: string): { title: string; d
   const name = segments
     .join(" · ")
     .replace(/^instructional day order\s*[-–:]?\s*/i, "")
+    // "Pongal (Holiday" / "Eid-ul-Fitr ( Holiday" -> "Pongal" / "Eid-ul-Fitr".
+    .replace(/\s*\(\s*holiday\s*\)?\s*$/i, "")
+    .replace(/^\(+|\)+$/g, "")
     .trim();
 
   if (!name) return { title: fallback || "Event" };
@@ -601,7 +632,7 @@ export function kindLabel(kind: EventKind): string {
  * "does this day have a paper" cannot be fooled by the folding.
  */
 export function examsOn(day: CalendarDayModel): CalendarDayEvent[] {
-  return day.events.flatMap((e) => (e.kind === "exam" ? [e] : e.papers ?? []));
+  return day.events.flatMap((e) => (e.kind === "exam" ? [e] : (e.papers ?? [])));
 }
 
 /** Milestones on a day, with any folded papers still attached. */
@@ -688,9 +719,7 @@ function foldPapersIntoMilestones(events: CalendarDayEvent[]): CalendarDayEvent[
   // assessment with no papers beside a confirmed one is the calendar's noise.
   const confirmed = folded.filter((m) => (m.papers?.length ?? 0) > 0);
   const kept =
-    confirmed.length === 0
-      ? folded
-      : folded.filter((m) => (m.papers?.length ?? 0) > 0 || m.classesRun === true);
+    confirmed.length === 0 ? folded : folded.filter((m) => (m.papers?.length ?? 0) > 0 || m.classesRun === true);
 
   return [
     ...kept,
@@ -798,10 +827,7 @@ export function isCollegeOpen(day: CalendarDayModel): boolean {
 
 /** Kept as the calendar-page's headline case: an exam day has no classes. */
 export function isExamDay(day: CalendarDayModel): boolean {
-  return (
-    examsOn(day).length > 0 ||
-    day.events.some((e) => e.kind === "milestone" && e.classesRun === false)
-  );
+  return examsOn(day).length > 0 || day.events.some((e) => e.kind === "milestone" && e.classesRun === false);
 }
 
 /**
@@ -813,14 +839,20 @@ export function isExamDay(day: CalendarDayModel): boolean {
  * Lives here rather than in the grid so the rule stays next to `LEGEND_ITEMS`,
  * which has to agree with it.
  */
-export function dayMarkers(day: CalendarDayModel): string[] {
+export function dayMarkers(day: CalendarDayModel, hideAttendance = false): string[] {
+  // The cell's colour already says class day / exam / holiday, so those get no
+  // dot; dots are only the things worth knowing on top: absent, assignment,
+  // OD, an event. (Our design has no separate "absent" tone: a miss is red.)
   const tones: string[] = [];
-  if (day.attendance.absent > 0) tones.push("red");
+  if (!hideAttendance && day.attendance.absent > 0) tones.push("red");
   day.events.forEach((e) => {
-    if (e.kind === "class" || e.kind === "working") return;
+    if (e.kind === "class" || e.kind === "working" || e.kind === "milestone") return;
+    if (e.kind === "exam" || e.kind === "holiday") return;
+    // A holiday has no classes to be on duty from: an OD dot next to the
+    // holiday green reads as a contradiction. The day sheet still lists it.
+    if (e.kind === "od" && day.dayType === "holiday") return;
     if (!tones.includes(e.tone)) tones.push(e.tone);
   });
-  if (tones.length === 0 && day.attendance.present > 0) tones.push("emerald");
   return tones.slice(0, 3);
 }
 
@@ -859,7 +891,18 @@ export function parseDayDate(value: string | Date | undefined | null): Date {
     return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
   }
 
-  // `Aug 12, 2026` / `12 Aug 2026` — native parse, guarded.
+  // VTOP writes numeric dates day first: `07/12/2026` is 7 December. The
+  // native parser reads that month first (12 July), which put a December
+  // attendance log in Feb, Mar, Apr and Jul (owner, 2026-12-20).
+  const dmy = raw.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\b/);
+  if (dmy) {
+    const day = Number(dmy[1]);
+    const month = Number(dmy[2]);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return new Date(NaN);
+    return new Date(Number(dmy[3]), month - 1, day);
+  }
+
+  // `Aug 12, 2026` / `12 Aug 2026` / `07-Dec-2026` — native parse, guarded.
   const parsed = new Date(raw);
   return isNaN(parsed.getTime()) ? new Date(NaN) : parsed;
 }
@@ -898,13 +941,33 @@ export function formatDayHeading(d: Date): string {
 // ---------------------------------------------------------------------------
 
 const MONTH_NAME_MAP: Record<string, number> = {
-  jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5,
-  jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11,
+  jan: 0,
+  feb: 1,
+  mar: 2,
+  apr: 3,
+  may: 4,
+  jun: 5,
+  jul: 6,
+  aug: 7,
+  sep: 8,
+  oct: 9,
+  nov: 10,
+  dec: 11,
 };
 
 const FULL_MONTHS = [
-  "january", "february", "march", "april", "may", "june",
-  "july", "august", "september", "october", "november", "december",
+  "january",
+  "february",
+  "march",
+  "april",
+  "may",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december",
 ];
 
 export type ParsedMonth = { monthIndex: number; year: number };
@@ -971,7 +1034,9 @@ function emptyAttendance(): DayAttendance {
 }
 
 function statusBucket(status: string): keyof Omit<DayAttendance, "courses"> {
-  const s = String(status || "").toLowerCase();
+  const s = String(status || "")
+    .trim()
+    .toLowerCase();
   if (s === "present") return "present";
   if (s === "absent") return "absent";
   if (s === "on duty" || s === "partial od") return "onDuty";
@@ -983,8 +1048,17 @@ export function buildAttendanceByDate(attendance: any[] = []): Map<string, DayAt
   const byDate = new Map<string, DayAttendance>();
 
   attendance.forEach((course) => {
-    if (!Array.isArray(course?.viewLink)) return;
-    course.viewLink.forEach((entry: any) => {
+    // Raw VTOP rows carry `viewLink`; normalised courses carry the same
+    // records as `attendance.history` (the calendar falls back to those).
+    const records = Array.isArray(course?.viewLink)
+      ? course.viewLink
+      : Array.isArray(course?.attendance?.history)
+        ? course.attendance.history
+        : null;
+    if (!records) return;
+    const courseCode = course.courseCode ?? course.code;
+    const courseTitle = course.courseTitle ?? course.title;
+    records.forEach((entry: any) => {
       const d = parseDayDate(entry?.date);
       if (!isValidDay(d)) return;
       const key = dateKey(d);
@@ -994,8 +1068,8 @@ export function buildAttendanceByDate(attendance: any[] = []): Map<string, DayAt
       bucket[field] += 1;
       bucket.held += 1;
       bucket.courses.push({
-        courseCode: course.courseCode,
-        courseTitle: course.courseTitle,
+        courseCode,
+        courseTitle,
         status: String(entry?.status ?? ""),
         date: key,
         rawDate: String(entry?.date ?? ""),
@@ -1007,11 +1081,7 @@ export function buildAttendanceByDate(attendance: any[] = []): Map<string, DayAt
 }
 
 /** Look up the recorded status of one course on one day. */
-export function statusForClass(
-  byDate: Map<string, DayAttendance>,
-  dayKey: string,
-  courseCode: string
-): string | null {
+export function statusForClass(byDate: Map<string, DayAttendance>, dayKey: string, courseCode: string): string | null {
   const record = byDate.get(dayKey)?.courses.find((c) => c.courseCode === courseCode);
   return record ? record.status : null;
 }
@@ -1021,12 +1091,7 @@ export function statusForClass(
 // ---------------------------------------------------------------------------
 
 export type LogStatus =
-  | "present"
-  | "absent"
-  | "morning half-day"
-  | "evening half-day"
-  | "partially absent"
-  | "partial od";
+  "present" | "absent" | "morning half-day" | "evening half-day" | "partially absent" | "partial od";
 
 export type AttendanceLogRow = {
   /** The raw `viewLink` date, kept so the notes tracker keeps matching. */
@@ -1081,7 +1146,7 @@ const LOG_STATUS_LABEL: Record<LogStatus, string> = {
 export function buildAttendanceLog(
   byDate: Map<string, DayAttendance>,
   startMinutes: (courseCode: string) => number | null,
-  now = new Date()
+  now = new Date(),
 ): AttendanceLogRow[] {
   const todayKey = dateKey(now);
   const isAbsent = (c: DayClassRecord) => c.status.toLowerCase() === "absent";
@@ -1094,23 +1159,14 @@ export function buildAttendanceLog(
     .map(([key, attendance]) => {
       // key is `YYYY-MM-DD`; slice-to-number because the Date ctor has no
       // (string, string, string) overload.
-      const dateObj = new Date(
-        Number(key.slice(0, 4)),
-        Number(key.slice(5, 7)) - 1,
-        Number(key.slice(8, 10))
-      );
+      const dateObj = new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, Number(key.slice(8, 10)));
       const weekday = WEEKDAY_SHORT[(dateObj.getDay() + 6) % 7];
 
       const needsNotes = attendance.courses.filter((c) => c.status.toLowerCase() !== "present");
-      const morning = attendance.courses.filter(
-        (c) => (startMinutes(c.courseCode) ?? 0) < 13 * 60
-      );
-      const evening = attendance.courses.filter(
-        (c) => (startMinutes(c.courseCode) ?? 0) >= 13 * 60
-      );
+      const morning = attendance.courses.filter((c) => (startMinutes(c.courseCode) ?? 0) < 13 * 60);
+      const evening = attendance.courses.filter((c) => (startMinutes(c.courseCode) ?? 0) >= 13 * 60);
 
-      const allMissed = (list: DayClassRecord[]) =>
-        list.length > 0 && list.every(isAbsent);
+      const allMissed = (list: DayClassRecord[]) => list.length > 0 && list.every(isAbsent);
       const noneMissed = (list: DayClassRecord[]) => !list.some(isAbsent);
 
       let status: LogStatus = "present";
@@ -1121,9 +1177,7 @@ export function buildAttendanceLog(
         if (morningClear && eveningClear) status = "absent";
         else if (morningClear && noneMissed(evening)) status = "morning half-day";
         else if (eveningClear && noneMissed(morning)) status = "evening half-day";
-        else status = attendance.courses.every((c) => isAbsent(c) || isOd(c))
-          ? "partial od"
-          : "partially absent";
+        else status = attendance.courses.every((c) => isAbsent(c) || isOd(c)) ? "partial od" : "partially absent";
       } else if (attendance.courses.some(isOd)) {
         status = "partial od";
       }
@@ -1194,14 +1248,18 @@ function resolveTrackedOds(courses: any[], tracked: Record<string, any> | undefi
   if (!tracked) return assigned;
 
   Object.values(tracked).forEach((t: any) => {
-    const known = String(t?.courseTitle ?? "").toLowerCase().trim();
+    const known = String(t?.courseTitle ?? "")
+      .toLowerCase()
+      .trim();
     if (!known) return;
 
     let best = -1;
     let bestScore = 0;
     courses.forEach((c, i) => {
       if (assigned[i]) return;
-      const title = String(c?.title ?? "").toLowerCase().trim();
+      const title = String(c?.title ?? "")
+        .toLowerCase()
+        .trim();
       if (!title) return;
       const score = title === known ? 3 : title.includes(known) || known.includes(title) ? 1 : 0;
       if (score > bestScore) {
@@ -1321,13 +1379,16 @@ function moodleEventsFor(moodle: any[], year: number, monthIndex: number, date: 
     out.push(
       makeEvent({
         kind: "assignment",
-        title: String(m.name ?? "").split("/").pop() || "Assignment",
+        title:
+          String(m.name ?? "")
+            .split("/")
+            .pop() || "Assignment",
         detail: due.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         dueAt: due,
         url: m.url,
         hidden: m.hidden,
         raw: m,
-      })
+      }),
     );
   });
   return out;
@@ -1376,7 +1437,7 @@ function examEventsFor(schedule: any, year: number, monthIndex: number, date: nu
           courseCode: s.courseCode,
           courseTitle: s.courseTitle,
           raw: s,
-        })
+        }),
       );
     });
   });
@@ -1384,13 +1445,7 @@ function examEventsFor(schedule: any, year: number, monthIndex: number, date: nu
   return out;
 }
 
-function odEventsFor(
-  od: any,
-  odTracker: Record<string, any>,
-  year: number,
-  monthIndex: number,
-  date: number
-) {
+function odEventsFor(od: any, odTracker: Record<string, any>, year: number, monthIndex: number, date: number) {
   const out: CalendarDayEvent[] = [];
   if (!Array.isArray(od)) return out;
 
@@ -1412,15 +1467,10 @@ function odEventsFor(
         makeEvent({
           kind: "od",
           title: c.title ?? "On-Duty",
-          detail:
-            status === "wasted"
-              ? "OD · wasted"
-              : status === "recovered"
-                ? "OD · recovered"
-                : "On-Duty",
+          detail: status === "wasted" ? "OD · wasted" : status === "recovered" ? "OD · recovered" : "On-Duty",
           hours: odWeight(c.type),
           raw: { day: dayOD, course: c, status },
-        })
+        }),
       );
     });
   });
@@ -1439,7 +1489,7 @@ function classEventsFor(record: DayAttendance | undefined) {
       courseTitle: c.courseTitle,
       absent: c.status.toLowerCase() === "absent",
       raw: c,
-    })
+    }),
   );
 }
 
@@ -1454,7 +1504,7 @@ function taskEventsFor(tasks: Task[], fullDate: Date) {
         dueAt: t.dueDate ? new Date(t.dueDate) : undefined,
         taskId: t.id,
         raw: t,
-      })
+      }),
     );
 }
 
@@ -1490,7 +1540,7 @@ function eventhubEventsFor(
   profileImageUrl: string | undefined,
   year: number,
   monthIndex: number,
-  date: number
+  date: number,
 ) {
   const out: CalendarDayEvent[] = [];
   (registrations ?? []).forEach((r) => {
@@ -1506,7 +1556,7 @@ function eventhubEventsFor(
         avatarUrl: profileImageUrl,
         eventhubId: r.eid,
         raw: r,
-      })
+      }),
     );
   });
   return out;
@@ -1529,7 +1579,7 @@ function decideDayType(
   vtop: RawCalendarEvent[],
   events: CalendarDayEvent[],
   attendance: DayAttendance,
-  published: boolean
+  published: boolean,
 ): DayType {
   if (vtop.some(isHolidayEvent)) return "holiday";
   if (vtop.some(isNonInstructionalEvent)) return "nonInstructional";
@@ -1572,102 +1622,184 @@ export function buildEnrichedCalendars(sources: CalendarSources): CalendarMonthM
   } = sources;
   const attendanceByDate = buildAttendanceByDate(attendance);
 
-  return asCalendarArray(sources.calendars)
-    .map((cal, index) => {
-      const { monthIndex, year } = parseCalendarMonth(cal);
-      const rawDays: any[] = Array.isArray(cal?.days) ? cal.days : [];
+  return withNoClassReasons(
+    asCalendarArray(sources.calendars)
+      .map((cal, index) => {
+        const { monthIndex, year } = parseCalendarMonth(cal);
+        const rawDays: any[] = Array.isArray(cal?.days) ? cal.days : [];
 
-      // Trust the calendar's own day count only when it is *longer* than a real
-      // month, and trust a short `days` array only when it is clearly a full
-      // month. The old page used `rawDays.length` unconditionally, so a payload
-      // that listed three days rendered a three-day month and every later date
-      // in the semester silently vanished from the grid.
-      const realLength = new Date(year, monthIndex + 1, 0).getDate();
-      const declared = Number(cal?.totalDays);
-      const totalDays = Math.max(
-        realLength,
-        Number.isFinite(declared) && declared > realLength ? declared : 0,
-        rawDays.length >= 28 ? rawDays.length : 0
-      );
-
-      const days: CalendarDayModel[] = [];
-
-      for (let date = 1; date <= totalDays; date += 1) {
-        const fullDate = new Date(year, monthIndex, date);
-        const key = dateKey(fullDate);
-        const dayRecord = attendanceByDate.get(key);
-
-        const rawDay = rawDays.find((d) => Number(d?.date) === date);
-        const vtop: RawCalendarEvent[] = Array.isArray(rawDay?.events) ? rawDay.events : [];
-        // De-duplicate by kind + title: VTOP repeats a course across the theory
-        // and lab halves of an embedded course, and the same holiday shows up
-        // under both `text` and `category` on some months.
-        const calendarEvents = Array.from(
-          new Map(
-            vtop
-              .filter(Boolean)
-              .map((e) => {
-                const ev = classify(e);
-                return [`${ev.kind}|${ev.title}`, ev];
-              })
-          ).values()
+        // Trust the calendar's own day count only when it is *longer* than a real
+        // month, and trust a short `days` array only when it is clearly a full
+        // month. The old page used `rawDays.length` unconditionally, so a payload
+        // that listed three days rendered a three-day month and every later date
+        // in the semester silently vanished from the grid.
+        const realLength = new Date(year, monthIndex + 1, 0).getDate();
+        const declared = Number(cal?.totalDays);
+        const totalDays = Math.max(
+          realLength,
+          Number.isFinite(declared) && declared > realLength ? declared : 0,
+          rawDays.length >= 28 ? rawDays.length : 0,
         );
 
-        const events = [
-          ...examEventsFor(schedule, year, monthIndex, date),
-          ...moodleEventsFor(moodle, year, monthIndex, date),
-          ...taskEventsFor(tasks, fullDate),
-          ...odEventsFor(od, odTracker, year, monthIndex, date),
-          ...eventhubEventsFor(registeredEvents, profileImageUrl, year, monthIndex, date),
-          ...classEventsFor(dayRecord),
-          ...calendarEvents,
-        ].sort((a, b) => a.priority - b.priority || a.title.localeCompare(b.title));
+        const days: CalendarDayModel[] = [];
 
-        const attendanceForDay = dayRecord ?? emptyAttendance();
-        const dueTasks = tasks.filter((t) => t.status !== "done" && isDueOnDay(t.dueDate, fullDate));
+        for (let date = 1; date <= totalDays; date += 1) {
+          const fullDate = new Date(year, monthIndex, date);
+          const key = dateKey(fullDate);
+          const dayRecord = attendanceByDate.get(key);
 
-        days.push({
-          date,
-          fullDate,
-          dateKey: key,
-          weekday: WEEKDAY_SHORT[(fullDate.getDay() + 6) % 7],
-          // A reschedule, when the college published one for this date. Read
-          // from the *raw* VTOP entries rather than the classified events: the
-          // classifier deliberately drops the "Instructional Day Order" prefix to
-          // make a readable title, and the day it names is exactly the part that
-          // got dropped.
-          dayOrder: parseDayOrder(vtop),
-          // Decided before the fold: a day carrying a paper is a shortened list
-          // either way, and whether that paper is nested under a milestone does
-          // not change what kind of day it is.
-          dayType: decideDayType(vtop, events, attendanceForDay, rawDay !== undefined),
-          events: foldPapersIntoMilestones(events),
-          attendance: attendanceForDay,
-          taskCount: dueTasks.length,
+          const rawDay = rawDays.find((d) => Number(d?.date) === date);
+          const vtop: RawCalendarEvent[] = Array.isArray(rawDay?.events) ? rawDay.events : [];
+          // De-duplicate by kind + title: VTOP repeats a course across the theory
+          // and lab halves of an embedded course, and the same holiday shows up
+          // under both `text` and `category` on some months.
+          const calendarEvents = Array.from(
+            new Map(
+              vtop.filter(Boolean).map((e) => {
+                const ev = classify(e);
+                return [`${ev.kind}|${ev.title}`, ev];
+              }),
+            ).values(),
+          );
+
+          // A bare "Holiday / General" entry next to a named one ("Winter
+          // Vacation"): the holiday takes the name, so the cell says why
+          // instead of "General +1".
+          const generic = calendarEvents.find((e) => e.kind === "holiday" && GENERIC_DAY_TITLE.test(e.title));
+          const named = calendarEvents.find(
+            (e) => e !== generic && !GENERIC_DAY_TITLE.test(e.title) && (e.kind === "event" || e.kind === "holiday"),
+          );
+          if (generic && named) {
+            generic.title = named.title;
+            calendarEvents.splice(calendarEvents.indexOf(named), 1);
+          }
+
+          const events = [
+            ...examEventsFor(schedule, year, monthIndex, date),
+            ...moodleEventsFor(moodle, year, monthIndex, date),
+            ...taskEventsFor(tasks, fullDate),
+            ...odEventsFor(od, odTracker, year, monthIndex, date),
+            ...eventhubEventsFor(registeredEvents, profileImageUrl, year, monthIndex, date),
+            ...classEventsFor(dayRecord),
+            ...calendarEvents,
+          ].sort((a, b) => a.priority - b.priority || a.title.localeCompare(b.title));
+
+          const attendanceForDay = dayRecord ?? emptyAttendance();
+          const dueTasks = tasks.filter((t) => t.status !== "done" && isDueOnDay(t.dueDate, fullDate));
+
+          days.push({
+            date,
+            fullDate,
+            dateKey: key,
+            weekday: WEEKDAY_SHORT[(fullDate.getDay() + 6) % 7],
+            // A reschedule, when the college published one for this date. Read
+            // from the *raw* VTOP entries rather than the classified events: the
+            // classifier deliberately drops the "Instructional Day Order" prefix to
+            // make a readable title, and the day it names is exactly the part that
+            // got dropped.
+            dayOrder: parseDayOrder(vtop),
+            // Decided before the fold: a day carrying a paper is a shortened list
+            // either way, and whether that paper is nested under a milestone does
+            // not change what kind of day it is.
+            dayType: decideDayType(vtop, events, attendanceForDay, rawDay !== undefined),
+            events: foldPapersIntoMilestones(events),
+            attendance: attendanceForDay,
+            taskCount: dueTasks.length,
+          });
+        }
+
+        // `working` is "has classes" — instructional plus shortened, exam days
+        // excluded. `holiday` counts days the college is shut, so a non-instructional
+        // working day lands in `other`: it is neither of those two things.
+        const summary = { total: days.length, working: 0, holiday: 0, other: 0 };
+        days.forEach((d) => {
+          if (hasClasses(d)) summary.working += 1;
+          else if (d.dayType === "holiday") summary.holiday += 1;
+          else summary.other += 1;
         });
+
+        return {
+          id: `${year}-${monthIndex}-${index}`,
+          label: monthLabel(monthIndex, year),
+          shortLabel: monthLabel(monthIndex, year, true),
+          monthIndex,
+          year,
+          days,
+          summary,
+        };
+      })
+      // Year first: sorting by month first put Dec 2025 after Apr 2026 in a
+      // Winter semester, so the calendar opened on the wrong month.
+      .sort((a, b) => a.year - b.year || a.monthIndex - b.monthIndex),
+  );
+}
+
+/** VTOP's own words when it gives any beyond the bare day type. */
+function vtopReason(day: CalendarDayModel): string | undefined {
+  // VTOP wraps the bare day type in brackets, "(No Instructional Day)": that
+  // is the type again, not a reason.
+  const bare = (t?: string) =>
+    (t || "")
+      .replace(/[()[\]]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  const isTypeOnly = (t: string) => !t || /^(no )?instructional day$|^general$|^working day$/i.test(t);
+  for (const e of day.events) {
+    if (e.kind !== "working") continue;
+    const t = bare(e.title);
+    if (!isTypeOnly(t)) return t;
+    const d = bare(e.detail);
+    if (!isTypeOnly(d)) return d;
+  }
+  return undefined;
+}
+
+/**
+ * Fill `noClassReason` on every no-class, college-open day. Needs the whole
+ * semester to know where teaching starts and ends.
+ */
+export function withNoClassReasons(months: CalendarMonthModel[]): CalendarMonthModel[] {
+  const teaching = months
+    .flatMap((m) => m.days)
+    .filter((d) => d.dayType === "instructional" || d.dayType === "semiholiday")
+    .map((d) => d.dateKey)
+    .sort();
+  const first = teaching[0];
+  const last = teaching[teaching.length - 1];
+  const listed = months
+    .flatMap((m) => m.days)
+    .filter((d) => d.dayType !== "other")
+    .map((d) => d.dateKey)
+    .sort();
+  const lastListed = listed[listed.length - 1];
+  for (const m of months) {
+    for (const d of m.days) {
+      const weekday = d.fullDate.getDay();
+      const weekend = weekday === 0 || weekday === 6;
+      if (d.dayType === "other") {
+        // Not in VTOP's calendar at all. Mostly weekends VTOP leaves out.
+        d.noClassReason = weekend
+          ? "Weekend"
+          : lastListed && d.dateKey > lastListed
+            ? "VTOP hasn't published this part of the calendar yet"
+            : "VTOP's calendar skips this day";
+        continue;
       }
-
-  // `working` is "has classes" — instructional plus shortened, exam days
-  // excluded. `holiday` counts days the college is shut, so a non-instructional
-  // working day lands in `other`: it is neither of those two things.
-  const summary = { total: days.length, working: 0, holiday: 0, other: 0 };
-  days.forEach((d) => {
-    if (hasClasses(d)) summary.working += 1;
-    else if (d.dayType === "holiday") summary.holiday += 1;
-    else summary.other += 1;
-  });
-
-      return {
-        id: `${year}-${monthIndex}-${index}`,
-        label: monthLabel(monthIndex, year),
-        shortLabel: monthLabel(monthIndex, year, true),
-        monthIndex,
-        year,
-        days,
-        summary,
-      };
-    })
-    .sort((a, b) => a.monthIndex - b.monthIndex || a.year - b.year);
+      if (d.dayType !== "nonInstructional") continue;
+      d.noClassReason =
+        vtopReason(d) ??
+        (examsOn(d).length > 0
+          ? "Exam day"
+          : first && d.dateKey < first
+            ? "Before classes start"
+            : last && d.dateKey > last
+              ? "After the last teaching day (exams and break)"
+              : weekend
+                ? "Weekend, no make-up classes"
+                : "VTOP marks it a no-teaching day but doesn't say why (often registration, add/drop or exam prep)");
+    }
+  }
+  return months;
 }
 
 /**
@@ -1685,21 +1817,18 @@ export function buildEnrichedCalendars(sources: CalendarSources): CalendarMonthM
  */
 export function activeMonthIndex(months: CalendarMonthModel[]): number {
   const now = new Date();
-  const current = months.findIndex(
-    (m) => m.monthIndex === now.getMonth() && m.year === now.getFullYear()
-  );
+  const current = months.findIndex((m) => m.monthIndex === now.getMonth() && m.year === now.getFullYear());
   if (current !== -1) return current;
 
   const next = months.findIndex(
-    (m) => m.year > now.getFullYear() ||
-      (m.year === now.getFullYear() && m.monthIndex >= now.getMonth())
+    (m) => m.year > now.getFullYear() || (m.year === now.getFullYear() && m.monthIndex >= now.getMonth()),
   );
   return next === -1 ? Math.max(0, months.length - 1) : next;
 }
 
 export function findDay(
   months: CalendarMonthModel[],
-  dayKeyValue: string
+  dayKeyValue: string,
 ): { month: CalendarMonthModel; day: CalendarDayModel } | null {
   for (const month of months) {
     const day = month.days.find((d) => d.dateKey === dayKeyValue);
