@@ -244,7 +244,9 @@ export default function DayDetailSheet({
       : day.dayType === "holiday"
         ? "Holiday · college closed"
         : day.dayType === "nonInstructional"
-          ? "No classes · college open"
+          ? day.noClassReason
+            ? `No classes · ${day.noClassReason}`
+            : "No classes · college open"
           : "No classes"
     : attendance.held > 0
       ? `${attendance.held} class${attendance.held === 1 ? "" : "es"} · ${attendance.present} present${
@@ -591,34 +593,39 @@ function EventSection({
   /** Line under the header — e.g. why the timetable is absent. */
   note?: string;
 }) {
+  // VTOP's generic day-type rows ("General", "Holiday") say nothing the header
+  // does not; the named event beside them carries the reason.
+  const shown = events.filter((e) => !/^(general|holiday|other)$/i.test(e.title.trim()));
   return (
     <section className="space-y-2.5">
-      <SectionHeader icon={icon} title={title} count={events.length} />
+      <SectionHeader icon={icon} title={title} count={shown.length} />
       {note ? <p className="px-1 -mt-1 text-sm font-medium text-zinc-500 dark:text-zinc-400">{note}</p> : null}
-      <ListShell>
-        {events.map((event, i) => (
-          <div key={`${event.kind}-${event.title}-${i}`}>
-            <EventRow event={event} />
-            {event.papers?.length ? (
-              <div className="border-t border-zinc-100 dark:border-zinc-800/80 bg-zinc-50/50 dark:bg-zinc-900/30">
-                {event.papers.map((paper, j) => (
-                  <div key={`${paper.title}-${j}`} className="flex items-center gap-3 py-2.5 pl-8 pr-4">
-                    <ToneDot tone="amber" />
-                    <div className={TEXT_BLOCK}>
-                      <ListRowText
-                        title={paper.title}
-                        titleTag="h4"
-                        subtitle={paper.detail}
-                        className="[&_p:first-child]:text-sm"
-                      />
+      {shown.length === 0 ? null : (
+        <ListShell>
+          {shown.map((event, i) => (
+            <div key={`${event.kind}-${event.title}-${i}`}>
+              <EventRow event={event} />
+              {event.papers?.length ? (
+                <div className="border-t border-zinc-100 dark:border-zinc-800/80 bg-zinc-50/50 dark:bg-zinc-900/30">
+                  {event.papers.map((paper, j) => (
+                    <div key={`${paper.title}-${j}`} className="flex items-center gap-3 py-2.5 pl-8 pr-4">
+                      <ToneDot tone="amber" />
+                      <div className={TEXT_BLOCK}>
+                        <ListRowText
+                          title={paper.title}
+                          titleTag="h4"
+                          subtitle={paper.detail}
+                          className="[&_p:first-child]:text-sm"
+                        />
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            ) : null}
-          </div>
-        ))}
-      </ListShell>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ))}
+        </ListShell>
+      )}
     </section>
   );
 }
