@@ -714,3 +714,9 @@ html.has-stored-session .opening-screen-fallback {
     font-size: 17px;
   }
 }
+
+/* The campus horizon at the bottom of the About hero: fades in from the card. */
+.about-campus {
+  mask-image: linear-gradient(to bottom, transparent, #000 60%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 60%);
+}
