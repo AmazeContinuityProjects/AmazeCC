@@ -24,8 +24,7 @@ export function isAuthError(e: unknown): e is AuthError {
 
 export function toEngineError(e: unknown): EngineError {
   if (e instanceof AuthError) return { kind: "auth", domain: e.domain, message: e.message };
-  if (e instanceof TransientError)
-    return { kind: "transient", message: e.message, retryAfterMs: e.retryAfterMs };
+  if (e instanceof TransientError) return { kind: "transient", message: e.message, retryAfterMs: e.retryAfterMs };
   if (e && typeof e === "object" && "name" in e && (e as { name?: string }).name === "AbortError")
     return { kind: "aborted" };
   return { kind: "unknown", message: e instanceof Error ? e.message : String(e) };
@@ -37,11 +36,7 @@ export function toEngineError(e: unknown): EngineError {
  * persisted or displayed as if it were real data.
  */
 export function assertApiSuccess(result: unknown, label: string): void {
-  if (
-    result &&
-    typeof result === "object" &&
-    (result as { success?: unknown }).success === false
-  ) {
+  if (result && typeof result === "object" && (result as { success?: unknown }).success === false) {
     const r = result as { message?: unknown; error?: unknown };
     const detail =
       typeof r.message === "string" && r.message
@@ -92,6 +87,24 @@ export function isAuthFailMessage(msg?: string): boolean {
  * there. `null` means this is not a sign-in failure at all.
  */
 export type AuthFailureKind = "bad-credentials" | "unknown";
+
+/**
+ * VTOP rejected the captcha our API server solved on the student's behalf.
+ *
+ * This is a server-side failure, not a wrong password: the fix is to retry,
+ * never to send the student to VTOP to change credentials. Matched narrowly
+ * (captcha word + a rejection word) so a plain "Captcha required" stays a
+ * generic sign-in failure.
+ */
+export function isCaptchaFailMessage(msg?: string): boolean {
+  if (!msg) return false;
+  if (!/captcha/i.test(msg)) return false;
+  return /(invalid|incorrect|wrong|failed|failure|mismatch|expired|rejected|not\s+match|does\s+not\s+match)/i.test(msg);
+}
+
+/** Wording shown in the sync sheet when the captcha solve was rejected. */
+export const CAPTCHA_REJECTED_MESSAGE =
+  "Our server sent VTOP a wrong captcha. That's on us, not your password - please try again.";
 
 /**
  * Phrasing that names the username or password as the wrong one. These are
