@@ -263,14 +263,19 @@ const KIND_LABEL: Record<EventKind, string> = {
   event: "Event",
 };
 
-/** What the month grid draws, in legend order. */
+/**
+ * What the month grid draws, in legend order.
+ *
+ * The cell's colour already says class day / exam / holiday, so the dots are
+ * only what is worth knowing on top of it: a miss, a deadline, on-duty, an
+ * event. Milestones get no dot (their teal read as the class colour in dark
+ * mode); they read in words in the day sheet.
+ */
 export const LEGEND_ITEMS = [
-  { tone: KIND_TONE.class, label: "Class" },
-  { tone: KIND_TONE.exam, label: "Exam" },
-  { tone: KIND_TONE.assignment, label: "Assignment" },
-  { tone: KIND_TONE.milestone, label: "Milestone" },
-  { tone: KIND_TONE.od, label: "OD" },
-  { tone: KIND_TONE.holiday, label: "Holiday" },
+  { tone: "red", label: "Absent" },
+  { tone: KIND_TONE.assignment, label: "Assignment due" },
+  { tone: KIND_TONE.od, label: "On duty" },
+  { tone: KIND_TONE.event, label: "Event" },
 ] as const;
 
 /**

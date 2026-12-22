@@ -1,16 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useAtom, useAtomValue } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import {
   BookOpen,
   Calendar as CalendarIcon,
+  ChevronLeft,
   ChevronRight,
   Clock,
   Download,
   FileText,
   RefreshCcw,
   Sparkles,
+  Gauge,
+  BadgeCheck,
 } from "lucide-react";
 import {
   AvatarDot,
@@ -59,7 +62,13 @@ import { canonicalSeriesName } from "@/lib/examSeries";
 import { cycleTaskStatus, createTask, migrateCustomHomework } from "@/lib/tasksStorage";
 import { registeredEventsAtom, tasksAtom } from "@/store/dataAtoms";
 import { settingsAtom } from "@/store/settingsAtoms";
-import { isReloadingAtom, unifiedAcademicsAtom } from "@/store";
+import {
+  activeAttendanceSubTabAtom,
+  activeTabAtom,
+  activeToolsSubTabAtom,
+  isReloadingAtom,
+  unifiedAcademicsAtom,
+} from "@/store";
 import type { NormalizedCourse } from "@/types/course";
 import { shouldShowProfilePhoto } from "@/lib/settingsVisibility";
 import { storage } from "@/lib/storage";
@@ -101,12 +110,6 @@ const CALENDAR_OPTIONS = (Object.keys(CALENDAR_TYPES) as CalendarTypeKey[]).map(
   label: CALENDAR_TYPES[key],
 }));
 
-/**
- * A lab's percentage in the course carousel, kept distinct from its theory
- * half's because the two are separate attendance records with separate
- * requirements — collapsing them into one number is the thing this carousel
- * exists to stop.
- */
 /** A row in the Upcoming list — one date, and everything happening on it. */
 type UpcomingItem = {
   /** Unique across the list, and stable enough to key a React list on. */
@@ -236,6 +239,9 @@ export default function CalendarSubpage({
   }, []);
   const [reloading, setReloading] = useState(false);
   const globalReloading = useAtomValue(isReloadingAtom);
+  const setActiveTab = useSetAtom(activeTabAtom);
+  const setActiveToolsSubTab = useSetAtom(activeToolsSubTabAtom);
+  const setActiveAttendanceSubTab = useSetAtom(activeAttendanceSubTabAtom);
   const registeredEvents = useAtomValue(registeredEventsAtom);
   const settings = useAtomValue(settingsAtom);
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
@@ -459,6 +465,12 @@ export default function CalendarSubpage({
 
   const openDay = useCallback((day: CalendarDayModel) => setSelected(day), []);
 
+  /** Straight to the skip predictor (it was only reachable from the Tools hub). */
+  const openPredictor = useCallback(() => {
+    setActiveToolsSubTab("attendance-predictor");
+    setActiveTab("tools");
+  }, [setActiveToolsSubTab, setActiveTab]);
+
   /**
    * Open a log row.
    *
@@ -604,41 +616,73 @@ export default function CalendarSubpage({
 
   return (
     <PageShell {...shellProps}>
-      {/* ── Month grid ──
-          "Today" lives in this header as an action, not as a third stat card.
-          It was a tile, and two tiles plus a carousel is three cards competing
-          over the same reading time; today is also the one thing on this page
-          that is a link rather than a measurement, so it belongs with the grid
-          it jumps into. */}
-      <div className={TILE_CARD} style={{ contentVisibility: "auto", containIntrinsicSize: "560px" }}>
-        <SectionHeader
-          icon={CalendarIcon}
-          title={activeMonth.label}
-          count={activeMonth.summary.total}
-          right={
-            today ? (
-              <button
-                type="button"
-                onClick={() => openDay(today)}
-                title="Open today"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-11 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 active:bg-zinc-300 dark:active:bg-zinc-600 transition-colors cursor-pointer shrink-0"
-              >
-                <ToneDot tone={todayTone(today)} size="md" />
-                <span className="text-xs font-bold">{todaySummary(today, dayCardsMap)}</span>
-                <ChevronRight className="w-3 h-3" />
-              </button>
-            ) : null
-          }
-        />
+      {/* Skip predictor and On-duty at the top, where they are noticed; a
+          compact pair, not two full rows. */}
+      <div className="grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          onClick={openPredictor}
+          className="flex min-h-14 cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-200 bg-white px-3 text-left shadow-sm transition-all active:scale-[0.99] dark:border-zinc-800 dark:bg-zinc-950"
+        >
+          <Gauge className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
+          <span className="min-w-0">
+            <span className="block text-sm font-extrabold leading-tight text-zinc-900 dark:text-white">Skip plan</span>
+            <span className="block text-xs text-zinc-500 dark:text-zinc-400">Classes you can skip</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveAttendanceSubTab("od")}
+          className="flex min-h-14 cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-200 bg-white px-3 text-left shadow-sm transition-all active:scale-[0.99] dark:border-zinc-800 dark:bg-zinc-950"
+        >
+          <BadgeCheck className="h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400" aria-hidden />
+          <span className="min-w-0">
+            <span className="block text-sm font-extrabold leading-tight text-zinc-900 dark:text-white">On-duty</span>
+            <span className="block text-xs text-zinc-500 dark:text-zinc-400">Hours and records</span>
+          </span>
+        </button>
+      </div>
 
-        {/* Its own row, not the section header's `right` slot: that slot is
-            shrink-0, and a native select is ~256px, which on a 360px phone
-            leaves the month name about sixty pixels. */}
-        <div className="mt-3 flex items-center gap-2">
-          <span className={`shrink-0 ${MICRO_LABEL}`}>Programme</span>
-          <div className={TEXT_BLOCK}>
-            <SelectField value={type} onChange={handleTypeChange} options={CALENDAR_OPTIONS} />
+      {/* ── Month grid, first on the page: the calendar is the most important
+          part. One header row: ‹ month › and Today; the programme picker sits
+          under the grid. ── */}
+      <div className={TILE_CARD} style={{ contentVisibility: "auto", containIntrinsicSize: "560px" }}>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => handleMonthChange(Math.max(0, effectiveIndex - 1))}
+              disabled={effectiveIndex <= 0}
+              aria-label="Previous month"
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 disabled:opacity-30 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              <ChevronLeft className="h-4 w-4" aria-hidden />
+            </button>
+            <h2 className="truncate text-base font-black uppercase leading-none text-zinc-900 dark:text-white sm:text-lg">
+              {activeMonth.label}
+            </h2>
+            <button
+              type="button"
+              onClick={() => handleMonthChange(Math.min(months.length - 1, effectiveIndex + 1))}
+              disabled={effectiveIndex >= months.length - 1}
+              aria-label="Next month"
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 disabled:opacity-30 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              <ChevronRight className="h-4 w-4" aria-hidden />
+            </button>
           </div>
+          {today ? (
+            <button
+              type="button"
+              onClick={() => openDay(today)}
+              title={todaySummary(today, dayCardsMap)}
+              aria-label={`Open today: ${todaySummary(today, dayCardsMap)}`}
+              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-100 px-2.5 text-xs font-bold uppercase tracking-wider text-zinc-700 cursor-pointer dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+            >
+              <ToneDot tone={todayTone(today)} size="md" />
+              Today
+            </button>
+          ) : null}
         </div>
 
         <div className="mt-3">
@@ -648,7 +692,15 @@ export default function CalendarSubpage({
             onMonthChange={handleMonthChange}
             onSelectDay={openDay}
             selectedDateKey={selected?.dateKey ?? null}
+            showMonthTabs={false}
           />
+        </div>
+
+        <div className="mt-3 flex items-center gap-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+          <span className={`shrink-0 ${MICRO_LABEL}`}>Programme</span>
+          <div className="min-w-0 flex-1">
+            <SelectField value={type} onChange={handleTypeChange} options={CALENDAR_OPTIONS} />
+          </div>
         </div>
       </div>
 
@@ -662,7 +714,21 @@ export default function CalendarSubpage({
       <section className="space-y-2.5">
         <SectionHeader icon={Sparkles} title="Upcoming" count={upcoming.length} />
         {upcoming.length === 0 ? (
-          <EmptyPanel variant="dashed" title="Nothing scheduled ahead." />
+          // A next step, not a dead end.
+          <EmptyPanel
+            variant="dashed"
+            title="Nothing scheduled ahead."
+            description="Add a deadline or test and it shows up here and on the calendar."
+            action={
+              <button
+                type="button"
+                onClick={() => setTaskSheetOpen(true)}
+                className="inline-flex min-h-11 items-center rounded-lg border border-zinc-200 bg-zinc-100 px-4 text-xs font-bold uppercase tracking-wider text-zinc-700 cursor-pointer active:scale-[0.985] dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+              >
+                Add a task
+              </button>
+            }
+          />
         ) : (
           <ListShell>
             {upcoming.map((item) => (
