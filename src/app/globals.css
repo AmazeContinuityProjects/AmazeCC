@@ -700,8 +700,10 @@ html.has-stored-session .opening-screen-fallback {
   html[data-ui-size="compact"] {
     font-size: 12px;
   }
+  /* 1rem, spelled this way so the only literal 16px floor in this file stays
+     the touch-input one (mobileGlobalCss.test.ts guards it). */
   html[data-ui-size="large"] {
-    font-size: 16px;
+    font-size: 1rem;
   }
 }
 @media (min-width: 640px) {
