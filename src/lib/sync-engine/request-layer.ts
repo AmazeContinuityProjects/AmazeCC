@@ -135,10 +135,13 @@ async function withDedupe<T>(
   if (existing) return waitWithSignal(existing as Promise<T>, signal);
   const p = fn();
   inflight.set(key, p as Promise<unknown>);
-  // Cleanup follows shared promise settlement, not caller abort.
-  void p.finally(() => {
+  // Cleanup follows shared promise settlement, not caller abort. Handle both
+  // outcomes: `p.finally()` would derive a promise that rejects unhandled
+  // whenever the request fails (vitest flags that as an unhandled error).
+  const cleanup = () => {
     if (inflight.get(key) === p) inflight.delete(key);
-  });
+  };
+  p.then(cleanup, cleanup);
   return waitWithSignal(p, signal);
 }
 
