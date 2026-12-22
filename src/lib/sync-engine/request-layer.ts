@@ -32,6 +32,9 @@ async function fetchWithTimeout(url: string, options: RequestInit, timeoutMs = D
   }
 }
 import { resolveOperation, isFailoverStatus } from "../apis/registry";
+import type { ApiAuth } from "../apis/types";
+import { dpopProof } from "../dpop";
+import { getValidAccessToken } from "../oauth2";
 import { AuthError, TransientError, sleep, backoff, isAuthFailMessage } from "./errors";
 import type { AuthDomain } from "./types";
 
@@ -100,7 +103,12 @@ export function resetActiveSignal(): AbortSignal {
   return activeAbortController.signal;
 }
 
-type ResolvedMount = { url: string; method: "GET" | "POST" | "PATCH" };
+type ResolvedMount = {
+  url: string;
+  method: "GET" | "POST" | "PATCH";
+  /** What the route itself asks for, when it says. */
+  auth?: ApiAuth;
+};
 
 function waitWithSignal<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
   if (!signal) return promise;
@@ -176,6 +184,13 @@ function maybeThrowAuthFail(json: any, auth: "vtop" | "eventhub" | "amazeId" | "
   }
 }
 
+/** Sign the request with the student's Amaze ID. Signed-out students send nothing. */
+async function amazeIdHeaders(method: string, url: string): Promise<Record<string, string>> {
+  const token = await getValidAccessToken().catch(() => null);
+  if (!token) return {};
+  return { Authorization: `DPoP ${token}`, DPoP: await dpopProof(method, url, token) };
+}
+
 async function runMountChain(opts: {
   mounts: ResolvedMount[];
   pathLabel: string;
@@ -203,7 +218,11 @@ async function runMountChain(opts: {
     const mount = mounts[Math.min(mountIndex, mounts.length - 1)];
     try {
       const actualMethod = (mount.method || opts.method) as "GET" | "POST" | "PATCH";
-      const headers: Record<string, string> = { ...(opts.headers || {}) };
+      const headers: Record<string, string> = {
+        ...(opts.headers || {}),
+        // A proof fits one method and URL and works once, so each attempt needs its own.
+        ...(opts.auth === "amazeId" || mount.auth === "amazeId" ? await amazeIdHeaders(actualMethod, mount.url) : {}),
+      };
       let body: BodyInit | undefined;
       if ((actualMethod === "POST" || actualMethod === "PATCH") && opts.body !== undefined) {
         if (opts.body instanceof FormData) body = opts.body;
@@ -284,7 +303,11 @@ async function runMountChain(opts: {
 export async function request(path: string, body?: unknown, opts: RequestOpts = {}): Promise<any> {
   const method = opts.method ?? "POST";
   const auth = opts.auth ?? "vtop";
-  const mounts = resolveOperation(path, auth).map((r) => ({ url: r.url, method: r.method }));
+  const mounts = resolveOperation(path, auth).map((r) => ({
+    url: r.url,
+    method: r.method,
+    auth: r.route?.auth,
+  }));
   const dedupeKey = opts.dedupeKey ?? `${method}:${path}:${JSON.stringify(body ?? "")}`;
   const callerSignal = opts.signal ?? getActiveSignal();
   return withDedupe(
@@ -379,6 +402,7 @@ export async function apiRequest(path: string, opts: ApiOptions = {}): Promise<a
   ).map((r: any) => ({
     url: withQuery(r.url, opts.query),
     method: (r.route?.method ?? method) as "GET" | "POST" | "PATCH",
+    auth: r.route?.auth as ApiAuth | undefined,
   }));
   const dedupeKey = `${method}:${clean}:${JSON.stringify(opts.query ?? "")}:${JSON.stringify(opts.body ?? "")}:${auth}`;
   return withDedupe(
