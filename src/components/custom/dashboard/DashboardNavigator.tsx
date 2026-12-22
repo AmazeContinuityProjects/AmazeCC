@@ -7,6 +7,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useTransition,
   type ReactNode,
   type SetStateAction,
 } from "react";
@@ -61,10 +62,16 @@ export function DashboardNavigatorProvider({ children }: { children: ReactNode }
   const [activeMoreSubTab, setActiveMoreSubTab] = useAtom(activeMoreSubTabAtom);
   const [activeProfileSubTab, setActiveProfileSubTab] = useAtom(activeProfileSubTabAtom);
   const [hostelActiveSubTab, setHostelActiveSubTab] = useAtom(hostelActiveSubTabAtom);
+  // Tab content mounts a whole screen synchronously; as a transition React
+  // keeps the tapped control responsive and can interrupt the render, which is
+  // what removes the input hitch on slower phones.
+  const [, startTransition] = useTransition();
   const selectTab = useCallback(
     (tab: string) => {
-      if (tab === activeTab) setActivePageResetKey((key) => key + 1);
-      setActiveTab(tab);
+      startTransition(() => {
+        if (tab === activeTab) setActivePageResetKey((key) => key + 1);
+        setActiveTab(tab);
+      });
     },
     [activeTab, setActiveTab],
   );
