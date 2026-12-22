@@ -691,3 +691,24 @@ html.has-stored-session .opening-screen-fallback {
     filter: none;
   }
 }
+
+/* Display size (Settings -> Appearance, html[data-ui-size]).
+   Sizes are rem-based, so one root change scales text, spacing and controls
+   together. Only the explicit choices change the root; the default stays the
+   browser's. */
+@media (max-width: 639px) {
+  html[data-ui-size="compact"] {
+    font-size: 12px;
+  }
+  html[data-ui-size="large"] {
+    font-size: 16px;
+  }
+}
+@media (min-width: 640px) {
+  html[data-ui-size="compact"] {
+    font-size: 14px;
+  }
+  html[data-ui-size="large"] {
+    font-size: 17px;
+  }
+}

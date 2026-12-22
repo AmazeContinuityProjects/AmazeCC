@@ -39,7 +39,7 @@ describe("ProfilePage navigation settings", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Mobile & Navigation/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Bottom bar & notifications/ }));
 
     expect(screen.getByText("Mobile Bottom Navigation Bar")).toBeTruthy();
     expect(screen.queryByText("Compact Mobile Header")).toBeNull();
