@@ -188,7 +188,9 @@ function maybeThrowAuthFail(json: any, auth: "vtop" | "eventhub" | "amazeId" | "
 async function amazeIdHeaders(method: string, url: string): Promise<Record<string, string>> {
   const token = await getValidAccessToken().catch(() => null);
   if (!token) return {};
-  return { Authorization: `DPoP ${token}`, DPoP: await dpopProof(method, url, token) };
+  // htu is the URI without query or fragment (RFC 9449), matching the API check.
+  const htu = url.split(/[?#]/)[0];
+  return { Authorization: `DPoP ${token}`, DPoP: await dpopProof(method, htu, token) };
 }
 
 async function runMountChain(opts: {

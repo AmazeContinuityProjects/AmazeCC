@@ -90,7 +90,10 @@ export async function dpopProof(method: string, url: string, accessToken?: strin
   const payload: Record<string, string | number> = {
     jti: b64url(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))),
     htm: method.toUpperCase(),
-    htu: url,
+    // RFC 9449: htu is the HTTP URI without query or fragment. The API checks
+    // it against origin+pathname, so keeping ?query here makes every proof for
+    // a queried request fail.
+    htu: url.split(/[?#]/)[0],
     iat: Math.floor(Date.now() / 1000),
   };
   if (accessToken) {
