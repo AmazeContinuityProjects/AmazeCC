@@ -143,6 +143,18 @@ export function RegistrationModalContent({ creds, onClose }: { creds: any; onClo
   );
 }
 
+/**
+ * VTOP bank-info forms mix real bank data with session internals and form
+ * plumbing (CSRF token, authorized ID, upload widgets, a duplicate account
+ * number field). These labels are never shown in the status modal.
+ */
+const TECHNICAL_BANK_LABEL = /csrf|authorized\s*id|^re-?enter|^bank details$|upload|passbook/i;
+
+const isTechnicalBankField = (label: string) => TECHNICAL_BANK_LABEL.test(label.trim());
+
+/** A bare flag ("true", "Yes", ...) is not information worth a row. */
+const isBareBoolean = (value: string) => /^(true|false|yes|no)$/i.test(value.trim());
+
 function hasWhoamiBank(bank: any) {
   return !!(
     bank?.name ||
@@ -197,8 +209,18 @@ export function BankDayStatusModal({ endpoint, title, creds }: { endpoint: strin
       if (bank.branch) details.push({ label: "Branch", value: String(bank.branch) });
       if (bank.address) details.push({ label: "Address", value: String(bank.address) });
       if (Array.isArray(bank.fields)) {
-        for (const f of bank.fields)
-          if (f?.label && f?.value) details.push({ label: String(f.label), value: String(f.value) });
+        const seen = new Set(details.map((d) => d.label.trim().toLowerCase()));
+        for (const f of bank.fields) {
+          if (!f?.label || f?.value == null) continue;
+          const label = String(f.label).trim();
+          const value = String(f.value).trim();
+          if (!label || !value) continue;
+          if (isTechnicalBankField(label) || isBareBoolean(value)) continue;
+          const key = label.toLowerCase();
+          if (seen.has(key)) continue;
+          seen.add(key);
+          details.push({ label, value });
+        }
       }
     }
   } else if (endpoint === "dayboarder") {
