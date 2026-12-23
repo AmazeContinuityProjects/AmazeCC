@@ -1,3 +1,4 @@
+import { isAmazeIdOperation } from "./amaze-id";
 import type { ApiDefinition } from "./types";
 
 /**
@@ -41,30 +42,7 @@ export const honoDefinition: ApiDefinition = {
 
     // New first-party routes are mounted directly under /api/* and carry the
     // DPoP/AmazeID auth contract rather than the older VTOP credential flow.
-    const amazeIdRoutes = new Set([
-      "cabshare/auth",
-      "cabshare/trips",
-      "cabshare/trips/me",
-      "cabshare/hubs",
-      "cabshare/match",
-      "cabshare/waitlist",
-      "cabshare/stats",
-      "cabshare/ratings",
-      "cabshare/notifications",
-      "cabshare/blocks",
-      "social/identity/sync",
-      "social/people",
-      "social/timetable",
-      "social/pair/claim",
-      "social/grant/revoke",
-      "social/grant/visibility",
-      "social/semester",
-      "social/ffcs-match",
-      "profile/phone",
-    ]);
-    if (amazeIdRoutes.has(op) || op.startsWith("cabshare/") || op.startsWith("profile/") || op.startsWith("social/")) {
-      return { path: `/api/${op}`, auth: "amazeId" };
-    }
+    if (isAmazeIdOperation(op)) return { path: `/api/${op}`, auth: "amazeId" };
 
     // Every remote scraper is also aliased at /api/<op> and behaves like legacy.
     return { path: `/api/${op}` };
