@@ -1468,8 +1468,6 @@ export default function SimplifiedMobileHome({
             </div>
           </div>
 
-          <HomeShortcuts all={homeShortcuts} />
-
           {/* ── STATS: DYNAMIC MULTI-TILE & CAROUSEL GRID ── */}
           <div
             ref={statsContainerRef}
@@ -2283,6 +2281,8 @@ export default function SimplifiedMobileHome({
                 </ListShell>
               </div>
             )}
+
+            <HomeShortcuts all={homeShortcuts} />
           </div>
         </div>
 
