@@ -29,7 +29,8 @@ describe("Amaze ID on requests", () => {
   it("signs cab-share requests, including PATCH and queries", async () => {
     await apiRequest("cabshare/trips?date=2027-01-01");
     expect(sent().headers.get("authorization")).toBe("DPoP tok");
-    expect(sent().headers.get("dpop")).toBe("GET https://api.amazecc.com/api/cabshare/trips?date=2027-01-01");
+    // htu excludes the query string (RFC 9449), matching the API's check.
+    expect(sent().headers.get("dpop")).toBe("GET https://api.amazecc.com/api/cabshare/trips");
     await apiRequest("profile/phone", { method: "PATCH", body: { phone_number: null } });
     expect(sent(1)).toMatchObject({ method: "PATCH" });
     expect(sent(1).headers.get("dpop")).toBe("PATCH https://api.amazecc.com/api/profile/phone");
