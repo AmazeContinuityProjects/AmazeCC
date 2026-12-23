@@ -20,6 +20,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  if (typeof localStorage !== "undefined") localStorage.clear();
 });
 
 beforeEach(() => {
@@ -87,5 +88,24 @@ describe("CabShareAuthModal", () => {
 
     const accountLink = await screen.findByRole("link", { name: /link vtop in amaze id/i });
     expect(accountLink.getAttribute("href")).toBe("https://auth.amazecc.com/account");
+  });
+
+  it("offers the backup API when the API is unreachable", async () => {
+    vi.mocked(api).mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const onAuthSuccess = vi.fn();
+
+    render(<CabShareAuthModal isOpen onAuthSuccess={onAuthSuccess} />);
+
+    expect(await screen.findByText(/can't reach cab share/i)).toBeTruthy();
+    const backup = screen.getByRole("button", { name: /switch to the backup api and retry/i });
+    vi.mocked(api).mockResolvedValueOnce(
+      jsonResponse({
+        success: true,
+        user: { user_id: 3, name: "B", reg_number: "VIT789", phone_number: "9876543210" },
+        phone_required: false,
+      }),
+    );
+    fireEvent.click(backup);
+    await waitFor(() => expect(onAuthSuccess).toHaveBeenCalled());
   });
 });

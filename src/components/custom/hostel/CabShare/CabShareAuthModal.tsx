@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import type { CabShareUser } from "@/types/storage";
 import { api } from "@/lib/sync-engine";
 import { getValidAccessToken, signInInteractive } from "@/lib/oauth2";
+import { BACKUP_API_URL, getActiveApiUrl, hasBackupApi, setActiveApiUrl } from "@/lib/fetch-utils";
 import { AlertCircle, ArrowRight, Car, ExternalLink, Loader2, Phone, Shield } from "lucide-react";
 import { ListRowText, ListShell, SectionHeader } from "../../shared/primitives";
 import { FIELD_INPUT, FIELD_LABEL, LIST_ROW, TILE_CARD, TONE_ICON_TILE } from "@/lib/uiTokens";
@@ -45,6 +46,7 @@ export default function CabShareAuthModal({
   const [step, setStep] = useState<AuthStep>("checking");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [activeHost, setActiveHost] = useState("");
   const onAuthSuccessRef = useRef(onAuthSuccess);
 
   useEffect(() => {
@@ -71,7 +73,7 @@ export default function CabShareAuthModal({
     }
     if (response.status === 401) {
       setStep("sign-in");
-      setError("Your Amaze ID session expired. Sign in again to continue.");
+      setError("Your Amaze ID sign-in is no longer valid. Sign in again to continue.");
       return;
     }
     if (!response.ok || !data?.success || !data.user) {
@@ -92,14 +94,22 @@ export default function CabShareAuthModal({
       await loadCabShareUser();
     } catch (cause) {
       setStep("error");
-      setError(cause instanceof Error ? cause.message : "Could not connect to Cab Share.");
+      setError(
+        cause instanceof TypeError
+          ? "Can't reach Cab Share. Check your connection, or try the backup API below."
+          : cause instanceof Error
+            ? cause.message
+            : "Could not connect to Cab Share.",
+      );
     } finally {
       setLoading(false);
     }
   }, [loadCabShareUser]);
 
   useEffect(() => {
-    if (isOpen) void authenticate();
+    if (!isOpen) return;
+    setActiveHost(getActiveApiUrl());
+    void authenticate();
   }, [authenticate, isOpen]);
 
   const handlePhoneSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -243,13 +253,33 @@ export default function CabShareAuthModal({
           )}
 
           {step === "error" && !loading && (
-            <button
-              type="button"
-              onClick={() => void authenticate()}
-              className="w-full rounded-2xl border border-border-muted px-4 py-3 text-sm font-bold text-text-heading"
-            >
-              Retry Cab Share sign-in
-            </button>
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => void authenticate()}
+                className="w-full rounded-2xl border border-border-muted px-4 py-3 text-sm font-bold text-text-heading"
+              >
+                Try Cab Share again
+              </button>
+              {hasBackupApi() && activeHost !== BACKUP_API_URL && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveApiUrl(BACKUP_API_URL);
+                    setActiveHost(BACKUP_API_URL);
+                    void authenticate();
+                  }}
+                  className="w-full rounded-2xl border border-border-muted px-4 py-3 text-sm font-bold text-text-heading"
+                >
+                  Switch to the backup API and retry
+                </button>
+              )}
+              {activeHost && (
+                <p className="text-center text-xs font-medium text-text-muted">
+                  Using {activeHost.replace(/^https?:\/\//, "")}
+                </p>
+              )}
+            </div>
           )}
         </div>
       </div>
