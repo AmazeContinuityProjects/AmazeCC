@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { CabShareUser } from "@/types/storage";
 import { api } from "@/lib/sync-engine";
-import { getValidAccessToken, signInInteractive } from "@/lib/oauth2";
+import { clearOidcStorage, getValidAccessToken, signInInteractive } from "@/lib/oauth2";
+import { resetDpopKeys } from "@/lib/dpop";
 import { BACKUP_API_URL, getActiveApiUrl, hasBackupApi, setActiveApiUrl } from "@/lib/fetch-utils";
 import { AlertCircle, ArrowRight, Car, ExternalLink, Loader2, Phone, Shield } from "lucide-react";
 import { ListRowText, ListShell, SectionHeader } from "../../shared/primitives";
@@ -112,6 +113,17 @@ export default function CabShareAuthModal({
     void authenticate();
   }, [authenticate, isOpen]);
 
+  /**
+   * A 401 after a fresh sign-in usually means this browser's DPoP key no
+   * longer matches the token's binding, so the token can never verify again.
+   * Clearing both and signing in mints a token bound to a new key.
+   */
+  const resetSignIn = useCallback(async () => {
+    clearOidcStorage();
+    await resetDpopKeys().catch(() => {});
+    signInInteractive();
+  }, []);
+
   const handlePhoneSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const digits = phoneNumber.replace(/\D/g, "");
@@ -195,6 +207,15 @@ export default function CabShareAuthModal({
               >
                 Sign up or sign in with Amaze ID <ArrowRight className="h-4 w-4" />
               </button>
+              {error && (
+                <button
+                  type="button"
+                  onClick={() => void resetSignIn()}
+                  className="w-full rounded-2xl border border-border-muted px-4 py-3 text-sm font-bold text-text-heading"
+                >
+                  Reset sign-in data and try again
+                </button>
+              )}
             </div>
           )}
 
