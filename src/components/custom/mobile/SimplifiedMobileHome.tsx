@@ -74,15 +74,7 @@ import { tasksAtom } from "@/store/dataAtoms";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import type { NormalizedCourse, UnifiedUserIdentity } from "@/types";
 import { classTaskSummary, tasksForDay, isDueOnDay } from "@/lib/taskMatch";
-import {
-  SELECTED_RING,
-  TODAY_INK,
-  TODAY_RING,
-  WEEK_STRIP_TINT,
-  weekStripExamNote,
-  weekStripFlavour,
-  weekStripTitle,
-} from "@/lib/weekStrip";
+import { weekStripExamNote, weekStripTitle } from "@/lib/weekStrip";
 import TaskBadge from "../tasks/TaskBadge";
 import { KIND_CONFIG } from "../tasks/TaskCard";
 import { parseCachedCourses, type FreeRoomCourse } from "@/lib/freeClassrooms";
@@ -1519,78 +1511,14 @@ export default function SimplifiedMobileHome({
             own pill rather than shorten, so refusing to shrink is the honest
             answer and `ml-auto` keeps it right-aligned when it wraps to a line
             of its own. */}
-            <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-              <div className="flex items-center gap-2 flex-wrap min-w-0">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <CalendarDays className="w-4 h-4 text-indigo-500 shrink-0" />
-                  <h2 className="text-sm font-black text-zinc-900 dark:text-white font-outfit tracking-tight truncate">
-                    {calendarWeekHeader}
-                  </h2>
-                </div>
-
-                {/* Week navigation arrows. The strip itself is swipeable too; these
-                stay because a chevron is the one affordance that works with a
-                keyboard and a screen reader without a gesture. */}
-                <div className="flex items-center gap-1 ml-1 shrink-0">
-                  <button
-                    onClick={() => goToWeek(weekOffset - 1, -1)}
-                    className="p-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 transition-all cursor-pointer"
-                    title="Previous Week"
-                    aria-label="Previous Week"
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() => goToWeek(weekOffset + 1, 1)}
-                    className="p-1 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 transition-all cursor-pointer"
-                    title="Next Week"
-                    aria-label="Next Week"
-                  >
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                  {/* "Today" — the way back, from wherever the selection is.
-
-                  This started life as a "This Week" chip that only appeared
-                  when the week had been paged away from, and it already did
-                  the whole job: reset the week *and* select today. What it got
-                  wrong was showing up. Gating it on `weekOffset !== 0` alone
-                  meant that picking a different day on the current week — by
-                  far the more common way to wander off today — hid the only
-                  control that undid it, and the page then offered no way home
-                  at all. So the condition is "you are not on today", and the
-                  two things this page used to offer separately are one chip.
-
-                  It is named after the day rather than the week because that is
-                  what the user is going back to. The week comes along because
-                  there is no version of this that is only half a reset: a bare
-                  `setSelectedDay(today)` while a browsed week is showing would
-                  select *this* week's Tuesday on a week that has no Tuesday on
-                  it, and the highlight would land on nothing. */}
-                  {(weekOffset !== 0 || selectedDay !== todayDayCode) && (
-                    <button
-                      onClick={() => {
-                        // Direction from wherever the user currently is, so the
-                        // reset slides the same way a swipe from that week would.
-                        if (weekOffset !== 0) goToWeek(0, 0 < weekOffset ? 1 : -1);
-                        setSelectedDay(todayDayCode);
-                      }}
-                      className="text-xs font-extrabold uppercase px-2 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-800/40 ml-1 cursor-pointer"
-                      title="Back to today"
-                    >
-                      Today
-                    </button>
-                  )}
-                </div>
+            <div className="flex flex-wrap items-end justify-between gap-2 px-1">
+              <div className="min-w-0">
+                <h2 className="truncate text-lg font-black uppercase leading-none tracking-tight text-zinc-900 dark:text-white font-outfit sm:text-xl">
+                  {calendarWeekHeader}
+                </h2>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0 ml-auto">
-                {/* No deep link to the full academic calendar here any more. The
-                strip is the home page's calendar now, and a second "open the
-                calendar" button pointing at a month grid of the same data
-                asked the user to choose between two views of one thing. The
-                link survives on small screens, on the selected-day row below,
-                where it is the only route to it. */}
-
+              <div className="ml-auto flex shrink-0 items-center gap-2">
                 {/* Pill Style Selector (Compact 2-Line vs Detailed) */}
                 {!isExamDay && !isHolidayOrOff && (
                   <SegmentedControl
@@ -1612,6 +1540,46 @@ export default function SimplifiedMobileHome({
                     onChange={setPillStyle}
                   />
                 )}
+
+                <div className="flex items-center gap-1.5">
+                  {/* One joined control: previous | next. The strip is swipeable
+                      too; the chevrons are the affordance a keyboard and screen
+                      reader can use without a gesture. */}
+                  <div className="order-2 inline-flex h-9 items-stretch rounded-xl border border-zinc-200 bg-white shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+                    <button
+                      onClick={() => goToWeek(weekOffset - 1, -1)}
+                      className="relative inline-flex w-9 cursor-pointer items-center justify-center text-zinc-700 transition-colors first:rounded-l-[10px] last:rounded-r-[10px] hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800 after:absolute after:-inset-1 after:content-['']"
+                      title="Previous Week"
+                      aria-label="Previous Week"
+                    >
+                      <ChevronLeft className="w-4 h-4" aria-hidden />
+                    </button>
+                    <span className="w-px bg-zinc-200 dark:bg-zinc-800" aria-hidden />
+                    <button
+                      onClick={() => goToWeek(weekOffset + 1, 1)}
+                      className="relative inline-flex w-9 cursor-pointer items-center justify-center text-zinc-700 transition-colors first:rounded-l-[10px] last:rounded-r-[10px] hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800 after:absolute after:-inset-1 after:content-['']"
+                      title="Next Week"
+                      aria-label="Next Week"
+                    >
+                      <ChevronRight className="w-4 h-4" aria-hidden />
+                    </button>
+                  </div>
+                  {/* "Today" - the way back, from wherever the selection is. */}
+                  {(weekOffset !== 0 || selectedDay !== todayDayCode) && (
+                    <button
+                      onClick={() => {
+                        // Direction from wherever the user currently is, so the
+                        // reset slides the same way a swipe from that week would.
+                        if (weekOffset !== 0) goToWeek(0, 0 < weekOffset ? 1 : -1);
+                        setSelectedDay(todayDayCode);
+                      }}
+                      className="relative order-1 inline-flex h-9 cursor-pointer items-center rounded-xl bg-indigo-600 px-3 text-xs font-bold uppercase tracking-wider text-white shadow-sm transition-transform active:scale-95 after:absolute after:-inset-1 after:content-['']"
+                      title="Back to today"
+                    >
+                      Today
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -1648,24 +1616,18 @@ export default function SimplifiedMobileHome({
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: weekSlideDir * -28 }}
                   transition={{ duration: 0.2 }}
-                  // Tracks are equal so the gaps stay even, but each circle is
-                  // capped: 7 x 46px already fills a 390px phone, and on a desktop
-                  // this is a 900px column where a stretched circle would be a
-                  // swimming pool. `justify-self` parks the capped circle in the
-                  // middle of its track.
-                  className="grid grid-cols-7 gap-0.5 sm:gap-1.5"
+                  className="grid grid-cols-7 gap-1 md:gap-2"
                 >
                   {weekDays.map((item) => {
                     const isSelected = selectedDay === item.dayCode;
                     const count = timetableMap[item.detectedDayOrder || item.dayCode]?.length || 0;
-                    const flavour = weekStripFlavour(item);
-                    const tint = WEEK_STRIP_TINT[flavour];
-                    // Today keeps its green number only when nothing more
-                    // important is going on that day. An exam outranks "it is
-                    // Tuesday" for attention, and the emerald ring still marks it.
-                    const ink = flavour === "teaching" && item.isToday && !isSelected ? TODAY_INK : tint.ink;
                     const title = weekStripTitle(item, count);
                     const labFatNote = item.isLabFatDay ? " · Lab FAT" : "";
+                    const examDay = item.hasExam && !item.isLabFatDay;
+                    const holiday = Boolean(item.holidayInfo);
+                    // "Off" = nothing to attend: holiday, non-instructional, or
+                    // simply no classes. Drawn quietly (dashed, no fill).
+                    const off = !examDay && count === 0;
 
                     return (
                       <button
@@ -1674,27 +1636,50 @@ export default function SimplifiedMobileHome({
                         onClick={() => setSelectedDay(item.dayCode)}
                         title={`${title}${labFatNote}`}
                         aria-label={`${title}${labFatNote}${weekStripExamNote(item.exams.length)}`}
-                        // A circle navigates, it does not toggle: `aria-current`
-                        // is the honest annotation, and the selection ring is
-                        // visual only.
+                        aria-pressed={isSelected}
                         aria-current={item.isToday ? "date" : undefined}
                         className={cn(
-                          "w-full max-w-[46px] aspect-square justify-self-center rounded-full border flex flex-col items-center justify-center gap-1 transition-all duration-150 cursor-pointer active:scale-95",
-                          tint.fill,
-                          tint.edge,
+                          "relative flex h-[64px] w-full min-w-0 max-w-[56px] cursor-pointer flex-col items-center justify-center gap-1 justify-self-center rounded-xl border px-0.5 md:h-[72px] md:max-w-none",
+                          "transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-out motion-reduce:transition-none",
                           isSelected
-                            ? cn(SELECTED_RING, "scale-105")
-                            : item.isToday
-                              ? TODAY_RING
-                              : "hover:bg-zinc-100 dark:hover:bg-zinc-800/60",
+                            ? "border-indigo-600 bg-indigo-600 text-white shadow-sm dark:border-indigo-500 dark:bg-indigo-500"
+                            : examDay
+                              ? "border-red-500/50 bg-red-500/10 text-red-600 hover:-translate-y-0.5 dark:text-red-400"
+                              : holiday
+                                ? "border-dashed border-red-500/30 bg-red-500/5 text-red-600 hover:border-red-500/50 dark:text-red-400"
+                                : off
+                                  ? "border-dashed border-zinc-300 bg-transparent text-zinc-400 hover:border-zinc-400 dark:border-zinc-700 dark:text-zinc-500"
+                                  : "border-zinc-200 bg-white text-zinc-900 hover:-translate-y-0.5 hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white",
                         )}
                       >
-                        <span className="text-xs font-bold uppercase tracking-wider leading-none text-zinc-400 dark:text-zinc-500">
+                        <span
+                          className={cn(
+                            "text-xs font-semibold uppercase leading-none tracking-wider",
+                            isSelected ? "text-white/80" : "opacity-80",
+                          )}
+                        >
                           {item.dayCode}
                         </span>
-                        <span className={cn("text-base font-black font-outfit leading-none", ink)}>
+                        <span className="text-[22px] font-black leading-none tabular-nums font-outfit sm:text-2xl md:text-[28px]">
                           {item.dayNumber}
                         </span>
+                        {/* No per-class dots: only days that differ get a word.
+                            Off days are dashed. */}
+                        {examDay ? (
+                          <span
+                            aria-hidden
+                            className="rounded-[3px] bg-red-500 px-1 text-xs font-bold uppercase leading-none text-white"
+                          >
+                            Exam
+                          </span>
+                        ) : null}
+                        {/* Today: a small bar along the top edge. */}
+                        {item.isToday ? (
+                          <span
+                            aria-hidden
+                            className="absolute left-1/2 top-[-2px] h-1 w-6 -translate-x-1/2 rounded-b-[3px] bg-indigo-500"
+                          />
+                        ) : null}
                       </button>
                     );
                   })}
