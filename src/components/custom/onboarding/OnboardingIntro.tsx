@@ -313,9 +313,7 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
               </p>
               <h1 className="text-[32px] font-black leading-[1.15] tracking-tight text-balance text-white font-outfit">
                 Bring your VIT life
-                <span className="block bg-gradient-to-r from-indigo-400 via-violet-400 to-fuchsia-400 bg-clip-text text-transparent">
-                  into one place.
-                </span>
+                <span className="block text-indigo-300">into one place.</span>
               </h1>
               <p className="max-w-md text-sm leading-relaxed text-zinc-400">
                 Sign in with your VTOP credentials and we will pull attendance, grades, your timetable and campus

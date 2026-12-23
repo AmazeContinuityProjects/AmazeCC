@@ -459,9 +459,6 @@ export default function LandingSections() {
           className="max-w-4xl mx-auto text-center space-y-8"
         >
           <div className="space-y-3">
-            <span className="text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest block">
-              The Portal Challenge
-            </span>
             <h2 className="text-2xl font-black tracking-tight text-balance text-slate-900 dark:text-white font-[family-name:var(--font-outfit)]">
               Tired of hopping between disconnected links?
             </h2>
@@ -478,7 +475,7 @@ export default function LandingSections() {
               whileInView={{ opacity: 1, scale: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.4, delay: 0, ease: "easeOut" }}
-              className="bg-white border border-slate-200/80 dark:bg-neutral-900/60 dark:border-white/[0.08] rounded-2xl px-4 py-3 text-xs text-rose-600 dark:text-rose-400/90 rotate-[-2deg] shadow-sm select-none flex items-center gap-2 font-semibold"
+              className="bg-white border border-slate-200/80 dark:bg-neutral-900/60 dark:border-white/[0.08] rounded-2xl px-4 py-3 text-xs text-slate-700 dark:text-gray-300 rotate-[-2deg] shadow-sm select-none flex items-center gap-2 font-semibold"
             >
               <ShieldAlert size={14} className="text-rose-500 shrink-0" />
               VTOP Session Expired (Re-login)
@@ -488,7 +485,7 @@ export default function LandingSections() {
               whileInView={{ opacity: 1, scale: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.4, delay: 0.08, ease: "easeOut" }}
-              className="bg-white border border-slate-200/80 dark:bg-neutral-900/60 dark:border-white/[0.08] rounded-2xl px-4 py-3 text-xs text-amber-600 dark:text-amber-400/90 rotate-[1.5deg] shadow-sm select-none flex items-center gap-2 font-semibold"
+              className="bg-white border border-slate-200/80 dark:bg-neutral-900/60 dark:border-white/[0.08] rounded-2xl px-4 py-3 text-xs text-slate-700 dark:text-gray-300 rotate-[1.5deg] shadow-sm select-none flex items-center gap-2 font-semibold"
             >
               <MessageSquareWarning size={14} className="text-amber-500 shrink-0" />
               Outing Pass OTP Pending
@@ -498,7 +495,7 @@ export default function LandingSections() {
               whileInView={{ opacity: 1, scale: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.4, delay: 0.16, ease: "easeOut" }}
-              className="bg-white border border-slate-200/80 dark:bg-neutral-900/60 dark:border-white/[0.08] rounded-2xl px-4 py-3 text-xs text-purple-600 dark:text-purple-400/90 rotate-[-1deg] shadow-sm select-none flex items-center gap-2 font-semibold"
+              className="bg-white border border-slate-200/80 dark:bg-neutral-900/60 dark:border-white/[0.08] rounded-2xl px-4 py-3 text-xs text-slate-700 dark:text-gray-300 rotate-[-1deg] shadow-sm select-none flex items-center gap-2 font-semibold"
             >
               <Lock size={14} className="text-purple-500 shrink-0" />
               Laundry Booking Slot Locked
@@ -508,7 +505,7 @@ export default function LandingSections() {
               whileInView={{ opacity: 1, scale: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.4, delay: 0.24, ease: "easeOut" }}
-              className="bg-white border border-slate-200/80 dark:bg-neutral-900/60 dark:border-white/[0.08] rounded-2xl px-4 py-3 text-xs text-sky-600 dark:text-sky-400/90 rotate-[2deg] shadow-sm select-none flex items-center gap-2 font-semibold"
+              className="bg-white border border-slate-200/80 dark:bg-neutral-900/60 dark:border-white/[0.08] rounded-2xl px-4 py-3 text-xs text-slate-700 dark:text-gray-300 rotate-[2deg] shadow-sm select-none flex items-center gap-2 font-semibold"
             >
               <BookOpen size={14} className="text-sky-500 shrink-0" />
               Mess Menu PDF (Page 4)
@@ -518,7 +515,7 @@ export default function LandingSections() {
               whileInView={{ opacity: 1, scale: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.4, delay: 0.32, ease: "easeOut" }}
-              className="bg-white border border-slate-200/80 dark:bg-neutral-900/60 dark:border-white/[0.08] rounded-2xl px-4 py-3 text-xs text-emerald-600 dark:text-emerald-400/90 rotate-[-1.5deg] shadow-sm select-none flex items-center gap-2 font-semibold"
+              className="bg-white border border-slate-200/80 dark:bg-neutral-900/60 dark:border-white/[0.08] rounded-2xl px-4 py-3 text-xs text-slate-700 dark:text-gray-300 rotate-[-1.5deg] shadow-sm select-none flex items-center gap-2 font-semibold"
             >
               <CreditCard size={14} className="text-emerald-500 shrink-0" />
               Koha Book Catalog Error
@@ -544,9 +541,6 @@ export default function LandingSections() {
           transition={{ duration: 0.5, ease: "easeOut" }}
           className="text-center space-y-3"
         >
-          <span className="text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest block">
-            Comprehensive Modules
-          </span>
           <h2 className="text-2xl font-black tracking-tight text-balance text-slate-900 dark:text-white font-[family-name:var(--font-outfit)]">
             Everything inside one application
           </h2>
@@ -567,14 +561,12 @@ export default function LandingSections() {
                 className="bg-white border border-slate-200/80 hover:border-indigo-500/40 dark:bg-background/70 dark:border-white/[0.08] p-6 rounded-[24px] flex flex-col justify-between transition-colors duration-300 h-full group"
               >
                 <div className="space-y-3">
-                  <div
-                    className={`p-2.5 w-fit rounded-2xl ${FEATURE_ICON_RECIPE} bg-surface-secondary dark:bg-neutral-900`}
-                  >
-                    <feat.icon className="h-6 w-6 stroke-[1.8]" />
+                  <div className="flex items-center gap-2.5">
+                    <feat.icon className={`h-5 w-5 shrink-0 stroke-[1.8] ${FEATURE_ICON_RECIPE}`} />
+                    <h3 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider font-[family-name:var(--font-outfit)]">
+                      {feat.title}
+                    </h3>
                   </div>
-                  <h3 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider font-[family-name:var(--font-outfit)]">
-                    {feat.title}
-                  </h3>
                   <p className="text-sm text-slate-600 dark:text-gray-400 leading-relaxed font-medium">{feat.desc}</p>
                 </div>
               </m.div>
@@ -599,7 +591,7 @@ export default function LandingSections() {
           <h2 className="text-2xl font-black tracking-tight text-balance text-slate-900 dark:text-white font-[family-name:var(--font-outfit)]">
             Designed for clarity
           </h2>
-          <p className="text-sm text-slate-600 dark:text-gray-400 max-w-xl mx-auto font-medium">
+          <p className="text-sm text-slate-600 dark:text-gray-400 max-w-xl mx-auto font-medium text-pretty">
             A high-fidelity layout optimized for fast reading, dark preferences, and desktop-first tracking.
           </p>
         </m.div>
@@ -622,14 +614,17 @@ export default function LandingSections() {
                 </span>
               </div>
               <div className="space-y-2">
-                <div className="h-6 rounded bg-slate-50 dark:bg-neutral-900 flex items-center px-2 text-xs text-slate-700 dark:text-gray-400 font-bold gap-1">
-                  <Calendar size={11} className="text-indigo-500 dark:text-indigo-400 shrink-0" /> Calendar
+                <div className="h-6 min-w-0 rounded bg-slate-50 dark:bg-neutral-900 flex items-center px-2 text-xs text-slate-700 dark:text-gray-400 font-bold gap-1 overflow-hidden whitespace-nowrap">
+                  <Calendar size={11} className="text-indigo-500 dark:text-indigo-400 shrink-0" />
+                  <span className="truncate">Calendar</span>
                 </div>
-                <div className="h-6 rounded flex items-center px-2 text-xs text-slate-500 dark:text-gray-500 font-bold gap-1">
-                  <Activity size={11} className="text-slate-400 shrink-0" /> Attendance
+                <div className="h-6 min-w-0 rounded flex items-center px-2 text-xs text-slate-500 dark:text-gray-500 font-bold gap-1 overflow-hidden whitespace-nowrap">
+                  <Activity size={11} className="text-slate-400 shrink-0" />
+                  <span className="truncate">Attendance</span>
                 </div>
-                <div className="h-6 rounded flex items-center px-2 text-xs text-slate-500 dark:text-gray-500 font-bold gap-1">
-                  <Home size={11} className="text-slate-400 shrink-0" /> Hostel Hub
+                <div className="h-6 min-w-0 rounded flex items-center px-2 text-xs text-slate-500 dark:text-gray-500 font-bold gap-1 overflow-hidden whitespace-nowrap">
+                  <Home size={11} className="text-slate-400 shrink-0" />
+                  <span className="truncate">Hostel Hub</span>
                 </div>
               </div>
             </div>

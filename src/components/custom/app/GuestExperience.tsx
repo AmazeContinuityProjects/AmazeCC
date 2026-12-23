@@ -3,7 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
-import { ArrowRight, Calendar, Heart, Moon, Sparkles, Sun } from "lucide-react";
+import { ArrowRight, Calendar, Heart, Moon, Sun } from "lucide-react";
 
 /**
  * The below-the-fold landing (feature grid, predictor sandbox, showcase,
@@ -124,14 +124,9 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
         className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center scroll-mt-20 px-5 py-16 sm:px-8 sm:py-24"
       >
         <div className="max-w-3xl">
-          <p className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-indigo-500/20 bg-indigo-500/10 px-3 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-indigo-700 dark:text-indigo-300">
-            <Sparkles size={12} /> The student workspace for VIT
-          </p>
           <h1 className="text-[32px] font-black leading-[1.15] tracking-tight text-balance">
             Your VIT life,
-            <span className="block bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 bg-clip-text text-transparent dark:from-indigo-300 dark:via-violet-300 dark:to-fuchsia-300">
-              all in one place.
-            </span>
+            <span className="block text-indigo-600 dark:text-indigo-300">all in one place.</span>
           </h1>
           <p className="mt-6 max-w-2xl text-base leading-normal text-slate-600 dark:text-slate-300 text-pretty">
             Keep attendance, marks, schedules, campus services, and your FFCS plan together in one clear workspace.
@@ -144,7 +139,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
               type="button"
               onClick={onGetStarted}
               aria-label="Get Started — sign in with VTOP"
-              className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-extrabold text-white shadow-lg shadow-indigo-600/20 transition-colors hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
+              className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-extrabold text-white shadow-sm transition-colors hover:bg-indigo-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
             >
               Sign in with VTOP
               <ArrowRight size={16} />
@@ -168,7 +163,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
             Sign in with your VTOP credentials — cached on this device for a faster next sign-in.
           </p>
 
-          <dl className="mt-10 grid max-w-xl grid-cols-3 gap-6 border-t border-slate-200/50 dark:border-neutral-900/50">
+          <dl className="mt-10 grid max-w-xl grid-cols-3 gap-6 border-t border-slate-200/50 pt-5 dark:border-neutral-900/50">
             {[
               { value: "30+", label: "Student tools" },
               { value: "10+", label: "Modules" },
