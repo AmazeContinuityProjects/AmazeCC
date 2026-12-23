@@ -680,7 +680,7 @@ function NavigationTabs({
     const pinnedTabs = settings?.pinnedNavTabs ?? [];
     const tabData: Record<string, { label: string; icon: any; onSelect: () => void; isActive: boolean }> = {
       attendance: {
-        label: "Attendance",
+        label: "Calendar",
         icon: CalendarCheck,
         isActive: activeTab === "attendance",
         onSelect: () => {

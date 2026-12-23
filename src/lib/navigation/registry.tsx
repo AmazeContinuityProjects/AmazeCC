@@ -108,7 +108,7 @@ export const moduleRegistry: ModuleEntry[] = [
   },
   {
     id: "attendance-calendar",
-    label: "Attendance",
+    label: "Calendar",
     description: "Academic calendar & timetable events",
     icon: Calendar,
     group: "Study",
@@ -125,8 +125,8 @@ export const moduleRegistry: ModuleEntry[] = [
     },
     pinnable: true,
     pinId: "attendance",
-    pinLabel: "Attendance",
-    railLabel: "Attendance",
+    pinLabel: "Calendar",
+    railLabel: "Calendar",
     keywords: ["calendar", "timetable", "attendance"],
   },
   {

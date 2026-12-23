@@ -565,8 +565,8 @@ export default function CalendarSubpage({
 
   const shellProps = {
     syncedOps: ["calendar"],
-    eyebrow: "Attendance · Calendar",
-    title: "Super Calendar",
+    eyebrow: "Attendance",
+    title: "Calendar",
     subtitle: [CALENDAR_TYPES[type], currSemesterID ? formatSemesterName(currSemesterID) : null]
       .filter(Boolean)
       .join(" · "),
