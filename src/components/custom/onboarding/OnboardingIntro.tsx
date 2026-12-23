@@ -39,6 +39,7 @@ import { useSyncSession, type SyncLogLine } from "@/lib/sync-engine/sync-session
 import { classifyAuthFailure, type AuthFailureKind } from "@/lib/sync-engine/errors";
 import { getActiveApiUrl, setActiveApiUrl, PRIMARY_API_URL, BACKUP_API_URL } from "@/lib/fetch-utils";
 import { listMounts, mountServes, getPreferredMount, preferMount } from "@/lib/apis/registry";
+import { UNICC_HOST, answerUnicc } from "@/lib/uniccPermission";
 import { useUniccTarget, setUniccTarget } from "@/lib/useUniccTarget";
 import SelectField from "../shared/primitives/SelectField";
 
@@ -113,7 +114,7 @@ const ctaClass =
 
 /** Mount ids are internal; students see plain names plus any consequence. */
 function serverLabel(id: string, name: string): string {
-  if (id === "unicc") return "UniCC — sends your VTOP password to api.uni-cc.site";
+  if (id === "unicc") return `UniCC — sends your VTOP session to ${UNICC_HOST}`;
   if (id === "legacy") return "AmazeCC (recommended)";
   if (id === "hono") return "AmazeCC (backup)";
   return name || "AmazeCC";
@@ -184,6 +185,7 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
       setLocalError("Confirm the third-party password handoff to sign in with UniCC.");
       return;
     }
+    if (usingUnicc) answerUnicc("always");
     setLocalError(null);
     setSubmitting(true);
     syncStartedAt.current = Date.now();
@@ -373,8 +375,9 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
                       className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-500"
                     />
                     <span className="text-xs leading-relaxed text-amber-300">
-                      I understand that choosing UniCC sends my VTOP password to <strong>api.uni-cc.site</strong>, a
-                      third-party service, to sign me in. Everything else still comes from AmazeCC.
+                      I understand that choosing UniCC sends my VTOP session to <strong>{UNICC_HOST}</strong>, a
+                      third-party service, to load my data. AmazeCC still signs me in, so my password isn&apos;t sent to
+                      UniCC.
                     </span>
                   </label>
                 )}

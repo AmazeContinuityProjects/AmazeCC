@@ -35,6 +35,7 @@ import { resolveOperation, isFailoverStatus } from "../apis/registry";
 import type { ApiAuth } from "../apis/types";
 import { dpopProof } from "../dpop";
 import { getValidAccessToken } from "../oauth2";
+import { askToUseUnicc } from "../uniccPermission";
 import { AuthError, TransientError, sleep, backoff, isAuthFailMessage } from "./errors";
 import type { AuthDomain } from "./types";
 
@@ -108,7 +109,15 @@ type ResolvedMount = {
   method: "GET" | "POST" | "PATCH";
   /** What the route itself asks for, when it says. */
   auth?: ApiAuth;
+  /** Run by someone else: needs the student's permission before anything is sent. */
+  thirdParty?: boolean;
 };
+
+/** Passwords (Moodle, VITOL) only ever go to our own servers, permission or not. */
+function carriesPassword(body: unknown): boolean {
+  if (!body || typeof body !== "object") return false;
+  return Object.entries(body).some(([key, value]) => /^pass(word)?$/i.test(key) && Boolean(value));
+}
 
 function waitWithSignal<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
   if (!signal) return promise;
@@ -207,7 +216,7 @@ async function runMountChain(opts: {
   parse?: "json" | "raw" | "text" | "blob";
   allowFailover?: boolean;
 }): Promise<any> {
-  const mounts = opts.mounts;
+  let mounts = carriesPassword(opts.body) ? opts.mounts.filter((m) => !m.thirdParty) : opts.mounts;
   if (mounts.length === 0) throw new TransientError(`No API mount serves '${opts.pathLabel}'`, 0);
   const effectiveSignal = opts.signal ?? getActiveSignal();
   if (effectiveSignal?.aborted) throw effectiveSignal.reason ?? new DOMException("Request cancelled", "AbortError");
@@ -217,7 +226,12 @@ async function runMountChain(opts: {
   let lastErr: unknown;
   let mountIndex = 0;
   for (let attempt = 0; attempt <= max; attempt++) {
-    const mount = mounts[Math.min(mountIndex, mounts.length - 1)];
+    let mount = mounts[Math.min(mountIndex, mounts.length - 1)];
+    if (mount.thirdParty && !(await waitWithSignal(askToUseUnicc(), effectiveSignal))) {
+      mounts = mounts.filter((m) => !m.thirdParty);
+      if (mountIndex >= mounts.length) throw lastErr ?? new TransientError(`No API answered '${opts.pathLabel}'`, 0);
+      mount = mounts[mountIndex];
+    }
     try {
       const actualMethod = (mount.method || opts.method) as "GET" | "POST" | "PATCH";
       const headers: Record<string, string> = {
@@ -309,6 +323,7 @@ export async function request(path: string, body?: unknown, opts: RequestOpts = 
     url: r.url,
     method: r.method,
     auth: r.route?.auth,
+    thirdParty: r.mount?.id === "unicc",
   }));
   const dedupeKey = opts.dedupeKey ?? `${method}:${path}:${JSON.stringify(body ?? "")}`;
   const callerSignal = opts.signal ?? getActiveSignal();
@@ -405,6 +420,7 @@ export async function apiRequest(path: string, opts: ApiOptions = {}): Promise<a
     url: withQuery(r.url, opts.query),
     method: (r.route?.method ?? method) as "GET" | "POST" | "PATCH",
     auth: r.route?.auth as ApiAuth | undefined,
+    thirdParty: r.mount?.id === "unicc",
   }));
   const dedupeKey = `${method}:${clean}:${JSON.stringify(opts.query ?? "")}:${JSON.stringify(opts.body ?? "")}:${auth}`;
   return withDedupe(

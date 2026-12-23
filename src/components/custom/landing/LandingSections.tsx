@@ -208,7 +208,7 @@ const faqs = [
   },
   {
     q: "Does it store passwords?",
-    a: "We cache your VTOP user ID and password on this device for a faster next sign-in. If you choose the UniCC sign-in server, your password is sent to api.uni-cc.site to complete sign-in — the picker says so before you select it. See our privacy policy for the full picture.",
+    a: "We cache your VTOP user ID and password on this device for a faster next sign-in. UniCC, a separate project, only receives your VTOP session if you allow it, and never your password. See our privacy policy for the full picture.",
   },
   {
     q: "Can alumni use it?",

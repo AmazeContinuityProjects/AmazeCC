@@ -1,0 +1,81 @@
+/**
+ * Keeps usage analytics (PostHog and Google Analytics) from naming students.
+ *
+ * Separate from `posthog.ts` because `instrumentation-client.ts` needs these
+ * before it starts PostHog, and importing that module starts it.
+ */
+import posthog from "posthog-js";
+
+/**
+ * Test whether an identifier matches the standard VIT registration number format (e.g. 25BLC1081, 21BCE0001).
+ * Typically: 2 digits (admission year) + 2-5 uppercase letters (branch/school) + 3-5 digits (sequence).
+ * Purely numeric IDs (e.g. 20626703, 2025001264) are application/enrollment numbers, not registration numbers.
+ */
+export function isRegistrationNumber(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim().toUpperCase();
+  return /^[0-9]{2}[A-Z]{2,5}[0-9]{3,5}$/.test(trimmed);
+}
+
+/**
+ * Forget an identity saved by an older version of the app.
+ *
+ * Analytics used to be filed under the student's registration number and name,
+ * and PostHog keeps that on the device. Resetting gives the device a random ID,
+ * which is all usage analytics needs.
+ */
+export function forgetPostHogIdentity(): void {
+  try {
+    const ph = posthog as unknown as {
+      get_distinct_id?: () => string;
+      get_property?: (key: string) => unknown;
+    };
+    const id = ph.get_distinct_id?.() ?? "";
+    const named = ["registration_number", "name"].some((key) => ph.get_property?.(key) !== undefined);
+    if (named || isRegistrationNumber(id) || /^\d{6,12}$/.test(id)) posthog.reset();
+  } catch (err) {
+    console.debug("[PostHog forget identity]", err);
+  }
+}
+
+/**
+ * A page address without its fragment and query, except campaign tags (`utm_*`).
+ * Shared FFCS links carry the whole timetable in the query.
+ */
+export function cleanAddress(address: string): string {
+  const base = address.replace(/[?#].*$/, "");
+  const query = /\?([^#]*)/.exec(address)?.[1] ?? "";
+  const tags = query.split("&").filter((part) => /^utm_[a-z_]+=/i.test(part));
+  return tags.length ? `${base}?${tags.join("&")}` : base;
+}
+
+/** Give Google Analytics the clean address, which it otherwise reads from the page itself. */
+export function setGoogleAnalyticsAddress(address: string): void {
+  const w = window as unknown as { dataLayer?: unknown[] };
+  const queue = (w.dataLayer ??= []);
+  // gtag only understands an `arguments` object, not an array.
+  (function (..._command: unknown[]) {
+    // eslint-disable-next-line prefer-rest-params
+    queue.push(arguments);
+  })("set", {
+    page_location: cleanAddress(new URL(address, window.location.href).href),
+    page_referrer: cleanAddress(document.referrer),
+  });
+}
+
+/** Clean the page addresses in a PostHog event before it is sent. */
+export function stripAddressDetails<T extends { properties?: Record<string, unknown> } | null>(event: T): T {
+  if (!event) return event;
+  const scrub = (bag: unknown) => {
+    if (!bag || typeof bag !== "object") return;
+    const values = bag as Record<string, unknown>;
+    for (const [key, value] of Object.entries(values)) {
+      if (/^\$.*(url|referrer)$/i.test(key) && key !== "$session_recording_url" && typeof value === "string") {
+        values[key] = cleanAddress(value);
+      }
+    }
+  };
+  const e = event as unknown as Record<string, unknown> & { properties?: Record<string, unknown> };
+  for (const bag of [e.properties, e.$set, e.$set_once, e.properties?.$set, e.properties?.$set_once]) scrub(bag);
+  return event;
+}

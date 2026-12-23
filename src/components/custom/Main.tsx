@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
-import { useAtom, useSetAtom, useAtomValue } from "jotai";
+import { useAtom, useSetAtom } from "jotai";
 import {
   credentialsAtom,
   messageAtom,
@@ -27,7 +27,7 @@ import {
   activeTabAtom,
   LATEST_SEMESTER_ID,
 } from "@/store";
-import { activeRegNumberAtom, pendingInviteHandleAtom } from "@/store/socialAtoms";
+import { pendingInviteHandleAtom } from "@/store/socialAtoms";
 import { activeToolsSubTabAtom } from "@/store/uiAtoms";
 import { INVITE_PARAM, handleFromInvite, isValidHandle } from "@/lib/social/handle";
 import IntroSong from "@/lib/introSong/IntroSong";
@@ -59,7 +59,7 @@ import AuthenticatedWorkspace from "./app/AuthenticatedWorkspace";
 import SyncSessionHost from "./app/SyncSessionHost";
 import { useSyncSessionBridge } from "./app/useSyncSessionBridge";
 import posthog from "posthog-js";
-import { trackScreenView, getPostHogUserIdentifiers, aliasPostHogUser } from "@/lib/posthog";
+import { isPostHogConfigured, trackScreenView } from "@/lib/posthog";
 import buildInfo from "@/data/buildInfo.json";
 import { useRouter } from "next/navigation";
 import { clearSignInReturn, peekSignInReturn, VTOP_LOGIN_EVENT } from "@/lib/signInReturn";
@@ -97,7 +97,6 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
   const setOfficialOdData = useSetAtom(officialOdDataAtom);
   const [isLoggedIn, setIsLoggedIn] = useAtom(isLoggedInAtom);
   const [authorizedID, setAuthorizedID] = useAtom(authorizedIDAtom);
-  const activeRegNumber = useAtomValue(activeRegNumberAtom);
   const setMoodleData = useSetAtom(moodleDataAtom);
   const [demoMode, setDemoMode] = useAtom(demoModeAtom);
   const [settings, setSettings] = useAtom(settingsAtom);
@@ -109,9 +108,6 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
   useAppNetworkStatus(isLoggedIn, demoMode);
   const { appHydrated, setAttendanceAndOD } = useAppBootstrap();
   const didStartInitialIntent = useRef(false);
-  const identifiedDistinctId = useRef<string | null>(null);
-  /** The name last sent, so a profile that lands after identify re-runs it. */
-  const identifiedName = useRef<string | null>(null);
 
   const {
     activeTab,
@@ -436,80 +432,15 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
     }
   }, [handleDemoClick, initialIntent, onSignedOut]);
 
-  // Identify user in PostHog, prioritizing their real VIT registration number (e.g. 25BLC1081)
-  // over purely numeric enrollment / application numbers (e.g. 20626703).
+  // Context for usage analytics. Nothing here says who the student is.
   useEffect(() => {
-    if (!isLoggedIn || demoMode) {
-      identifiedDistinctId.current = null;
-      identifiedName.current = null;
-      return;
-    }
-
-    if (!appHydrated || !process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN || !process.env.NEXT_PUBLIC_POSTHOG_HOST) {
-      return;
-    }
-
-    const identity = getPostHogUserIdentifiers({
-      authorizedID,
-      username: IDs?.VtopUsername,
-      activeReg: activeRegNumber,
-    });
-
-    if (!identity || !identity.distinctId) return;
-    // A profile segment that lands *after* the first identify changes nothing
-    // here but the name — re-run anyway, since sending it is the whole point
-    // of this pass. The aliasing below is a no-op when the id is unchanged.
-    if (identifiedDistinctId.current === identity.distinctId && identifiedName.current === (identity.name ?? "")) {
-      return;
-    }
-
-    const previousId = identifiedDistinctId.current;
-    if (previousId && previousId !== identity.distinctId) {
-      aliasPostHogUser(identity.distinctId, previousId);
-    } else {
-      // If PostHog previously stored a numeric enrollment number, alias it to the registration number
-      const currentPhId = (posthog as unknown as { get_distinct_id?: () => string }).get_distinct_id?.();
-      if (currentPhId && currentPhId !== identity.distinctId && /^\d{6,12}$/.test(currentPhId)) {
-        aliasPostHogUser(identity.distinctId, currentPhId);
-      }
-    }
-
-    const regNumber = identity.registrationNumber || identity.distinctId;
-    const studentName = identity.name;
-    posthog.identify(identity.distinctId, {
-      // PostHog's person page reads `name`, which is what makes a person
-      // readable as the student rather than as a bare registration number.
-      ...(studentName ? { name: studentName } : {}),
-      registration_number: regNumber,
-      reg_number: regNumber,
-      enrollment_number: identity.enrollmentNumber,
-      application_number: identity.enrollmentNumber,
-      semester: settings.currSemesterID,
-      residential_status: settings.residentialStatus,
-      theme: theme,
+    if (!isLoggedIn || demoMode || !appHydrated || !isPostHogConfigured()) return;
+    posthog.register({
+      theme,
       default_sync_mode: settings.defaultSyncMode,
-      demo_mode: demoMode,
       app_version: buildInfo.commitHash,
     });
-    posthog.register({
-      registration_number: regNumber,
-      // …and as a super property, so every event after identify carries it too.
-      ...(studentName ? { name: studentName } : {}),
-    });
-    identifiedDistinctId.current = identity.distinctId;
-    identifiedName.current = studentName ?? "";
-  }, [
-    activeRegNumber,
-    appHydrated,
-    authorizedID,
-    demoMode,
-    IDs?.VtopUsername,
-    isLoggedIn,
-    settings.currSemesterID,
-    settings.residentialStatus,
-    settings.defaultSyncMode,
-    theme,
-  ]);
+  }, [appHydrated, demoMode, isLoggedIn, settings.defaultSyncMode, theme]);
 
   useGlobalShortcuts({ theme, setTheme, settings, setSettings, setCommandPaletteOpen, setIsShortcutsHelpOpen });
 

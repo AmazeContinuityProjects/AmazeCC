@@ -1,0 +1,75 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const ph = vi.hoisted(() => ({ get_distinct_id: vi.fn(), get_property: vi.fn(), reset: vi.fn() }));
+vi.mock("posthog-js", () => ({ default: ph }));
+import {
+  cleanAddress,
+  forgetPostHogIdentity,
+  setGoogleAnalyticsAddress,
+  stripAddressDetails,
+} from "@/lib/posthogPrivacy";
+
+describe("forgetPostHogIdentity", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    ph.get_property.mockReturnValue(undefined);
+  });
+
+  it.each(["25BLC1081", "20626703"])("resets a device filed under %s", (id) => {
+    ph.get_distinct_id.mockReturnValue(id);
+    forgetPostHogIdentity();
+    expect(ph.reset).toHaveBeenCalledTimes(1);
+  });
+
+  it("resets a random ID that still carries a name", () => {
+    ph.get_distinct_id.mockReturnValue("0199-random");
+    ph.get_property.mockImplementation((key: string) => (key === "name" ? "A Student" : undefined));
+    forgetPostHogIdentity();
+    expect(ph.reset).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves an anonymous device alone, so it keeps one ID", () => {
+    ph.get_distinct_id.mockReturnValue("0199c1f2-7a3b-7c11-9d0e-1f2a3b4c5d6e");
+    forgetPostHogIdentity();
+    expect(ph.reset).not.toHaveBeenCalled();
+  });
+});
+
+describe("stripAddressDetails", () => {
+  it("removes shared timetables from page addresses", () => {
+    const event = {
+      event: "$pageview",
+      properties: {
+        $current_url: "https://amazecc.com/share/ffcs/?d=TIMETABLE",
+        $referrer: "https://x.com/a?b=c#d",
+        semester: "a?b",
+      },
+      $set_once: { $initial_current_url: "https://amazecc.com/share/ffcs/?d=TIMETABLE" },
+    };
+    const sent = stripAddressDetails(event);
+    expect(JSON.stringify(sent)).not.toContain("TIMETABLE");
+    expect(sent.properties.$current_url).toBe("https://amazecc.com/share/ffcs/");
+    expect(sent.properties.$referrer).toBe("https://x.com/a");
+    expect(sent.properties.semester).toBe("a?b");
+  });
+
+  it("passes dropped events through", () => expect(stripAddressDetails(null)).toBeNull());
+});
+
+describe("Google Analytics address", () => {
+  it("keeps campaign tags and drops the rest", () => {
+    expect(cleanAddress("https://amazecc.com/share/ffcs/?d=PLAN&utm_source=insta&x=1#top")).toBe(
+      "https://amazecc.com/share/ffcs/?utm_source=insta",
+    );
+  });
+
+  it("is queued the way gtag reads it", () => {
+    const w = window as unknown as { dataLayer?: ArrayLike<unknown>[] };
+    delete w.dataLayer;
+    setGoogleAnalyticsAddress("/share/ffcs/?d=PLAN");
+    const command = w.dataLayer![0];
+    expect(Object.prototype.toString.call(command)).toBe("[object Arguments]");
+    expect(command[0]).toBe("set");
+    expect((command[1] as { page_location: string }).page_location).toMatch(/\/share\/ffcs\/$/);
+  });
+});

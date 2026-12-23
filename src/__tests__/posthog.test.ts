@@ -2,8 +2,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import posthog from "posthog-js";
 import { installLocalStorage } from "./helpers/localStorage";
 import {
-  identifyPostHogUser,
-  syncCurrentUserPostHogIdentity,
   resetPostHogUser,
   trackScreenView,
   trackModalOpen,
@@ -14,9 +12,7 @@ import {
   trackCustomEvent,
   isFeatureEnabled,
   isRegistrationNumber,
-  aliasPostHogUser,
   getPostHogUserIdentifiers,
-  updatePostHogPersonName,
   resolveModalInfo,
   resolveScreenFeature,
   trackFeatureUsage,
@@ -69,47 +65,6 @@ describe("posthog integration utilities", () => {
 
   afterEach(() => {
     process.env = originalEnv;
-  });
-
-  it("identifies user with distinctId and properties", () => {
-    window.localStorage.clear();
-    identifyPostHogUser("21BCE0001", { campus: "chennai", theme: "dark" });
-    expect(posthog.identify).toHaveBeenCalledWith("21BCE0001", {
-      campus: "chennai",
-      theme: "dark",
-    });
-  });
-
-  it("folds the student profile's name into identify and registers it as a super property", () => {
-    window.localStorage.clear();
-    window.localStorage.setItem("profile", JSON.stringify({ registerNo: "25BLC1081", name: "Aarav Sharma" }));
-
-    identifyPostHogUser("25BLC1081", { campus: "chennai" });
-
-    expect(posthog.identify).toHaveBeenCalledWith("25BLC1081", {
-      campus: "chennai",
-      name: "Aarav Sharma",
-    });
-    // …and on every later event, not only on the identify call itself.
-    expect(posthog.register).toHaveBeenCalledWith({
-      registration_number: "25BLC1081",
-      name: "Aarav Sharma",
-    });
-  });
-
-  it("updates the person when the profile segment lands after identify", () => {
-    window.localStorage.clear();
-    // Nothing to say yet — no profile blob at all.
-    updatePostHogPersonName();
-    expect(posthog.people.set).not.toHaveBeenCalled();
-
-    window.localStorage.setItem("profile", JSON.stringify({ registerNo: "25BLC1081", name: "Aarav Sharma" }));
-    updatePostHogPersonName();
-
-    // The distinct id does not move, only the label on the person.
-    expect(posthog.identify).not.toHaveBeenCalled();
-    expect(posthog.people.set).toHaveBeenCalledWith({ name: "Aarav Sharma" });
-    expect(posthog.register).toHaveBeenCalledWith({ name: "Aarav Sharma" });
   });
 
   it("resets user on logout", () => {
@@ -408,70 +363,9 @@ describe("posthog integration utilities", () => {
       expect(identity?.registrationNumber).toBeUndefined();
       expect(identity?.enrollmentNumber).toBe("20626703");
     });
-
-    it("aliases distinct identities in PostHog safely", () => {
-      aliasPostHogUser("25BLC1081", "20626703");
-      expect(posthog.alias).toHaveBeenCalledWith("25BLC1081", "20626703");
-    });
   });
 
-  describe("VTOP name collection", () => {
-    it("reads the name off the live student profile segment", () => {
-      window.localStorage.clear();
-      window.localStorage.setItem("profile", JSON.stringify({ registerNo: "25BLC1081", name: "Aarav Sharma" }));
-
-      const identity = getPostHogUserIdentifiers({ authorizedID: "25BLC1081" });
-
-      expect(identity?.name).toBe("Aarav Sharma");
-      // The name rides along; it never becomes the identity itself.
-      expect(identity?.distinctId).toBe("25BLC1081");
-    });
-
-    it("reads the demo payload's spelling of the same field", () => {
-      window.localStorage.clear();
-      window.localStorage.setItem(
-        "profile",
-        JSON.stringify({ registerNumber: "22BCE1234", studentName: "Demo Student" }),
-      );
-
-      expect(getPostHogUserIdentifiers({ authorizedID: "22BCE1234" })?.name).toBe("Demo Student");
-    });
-
-    it("leaves the name unset when the profile carries none", () => {
-      window.localStorage.clear();
-      window.localStorage.setItem("profile", JSON.stringify({ registerNo: "25BLC1081" }));
-
-      expect(getPostHogUserIdentifiers({ authorizedID: "25BLC1081" })?.name).toBeUndefined();
-    });
-  });
-
-  describe("syncCurrentUserPostHogIdentity", () => {
-    it("identifies user and registers super properties from stored credentials and profile", () => {
-      window.localStorage.clear();
-      window.localStorage.setItem("profile", JSON.stringify({ registerNo: "25BLC1081", name: "BALA MURUGAN" }));
-
-      const identity = syncCurrentUserPostHogIdentity({
-        route: "friend_finder",
-        semester: "CH20262705",
-      });
-
-      expect(identity?.distinctId).toBe("25BLC1081");
-      expect(identity?.name).toBe("BALA MURUGAN");
-      expect(posthog.identify).toHaveBeenCalledWith(
-        "25BLC1081",
-        expect.objectContaining({
-          registration_number: "25BLC1081",
-          name: "BALA MURUGAN",
-          initial_route: "friend_finder",
-          semester: "CH20262705",
-        }),
-      );
-      expect(posthog.register).toHaveBeenCalledWith({
-        registration_number: "25BLC1081",
-        name: "BALA MURUGAN",
-      });
-    });
-
+  describe("modal metadata", () => {
     it("resolves friend-finder in modal metadata", () => {
       const info = resolveModalInfo("friend-finder");
       expect(info.feature_category).toBe("friend_finder");

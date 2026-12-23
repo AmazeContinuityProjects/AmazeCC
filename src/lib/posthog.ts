@@ -1,7 +1,8 @@
 "use client";
 
 import posthog from "posthog-js";
-import { getActiveDisplayName, getActiveRegNumber } from "./social/identity";
+import { forgetPostHogIdentity, isRegistrationNumber, stripAddressDetails } from "./posthogPrivacy";
+import { getActiveRegNumber } from "./social/identity";
 import { getCachedRegisterNumber } from "./introSong/gate";
 
 /**
@@ -40,7 +41,9 @@ export function initPostHogClient(): boolean {
       disable_scroll_properties: true,
       autocapture: false,
       persistence: "localStorage+cookie",
+      before_send: stripAddressDetails,
     } as any);
+    forgetPostHogIdentity();
     return true;
   } catch (err) {
     console.debug("[PostHog init]", err);
@@ -65,47 +68,15 @@ export function isPostHogLoaded(): boolean {
   return isPostHogConfigured() && Boolean((posthog as unknown as { __loaded?: boolean }).__loaded);
 }
 
-/**
- * Test whether an identifier matches the standard VIT registration number format (e.g. 25BLC1081, 21BCE0001).
- * Typically: 2 digits (admission year) + 2-5 uppercase letters (branch/school) + 3-5 digits (sequence).
- * Purely numeric IDs (e.g. 20626703, 2025001264) are application/enrollment numbers, not registration numbers.
- */
-export function isRegistrationNumber(value: unknown): value is string {
-  if (typeof value !== "string") return false;
-  const trimmed = value.trim().toUpperCase();
-  return /^[0-9]{2}[A-Z]{2,5}[0-9]{3,5}$/.test(trimmed);
-}
-
-/**
- * Merge two distinct identities in PostHog (e.g. linking enrollment number 20626703 to registration number 25BLC1081).
- */
-export function aliasPostHogUser(alias: string, original?: string): void {
-  if (!isPostHogConfigured() || !alias) return;
-  try {
-    (posthog as unknown as { alias?: (alias: string, original?: string) => void }).alias?.(alias, original);
-  } catch (err) {
-    console.debug("[PostHog alias]", err);
-  }
-}
-
 export interface PostHogUserIdentity {
   distinctId: string;
   registrationNumber?: string;
   enrollmentNumber?: string;
-  /**
-   * The reader's name as VTOP knows it — the `name` field on the student
-   * profile segment (`localStorage.profile`, written by ProfilePage and the
-   * sync engine from `/api/whoami`; the demo payload spells it
-   * `studentName`). Sent as a *person property* so the PostHog person reads
-   * as a student rather than as a bare registration number. Never an
-   * identifier: the distinct id stays the registration number, so a name — or
-   * a rename — cannot split one person into two.
-   */
-  name?: string;
 }
 
 /**
- * Resolves the user's primary registration number for PostHog identification.
+ * Resolves the student's registration number, for the feedback form only. Usage
+ * analytics must never be filed under it.
  * Prioritizes actual registration numbers (like 25BLC1081) across profile, payments,
  * attendance, credentials, and active atoms over purely numeric enrollment numbers (like 20626703).
  */
@@ -190,18 +161,11 @@ export function getPostHogUserIdentifiers(options?: {
   const primaryReg = regCandidates[0];
   const primaryEnrollment = enrollmentCandidates[0];
 
-  // The name rides along with whichever identifier won, so both return paths
-  // below carry it. `getActiveDisplayName()` reads the same profile blob the
-  // identity walk above already inspected — it is the canonical reader for the
-  // two live spellings (`name` / `studentName`).
-  const name = getActiveDisplayName() || undefined;
-
   if (primaryReg) {
     return {
       distinctId: primaryReg,
       registrationNumber: primaryReg,
       enrollmentNumber: primaryEnrollment,
-      name,
     };
   }
 
@@ -209,114 +173,10 @@ export function getPostHogUserIdentifiers(options?: {
     return {
       distinctId: primaryEnrollment,
       enrollmentNumber: primaryEnrollment,
-      name,
     };
   }
 
   return null;
-}
-
-/**
- * Associate events with a verified user identity and persist person properties.
- * Also registers `registration_number` as a super property on all future events.
- *
- * The reader's name is folded in here too (caller-supplied `name` wins, the
- * profile segment is the fallback) so no caller can identify a person without
- * also labelling them.
- */
-export function identifyPostHogUser(distinctId: string, properties?: Record<string, unknown>): void {
-  if (!isPostHogConfigured() || !distinctId) return;
-  try {
-    const given = typeof properties?.name === "string" ? properties.name.trim() : "";
-    const name = given || getActiveDisplayName();
-    posthog.identify(distinctId, name ? { ...properties, name } : properties);
-    const reg = (properties?.registration_number as string) || distinctId;
-    posthog.register(name ? { registration_number: reg, name } : { registration_number: reg });
-  } catch (err) {
-    console.debug("[PostHog identify]", err);
-  }
-}
-
-/**
- * Automatically resolves and registers the active user's verified identity in PostHog.
- * Checks storage, active session, and credentials to identify the user by their registration
- * number (e.g. 25BLC1081), sets person name, super properties, and aliases any numeric
- * enrollment numbers.
- */
-export function syncCurrentUserPostHogIdentity(options?: {
-  route?: string;
-  semester?: string;
-  authorizedID?: string | null;
-  username?: string | null;
-  activeReg?: string | null;
-  extraProperties?: Record<string, unknown>;
-}): PostHogUserIdentity | null {
-  if (typeof window === "undefined" || !isPostHogConfigured()) return null;
-
-  const identity = getPostHogUserIdentifiers({
-    authorizedID: options?.authorizedID,
-    username: options?.username,
-    activeReg: options?.activeReg,
-  });
-
-  if (!identity || !identity.distinctId) return null;
-
-  try {
-    const currentPhId = (posthog as unknown as { get_distinct_id?: () => string }).get_distinct_id?.();
-    if (currentPhId && currentPhId !== identity.distinctId && /^\d{6,12}$/.test(currentPhId)) {
-      aliasPostHogUser(identity.distinctId, currentPhId);
-    }
-  } catch (err) {
-    console.debug("[PostHog alias]", err);
-  }
-
-  const regNumber = identity.registrationNumber || identity.distinctId;
-  const studentName = identity.name;
-
-  try {
-    posthog.identify(identity.distinctId, {
-      ...(studentName ? { name: studentName } : {}),
-      registration_number: regNumber,
-      reg_number: regNumber,
-      enrollment_number: identity.enrollmentNumber,
-      application_number: identity.enrollmentNumber,
-      ...(options?.semester ? { semester: options.semester } : {}),
-      ...(options?.route ? { initial_route: options.route } : {}),
-      ...(options?.extraProperties || {}),
-    });
-
-    posthog.register({
-      registration_number: regNumber,
-      ...(studentName ? { name: studentName } : {}),
-    });
-  } catch (err) {
-    console.debug("[PostHog syncCurrentUserPostHogIdentity]", err);
-  }
-
-  return identity;
-}
-
-/**
- * Push the reader's VTOP name onto the person PostHog already knows, and onto
- * every event after it.
- *
- * The identify pass runs on hydration/sync, but the student profile segment
- * can land *after* it: ProfilePage refetching `/api/whoami` writes the blob
- * without changing anything Main's identify effect depends on, so the name
- * would otherwise never reach the person. Called at that write instead. The
- * distinct id does not move — only the label does.
- *
- * @param name Defaults to the name currently sitting in the profile segment.
- */
-export function updatePostHogPersonName(name: string = getActiveDisplayName()): void {
-  const trimmed = typeof name === "string" ? name.trim() : "";
-  if (!trimmed || !isPostHogLoaded()) return;
-  try {
-    posthog.people.set({ name: trimmed });
-    posthog.register({ name: trimmed });
-  } catch (err) {
-    console.debug("[PostHog person name]", err);
-  }
 }
 
 /**
@@ -1111,7 +971,7 @@ export async function sendPostHogSupportTicket(data: {
     startPostHogSessionRecording(true);
   }
 
-  // 2. Attach personal/contact email and name to PostHog Person so Support dashboard links replies
+  // 2. Attach the contact email they typed to the PostHog person so support replies can reach them
   if (data.contact) {
     try {
       posthog.people.set({
@@ -1119,7 +979,6 @@ export async function sendPostHogSupportTicket(data: {
         contact_email: data.contact,
         ...(data.metadata?.personal_email ? { personal_email: data.metadata.personal_email } : {}),
         ...(data.metadata?.college_email ? { college_email: data.metadata.college_email } : {}),
-        ...(data.name ? { name: data.name } : {}),
       });
     } catch {}
   }
@@ -1127,20 +986,6 @@ export async function sendPostHogSupportTicket(data: {
   const replayUrl = data.includeSessionRecording ? getPostHogSessionReplayUrl() : null;
   const sessionId = getPostHogSessionId();
   const canonicalId = resolveCanonicalDistinctId();
-  const currentPhId = getPostHogDistinctId();
-
-  // If canonicalId is a real registration number and PostHog currently holds an application number,
-  // alias and re-identify so PostHog permanently switches the session to the registration number.
-  if (isRegistrationNumber(canonicalId) && currentPhId && currentPhId !== canonicalId) {
-    try {
-      aliasPostHogUser(canonicalId, currentPhId);
-      identifyPostHogUser(canonicalId, {
-        registration_number: canonicalId,
-        reg_number: canonicalId,
-        application_number: currentPhId,
-      });
-    } catch {}
-  }
 
   // Also ensure HMAC identity verification is synced if secret is available
   try {
@@ -1309,4 +1154,4 @@ export async function syncPostHogIdentityVerification(distinctId: string): Promi
   return "";
 }
 
-export { posthog };
+export { isRegistrationNumber, posthog };
