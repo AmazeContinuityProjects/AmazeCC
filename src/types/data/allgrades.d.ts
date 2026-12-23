@@ -56,5 +56,7 @@ export type SettledSemesterResult =
 export type AllGradesRes = {
     semesterId?: string;
     grades?: GradeResultsMap;
+    /** VTOP username these grades were fetched for. */
+    owner?: string;
     error?: string;
 };

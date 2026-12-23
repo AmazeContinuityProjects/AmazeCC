@@ -15,6 +15,7 @@ import {
 } from "../social/storage";
 import type { SocialSyncPayload } from "../social/types";
 import { getActiveRegNumber } from "../social/identity";
+import { gradesOwner, knownGrades, restoreUnchanged, type SavedGrades } from "../gradesSync";
 import { fetchViewDetailForComp, readCoursePageViewCache, writeCoursePageViewCache } from "../vtopCourseDetail";
 import { activeRegNumberAtom } from "../../store/socialAtoms";
 import {
@@ -483,17 +484,27 @@ defineOp({
 
 // --- Core bundle children -------------------------------------------------
 
+/** One grades request; courses already saved for this student come back without their mark details. */
+async function requestGrades(ctx: OpCtx, semesterId: string | undefined, label: string): Promise<any> {
+  const owner = gradesOwner(ctx.ids.VtopUsername);
+  const saved = storage.allGrades.get() as SavedGrades | null;
+  const known = knownGrades(saved, owner);
+  const body = Object.keys(known).length > 0 ? { semesterId, known } : { semesterId };
+  const response = await ctx.request("grades", body, { auth: "vtop" });
+  assertApiSuccess(response, label);
+  return restoreUnchanged(response, saved, owner);
+}
+
 async function fetchUnifiedGrades(ctx: OpCtx, semesterId: string) {
-  return trackedRequest(ctx, "grades", () =>
-    ctx.request("grades", { semesterId }, { auth: "vtop" }).then((r: any) => (assertApiSuccess(r, "Grades"), r)),
-  );
+  return trackedRequest(ctx, "grades", () => requestGrades(ctx, semesterId, "Grades"));
 }
 
 function applyUnifiedGrades(ctx: OpCtx, unified: any): { gradesSummary: any; allGrades: any } {
   if (unified === null || unified === undefined) {
     return { gradesSummary: null, allGrades: null };
   }
-  const { gradesSummary, allGrades } = adaptUnifiedGradesResponse(unified);
+  const { gradesSummary, allGrades: adapted } = adaptUnifiedGradesResponse(unified);
+  const allGrades = { ...adapted, owner: gradesOwner(ctx.ids.VtopUsername) };
   persist("grades", gradesSummary);
   persist("allGrades", allGrades);
   ctx.bridge.setAtom(dataAtoms.gradesDataAtom, gradesSummary);
@@ -526,11 +537,7 @@ async function fetchCalendar(ctx: OpCtx, semesterId: string, calendarType: strin
 
 async function fetchAllGrades(ctx: OpCtx, semesterId?: string) {
   // Unified endpoint: fetching grades returns history too. Reuse it and adapt.
-  return trackedRequest(ctx, "all-grades", () =>
-    ctx
-      .request("grades", { semesterId }, { auth: "vtop" })
-      .then((r: any) => (assertApiSuccess(r, "All grades history"), r)),
-  );
+  return trackedRequest(ctx, "all-grades", () => requestGrades(ctx, semesterId, "All grades history"));
 }
 
 /** The five modules `core` bundles, in bundle order (profile-images is gone;
