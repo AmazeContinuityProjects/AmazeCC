@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import * as htmlToImage from "html-to-image";
 import SlotFacultySwapSheet from "../components/custom/exams/FFCS/components/SlotFacultySwapSheet";
 import { sameSlotFacultyAlternatives, expandCourseHalves, allCourseOfferings } from "@/lib/ffcsGenerate";
@@ -302,7 +302,7 @@ describe("SlotFacultySwapSheet", () => {
       fireEvent.click(btn);
     });
 
-    expect(spy).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
     spy.mockRestore();
     clickSpy.mockRestore();
   });
