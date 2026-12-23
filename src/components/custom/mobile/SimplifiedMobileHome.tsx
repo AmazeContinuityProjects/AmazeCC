@@ -26,8 +26,13 @@ import {
   ChevronDown,
   Fingerprint,
   GraduationCap,
+  PenLine,
+  Gauge,
+  BadgeCheck,
+  BarChart3,
+  Utensils,
+  ListChecks,
 } from "lucide-react";
-import Link from "next/link";
 
 import { AnimatePresence, m } from "framer-motion";
 import {
@@ -48,6 +53,7 @@ import { cn } from "@amazecontinuityprojects/amazeui";
 import TimetableGrid from "../attendance/TimetableGrid";
 import DesktopCourseDetail from "../attendance/DesktopCourseDetail";
 import BiometricLogSubpage from "./BiometricLogSubpage";
+import HomeShortcuts from "./HomeShortcuts";
 import BottomSheet from "../shared/BottomSheet";
 import { useSyncTrigger } from "../shared/useSyncTrigger";
 import { useCarouselAutoplayPolicy } from "../tasks/useCarouselAutoplayPolicy";
@@ -1293,6 +1299,90 @@ export default function SimplifiedMobileHome({
     return <BiometricLogSubpage onBack={() => setShowBiometricLog(false)} />;
   }
 
+  /**
+   * The Home shortcut bar (replaces the block of big quick-action buttons that
+   * used to sit at the bottom of this page). Order and pins are the student's,
+   * persisted by HomeShortcuts.
+   */
+  const homeShortcuts = [
+    { key: "timetable", label: "Timetable", Icon: CalendarDays, onClick: () => setShowTimetableModal(true) },
+    {
+      key: "exams",
+      label: "Exams",
+      Icon: PenLine,
+      onClick: () => {
+        setActiveTab("academics");
+        setActiveSubTab("schedule");
+      },
+    },
+    {
+      key: "predictor",
+      label: "Skip plan",
+      Icon: Gauge,
+      onClick: () => {
+        setActiveTab("tools");
+        setActiveToolsSubTab?.("attendance-predictor");
+      },
+    },
+    {
+      key: "grades",
+      label: "Grade predictor",
+      Icon: GraduationCap,
+      onClick: () => window.location.assign(getAssetPath("/predictor/")),
+    },
+    { key: "rooms", label: "Free rooms", Icon: DoorOpen, onClick: handleOpenFreeClassrooms },
+    {
+      key: "od",
+      label: "On-duty",
+      Icon: BadgeCheck,
+      onClick: () => {
+        setActiveTab("attendance");
+        setActiveAttendanceSubTab("od");
+      },
+    },
+    {
+      key: "classmates",
+      label: "Find classmates",
+      Icon: UsersRound,
+      onClick: () => {
+        try {
+          setTypedStorageItem("friend_finder_source", "home");
+        } catch {}
+        setActiveTab("friend-finder");
+      },
+    },
+    { key: "faculty", label: "Faculty", Icon: UserSearch, onClick: handleOpenFacultySchedule },
+    {
+      key: "marks",
+      label: "Marks",
+      Icon: BarChart3,
+      onClick: () => {
+        setActiveTab("academics");
+        setActiveSubTab("courses-simplified");
+      },
+    },
+    {
+      key: "calendar",
+      label: "Calendar",
+      Icon: CalendarIcon,
+      onClick: () => {
+        setActiveTab("attendance");
+        setActiveAttendanceSubTab("calendar");
+      },
+    },
+    { key: "biometric", label: "Biometric log", Icon: Fingerprint, onClick: () => setShowBiometricLog(true) },
+    {
+      key: "tasks",
+      label: "Tasks",
+      Icon: ListChecks,
+      onClick: () => {
+        setActiveTab("tools");
+        setActiveToolsSubTab?.("tasks");
+      },
+    },
+    { key: "mess", label: "Mess menu", Icon: Utensils, onClick: () => setActiveTab("hostel") },
+  ];
+
   return (
     <div className="w-full max-w-4xl lg:max-w-none mx-auto lg:mx-0 pt-3 sm:pt-5 md:pb-8 animate-in fade-in duration-300">
       <div className="flex flex-col lg:flex-row items-start gap-6 xl:gap-8 w-full">
@@ -1377,6 +1467,8 @@ export default function SimplifiedMobileHome({
               </button>
             </div>
           </div>
+
+          <HomeShortcuts all={homeShortcuts} />
 
           {/* ── STATS: DYNAMIC MULTI-TILE & CAROUSEL GRID ── */}
           <div
@@ -2191,75 +2283,6 @@ export default function SimplifiedMobileHome({
                 </ListShell>
               </div>
             )}
-
-            {/* ── TIMETABLE & QUICK TOOLS BUTTONS (PLACED CLEANLY AFTER ALL CLASSES) ── */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
-              <button
-                onClick={() => setShowTimetableModal(true)}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-white/80 dark:bg-zinc-900/80 hover:bg-white dark:hover:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-800/60 shadow-2xs active:scale-[0.98] transition-all cursor-pointer"
-              >
-                <CalendarIcon className="w-4 h-4 text-indigo-500" />
-                <span>Full Weekly Timetable</span>
-              </button>
-              <button
-                onClick={handleOpenFreeClassrooms}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-emerald-50/80 hover:bg-emerald-100/80 dark:bg-emerald-950/30 dark:hover:bg-emerald-900/40 border border-emerald-200/70 dark:border-emerald-800/50 text-xs font-bold text-emerald-700 dark:text-emerald-300 hover:border-emerald-300 dark:hover:border-emerald-700 shadow-2xs active:scale-[0.98] transition-all cursor-pointer"
-              >
-                <DoorOpen className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span>Find Free Classrooms</span>
-              </button>
-              {/* Spans both columns on sm+ so it sits directly under the two-up row,
-              reading as the next item rather than a lone half-width button. */}
-              <button
-                onClick={handleOpenFacultySchedule}
-                className="sm:col-span-2 w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-indigo-50/80 hover:bg-indigo-100/80 dark:bg-indigo-950/30 dark:hover:bg-indigo-900/40 border border-indigo-200/70 dark:border-indigo-800/50 text-xs font-bold text-indigo-700 dark:text-indigo-300 hover:border-indigo-300 dark:hover:border-indigo-700 shadow-2xs active:scale-[0.98] transition-all cursor-pointer"
-              >
-                <UserSearch className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                <span>Find Faculty Schedule</span>
-              </button>
-              <button
-                onClick={() => {
-                  try {
-                    setTypedStorageItem("friend_finder_source", "home");
-                  } catch {}
-                  setActiveTab("friend-finder");
-                }}
-                className="sm:col-span-2 w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-amber-50/80 hover:bg-amber-100/80 dark:bg-amber-950/20 dark:hover:bg-amber-900/30 border border-amber-200/70 dark:border-amber-900/40 text-xs font-bold text-amber-700 dark:text-amber-300 hover:border-amber-300 dark:hover:border-amber-800 shadow-2xs active:scale-[0.98] transition-all cursor-pointer"
-              >
-                <UsersRound className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                <span>Find Classmates</span>
-              </button>
-
-              <button
-                onClick={() => setShowBiometricLog(true)}
-                className="sm:col-span-2 w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-violet-50/80 hover:bg-violet-100/80 dark:bg-violet-950/30 dark:hover:bg-violet-900/40 border border-violet-200/70 dark:border-violet-800/50 text-xs font-bold text-violet-700 dark:text-violet-300 hover:border-violet-300 dark:hover:border-violet-700 shadow-2xs active:scale-[0.98] transition-all cursor-pointer"
-              >
-                <Fingerprint className="w-4 h-4 text-violet-600 dark:text-violet-400" />
-                <span>Biometric Attendance Log</span>
-              </button>
-
-              {/* Grade Predictor: the standalone /predictor route, whose own
-                  header reads the same localStorage session as this shell. */}
-              <Link
-                href="/predictor"
-                className="sm:col-span-2 w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-sky-50/80 hover:bg-sky-100/80 dark:bg-sky-950/30 dark:hover:bg-sky-900/40 border border-sky-200/70 dark:border-sky-800/50 text-xs font-bold text-sky-700 dark:text-sky-300 hover:border-sky-300 dark:hover:border-sky-700 shadow-2xs active:scale-[0.98] transition-all cursor-pointer"
-              >
-                <GraduationCap className="w-4 h-4 text-sky-600 dark:text-sky-400" />
-                <span>Grade Predictor</span>
-              </Link>
-
-              {/* Bug Report Button below Faculty Schedule */}
-              <button
-                onClick={() => {
-                  setFeedbackCategory("bug");
-                  setIsFeedbackOpen(true);
-                }}
-                className="sm:col-span-2 w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-rose-50/80 hover:bg-rose-100/80 dark:bg-rose-950/20 dark:hover:bg-rose-900/30 border border-rose-200/70 dark:border-rose-900/40 text-xs font-bold text-rose-700 dark:text-rose-300 hover:border-rose-300 dark:hover:border-rose-800 shadow-2xs active:scale-[0.98] transition-all cursor-pointer"
-              >
-                <Bug className="w-4 h-4 text-rose-600 dark:text-rose-400" />
-                <span>Report a Bug / Glitch</span>
-              </button>
-            </div>
           </div>
         </div>
 

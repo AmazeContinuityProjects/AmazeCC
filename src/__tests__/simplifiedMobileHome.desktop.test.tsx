@@ -183,11 +183,14 @@ describe("SimplifiedMobileHome Desktop Layout & Course Pane", () => {
     expect(screen.getByText("9.15")).toBeDefined();
   });
 
-  it("navigates to friend-finder tab and sets friend_finder_source on clicking Find Classmates", () => {
+  it("navigates to friend-finder tab and sets friend_finder_source on clicking Find Classmates", async () => {
     const setActiveTab = vi.fn();
     render(<SimplifiedMobileHome {...defaultProps({ setActiveTab })} />);
 
-    const btn = screen.getByRole("button", { name: /find classmates/i });
+    // Shortcuts bar: Classmates is not one of the three phone pins by default,
+    // so it is reached through More.
+    fireEvent.click(screen.getByRole("button", { name: /^More$/i }));
+    const btn = await screen.findByRole("button", { name: /find classmates/i });
     expect(btn).toBeTruthy();
     fireEvent.click(btn);
 
