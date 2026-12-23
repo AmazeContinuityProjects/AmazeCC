@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const ph = vi.hoisted(() => ({ get_distinct_id: vi.fn(), get_property: vi.fn(), reset: vi.fn() }));
+const ph = vi.hoisted(() => ({ get_distinct_id: vi.fn(), get_property: vi.fn(), reset: vi.fn(), identify: vi.fn() }));
 vi.mock("posthog-js", () => ({ default: ph }));
 import {
   cleanAddress,
   forgetPostHogIdentity,
+  forgetStudent,
+  identifyStudent,
+  saveAnalyticsCode,
   setGoogleAnalyticsAddress,
   stripAddressDetails,
 } from "@/lib/posthogPrivacy";
@@ -15,7 +18,7 @@ describe("forgetPostHogIdentity", () => {
     ph.get_property.mockReturnValue(undefined);
   });
 
-  it.each(["25BLC1081", "20626703"])("resets a device filed under %s", (id) => {
+  it.each(["24TST0001", "20626703"])("resets a device filed under %s", (id) => {
     ph.get_distinct_id.mockReturnValue(id);
     forgetPostHogIdentity();
     expect(ph.reset).toHaveBeenCalledTimes(1);
@@ -71,5 +74,34 @@ describe("Google Analytics address", () => {
     expect(Object.prototype.toString.call(command)).toBe("[object Arguments]");
     expect(command[0]).toBe("set");
     expect((command[1] as { page_location: string }).page_location).toMatch(/\/share\/ffcs\/$/);
+  });
+});
+
+describe("student code", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+  });
+
+  it("files usage under the code from the server", () => {
+    saveAnalyticsCode("0123456789abcdef");
+    identifyStudent({ theme: "dark" });
+    expect(ph.identify).toHaveBeenCalledWith("student_0123456789abcdef", { theme: "dark" });
+  });
+
+  it("stays anonymous without one, and never accepts a registration number", () => {
+    saveAnalyticsCode(undefined);
+    saveAnalyticsCode("24TST0001");
+    identifyStudent();
+    expect(ph.identify).not.toHaveBeenCalled();
+  });
+
+  it("forgets the student on sign-out, but keeps a guest's random ID", () => {
+    ph.get_distinct_id.mockReturnValue("0199-random");
+    forgetStudent();
+    expect(ph.reset).not.toHaveBeenCalled();
+    ph.get_distinct_id.mockReturnValue("student_0123456789abcdef");
+    forgetStudent();
+    expect(ph.reset).toHaveBeenCalledTimes(1);
   });
 });

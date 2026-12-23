@@ -161,8 +161,15 @@ export default function PrivacyPolicyPage() {
               <p>
                 We use <strong>PostHog</strong> and <strong>Google Analytics</strong> to see which features are used and
                 to find errors. They receive the pages and features you open, your device and browser type, and error
-                reports, filed under a <strong>random ID</strong>. We do not send your name, registration number,
-                passwords, marks or attendance with usage analytics.
+                reports. We do not send your name, registration number, passwords, marks or attendance with usage
+                analytics.
+              </p>
+              <p>
+                PostHog files your usage under a <strong>code</strong>, with your semester, whether you are a hosteller
+                or day scholar, and some app settings. Our server makes the code from your VTOP ID using a secret key,
+                so it stays the same on all your devices but does not show who you are. Someone with that key could work
+                out which code belongs to a student. We keep the key on our server and do not use it for this. Google
+                Analytics uses a random ID instead.
               </p>
               <p>
                 Earlier versions of the app did send your name, registration number and application number to PostHog.
@@ -174,9 +181,10 @@ export default function PrivacyPolicyPage() {
             <section className="space-y-2">
               <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">Feedback</h2>
               <p>
-                If you send feedback, your name, registration number and any email address you enter go with it so that
-                we can reply. If you choose to add a screen recording, it shows what was on your screen. Passwords are
-                hidden. Feedback is handled through PostHog.
+                Feedback is sent with your code, not your name or registration number. If you enter an email address, it
+                goes with the feedback so that we can reply, and we will then know the feedback and that code are yours.
+                If you choose to add a screen recording, it shows what was on your screen. Passwords are hidden.
+                Feedback is handled through PostHog.
               </p>
             </section>
 

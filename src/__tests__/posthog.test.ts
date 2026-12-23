@@ -12,7 +12,6 @@ import {
   trackCustomEvent,
   isFeatureEnabled,
   isRegistrationNumber,
-  getPostHogUserIdentifiers,
   resolveModalInfo,
   resolveScreenFeature,
   trackFeatureUsage,
@@ -319,49 +318,6 @@ describe("posthog integration utilities", () => {
       expect(isRegistrationNumber("")).toBe(false);
       expect(isRegistrationNumber(null)).toBe(false);
       expect(isRegistrationNumber(undefined)).toBe(false);
-    });
-
-    it("prioritizes registration number 25BLC1081 over enrollment number 20626703", () => {
-      window.localStorage.clear();
-      window.localStorage.setItem(
-        "profile",
-        JSON.stringify({
-          registerNo: "25BLC1081",
-          applicationNumber: "20626703",
-        }),
-      );
-
-      const identity = getPostHogUserIdentifiers({
-        authorizedID: "20626703",
-        username: "20626703",
-      });
-
-      expect(identity).not.toBeNull();
-      expect(identity?.distinctId).toBe("25BLC1081");
-      expect(identity?.registrationNumber).toBe("25BLC1081");
-      expect(identity?.enrollmentNumber).toBe("20626703");
-    });
-
-    it("identifies by username when username is already a registration number", () => {
-      window.localStorage.clear();
-      const identity = getPostHogUserIdentifiers({
-        authorizedID: "20626703",
-        username: "25BLC1081",
-      });
-
-      expect(identity?.distinctId).toBe("25BLC1081");
-      expect(identity?.registrationNumber).toBe("25BLC1081");
-    });
-
-    it("falls back to enrollment number if no registration number has been assigned yet", () => {
-      window.localStorage.clear();
-      const identity = getPostHogUserIdentifiers({
-        authorizedID: "20626703",
-      });
-
-      expect(identity?.distinctId).toBe("20626703");
-      expect(identity?.registrationNumber).toBeUndefined();
-      expect(identity?.enrollmentNumber).toBe("20626703");
     });
   });
 

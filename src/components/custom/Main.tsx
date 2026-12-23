@@ -60,6 +60,7 @@ import SyncSessionHost from "./app/SyncSessionHost";
 import { useSyncSessionBridge } from "./app/useSyncSessionBridge";
 import posthog from "posthog-js";
 import { isPostHogConfigured, trackScreenView } from "@/lib/posthog";
+import { forgetStudent, identifyStudent } from "@/lib/posthogPrivacy";
 import buildInfo from "@/data/buildInfo.json";
 import { useRouter } from "next/navigation";
 import { clearSignInReturn, peekSignInReturn, VTOP_LOGIN_EVENT } from "@/lib/signInReturn";
@@ -432,15 +433,33 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
     }
   }, [handleDemoClick, initialIntent, onSignedOut]);
 
-  // Context for usage analytics. Nothing here says who the student is.
+  // Usage analytics know the student only by a code, see `posthogPrivacy`.
   useEffect(() => {
-    if (!isLoggedIn || demoMode || !appHydrated || !isPostHogConfigured()) return;
-    posthog.register({
-      theme,
-      default_sync_mode: settings.defaultSyncMode,
-      app_version: buildInfo.commitHash,
-    });
-  }, [appHydrated, demoMode, isLoggedIn, settings.defaultSyncMode, theme]);
+    if (!appHydrated || !isPostHogConfigured()) return;
+    if (!isLoggedIn || demoMode) {
+      forgetStudent();
+      return;
+    }
+    const context = { theme, default_sync_mode: settings.defaultSyncMode, app_version: buildInfo.commitHash };
+    posthog.register(context);
+    const identify = () =>
+      identifyStudent({
+        ...context,
+        semester: settings.currSemesterID,
+        residential_status: settings.residentialStatus,
+      });
+    identify();
+    window.addEventListener(VTOP_LOGIN_EVENT, identify);
+    return () => window.removeEventListener(VTOP_LOGIN_EVENT, identify);
+  }, [
+    appHydrated,
+    demoMode,
+    isLoggedIn,
+    settings.currSemesterID,
+    settings.defaultSyncMode,
+    settings.residentialStatus,
+    theme,
+  ]);
 
   useGlobalShortcuts({ theme, setTheme, settings, setSettings, setCommandPaletteOpen, setIsShortcutsHelpOpen });
 

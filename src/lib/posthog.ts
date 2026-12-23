@@ -2,8 +2,6 @@
 
 import posthog from "posthog-js";
 import { forgetPostHogIdentity, isRegistrationNumber, stripAddressDetails } from "./posthogPrivacy";
-import { getActiveRegNumber } from "./social/identity";
-import { getCachedRegisterNumber } from "./introSong/gate";
 
 /**
  * Checks whether PostHog project credentials are present and runtime is client-side.
@@ -66,117 +64,6 @@ export function isPostHogLoaded(): boolean {
     initPostHogClient();
   }
   return isPostHogConfigured() && Boolean((posthog as unknown as { __loaded?: boolean }).__loaded);
-}
-
-export interface PostHogUserIdentity {
-  distinctId: string;
-  registrationNumber?: string;
-  enrollmentNumber?: string;
-}
-
-/**
- * Resolves the student's registration number, for the feedback form only. Usage
- * analytics must never be filed under it.
- * Prioritizes actual registration numbers (like 25BLC1081) across profile, payments,
- * attendance, credentials, and active atoms over purely numeric enrollment numbers (like 20626703).
- */
-export function getPostHogUserIdentifiers(options?: {
-  authorizedID?: string | null;
-  username?: string | null;
-  activeReg?: string | null;
-}): PostHogUserIdentity | null {
-  const regCandidates: string[] = [];
-  const enrollmentCandidates: string[] = [];
-
-  const addCandidate = (val: unknown) => {
-    if (typeof val === "string") {
-      const trimmed = val.trim().toUpperCase();
-      if (!trimmed || trimmed === "DEMO" || trimmed === "DEMO123") return;
-      if (isRegistrationNumber(trimmed)) {
-        if (!regCandidates.includes(trimmed)) regCandidates.push(trimmed);
-      } else if (/^\d{6,12}$/.test(trimmed)) {
-        if (!enrollmentCandidates.includes(trimmed)) enrollmentCandidates.push(trimmed);
-      } else if (/^[0-9]{2}[A-Z]+[0-9]+$/.test(trimmed)) {
-        // Less strict fallback for variant registration numbers
-        if (!regCandidates.includes(trimmed)) regCandidates.push(trimmed);
-      }
-    }
-  };
-
-  // 1. Explicitly provided arguments (e.g. from React atoms)
-  if (options?.activeReg) addCandidate(options.activeReg);
-  if (options?.username) addCandidate(options.username);
-  if (options?.authorizedID) addCandidate(options.authorizedID);
-
-  // 2. Cached payments payload (authoritative source for registerNo in VTOP)
-  try {
-    addCandidate(getCachedRegisterNumber());
-  } catch {}
-
-  // 3. Active reg number derived from profile/attendance
-  try {
-    addCandidate(getActiveRegNumber());
-  } catch {}
-
-  // 4. Inspect localStorage directly if in browser environment
-  if (typeof window !== "undefined") {
-    try {
-      const profileRaw = window.localStorage.getItem("profile");
-      if (profileRaw) {
-        const p = JSON.parse(profileRaw);
-        if (p && typeof p === "object") {
-          addCandidate(p.registerNo);
-          addCandidate(p.registerNumber);
-          addCandidate(p.regNo);
-          addCandidate(p.regNumber);
-          addCandidate(p.applicationNumber);
-        }
-      }
-    } catch {}
-
-    try {
-      const attRaw = window.localStorage.getItem("attendance");
-      if (attRaw) {
-        const a = JSON.parse(attRaw);
-        const info = a?.studentInfo;
-        if (info && typeof info === "object") {
-          addCandidate(info.registerNo);
-          addCandidate(info.registerNumber);
-          addCandidate(info.regNo);
-          addCandidate(info.regNumber);
-          addCandidate(info.applicationNumber);
-        }
-      }
-    } catch {}
-
-    try {
-      const idsRaw = window.localStorage.getItem("IDs");
-      if (idsRaw) {
-        const ids = JSON.parse(idsRaw);
-        addCandidate(ids?.VtopUsername);
-      }
-    } catch {}
-  }
-
-  const primaryReg = regCandidates[0];
-  const primaryEnrollment = enrollmentCandidates[0];
-
-  if (primaryReg) {
-    return {
-      distinctId: primaryReg,
-      registrationNumber: primaryReg,
-      enrollmentNumber: primaryEnrollment,
-    };
-  }
-
-  if (primaryEnrollment) {
-    return {
-      distinctId: primaryEnrollment,
-      enrollmentNumber: primaryEnrollment,
-    };
-  }
-
-  return null;
 }
 
 /**
@@ -959,7 +846,6 @@ export async function sendPostHogSupportTicket(data: {
   category: string;
   rating?: number;
   contact?: string;
-  name?: string;
   includeSessionRecording?: boolean;
   metadata?: Record<string, unknown>;
   newTicket?: boolean;
@@ -1004,7 +890,6 @@ export async function sendPostHogSupportTicket(data: {
       const response = await client.sendMessage(
         ticketMessage,
         {
-          name: data.name,
           email: data.contact,
           feedback_category: data.category,
           feedback_rating: data.rating,
@@ -1014,7 +899,6 @@ export async function sendPostHogSupportTicket(data: {
           $session_id: sessionId,
           recording_opt_in: Boolean(data.includeSessionRecording),
           distinct_id: canonicalId,
-          registration_number: canonicalId,
           ...data.metadata,
         },
         data.newTicket ?? true,
@@ -1081,25 +965,11 @@ export function applyPostHogIdentityVerification(distinctId: string, identityHas
 }
 
 /**
- * Resolves the true registration number as the canonical PostHog distinct ID,
- * prioritizing registration numbers (e.g. 21BCE0001) over numeric application numbers (e.g. 2024001234).
+ * The ID analytics and feedback are filed under: the student's code, or a random
+ * ID before they sign in. Never their registration number.
  */
 export function resolveCanonicalDistinctId(): string {
-  const reg = getActiveRegNumber();
-  if (reg && isRegistrationNumber(reg)) {
-    return reg.toUpperCase().trim();
-  }
-
-  const identity = getPostHogUserIdentifiers();
-  if (identity?.registrationNumber && isRegistrationNumber(identity.registrationNumber)) {
-    return identity.registrationNumber.toUpperCase().trim();
-  }
-
-  const current = getPostHogDistinctId();
-  if (current) return current;
-
-  if (identity?.distinctId) return identity.distinctId;
-  return "anonymous";
+  return getPostHogDistinctId() ?? "anonymous";
 }
 
 /**

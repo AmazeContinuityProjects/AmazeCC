@@ -39,6 +39,44 @@ export function forgetPostHogIdentity(): void {
 }
 
 /**
+ * The student's code for analytics, saved at sign-in.
+ *
+ * The API makes it from their VTOP ID with a secret that never leaves the
+ * server. A plain hash made here would not hide anything: registration numbers
+ * are few enough to try them all.
+ */
+export const ANALYTICS_CODE_KEY = "amazecc_analytics_code";
+const CODE_PREFIX = "student_";
+
+export function saveAnalyticsCode(code: unknown): void {
+  if (typeof code !== "string" || !/^[0-9a-f]{16}$/.test(code)) return;
+  try {
+    localStorage.setItem(ANALYTICS_CODE_KEY, code);
+  } catch {
+    /* storage blocked: analytics stays on its random ID */
+  }
+}
+
+/** File usage under the student's code, the same one on each of their devices. */
+export function identifyStudent(properties: Record<string, unknown> = {}): void {
+  try {
+    const code = localStorage.getItem(ANALYTICS_CODE_KEY);
+    if (code) posthog.identify(`${CODE_PREFIX}${code}`, properties);
+  } catch (err) {
+    console.debug("[PostHog identify]", err);
+  }
+}
+
+/** After sign-out, stop filing this device's usage under the student who left. */
+export function forgetStudent(): void {
+  try {
+    if (posthog.get_distinct_id().startsWith(CODE_PREFIX)) posthog.reset();
+  } catch (err) {
+    console.debug("[PostHog forget student]", err);
+  }
+}
+
+/**
  * A page address without its fragment and query, except campaign tags (`utm_*`).
  * Shared FFCS links carry the whole timetable in the query.
  */
