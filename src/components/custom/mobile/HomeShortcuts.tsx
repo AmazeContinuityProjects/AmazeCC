@@ -13,7 +13,10 @@ export interface HomeShortcut {
 
 const STORE = "amazecc_home_shortcuts";
 
-export const DEFAULT_SHORTCUTS = ["timetable", "exams", "predictor", "grades", "rooms", "od", "classmates"];
+export const DEFAULT_SHORTCUTS = ["timetable", "grades", "biometric"];
+
+/** The previous default, re-seeded once below; a customised list is kept. */
+const LEGACY_DEFAULT = ["timetable", "exams", "predictor", "grades", "rooms", "od", "classmates"];
 const MAX = 8;
 
 /**
@@ -60,7 +63,12 @@ function readChosen(all: HomeShortcut[]): string[] {
   try {
     const raw = JSON.parse(localStorage.getItem(STORE) || "null");
     if (Array.isArray(raw)) {
-      return raw.filter((k): k is string => typeof k === "string" && all.some((s) => s.key === k));
+      const keys = raw.filter((k): k is string => typeof k === "string" && all.some((s) => s.key === k));
+      // Still on the old default? Take the new one. Anything custom is kept.
+      if (keys.length === LEGACY_DEFAULT.length && LEGACY_DEFAULT.every((k, i) => keys[i] === k)) {
+        return DEFAULT_SHORTCUTS.filter((k) => all.some((s) => s.key === k));
+      }
+      return keys;
     }
   } catch {}
   return DEFAULT_SHORTCUTS.filter((k) => all.some((s) => s.key === k));
