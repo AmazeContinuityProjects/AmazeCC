@@ -693,7 +693,7 @@ export const moduleRegistry: ModuleEntry[] = [
   },
   {
     id: "attendance-circulars",
-    label: "Attendance Circulars",
+    label: "Circulars",
     description: "Circulars related to attendance",
     icon: Calendar,
     group: "Attendance",
