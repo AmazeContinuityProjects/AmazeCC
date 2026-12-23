@@ -40,7 +40,7 @@ describe("UniCC permission", () => {
     const pending = sync(m.request);
     await vi.waitFor(() => expect(m.isUniccQuestionOpen()).toBe(true));
     expect(asked).toEqual([HOSTS.ours, HOSTS.backup]);
-    m.answerUnicc("once");
+    m.answerUnicc(true);
     expect(await pending).toMatchObject({ from: "unicc" });
     expect(asked).toEqual([HOSTS.ours, HOSTS.backup, HOSTS.unicc]);
   });
@@ -51,7 +51,7 @@ describe("UniCC permission", () => {
     const pending = sync(m.request);
     const failed = expect(pending).rejects.toThrow("503");
     await vi.waitFor(() => expect(m.isUniccQuestionOpen()).toBe(true));
-    m.answerUnicc("no");
+    m.answerUnicc(false);
     await failed;
     await expect(sync(m.request, "hostel")).rejects.toThrow("503");
     expect(m.isUniccQuestionOpen()).toBe(false);
@@ -64,7 +64,7 @@ describe("UniCC permission", () => {
     const both = Promise.all([sync(m.request), sync(m.request, "hostel")]);
     await vi.waitFor(() => expect(asked).toHaveLength(4));
     await vi.waitFor(() => expect(m.isUniccQuestionOpen()).toBe(true));
-    m.answerUnicc("once");
+    m.answerUnicc(true);
     await both;
     expect(asked.filter((h) => h === HOSTS.unicc)).toHaveLength(2);
   });
@@ -75,9 +75,9 @@ describe("UniCC permission", () => {
     expect(asked).not.toContain(HOSTS.unicc);
   });
 
-  it("remembers always, and can take it back", async () => {
+  it("remembers a yes, and can take it back", async () => {
     let m = await load();
-    m.answerUnicc("always");
+    m.answerUnicc(true);
     m = await load();
     expect(m.isUniccAllowed()).toBe(true);
     m.withdrawUniccPermission();
@@ -94,14 +94,14 @@ describe("UniCC permission", () => {
     expect(asked).toContain(HOSTS.ours);
   });
 
-  it.each([
-    ["lms-data", { username: "u", pass: "MOODLE" }, "vtop"],
-    ["login", { username: "u", password: "VTOP" }, "none"],
-  ])("never sends the %s password to UniCC, even when allowed and first", async (op, body, auth) => {
-    localStorage.setItem("amazecc_api_pref", "unicc");
+  it("loads Moodle through UniCC once allowed, but never sends the VTOP password there", async () => {
     const m = await load();
-    m.answerUnicc("always");
-    await expect(m.request(op, body, { auth, retry: { max: 3, baseMs: 1 } } as never)).rejects.toThrow();
+    m.answerUnicc(true);
+    const opts = { retry: { max: 3, baseMs: 1 } };
+    await m.request("lms-data", { username: "u", pass: "MOODLE" }, { auth: "vtop", ...opts });
+    expect(asked).toContain(HOSTS.unicc);
+    asked.length = 0;
+    await expect(m.request("login", { username: "u", password: "VTOP" }, { auth: "none", ...opts })).rejects.toThrow();
     expect(asked).toContain(HOSTS.ours);
     expect(asked).not.toContain(HOSTS.unicc);
   });
@@ -113,7 +113,7 @@ describe("UniCC permission", () => {
     render(<Sheet />);
     let answer!: Promise<boolean>;
     act(() => void (answer = m.askToUseUnicc()));
-    expect(await screen.findByText(/would receive your current/)).toBeTruthy();
+    expect(await screen.findByText(/a student project we trust/)).toBeTruthy();
     fireEvent.click(screen.getByText("Not now"));
     expect(await answer).toBe(false);
   });

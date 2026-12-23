@@ -60,8 +60,9 @@ import SyncSessionHost from "./app/SyncSessionHost";
 import { useSyncSessionBridge } from "./app/useSyncSessionBridge";
 import posthog from "posthog-js";
 import { isPostHogConfigured, trackScreenView } from "@/lib/posthog";
-import { forgetStudent, identifyStudent } from "@/lib/posthogPrivacy";
+import { forgetStudent, identifyStudent, studentGroup } from "@/lib/posthogPrivacy";
 import buildInfo from "@/data/buildInfo.json";
+import { getActiveRegNumber } from "@/lib/social/identity";
 import { useRouter } from "next/navigation";
 import { clearSignInReturn, peekSignInReturn, VTOP_LOGIN_EVENT } from "@/lib/signInReturn";
 import { credentialManager } from "@/lib/sync-engine/credential-manager";
@@ -445,6 +446,7 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
     const identify = () =>
       identifyStudent({
         ...context,
+        ...studentGroup(getActiveRegNumber()),
         semester: settings.currSemesterID,
         residential_status: settings.residentialStatus,
       });

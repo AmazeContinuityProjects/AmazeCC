@@ -113,12 +113,6 @@ type ResolvedMount = {
   thirdParty?: boolean;
 };
 
-/** Passwords (Moodle, VITOL) only ever go to our own servers, permission or not. */
-function carriesPassword(body: unknown): boolean {
-  if (!body || typeof body !== "object") return false;
-  return Object.entries(body).some(([key, value]) => /^pass(word)?$/i.test(key) && Boolean(value));
-}
-
 function waitWithSignal<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
   if (!signal) return promise;
   if (signal.aborted) return Promise.reject(signal.reason ?? new DOMException("Request cancelled", "AbortError"));
@@ -216,7 +210,7 @@ async function runMountChain(opts: {
   parse?: "json" | "raw" | "text" | "blob";
   allowFailover?: boolean;
 }): Promise<any> {
-  let mounts = carriesPassword(opts.body) ? opts.mounts.filter((m) => !m.thirdParty) : opts.mounts;
+  let mounts = opts.mounts;
   if (mounts.length === 0) throw new TransientError(`No API mount serves '${opts.pathLabel}'`, 0);
   const effectiveSignal = opts.signal ?? getActiveSignal();
   if (effectiveSignal?.aborted) throw effectiveSignal.reason ?? new DOMException("Request cancelled", "AbortError");

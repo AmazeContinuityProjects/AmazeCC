@@ -208,7 +208,7 @@ const faqs = [
   },
   {
     q: "Does it store passwords?",
-    a: "We cache your VTOP user ID and password on this device for a faster next sign-in. UniCC, a separate project, only receives your VTOP session if you allow it, and never your password. See our privacy policy for the full picture.",
+    a: "We cache your VTOP user ID and password on this device for a faster next sign-in. If our servers are down, the app can load your data through UniCC, a separate project, if you allow it. Your VTOP password is never sent to it. See our privacy policy for the full picture.",
   },
   {
     q: "Can alumni use it?",

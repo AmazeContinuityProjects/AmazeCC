@@ -1,19 +1,17 @@
 /**
  * Asks the student before anything is sent to UniCC.
  *
- * UniCC is run by someone else. When no AmazeCC server answers it can still
- * load attendance, grades and a few other pages, but only by receiving the
- * student's VTOP session. That is the student's choice to make, so the request
- * layer waits here for an answer and skips UniCC without a yes.
+ * UniCC is a separate project we trust. When no AmazeCC server answers it can
+ * still load attendance, grades, Moodle and a few other pages, using the
+ * student's VTOP session and Moodle login. The request layer asks here once,
+ * remembers a yes, and skips UniCC without one.
  */
 import { UNICC_API_URL } from "./unicc-fallback";
 
 export const UNICC_PERMISSION_KEY = "amazecc_unicc_allowed";
 export const UNICC_HOST = new URL(UNICC_API_URL).host;
 
-/** "once" lasts until the app is closed; "no" is not asked again for a while. */
-export type UniccAnswer = "once" | "always" | "no";
-
+/** After a no. */
 const ASK_AGAIN_AFTER_MS = 10 * 60_000;
 /** Nobody is looking: stop holding up the sync. */
 const GIVE_UP_AFTER_MS = 90_000;
@@ -69,17 +67,17 @@ function close(allowed: boolean): void {
   notify();
 }
 
-export function answerUnicc(answer: UniccAnswer): void {
-  allowedThisSession = answer !== "no";
-  askAgainAt = answer === "no" ? Date.now() + ASK_AGAIN_AFTER_MS : 0;
-  if (answer === "always") {
+export function answerUnicc(allowed: boolean): void {
+  allowedThisSession = allowed;
+  askAgainAt = allowed ? 0 : Date.now() + ASK_AGAIN_AFTER_MS;
+  if (allowed) {
     try {
       localStorage.setItem(UNICC_PERMISSION_KEY, "yes");
     } catch {
       /* storage blocked: the yes still holds for this session */
     }
   }
-  close(allowedThisSession);
+  close(allowed);
 }
 
 /** Take back a yes. The student is asked again next time UniCC would be needed. */

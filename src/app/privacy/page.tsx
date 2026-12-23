@@ -111,10 +111,11 @@ export default function PrivacyPolicyPage() {
                 UniCC (Only With Your Permission)
               </h2>
               <p>
-                <strong>UniCC</strong> is a separate project that we do not run. If our servers do not answer, the app
-                asks whether to use it instead. If you agree, UniCC receives your VTOP session, which gives access to
-                your VTOP account until the session ends. The app does not send your passwords to UniCC. You can
-                withdraw permission in Profile, under API Priority Order.
+                <strong>UniCC</strong> is a separate project that we trust but do not run. If our servers do not answer,
+                the app asks whether to load your data through it, and remembers if you agree. UniCC then receives your
+                VTOP session, which gives access to your VTOP account until the session ends, and your Moodle login if
+                you saved one. Your VTOP password is not sent. You can withdraw permission in Profile, under API
+                Priority Order.
               </p>
             </section>
 
@@ -165,11 +166,11 @@ export default function PrivacyPolicyPage() {
                 analytics.
               </p>
               <p>
-                PostHog files your usage under a <strong>code</strong>, with your semester, whether you are a hosteller
-                or day scholar, and some app settings. Our server makes the code from your VTOP ID using a secret key,
-                so it stays the same on all your devices but does not show who you are. Someone with that key could work
-                out which code belongs to a student. We keep the key on our server and do not use it for this. Google
-                Analytics uses a random ID instead.
+                PostHog files your usage under a <strong>code</strong>, with your admission year, branch, semester,
+                whether you are a hosteller or day scholar, and some app settings. Our server makes the code from your
+                VTOP ID using a secret key, so it stays the same on all your devices but does not show who you are.
+                Someone with that key could work out which code belongs to a student. We keep the key on our server and
+                do not use it for this. Google Analytics uses a random ID instead.
               </p>
               <p>
                 Earlier versions of the app did send your name, registration number and application number to PostHog.

@@ -10,6 +10,7 @@ import {
   saveAnalyticsCode,
   setGoogleAnalyticsAddress,
   stripAddressDetails,
+  studentGroup,
 } from "@/lib/posthogPrivacy";
 
 describe("forgetPostHogIdentity", () => {
@@ -103,5 +104,13 @@ describe("student code", () => {
     ph.get_distinct_id.mockReturnValue("student_0123456789abcdef");
     forgetStudent();
     expect(ph.reset).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("studentGroup", () => {
+  it("keeps the year and branch, and nothing that names one student", () => {
+    expect(studentGroup("24TST0001")).toEqual({ admission_year: 2024, branch: "TST" });
+    expect(studentGroup("20626703")).toEqual({});
+    expect(studentGroup("")).toEqual({});
   });
 });

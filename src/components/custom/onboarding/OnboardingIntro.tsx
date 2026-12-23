@@ -185,7 +185,7 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
       setLocalError("Confirm the third-party password handoff to sign in with UniCC.");
       return;
     }
-    if (usingUnicc) answerUnicc("always");
+    if (usingUnicc) answerUnicc(true);
     setLocalError(null);
     setSubmitting(true);
     syncStartedAt.current = Date.now();
@@ -375,9 +375,8 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
                       className="mt-0.5 h-4 w-4 shrink-0 accent-indigo-500"
                     />
                     <span className="text-xs leading-relaxed text-amber-300">
-                      I understand that choosing UniCC sends my VTOP session to <strong>{UNICC_HOST}</strong>, a
-                      third-party service, to load my data. AmazeCC still signs me in, so my password isn&apos;t sent to
-                      UniCC.
+                      I understand that UniCC (<strong>{UNICC_HOST}</strong>), a separate project, will use my VTOP
+                      session and any Moodle login I save to load my data. My VTOP password isn&apos;t sent to it.
                     </span>
                   </label>
                 )}

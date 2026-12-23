@@ -57,6 +57,16 @@ export function saveAnalyticsCode(code: unknown): void {
   }
 }
 
+/**
+ * The parts of a registration number many students share: 24BCE1234 gives
+ * admission year 2024 and branch BCE. The rest, which names one student, stays out.
+ */
+export function studentGroup(registrationNumber: string): Record<string, unknown> {
+  if (!isRegistrationNumber(registrationNumber)) return {};
+  const [, year, branch] = /^(\d{2})([A-Z]+)/.exec(registrationNumber.trim().toUpperCase())!;
+  return { admission_year: 2000 + Number(year), branch };
+}
+
 /** File usage under the student's code, the same one on each of their devices. */
 export function identifyStudent(properties: Record<string, unknown> = {}): void {
   try {

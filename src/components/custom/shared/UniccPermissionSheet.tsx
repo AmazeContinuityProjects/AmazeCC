@@ -2,9 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 import { AnimatePresence } from "framer-motion";
-import { ShieldAlert } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import BottomSheet from "./BottomSheet";
-import { UNICC_HOST, answerUnicc, isUniccQuestionOpen, subscribeUniccPermission } from "@/lib/uniccPermission";
+import { answerUnicc, isUniccQuestionOpen, subscribeUniccPermission } from "@/lib/uniccPermission";
 
 const BUTTON = "w-full rounded-xl px-4 py-3 text-sm font-bold transition-colors";
 const SECONDARY =
@@ -18,36 +18,34 @@ export default function UniccPermissionSheet() {
       {open && (
         <BottomSheet
           overlayId="unicc-permission"
-          onClose={() => answerUnicc("no")}
-          title="Use UniCC for now?"
-          icon={<ShieldAlert size={18} />}
+          onClose={() => answerUnicc(false)}
+          title="Load your data through UniCC?"
+          icon={<ShieldCheck size={18} />}
           backdropZIndex={310}
           panelZIndex={320}
         >
           <div className="space-y-4 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
-            <p>AmazeCC&apos;s servers aren&apos;t answering. UniCC, a separate student project, may still work.</p>
             <p>
-              To load your data, UniCC (<strong className="break-all">{UNICC_HOST}</strong>) would receive your current
-              VTOP session, which gives it access to your VTOP account until the session ends. Your passwords
-              aren&apos;t sent.
+              Our servers are taking a break. We can still load your data through UniCC, a student project we trust.
+            </p>
+            <p>
+              It uses your current VTOP session, and your Moodle login if you saved one. Your VTOP password isn&apos;t
+              sent.
             </p>
             <div className="space-y-2">
               <button
                 type="button"
                 className={`${BUTTON} bg-indigo-600 text-white hover:bg-indigo-500`}
-                onClick={() => answerUnicc("once")}
+                onClick={() => answerUnicc(true)}
               >
-                Use UniCC this time
+                Continue
               </button>
-              <button type="button" className={`${BUTTON} ${SECONDARY}`} onClick={() => answerUnicc("always")}>
-                Always allow when AmazeCC is down
-              </button>
-              <button type="button" className={`${BUTTON} ${SECONDARY}`} onClick={() => answerUnicc("no")}>
+              <button type="button" className={`${BUTTON} ${SECONDARY}`} onClick={() => answerUnicc(false)}>
                 Not now
               </button>
             </div>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              If you choose Not now, your saved data stays on this device and you can sync again later.
+              We&apos;ll remember if you continue. You can change this in Profile.
             </p>
           </div>
         </BottomSheet>
