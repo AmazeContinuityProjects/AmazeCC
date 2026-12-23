@@ -694,9 +694,22 @@ html.has-stored-session .opening-screen-fallback {
 
 /* Display size (Settings -> Appearance, html[data-ui-size]).
    Sizes are rem-based, so one root change scales text, spacing and controls
-   together. Only the explicit choices change the root; the default stays the
-   browser's. */
+   together.
+
+   The phone root is pinned rather than inherited. OEM browsers disagree about
+   the default (OnePlus and other Chinese skins ship a larger base, stock
+   Android/Motorola a smaller one), and text autosizing inflates it further, so
+   the same build laid out correctly on one phone and broke on another. A fixed
+   14px phone base plus `text-size-adjust: 100%` makes every device render the
+   same proportions; the explicit ui-size choice still scales from there. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 @media (max-width: 639px) {
+  html {
+    font-size: 14px;
+  }
   html[data-ui-size="compact"] {
     font-size: 12px;
   }
