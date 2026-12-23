@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import ToolsHub from "./ToolsHub";
 import FacultyInfoTab from "../exams/FacultyInfoTab";
 import FreeClassroomsTab from "../exams/FreeClassroomsTab";
@@ -56,6 +57,22 @@ export default function ToolsTab({
   isDayscholarWithBus,
   handleReloadRequest,
 }: ToolsTabProps) {
+  // The predictor's milestone dates and day-card map are the expensive part of
+  // that screen; memoise them and keep them out of the eager path.
+  const predictorBundle = useMemo(() => {
+    if (activeToolsSubTab !== "attendance-predictor") return null;
+    const { results, impDates } = buildMilestoneDates(calendarData);
+    return {
+      results,
+      impDates,
+      dayCardsMap: buildAttendanceDayCardsMap(
+        attendanceData?.attendance || [],
+        undefined,
+        (typeof window !== "undefined" ? localStorage.getItem("saturday_timetable_override") : null) || "SAT",
+      ),
+    };
+  }, [activeToolsSubTab, calendarData, attendanceData]);
+
   return (
     <div className="w-full max-w-7xl mx-auto space-y-4 md:pb-8">
       {/* Main View Router */}
@@ -111,31 +128,17 @@ export default function ToolsTab({
           </div>
         )}
 
-        {activeToolsSubTab === "attendance-predictor" && (
+        {activeToolsSubTab === "attendance-predictor" && predictorBundle && (
           <div>
-            {(() => {
-              // Without the calendar the predictor has no working days, no
-              // milestones and therefore no locks — every course showed "no
-              // classes left to project". It was reachable from this hub, so it
-              // gets the same data the Dashboard hands its own copy.
-              const { results, impDates } = buildMilestoneDates(calendarData);
-              return (
-                <OverallAttendancePredictor
-                  attendanceData={attendanceData?.attendance || []}
-                  analyzeCalendars={results}
-                  dayCardsMap={buildAttendanceDayCardsMap(
-                    attendanceData?.attendance || [],
-                    undefined,
-                    (typeof window !== "undefined" ? localStorage.getItem("saturday_timetable_override") : null) ||
-                      "SAT",
-                  )}
-                  impDates={impDates}
-                  isDayscholarWithBus={isDayscholarWithBus}
-                  decimalValues={decimalValues}
-                  onBack={onSystemBack ?? (() => setActiveToolsSubTab("overview"))}
-                />
-              );
-            })()}
+            <OverallAttendancePredictor
+              attendanceData={attendanceData?.attendance || []}
+              analyzeCalendars={predictorBundle.results}
+              dayCardsMap={predictorBundle.dayCardsMap}
+              impDates={predictorBundle.impDates}
+              isDayscholarWithBus={isDayscholarWithBus}
+              decimalValues={decimalValues}
+              onBack={onSystemBack ?? (() => setActiveToolsSubTab("overview"))}
+            />
           </div>
         )}
 

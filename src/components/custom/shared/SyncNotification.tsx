@@ -650,7 +650,7 @@ export default function SyncNotification({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.94, y: 12 }}
           transition={{ type: "spring", stiffness: 450, damping: 32 }}
-          className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+5.5rem)] left-3 right-3 sm:left-auto sm:right-6 sm:w-auto sm:min-w-[320px] sm:max-w-[350px] mx-auto z-50 bg-white/92 dark:bg-zinc-950/92 backdrop-blur-2xl border border-black/[0.08] dark:border-white/[0.12] shadow-[0_12px_36px_-4px_rgba(0,0,0,0.18),0_0_1px_rgba(0,0,0,0.2)] dark:shadow-[0_16px_40px_-4px_rgba(0,0,0,0.7),0_0_1px_rgba(255,255,255,0.15)] rounded-2xl py-2.5 px-3.5 cursor-pointer select-none font-sans active:scale-[0.99] transition-transform overflow-hidden"
+          className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+5.5rem)] left-3 right-3 sm:left-auto sm:right-6 sm:w-auto sm:min-w-[320px] sm:max-w-[350px] mx-auto z-50 bg-white/92 dark:bg-zinc-950/92 backdrop-blur-md border border-black/[0.08] dark:border-white/[0.12] shadow-[0_12px_36px_-4px_rgba(0,0,0,0.18),0_0_1px_rgba(0,0,0,0.2)] dark:shadow-[0_16px_40px_-4px_rgba(0,0,0,0.7),0_0_1px_rgba(255,255,255,0.15)] rounded-2xl py-2.5 px-3.5 cursor-pointer select-none font-sans active:scale-[0.99] transition-transform overflow-hidden"
           onClick={() => setIsMinimized(false)}
           role="status"
           aria-live="polite"
@@ -738,7 +738,7 @@ export default function SyncNotification({
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ type: "spring", damping: 20, stiffness: 240 }}
+                transition={{ type: "spring", damping: 26, stiffness: 320 }}
                 className="flex flex-col items-center text-center py-6 px-4"
               >
                 <div className="w-14 h-14 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center border border-amber-500/20 shadow-lg shadow-amber-500/10">
@@ -779,7 +779,7 @@ export default function SyncNotification({
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
-                transition={{ type: "spring", damping: 20, stiffness: 240 }}
+                transition={{ type: "spring", damping: 26, stiffness: 320 }}
                 className="flex flex-col py-2 px-1 w-full"
               >
                 <div className="flex flex-col items-center text-center mb-4">
@@ -922,7 +922,7 @@ export default function SyncNotification({
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  transition={{ type: "spring", damping: 20, stiffness: 240 }}
+                  transition={{ type: "spring", damping: 26, stiffness: 320 }}
                   className="flex flex-col items-center text-center py-6 px-3 sm:px-4 w-full"
                 >
                   {/* Glowing Rose Halo + ServerOff Icon */}
@@ -1015,7 +1015,7 @@ export default function SyncNotification({
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  transition={{ type: "spring", damping: 20, stiffness: 240 }}
+                  transition={{ type: "spring", damping: 26, stiffness: 320 }}
                   className="flex flex-col items-center text-center py-6 px-4 w-full"
                 >
                   {/* ICON BADGE */}

@@ -337,18 +337,19 @@ export default function SimplifiedMobileHome({
     [settings?.currSemesterID],
   );
 
-  const [reportCourses, setReportCourses] = useState<FreeRoomCourse[]>(() => {
-    try {
-      const cached =
-        getTypedStorageItem(`ffcs_raw_courses_${activeSemesterId}` as any) || getTypedStorageItem("ffcs_raw_courses");
-      return parseCachedCourses(cached as any);
-    } catch {
-      return [];
-    }
-  });
+  // Paint first: the cached FFCS catalogue can be hundreds of KB of JSON, so
+  // parsing it in a useState initializer blocked the home screen's first frame.
+  const [reportCourses, setReportCourses] = useState<FreeRoomCourse[]>([]);
 
   useEffect(() => {
     let cancelled = false;
+    try {
+      const cached =
+        getTypedStorageItem(`ffcs_raw_courses_${activeSemesterId}` as any) || getTypedStorageItem("ffcs_raw_courses");
+      if (!cancelled) setReportCourses(parseCachedCourses(cached as any));
+    } catch {
+      /* unreadable cache: the catalog below still loads */
+    }
     (async () => {
       try {
         const parsed = await loadCourseCatalog(activeSemesterId);

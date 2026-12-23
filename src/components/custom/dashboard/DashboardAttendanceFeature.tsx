@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { useAtomValue } from "jotai";
 import { unifiedAcademicsAtom, unifiedIdentityAtom } from "@/store";
@@ -77,6 +77,26 @@ export default function DashboardAttendanceFeature({
     }
   }, [activeSubTab, setActiveSubTab]);
 
+  // The predictor screen is the expensive mount: milestone dates over the whole
+  // semester plus a day-card map. Memoise so an unrelated re-render of this
+  // feature does not rebuild them, and keep them out of the eager path until
+  // the predictor is actually open.
+  const predictorBundle = useMemo(() => {
+    if (activeSubTab !== "predictor") return null;
+    const { results, impDates } = buildMilestoneDates(calendarData);
+    return {
+      results,
+      impDates,
+      dayCardsMap: buildAttendanceDayCardsMap(
+        attendance,
+        undefined,
+        unifiedAcademics.saturdayOverride ||
+          (typeof window !== "undefined" ? localStorage.getItem("saturday_timetable_override") : null) ||
+          "SAT",
+      ),
+    };
+  }, [activeSubTab, calendarData, attendance, unifiedAcademics.saturdayOverride]);
+
   return (
     <div>
       {(activeSubTab === "calendar" || activeSubTab === "attendance") && (
@@ -102,27 +122,17 @@ export default function DashboardAttendanceFeature({
         <CircularsTab loginToVTOP={loginToVTOP} onBack={() => setActiveSubTab("calendar")} />
       )}
 
-      {activeSubTab === "predictor" &&
-        (() => {
-          const { results, impDates } = buildMilestoneDates(calendarData);
-          return (
-            <OverallAttendancePredictor
-              attendanceData={attendance}
-              analyzeCalendars={results}
-              dayCardsMap={buildAttendanceDayCardsMap(
-                attendance,
-                undefined,
-                unifiedAcademics.saturdayOverride ||
-                  (typeof window !== "undefined" ? localStorage.getItem("saturday_timetable_override") : null) ||
-                  "SAT",
-              )}
-              impDates={impDates}
-              isDayscholarWithBus={settings.isDayscholarWithBus}
-              decimalValues={settings.decimalValues}
-              onBack={onSystemBack}
-            />
-          );
-        })()}
+      {activeSubTab === "predictor" && predictorBundle && (
+        <OverallAttendancePredictor
+          attendanceData={attendance}
+          analyzeCalendars={predictorBundle.results}
+          dayCardsMap={predictorBundle.dayCardsMap}
+          impDates={predictorBundle.impDates}
+          isDayscholarWithBus={settings.isDayscholarWithBus}
+          decimalValues={settings.decimalValues}
+          onBack={onSystemBack}
+        />
+      )}
 
       {activeSubTab === "od" && (
         <ODTrackerSubpage
