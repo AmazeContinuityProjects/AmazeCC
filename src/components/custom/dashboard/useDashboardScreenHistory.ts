@@ -10,8 +10,6 @@ export function useDashboardScreenHistory() {
   const {
     activeTab,
     setActiveTab,
-    activeAttendanceSubTab,
-    setActiveAttendanceSubTab,
     activeSubTab,
     setActiveSubTab,
     hostelActiveSubTab,
@@ -28,31 +26,58 @@ export function useDashboardScreenHistory() {
 
   const screenKey = useMemo(() => {
     switch (activeTab) {
-      case "attendance": return `attendance:${activeAttendanceSubTab}`;
-      case "academics": return `academics:${activeSubTab}`;
-      case "hostel": return `hostel:${hostelActiveSubTab}`;
-      case "more": return `more:${activeMoreSubTab}`;
-      case "profile": return `profile:${activeProfileSubTab}`;
-      case "tools": return `tools:${activeToolsSubTab}`;
-      case "transport": return `transport:${activeDayscholarSubTab}`;
-      default: return activeTab;
+      case "academics":
+        return `academics:${activeSubTab}`;
+      case "hostel":
+        return `hostel:${hostelActiveSubTab}`;
+      case "more":
+        return `more:${activeMoreSubTab}`;
+      case "profile":
+        return `profile:${activeProfileSubTab}`;
+      case "tools":
+        return `tools:${activeToolsSubTab}`;
+      case "transport":
+        return `transport:${activeDayscholarSubTab}`;
+      default:
+        return activeTab;
     }
-  }, [activeTab, activeAttendanceSubTab, activeSubTab, hostelActiveSubTab, activeMoreSubTab, activeProfileSubTab, activeToolsSubTab, activeDayscholarSubTab]);
+  }, [
+    activeTab,
+    activeSubTab,
+    hostelActiveSubTab,
+    activeMoreSubTab,
+    activeProfileSubTab,
+    activeToolsSubTab,
+    activeDayscholarSubTab,
+  ]);
 
-  const restoreScreen = useCallback((key: string) => {
-    const sep = key.indexOf(":");
-    const tab = sep === -1 ? key : key.slice(0, sep);
-    const sub = sep === -1 ? null : key.slice(sep + 1);
-    setActiveTab(tab);
-    if (sub === null) return;
-    if (tab === "attendance") setActiveAttendanceSubTab(sub);
-    else if (tab === "academics") setActiveSubTab(sub);
-    else if (tab === "hostel") setHostelActiveSubTab(sub);
-    else if (tab === "more") setActiveMoreSubTab(sub);
-    else if (tab === "profile") setActiveProfileSubTab(sub);
-    else if (tab === "tools") setActiveToolsSubTab(sub);
-    else if (tab === "transport") setActiveDayscholarSubTab(sub);
-  }, [setActiveTab, setActiveAttendanceSubTab, setActiveSubTab, setHostelActiveSubTab, setActiveMoreSubTab, setActiveProfileSubTab, setActiveToolsSubTab, setActiveDayscholarSubTab]);
+  const restoreScreen = useCallback(
+    (key: string) => {
+      const sep = key.indexOf(":");
+      const tab = sep === -1 ? key : key.slice(0, sep);
+      const sub = sep === -1 ? null : key.slice(sep + 1);
+      setActiveTab(tab);
+      if (sub === null) return;
+      // Legacy history entries: attendance was one tab with subtabs; those
+      // pages are top-level tabs now.
+      if (tab === "attendance") setActiveTab(sub);
+      else if (tab === "academics") setActiveSubTab(sub);
+      else if (tab === "hostel") setHostelActiveSubTab(sub);
+      else if (tab === "more") setActiveMoreSubTab(sub);
+      else if (tab === "profile") setActiveProfileSubTab(sub);
+      else if (tab === "tools") setActiveToolsSubTab(sub);
+      else if (tab === "transport") setActiveDayscholarSubTab(sub);
+    },
+    [
+      setActiveTab,
+      setActiveSubTab,
+      setHostelActiveSubTab,
+      setActiveMoreSubTab,
+      setActiveProfileSubTab,
+      setActiveToolsSubTab,
+      setActiveDayscholarSubTab,
+    ],
+  );
 
   const screenStackRef = useRef<string[]>([]);
   const skipScreenPushRef = useRef(false);
@@ -72,7 +97,10 @@ export function useDashboardScreenHistory() {
       writeScreenState("replace", screenKey);
       return;
     }
-    if (skipScreenPushRef.current) { skipScreenPushRef.current = false; return; }
+    if (skipScreenPushRef.current) {
+      skipScreenPushRef.current = false;
+      return;
+    }
     const collapse = collapseScreenPushRef.current;
     collapseScreenPushRef.current = false;
     const stack = screenStackRef.current;
@@ -145,7 +173,10 @@ export function useDashboardScreenHistory() {
 
   const goBack = useCallback(() => {
     if (hasOpenOverlays() || screenStackRef.current.length > 1) {
-      try { window.history.back(); return; } catch {}
+      try {
+        window.history.back();
+        return;
+      } catch {}
     }
     skipScreenPushRef.current = true;
     screenStackRef.current = ["home"];

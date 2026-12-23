@@ -15,7 +15,7 @@ describe("g-sequence", () => {
   it("g then a letter jumps to that screen", () => {
     const t = createSequenceTracker(() => 0);
     expect(t.feed("g")).toBe("pending");
-    expect(t.feed("a")).toMatchObject({ target: { tab: "attendance" } });
+    expect(t.feed("a")).toMatchObject({ target: { tab: "calendar" } });
   });
 
   it("g g goes to grades", () => {

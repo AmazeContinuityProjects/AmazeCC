@@ -680,11 +680,12 @@ function NavigationTabs({
     const pinnedTabs = settings?.pinnedNavTabs ?? [];
     const tabData: Record<string, { label: string; icon: any; onSelect: () => void; isActive: boolean }> = {
       attendance: {
-        label: "Attendance",
+        label: "Calendar",
         icon: CalendarCheck,
-        isActive: activeTab === "attendance",
+        isActive:
+          activeTab === "calendar" || activeTab === "od" || activeTab === "circulars" || activeTab === "predictor",
         onSelect: () => {
-          selectTab("attendance");
+          selectTab("calendar");
         },
       },
       academics: {
@@ -1212,8 +1213,7 @@ function NavigationTabs({
 
                     <button
                       onClick={() => {
-                        selectTab("attendance");
-                        setActiveAttendanceSubTab("od");
+                        selectTab("od");
                       }}
                       className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/ hover:text-sidebar-foreground"
                       title="Click to view OD tracker details"
@@ -1455,7 +1455,9 @@ function NavigationTabs({
                 const GroupIcon = group.icon;
                 const isActive =
                   group.id === "study"
-                    ? activeTab === "home" || activeTab === "attendance" || activeTab === "academics"
+                    ? activeTab === "home" ||
+                      ["calendar", "od", "circulars", "predictor"].includes(activeTab) ||
+                      activeTab === "academics"
                     : group.id === "campus"
                       ? [
                           "payments",

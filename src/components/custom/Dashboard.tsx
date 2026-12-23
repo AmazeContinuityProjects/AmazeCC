@@ -344,33 +344,36 @@ function DashboardContent({
             />
           </DashboardRoute>
 
-          <DashboardRoute
-            route="attendance"
-            enabled={Boolean(attendanceData?.attendance || unifiedAcademics.courses.length > 0)}
-          >
-            <DashboardAttendanceFeature
-              activeSubTab={activeAttendanceSubTab}
-              setActiveSubTab={setActiveAttendanceSubTab}
-              attendanceData={attendanceData}
-              calendarData={calendarData}
-              scheduleData={ScheduleData}
-              moodleData={moodleData}
-              IDs={IDs}
-              settings={settings}
-              ODhoursData={ODhoursData as any}
-              ODhoursIsOpen={ODhoursIsOpen}
-              setODhoursIsOpen={setODhoursIsOpen}
-              setIsSubpageOpen={setIsSubpageOpen}
-              allGradesData={allGradesData}
-              handleCalendarFetch={handleCalendarFetch}
-              handleFetchMoodle={handleFetchMoodle}
-              setActiveTab={setActiveTab}
-              onOpenCourse={openCourse}
-              onSystemBack={onSystemBack}
-              loginToVTOP={loginToVTOP}
-              resetKey={activePageResetKey}
-            />
-          </DashboardRoute>
+          {(["calendar", "od", "circulars", "predictor"] as const).map((page) => (
+            <DashboardRoute
+              key={page}
+              route={page}
+              enabled={Boolean(attendanceData?.attendance || unifiedAcademics.courses.length > 0)}
+            >
+              <DashboardAttendanceFeature
+                activeSubTab={page}
+                setActiveSubTab={(next) => setActiveTab(next)}
+                attendanceData={attendanceData}
+                calendarData={calendarData}
+                scheduleData={ScheduleData}
+                moodleData={moodleData}
+                IDs={IDs}
+                settings={settings}
+                ODhoursData={ODhoursData as any}
+                ODhoursIsOpen={ODhoursIsOpen}
+                setODhoursIsOpen={setODhoursIsOpen}
+                setIsSubpageOpen={setIsSubpageOpen}
+                allGradesData={allGradesData}
+                handleCalendarFetch={handleCalendarFetch}
+                handleFetchMoodle={handleFetchMoodle}
+                setActiveTab={setActiveTab}
+                onOpenCourse={openCourse}
+                onSystemBack={onSystemBack}
+                loginToVTOP={loginToVTOP}
+                resetKey={activePageResetKey}
+              />
+            </DashboardRoute>
+          ))}
 
           <DashboardRoute route="academics">
             <DashboardAcademicsFeature

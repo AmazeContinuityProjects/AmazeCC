@@ -295,7 +295,6 @@ export default function SimplifiedMobileHome({
   IDs,
   setActiveTab,
   setActiveSubTab,
-  setActiveAttendanceSubTab,
   setActiveProfileSubTab,
   setActiveToolsSubTab,
   handleReloadRequest,
@@ -740,8 +739,7 @@ export default function SimplifiedMobileHome({
         subline: "Approved On-Duty Total",
         badge: "OD",
         onClick: () => {
-          setActiveTab("attendance");
-          setActiveAttendanceSubTab("od");
+          setActiveTab("od");
         },
       });
     }
@@ -756,8 +754,7 @@ export default function SimplifiedMobileHome({
         badge: nextUpcomingExam.examType || "Exam",
         badgeColor: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
         onClick: () => {
-          setActiveTab("attendance");
-          setActiveAttendanceSubTab("calendar");
+          setActiveTab("calendar");
         },
       });
     }
@@ -789,7 +786,6 @@ export default function SimplifiedMobileHome({
     nextMoodleDeadline,
     setActiveTab,
     setActiveSubTab,
-    setActiveAttendanceSubTab,
     setGradesDisplayIsOpen,
   ]);
 
@@ -834,11 +830,10 @@ export default function SimplifiedMobileHome({
       tone: overallAttendance.status === "Safe" ? "emerald" : overallAttendance.status === "Warning" ? "amber" : "red",
       blur: undefined as string | undefined,
       onClick: () => {
-        setActiveTab("attendance");
-        setActiveAttendanceSubTab("predictor");
+        setActiveTab("predictor");
       },
     }),
-    [overallAttendance, settings?.decimalValues, setActiveTab, setActiveAttendanceSubTab],
+    [overallAttendance, settings?.decimalValues, setActiveTab],
   );
 
   const secondaryTiles = useMemo(
@@ -1328,8 +1323,7 @@ export default function SimplifiedMobileHome({
       label: "On-duty",
       Icon: BadgeCheck,
       onClick: () => {
-        setActiveTab("attendance");
-        setActiveAttendanceSubTab("od");
+        setActiveTab("od");
       },
     },
     {
@@ -1358,8 +1352,7 @@ export default function SimplifiedMobileHome({
       label: "Calendar",
       Icon: CalendarIcon,
       onClick: () => {
-        setActiveTab("attendance");
-        setActiveAttendanceSubTab("calendar");
+        setActiveTab("calendar");
       },
     },
     { key: "biometric", label: "Biometric log", Icon: Fingerprint, onClick: () => setShowBiometricLog(true) },
@@ -1716,8 +1709,7 @@ export default function SimplifiedMobileHome({
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => {
-                    setActiveTab("attendance");
-                    setActiveAttendanceSubTab("calendar");
+                    setActiveTab("calendar");
                   }}
                   className="sm:hidden text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/30 px-2.5 py-1 rounded-xl"
                 >
@@ -1815,8 +1807,7 @@ export default function SimplifiedMobileHome({
                   <div className="pt-1">
                     <button
                       onClick={() => {
-                        setActiveTab("attendance");
-                        setActiveAttendanceSubTab("calendar");
+                        setActiveTab("calendar");
                       }}
                       className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/30 px-4 py-2 rounded-xl active:scale-95 transition-all cursor-pointer"
                     >

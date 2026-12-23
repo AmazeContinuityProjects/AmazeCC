@@ -12,6 +12,7 @@ import {
   type SetStateAction,
 } from "react";
 import { useAtom } from "jotai";
+import { ATTENDANCE_PAGE_TABS } from "@/lib/attendancePages";
 import {
   activeAttendanceSubTabAtom,
   activeDayscholarSubTabAtom,
@@ -56,7 +57,7 @@ export function DashboardNavigatorProvider({ children }: { children: ReactNode }
   const [activePageResetKey, setActivePageResetKey] = useState(0);
   const [activeTab, setActiveTab] = useAtom(activeTabAtom);
   const [activeSubTab, setActiveSubTab] = useAtom(activeSubTabAtom);
-  const [activeAttendanceSubTab, setActiveAttendanceSubTab] = useAtom(activeAttendanceSubTabAtom);
+  const [activeAttendanceSubTab, setActiveAttendanceSubTabAtom] = useAtom(activeAttendanceSubTabAtom);
   const [activeToolsSubTab, setActiveToolsSubTab] = useAtom(activeToolsSubTabAtom);
   const [activeDayscholarSubTab, setActiveDayscholarSubTab] = useAtom(activeDayscholarSubTabAtom);
   const [activeMoreSubTab, setActiveMoreSubTab] = useAtom(activeMoreSubTabAtom);
@@ -75,6 +76,25 @@ export function DashboardNavigatorProvider({ children }: { children: ReactNode }
     },
     [activeTab, setActiveTab],
   );
+
+  /**
+   * The attendance pages are top-level tabs now (`calendar`, `od`,
+   * `circulars`, `predictor`). The old setter is kept as a mapping so every
+   * existing caller navigates to the page instead of flipping a subtab that no
+   * longer drives the route; the atom mirrors the route for readers that still
+   * show the current attendance sub-page.
+   */
+  const setActiveAttendanceSubTab = useCallback(
+    (sub: string) => {
+      selectTab(sub);
+    },
+    [selectTab],
+  );
+  useEffect(() => {
+    if (ATTENDANCE_PAGE_TABS.includes(activeTab as (typeof ATTENDANCE_PAGE_TABS)[number])) {
+      setActiveAttendanceSubTabAtom(activeTab as (typeof ATTENDANCE_PAGE_TABS)[number]);
+    }
+  }, [activeTab, setActiveAttendanceSubTabAtom]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

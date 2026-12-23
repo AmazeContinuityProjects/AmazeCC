@@ -362,7 +362,7 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
       });
   }, []);
 
-  const leave = onBack ?? (() => setActiveTab?.("attendance"));
+  const leave = onBack ?? (() => setActiveTab?.("calendar"));
 
   const circulars: CircularItem[] = data?.circulars || [];
   const releases = useMemo(() => flattenReleases(circulars), [circulars]);
