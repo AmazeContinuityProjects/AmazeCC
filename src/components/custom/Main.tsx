@@ -64,6 +64,7 @@ import buildInfo from "@/data/buildInfo.json";
 import { useRouter } from "next/navigation";
 import { clearSignInReturn, peekSignInReturn, VTOP_LOGIN_EVENT } from "@/lib/signInReturn";
 import { credentialManager } from "@/lib/sync-engine/credential-manager";
+import { spread } from "@/lib/sync-engine/errors";
 import { hasStoredVtopCredentials } from "./app/readBootstrapSnapshot";
 import ConnectionBanner from "./shared/ConnectionBanner";
 import { isMacPlatform, NAV_SHORTCUTS } from "@/lib/shortcuts";
@@ -319,10 +320,13 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
     const auto = settings.autoSyncInterval;
     if (auto === "manual" || auto === "off" || auto === undefined || auto === null) return;
     const delay = auto === "15m" ? 15 * 60_000 : auto === "30m" ? 30 * 60_000 : 60 * 60_000;
-    const id = window.setInterval(() => {
-      if (isReloading) return;
-      void handleReloadRequest();
-    }, delay);
+    const id = window.setInterval(
+      () => {
+        if (isReloading) return;
+        void handleReloadRequest();
+      },
+      spread(delay, 0.2),
+    );
     return () => window.clearInterval(id);
   }, [settings.autoSyncInterval, handleReloadRequest, isReloading]);
   // Switching modes persists the preference AND re-runs the reload with it,
