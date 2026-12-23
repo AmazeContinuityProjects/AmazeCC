@@ -25,10 +25,10 @@ export interface NavShortcut {
 
 export const NAV_SHORTCUTS: readonly NavShortcut[] = [
   { key: "h", desc: "Home", target: { tab: "home" }, alt: true },
-  { key: "a", desc: "Attendance & timetable", target: { tab: "attendance" }, alt: true },
+  { key: "a", desc: "Calendar & timetable", target: { tab: "calendar" }, alt: true },
   { key: "c", desc: "Academics (courses & marks)", target: { tab: "academics" } },
   { key: "g", desc: "Grades", target: { tab: "academics", academicsSub: "grades" }, alt: true },
-  { key: "o", desc: "On-duty (OD) hours", target: { tab: "attendance", attendanceSub: "od" }, alt: true },
+  { key: "o", desc: "On-duty (OD) hours", target: { tab: "od" }, alt: true },
   { key: "e", desc: "Event Hub", target: { tab: "events" }, alt: true },
   { key: "l", desc: "Library", target: { tab: "libraries" }, alt: true },
   { key: "p", desc: "Payments", target: { tab: "payments" } },
@@ -60,7 +60,10 @@ export function isTypingTarget(el: Element | null): boolean {
 
 export function isMacPlatform(): boolean {
   if (typeof navigator === "undefined") return false;
-  const p = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform || "";
+  const p =
+    (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ||
+    navigator.platform ||
+    "";
   return /mac|iphone|ipad/i.test(p);
 }
 

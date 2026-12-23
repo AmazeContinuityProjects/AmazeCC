@@ -115,7 +115,7 @@ export const moduleRegistry: ModuleEntry[] = [
     searchGroup: "Study",
     paletteCategory: "Attendance",
     paletteIcon: "📅",
-    target: { kind: "tabSub", tab: "attendance", subtabKey: "attendance", subtab: "calendar" },
+    target: { kind: "tab", tab: "calendar" },
     surfaces: {
       sidebar: true,
       sidebarGroup: "study",
@@ -688,7 +688,7 @@ export const moduleRegistry: ModuleEntry[] = [
     group: "Tools",
     paletteCategory: "Tools",
     paletteIcon: "⏰",
-    target: { kind: "tabSub", tab: "attendance", subtabKey: "attendance", subtab: "od" },
+    target: { kind: "tab", tab: "od" },
     surfaces: { commandPalette: true },
   },
   {
@@ -699,7 +699,7 @@ export const moduleRegistry: ModuleEntry[] = [
     group: "Attendance",
     paletteCategory: "Attendance",
     paletteIcon: "📢",
-    target: { kind: "tabSub", tab: "attendance", subtabKey: "attendance", subtab: "circulars" },
+    target: { kind: "tab", tab: "circulars" },
     surfaces: { commandPalette: true },
   },
   {
@@ -710,7 +710,7 @@ export const moduleRegistry: ModuleEntry[] = [
     group: "Academics",
     paletteCategory: "Academics",
     paletteIcon: "📢",
-    target: { kind: "tabSub", tab: "attendance", subtabKey: "attendance", subtab: "circulars" },
+    target: { kind: "tab", tab: "circulars" },
     surfaces: { commandPalette: true },
   },
   {

@@ -362,8 +362,7 @@ export function useAppCommands(input: AppCommandInputs) {
         icon: "⏰",
         category: "Tools",
         onSelect: () => {
-          setActiveTab("attendance");
-          setActiveAttendanceSubTab("od");
+          setActiveTab("od");
         },
       },
       {
@@ -688,8 +687,7 @@ export function useAppCommands(input: AppCommandInputs) {
           ),
           detail: attDetail(course),
           onSelect: () => {
-            setActiveTab("attendance");
-            setActiveAttendanceSubTab("calendar");
+            setActiveTab("calendar");
           },
         });
 
@@ -716,8 +714,7 @@ export function useAppCommands(input: AppCommandInputs) {
               </span>
             ),
             onSelect: () => {
-              setActiveTab("attendance");
-              setActiveAttendanceSubTab("calendar");
+              setActiveTab("calendar");
             },
           });
         }
@@ -737,8 +734,7 @@ export function useAppCommands(input: AppCommandInputs) {
               </span>
             ),
             onSelect: () => {
-              setActiveTab("attendance");
-              setActiveAttendanceSubTab("calendar");
+              setActiveTab("calendar");
             },
           });
         }
@@ -773,8 +769,7 @@ export function useAppCommands(input: AppCommandInputs) {
           </span>
         ),
         onSelect: () => {
-          setActiveTab("attendance");
-          setActiveAttendanceSubTab("calendar");
+          setActiveTab("calendar");
         },
       });
       below75.forEach((c, i) => {
@@ -793,8 +788,7 @@ export function useAppCommands(input: AppCommandInputs) {
             </span>
           ),
           onSelect: () => {
-            setActiveTab("attendance");
-            setActiveAttendanceSubTab("calendar");
+            setActiveTab("calendar");
           },
         });
       });
@@ -1087,8 +1081,7 @@ export function useAppCommands(input: AppCommandInputs) {
                 </div>
               ),
               onSelect: () => {
-                setActiveTab("attendance");
-                setActiveAttendanceSubTab("calendar");
+                setActiveTab("calendar");
               },
             });
           });
