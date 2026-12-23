@@ -21,7 +21,7 @@ const SYNCED: Record<string, "object" | "array" | "any"> = {
   curriculum: "any",
   schedule: "any",
   hostel: "any",
-  calender: "any",
+  calendar: "any",
   profile: "object",
   profileImages: "any",
   marksStats: "any",

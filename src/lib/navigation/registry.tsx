@@ -107,7 +107,7 @@ export const moduleRegistry: ModuleEntry[] = [
     railLabel: "Home",
   },
   {
-    id: "attendance-calendar",
+    id: "calendar",
     label: "Calendar",
     description: "Academic calendar & timetable events",
     icon: Calendar,

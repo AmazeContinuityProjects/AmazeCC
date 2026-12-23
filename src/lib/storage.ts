@@ -17,7 +17,7 @@ export const KEYS = {
   CURRICULUM: "curriculum",
   SCHEDULE: "schedule",
   HOSTEL: "hostel",
-  CALENDAR: "calender",
+  CALENDAR: "calendar",
   PROFILE: "profile",
   PROFILE_IMAGES: "profileImages",
   USERNAME: "username",
@@ -630,5 +630,20 @@ export function hasTypedStorageItem<K extends string>(key: K): boolean {
     return window.localStorage.getItem(key) !== null;
   } catch {
     return false;
+  }
+}
+
+// One-time key rename: the calendar blob used to live under the typo
+// `calender`. Move it before anything reads it, and drop the old key so the
+// two can never disagree.
+if (typeof window !== "undefined") {
+  try {
+    const legacy = window.localStorage.getItem("calender");
+    if (legacy !== null) {
+      if (window.localStorage.getItem("calendar") === null) window.localStorage.setItem("calendar", legacy);
+      window.localStorage.removeItem("calender");
+    }
+  } catch {
+    /* storage blocked: nothing to migrate */
   }
 }

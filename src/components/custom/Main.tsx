@@ -92,7 +92,7 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
   const setAllGradesData = useSetAtom(allGradesDataAtom);
   const setScheduleData = useSetAtom(scheduleDataAtom);
   const sethostelData = useSetAtom(hostelDataAtom);
-  const setCalender = useSetAtom(calendarDataAtom);
+  const setCalendar = useSetAtom(calendarDataAtom);
   const [isReloading, setIsReloading] = useAtom(isReloadingAtom);
   const setOfficialOdData = useSetAtom(officialOdDataAtom);
   const [isLoggedIn, setIsLoggedIn] = useAtom(isLoggedInAtom);
@@ -284,7 +284,7 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
     setAllGradesData,
     setScheduleData,
     sethostelData,
-    setCalender,
+    setCalendar,
     setRegisteredEvents,
     setEventHubEvents,
     setMoodleData,
@@ -413,7 +413,7 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
     setAllGradesData(demoData.allGrades);
     setScheduleData(demoData.schedule);
     sethostelData(demoData.hostel);
-    setCalender(demoData.calender);
+    setCalendar(demoData.calendar);
     if ((demoData as any).registeredEvents) {
       setRegisteredEvents((demoData as any).registeredEvents);
       setTypedStorageItem("registeredEvents", (demoData as any).registeredEvents);
