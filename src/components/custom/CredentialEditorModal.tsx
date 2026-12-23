@@ -85,7 +85,11 @@ export default function CredentialEditorModal({ open, onClose, onSaved }: Props)
                   {show ? "Hide" : "Show"}
                 </button>
               </div>
-              {status === "error" && <p style={{ color: "#dc2626", fontSize: 13, margin: "12px 0 0" }}>{error}</p>}
+              {status === "error" && (
+                <p role="alert" className="mt-3 text-sm font-medium text-red-600 dark:text-red-400">
+                  {error}
+                </p>
+              )}
               <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 18 }}>
                 <button
                   type="button"
