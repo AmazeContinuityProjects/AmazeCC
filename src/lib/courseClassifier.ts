@@ -76,9 +76,11 @@ export function sanitizeCourseCode(code: unknown): string {
 export function sanitizeCourseTitle(title: unknown, fallbackCode = ""): string {
   if (typeof title !== "string") return fallbackCode;
   const cleaned = title
-    .replace(/&amp;/g, "&")
+    // &amp; is decoded LAST: decoding it first turns "&amp;lt;" into "&lt;"
+    // and then into "<", unescaping one level too many.
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&")
     .replace(/[\r\n\t]+/g, " ")
     .replace(/\s{2,}/g, " ")
     .trim();

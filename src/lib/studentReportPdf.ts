@@ -29,9 +29,12 @@ export async function downloadStudentReportPdf(
   onProgress?: (completed: number, total: number) => void,
 ): Promise<void> {
   const { jsPDF } = await import("jspdf");
+  const { default: DOMPurify } = await import("dompurify");
   const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
   pdf.setProperties({ title: "AmazeCC Student Academic Report", creator: "AmazeCC" });
-  const doc = new DOMParser().parseFromString(html, "text/html");
+  // The report html embeds VTOP-derived text; sanitize before parsing it into
+  // a DOM (CodeQL js/xss-through-dom).
+  const doc = new DOMParser().parseFromString(DOMPurify.sanitize(html), "text/html");
   const root = doc.querySelector("article") || doc.body;
   const ink = grayscale ? "#171717" : "#172033";
   const accent = grayscale ? "#222222" : "#173b67";

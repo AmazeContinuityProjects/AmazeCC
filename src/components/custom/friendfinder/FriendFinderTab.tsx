@@ -176,12 +176,16 @@ export function getBaseCourseCode(code?: string): string {
  */
 export function normalizeCourseTitle(title?: string): string {
   if (!title) return "";
+  // Tokenise once and drop the noise words, instead of deleting them from the
+  // string with a regex: a removal can glue neighbours into a new match, which
+  // is exactly what the multi-character sanitization finding is about.
   return title
     .trim()
     .toLowerCase()
     .replace(/\s+-\s*|-\s+/g, " ")
-    .replace(/\b(theory|lab|embedded|only)\b/gi, "")
-    .replace(/[^a-z0-9]/g, "");
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word && !["theory", "lab", "embedded", "only"].includes(word))
+    .join("");
 }
 
 /**

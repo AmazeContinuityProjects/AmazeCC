@@ -29,6 +29,14 @@ let htmlToImageModule: Promise<typeof import("html-to-image")> | undefined;
 const loadHtmlToImage = () => (htmlToImageModule ??= import("html-to-image"));
 
 /**
+ * DOMPurify is pulled the same way: only the export paths need it, and they
+ * are already async, so the first paint pays nothing for a download the user
+ * may never ask for.
+ */
+let purifierModule: Promise<typeof import("dompurify")> | undefined;
+const loadPurifier = () => (purifierModule ??= import("dompurify"));
+
+/**
  * Marks an element as UI chrome — a view switcher, a "swipe to see more" hint —
  * rather than timetable content, so it can be pulled out before a capture.
  *
@@ -113,7 +121,10 @@ function saveDataUrl(dataUrl: string, filename: string, format: ImageFormat): vo
 export async function renderHtmlToImage(html: string, options: ImageRenderOptions = {}): Promise<string> {
   const container = createWrapper();
   if (options.containerStyle) Object.assign(container.style, options.containerStyle);
-  container.innerHTML = html;
+  // The html is assembled by the app, but it embeds VTOP-derived text, so it
+  // is sanitized before it becomes DOM (CodeQL js/xss).
+  const { default: DOMPurify } = await loadPurifier();
+  container.innerHTML = DOMPurify.sanitize(html);
   document.body.appendChild(container);
   try {
     const target = (container.firstElementChild as HTMLElement) || container;

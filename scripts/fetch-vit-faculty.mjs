@@ -15,8 +15,11 @@
 import fs from "node:fs";
 import path from "node:path";
 
-// VIT uses a certificate chain that may not be trusted by the local store.
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
+// VIT's certificate chain is sometimes not trusted by the local store.
+// Never disable TLS verification process-wide: point Node at the CA instead:
+//   NODE_EXTRA_CA_CERTS=./vit-chain.pem node scripts/fetch-vit-faculty.mjs
+// (this script used to set NODE_TLS_REJECT_UNAUTHORIZED=0, which also turned
+// off verification for every other request in the process).
 
 const WP_BASE = "https://chennai.vit.ac.in/wp-json/wp/v2";
 const DASH_BASE = "https://directorycc.vit.ac.in";
