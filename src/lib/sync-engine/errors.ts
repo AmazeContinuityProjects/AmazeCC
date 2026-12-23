@@ -52,8 +52,17 @@ export function sleep(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }
 
+/**
+ * Adds up to `share` extra, chosen at random. When the server has been down,
+ * every open app fails at the same moment; without this they would all come
+ * back at the same moment too.
+ */
+export function spread(ms: number, share = 0.5): number {
+  return Math.round(ms * (1 + Math.random() * share));
+}
+
 export function backoff(baseMs: number, attempt: number): number {
-  return Math.min(baseMs * 2 ** attempt, 8000);
+  return spread(Math.min(baseMs * 2 ** attempt, 8000));
 }
 
 const AUTH_FAIL_HINTS = [
