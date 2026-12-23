@@ -1,6 +1,7 @@
 import { request, setAuthProvider, type AuthCreds } from "./request-layer";
 import { AuthError, backoff, isCaptchaFailMessage, CAPTCHA_REJECTED_MESSAGE } from "./errors";
 import { storage } from "../storage";
+import { saveAnalyticsCode } from "../posthogPrivacy";
 import { pingVtopDirectly } from "../vtopHealth";
 import type { AuthDomain, Ids, VtopCreds } from "./types";
 import { VTOP_LOGIN_EVENT } from "../signInReturn";
@@ -316,6 +317,7 @@ class CredentialManager {
       fetchedAt: Date.now(),
     };
     storage.vtopSession.set(this.vtop);
+    saveAnalyticsCode(res.analyticsId);
     this.failedVtop = null;
     // Announce it: pages waiting on a fresh sign-in (see `signInReturn`) listen.
     if (typeof window !== "undefined") window.dispatchEvent(new Event(VTOP_LOGIN_EVENT));

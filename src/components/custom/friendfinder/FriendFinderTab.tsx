@@ -62,7 +62,7 @@ import { GLOBAL_SEMESTER_CHANGE_EVENT } from "@/lib/ffcsReports";
 import { storage } from "@/lib/storage";
 import { hasStoredVtopCredentials } from "@/components/custom/app/readBootstrapSnapshot";
 import { getAssetPath } from "@/lib/utils";
-import { syncCurrentUserPostHogIdentity, trackFeatureUsage } from "@/lib/posthog";
+import { trackFeatureUsage } from "@/lib/posthog";
 import posthog from "posthog-js";
 import { forgetStoredCredentials, SIGNED_OUT_EVENT } from "@/lib/forgetDevice";
 import { getActiveRegNumber } from "@/lib/social/identity";
@@ -846,10 +846,6 @@ export default function FriendFinderTab({
         if (request.op === "publish" || request.op === "leave") {
           setEditing(false);
           if (request.op === "publish") {
-            syncCurrentUserPostHogIdentity({
-              route: "friend_finder",
-              semester: vtopSemester,
-            });
             trackFeatureUsage("friend_finder", "timetable_published", {
               semester: vtopSemester,
             });
@@ -874,10 +870,6 @@ export default function FriendFinderTab({
 
   useEffect(() => {
     if (canUse) {
-      syncCurrentUserPostHogIdentity({
-        route: "friend_finder",
-        semester: vtopSemester,
-      });
       void run({ op: "get" }, "load");
     }
   }, [canUse, run, vtopSemester]);

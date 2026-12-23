@@ -1,4 +1,6 @@
 import { KEYS } from "./storage";
+import { ANALYTICS_CODE_KEY } from "./posthogPrivacy";
+import { UNICC_PERMISSION_KEY } from "./uniccPermission";
 
 /**
  * Fired on `window` after a sign-out that did not come through `Main`'s own
@@ -29,6 +31,9 @@ export const CREDENTIAL_KEYS: readonly string[] = [
   KEYS.EVENT_HUB_SESSION,
   KEYS.CABSHARE_USER,
   KEYS.DEMO_MODE,
+  // The next student on this device gets to answer for themselves.
+  UNICC_PERMISSION_KEY,
+  ANALYTICS_CODE_KEY,
 ];
 
 /**

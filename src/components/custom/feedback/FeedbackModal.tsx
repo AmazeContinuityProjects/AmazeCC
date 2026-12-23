@@ -21,7 +21,6 @@ import {
   resolveCanonicalDistinctId,
 } from "@/lib/posthog";
 import { useDashboardNavigator } from "../dashboard/DashboardNavigator";
-import { getActiveDisplayName } from "@/lib/social/identity";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import buildInfo from "@/data/buildInfo.json";
 import {
@@ -165,15 +164,14 @@ export default function FeedbackModal() {
     setIsSubmitting(true);
 
     const sentiment = rating >= 4 ? "positive" : rating === 3 ? "neutral" : "negative";
-    const userReg = resolveCanonicalDistinctId();
-    const userName = getActiveDisplayName() || undefined;
+    const studentCode = resolveCanonicalDistinctId();
 
     const fullMessage = [
       `**Category**: ${category.toUpperCase()}`,
       `**Rating**: ${rating}/5 (${sentiment})`,
       `**Message**: ${message.trim()}`,
       hasClip ? `**Reproduction Clip**: Recorded in-session (${clipDuration}s)` : "",
-      userReg && userReg !== "anonymous" ? `**Student Reg**: ${userReg}` : "",
+      `**Student code**: ${studentCode}`,
       `**Screen**: ${activeTab}${activeSubTab ? ` / ${activeSubTab}` : ""}`,
       `**Commit**: ${buildInfo.commitHash || "latest"}`,
     ]
@@ -189,7 +187,6 @@ export default function FeedbackModal() {
         rating,
         message: fullMessage,
         contact: contact.trim() || undefined,
-        name: userName || (userReg !== "anonymous" ? userReg : undefined),
         includeSessionRecording: shouldAttachRecording,
         metadata: {
           activeTab,

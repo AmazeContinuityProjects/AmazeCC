@@ -1,10 +1,13 @@
 import posthog from "posthog-js";
 import { installCredentialVault } from "@/lib/credentialVault";
+import { forgetPostHogIdentity, setGoogleAnalyticsAddress, stripAddressDetails } from "@/lib/posthogPrivacy";
 
 // Decrypt stored credentials as early as possible, before React hydrates.
 // See src/lib/credentialVault.ts.
 if (typeof window !== "undefined") {
   void installCredentialVault();
+  // Before the Google Analytics script loads, so its first page view is clean too.
+  setGoogleAnalyticsAddress(window.location.href);
 }
 
 const posthogProjectToken =
@@ -22,6 +25,10 @@ if (typeof window !== "undefined") {
       capture_pageview: true,
       capture_pageleave: true,
       autocapture: true,
+      // Clicks are counted without the text on screen, which can be names or marks.
+      mask_all_text: true,
+      mask_all_element_attributes: true,
+      before_send: stripAddressDetails,
       capture_exceptions: true,
       capture_performance: {
         web_vitals: true,
@@ -40,6 +47,7 @@ if (typeof window !== "undefined") {
         environment: process.env.NODE_ENV,
       },
     } as any);
+    forgetPostHogIdentity();
   } else if (process.env.NODE_ENV !== "production") {
     console.warn(
       "[PostHog] NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN or NEXT_PUBLIC_POSTHOG_HOST is missing. Client analytics are inactive.",
@@ -52,6 +60,7 @@ if (typeof window !== "undefined") {
  * Captures route changes between top-level pages (/ffcs, /share, /terms, /privacy, /).
  */
 export function onRouterTransitionStart(url: string, navigationType: "push" | "replace" | "traverse"): void {
+  if (typeof window !== "undefined") setGoogleAnalyticsAddress(url);
   if (typeof window !== "undefined" && (posthog as unknown as { __loaded?: boolean }).__loaded) {
     posthog.capture("$pageview", {
       $current_url: url,

@@ -1,8 +1,8 @@
 "use client";
 
 import { syncEngine } from "@/lib/sync-engine";
-import { updatePostHogPersonName } from "@/lib/posthog";
 import { switchApiHost, hasBackupApi, getActiveApiUrl, BACKUP_API_URL, type ApiHostChoice } from "@/lib/fetch-utils";
+import { isUniccAllowed, subscribeUniccPermission, withdrawUniccPermission } from "@/lib/uniccPermission";
 import { getMountOrder, listMounts, preferMount, resetMountOrder, setMountOrder } from "@/lib/apis/registry";
 import {
   X,
@@ -26,7 +26,7 @@ import {
   Copy,
   KeyRound,
 } from "lucide-react";
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback, useSyncExternalStore } from "react";
 import { useAtomValue } from "jotai";
 import { unifiedIdentityAtom } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
@@ -230,6 +230,7 @@ export default function ProfilePage({
     }
     return "";
   });
+  const uniccAllowed = useSyncExternalStore(subscribeUniccPermission, isUniccAllowed, () => false);
   const [, setMountOrderState] = useState<string[]>(() => getMountOrder());
 
   const [profileData, setProfileData] = useState<any>(null);
@@ -702,7 +703,6 @@ export default function ProfilePage({
           };
           setProfileData(profile as any);
           localStorage.setItem("profile", JSON.stringify(profile));
-          updatePostHogPersonName();
         }
       } catch (e) {
         console.error("Failed to fetch profile", e);
@@ -2429,6 +2429,15 @@ export default function ProfilePage({
             >
               Reset order
             </button>
+            {uniccAllowed && (
+              <button
+                type="button"
+                className="px-3 py-2 text-xs font-bold rounded-xl border border-zinc-200 dark:border-zinc-700"
+                onClick={withdrawUniccPermission}
+              >
+                Stop allowing UniCC
+              </button>
+            )}
           </div>
 
           <details className="text-sm">
