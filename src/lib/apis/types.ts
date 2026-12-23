@@ -22,6 +22,7 @@ export interface AuthCreds {
 }
 
 export interface ApiRoute {
+  /** Set only when the route accepts one method. Otherwise the caller's method is used. */
   method?: "GET" | "POST";
   /** Path relative to the mount, e.g. "/whoami" or "/services/curves". */
   path: string;
