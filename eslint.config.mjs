@@ -1,6 +1,9 @@
 import nextConfig from "eslint-config-next";
 
 const eslintConfig = [
+  // Compiled library, built by tools/private-signin. An entry with only `ignores`
+  // applies to every rule.
+  { ignores: ["public/private-signin/**"] },
   ...nextConfig,
   {
     rules: {
@@ -52,7 +55,7 @@ const eslintConfig = [
         },
       ],
     },
-    ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts", "public/private-signin/**"],
+    ignores: ["node_modules/**", ".next/**", "out/**", "build/**", "next-env.d.ts"],
   },
   // `@typescript-eslint` is registered by next's `next/typescript` config for
   // ts/tsx files only, so this rule must be scoped the same way — a plain
