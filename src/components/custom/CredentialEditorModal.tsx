@@ -5,6 +5,7 @@ import { useState } from "react";
 import { syncEngine } from "@/lib/sync-engine";
 import { storage } from "@/lib/storage";
 import BottomSheet from "./shared/BottomSheet";
+import PrivateSignInOption from "./shared/PrivateSignInOption";
 import { AnimatePresence } from "framer-motion";
 
 interface Props {
@@ -85,6 +86,7 @@ export default function CredentialEditorModal({ open, onClose, onSaved }: Props)
                   {show ? "Hide" : "Show"}
                 </button>
               </div>
+              <PrivateSignInOption disabled={status === "saving"} className="mt-3" />
               {status === "error" && (
                 <p role="alert" className="mt-3 text-sm font-medium text-red-600 dark:text-red-400">
                   {error}

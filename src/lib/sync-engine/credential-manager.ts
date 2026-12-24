@@ -2,6 +2,7 @@ import { request, setAuthProvider, type AuthCreds } from "./request-layer";
 import { AuthError, backoff, isCaptchaFailMessage, CAPTCHA_REJECTED_MESSAGE } from "./errors";
 import { storage } from "../storage";
 import { saveAnalyticsCode } from "../posthogPrivacy";
+import { isPrivateSignIn } from "../privateSignIn/preference";
 import { pingVtopDirectly } from "../vtopHealth";
 import type { AuthDomain, Ids, VtopCreds } from "./types";
 import { VTOP_LOGIN_EVENT } from "../signInReturn";
@@ -285,14 +286,16 @@ class CredentialManager {
 
     let res: any;
     try {
-      res = await request(
-        "login",
-        { username: ids.VtopUsername, password: ids.VtopPassword },
-        // VTOP login does server-side captcha solving and can take a while:
-        // generous timeout + one retry on transient/timeout failures.
-        // AuthError is never retried (thrown immediately in request()).
-        { auth: "none", authFailDomain: "vtop", retry: { max: 1 }, timeoutMs: 120000 },
-      );
+      res = isPrivateSignIn()
+        ? await (await import("../privateSignIn")).signInToVtop(ids.VtopUsername, ids.VtopPassword)
+        : await request(
+            "login",
+            { username: ids.VtopUsername, password: ids.VtopPassword },
+            // VTOP login does server-side captcha solving and can take a while:
+            // generous timeout + one retry on transient/timeout failures.
+            // AuthError is never retried (thrown immediately in request()).
+            { auth: "none", authFailDomain: "vtop", retry: { max: 1 }, timeoutMs: 120000 },
+          );
     } catch (e) {
       if (e instanceof AuthError) {
         // A rejected captcha is our server's fault, not the student's
@@ -333,11 +336,13 @@ class CredentialManager {
 
     let res: any;
     try {
-      res = await request(
-        "events/login",
-        { username: ids.VtopUsername, password: ids.VtopPassword },
-        { auth: "none", authFailDomain: "eventhub", retry: { max: 0 } },
-      );
+      res = isPrivateSignIn()
+        ? await (await import("../privateSignIn")).signInToEventHub(ids.VtopUsername, ids.VtopPassword)
+        : await request(
+            "events/login",
+            { username: ids.VtopUsername, password: ids.VtopPassword },
+            { auth: "none", authFailDomain: "eventhub", retry: { max: 0 } },
+          );
     } catch (e) {
       if (e instanceof AuthError) this.markFailed("eventhub", ids);
       throw e;

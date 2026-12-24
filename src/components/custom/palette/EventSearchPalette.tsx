@@ -2,7 +2,7 @@
 import { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { Search, CalendarDays, MapPin, DollarSign, X, Sparkles, ArrowLeft, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { api } from "@/lib/sync-engine";
+import { api, eventHubRequest } from "@/lib/sync-engine";
 import { eventhubImageUrl } from "@/lib/eventhub";
 import { getTypedStorageItem } from "@/lib/storage";
 import { TEXT_BLOCK } from "@/lib/uiTokens";
@@ -233,7 +233,11 @@ export default function EventSearchPalette() {
       }, 100);
       return;
     }
-    api("events/preview", { method: "POST", body: { username, password, eid: selectedEvent.eid } })
+    eventHubRequest({ VtopUsername: username, VtopPassword: password }, "events/preview", {
+      username,
+      password,
+      eid: selectedEvent.eid,
+    })
       .then((data: any) => {
         if (cancelled) return;
         if (data?.imageSrc || data?.description)

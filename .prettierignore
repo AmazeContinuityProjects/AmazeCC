@@ -21,3 +21,4 @@ dayscholar
 # Bundled data files (converted/generated datasets are kept byte-exact)
 public
 src/data
+src/lib/privateSignIn/captchaWeights.json

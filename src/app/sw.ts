@@ -32,6 +32,8 @@ self.addEventListener("activate", () => self.clients.claim());
 const precacheEntries = (self.__SW_MANIFEST ?? []).filter((entry) => {
   const url = typeof entry === "string" ? entry : (entry as PrecacheEntry).url;
   if (!url) return false;
+  // Private sign-in's encryption code: only downloaded by students who use it.
+  if (url.includes("/private-signin/")) return false;
   if (url.includes("campus-twilight") || url.includes("hero-artwork")) return false;
   return !/\.(?:png|jpe?g|gif|webp|avif|ico|svg|json|csv|md|txt|pem|webmanifest)(?:\?|$)/i.test(url);
 });
