@@ -1,3 +1,4 @@
+import { isPrivateSignIn } from "../privateSignIn/preference";
 import { storage } from "../storage";
 import { predictorData } from "../predictorData";
 import { credentialManager } from "./credential-manager";
@@ -149,11 +150,23 @@ function whoamiToProfileImages(data: any): Record<string, unknown> | null {
   return Object.keys(images).length > 0 ? images : null;
 }
 
+/** The server skips this page with Private sign-in on. If VTOP won't show it now, keep the last copy. */
+async function linkedAccountsReadHere(): Promise<{ credentials: unknown[]; ranks: unknown[] }> {
+  try {
+    const { fetchLinkedAccounts } = await import("../privateSignIn");
+    return await fetchLinkedAccounts(await credentialManager.ensureVtopSession());
+  } catch {
+    const last = storage.cache.get(WHOAMI_CACHE_KEY) as any;
+    return { credentials: last?.credentials ?? [], ranks: last?.ranks ?? [] };
+  }
+}
+
 async function fetchWhoami(ctx: OpCtx): Promise<any> {
   const data = await ctx.request("whoami", {}, { auth: "vtop", retry: { max: 1 } });
   if (!data || data.success === false) {
     throw new Error((data && (data.error || data.message)) || "Failed to fetch whoami");
   }
+  if (isPrivateSignIn()) Object.assign(data, await linkedAccountsReadHere());
   storage.cache.set(WHOAMI_CACHE_KEY, data);
   const profile = whoamiToProfile(data);
   if (profile) {
@@ -1211,7 +1224,12 @@ defineOp({
     try {
       const username = args?.username as string | undefined;
       const pass = (args?.pass ?? args?.password) as string | undefined;
-      const body: Record<string, unknown> = username && pass ? { username, pass } : {};
+      let body: Record<string, unknown> = username && pass ? { username, pass } : {};
+      if (username && pass && isPrivateSignIn()) {
+        const moodleSession = await (await import("../privateSignIn")).signInToMoodle(username, pass);
+        if (!moodleSession) return null;
+        body = { moodleSession };
+      }
       const res = await ctx.request("lms-data", body, { auth: "vtop", retry: { max: 0 } });
       if (Array.isArray(res)) {
         try {

@@ -87,6 +87,22 @@ export default function PrivacyPolicyPage() {
               </p>
             </section>
 
+            {process.env.NEXT_PUBLIC_PRIVATE_SIGNIN === "1" && (
+              <section className="space-y-2">
+                <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">Private Sign-in</h2>
+                <p>
+                  If you turn on <strong>Private sign-in</strong>, your VTOP, Events and Moodle passwords are encrypted
+                  in your browser and only VIT can open them. They pass through our server, which can&rsquo;t read them.
+                  The same goes for the list of your other college logins on VTOP.
+                </p>
+                <p>
+                  Our server still receives the temporary session VIT gives you after signing in, and uses it to load
+                  your attendance, marks and other pages. If Private sign-in can&rsquo;t connect, the app tells you. It
+                  never switches to the usual way by itself.
+                </p>
+              </section>
+            )}
+
             <section className="space-y-2">
               <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">Your Academic Data</h2>
               <p>

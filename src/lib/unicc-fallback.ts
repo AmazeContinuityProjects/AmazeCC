@@ -62,6 +62,7 @@
  * rather than a condition somebody has to remember to write.
  */
 
+import { isPrivateSignIn } from "./privateSignIn/preference";
 import type { VtopCreds } from "./sync-engine/types";
 
 /**
@@ -510,6 +511,7 @@ export async function loginViaUnicc(username: string, password: string): Promise
   if (!isUniccFallbackEnabled()) {
     return { kind: "unavailable", reason: "disabled by configuration" };
   }
+  if (isPrivateSignIn()) return { kind: "unavailable", reason: "Private sign-in is on" };
   if (!(await isUniccReachable())) {
     return { kind: "unavailable", reason: "UniCC did not respond to /api/status" };
   }

@@ -35,6 +35,7 @@ import { resolveOperation, isFailoverStatus } from "../apis/registry";
 import type { ApiAuth } from "../apis/types";
 import { dpopProof } from "../dpop";
 import { getValidAccessToken } from "../oauth2";
+import { keepPasswordHere, PrivateSignInError, staysWithAmazeCC } from "../privateSignIn/guard";
 import { askToUseUnicc } from "../uniccPermission";
 import { AuthError, TransientError, sleep, backoff, isAuthFailMessage } from "./errors";
 import type { AuthDomain } from "./types";
@@ -210,7 +211,8 @@ async function runMountChain(opts: {
   parse?: "json" | "raw" | "text" | "blob";
   allowFailover?: boolean;
 }): Promise<any> {
-  let mounts = opts.mounts;
+  const safeBody = keepPasswordHere(opts.pathLabel, opts.body);
+  let mounts = staysWithAmazeCC(safeBody) ? opts.mounts.filter((m) => !m.thirdParty) : opts.mounts;
   if (mounts.length === 0) throw new TransientError(`No API mount serves '${opts.pathLabel}'`, 0);
   const effectiveSignal = opts.signal ?? getActiveSignal();
   if (effectiveSignal?.aborted) throw effectiveSignal.reason ?? new DOMException("Request cancelled", "AbortError");
@@ -234,14 +236,14 @@ async function runMountChain(opts: {
         ...(opts.auth === "amazeId" || mount.auth === "amazeId" ? await amazeIdHeaders(actualMethod, mount.url) : {}),
       };
       let body: BodyInit | undefined;
-      if ((actualMethod === "POST" || actualMethod === "PATCH") && opts.body !== undefined) {
-        if (opts.body instanceof FormData) body = opts.body;
-        else if (typeof opts.body === "string") {
-          body = opts.body;
+      if ((actualMethod === "POST" || actualMethod === "PATCH") && safeBody !== undefined) {
+        if (safeBody instanceof FormData) body = safeBody;
+        else if (typeof safeBody === "string") {
+          body = safeBody;
           headers["Content-Type"] = headers["Content-Type"] || "application/x-www-form-urlencoded";
         } else {
           const merged =
-            opts.auth === "vtop" || opts.auth === "eventhub" ? await attachAuthBody(opts.auth, opts.body) : opts.body;
+            opts.auth === "vtop" || opts.auth === "eventhub" ? await attachAuthBody(opts.auth, safeBody) : safeBody;
           body = JSON.stringify(merged ?? {});
           headers["Content-Type"] = headers["Content-Type"] || "application/json";
         }
@@ -269,7 +271,7 @@ async function runMountChain(opts: {
       throw new HttpError(res.status, json?.message || json?.error || `HTTP ${res.status}`, json);
     } catch (err) {
       lastErr = err;
-      if (err instanceof AuthError || err instanceof HttpError) throw err;
+      if (err instanceof AuthError || err instanceof HttpError || err instanceof PrivateSignInError) throw err;
       if (effectiveSignal?.aborted || (err instanceof Error && err.name === "AbortError" && effectiveSignal)) throw err;
       if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError") && !effectiveSignal) {
         const timeoutErr = new TransientError(
@@ -376,14 +378,15 @@ export async function apiRequest(path: string, opts: ApiOptions = {}): Promise<a
   if (/^https?:\/\//.test(path)) {
     if (callerSignal?.aborted) throw callerSignal.reason ?? new DOMException("Request cancelled", "AbortError");
     const headers: Record<string, string> = { ...(opts.headers || {}) };
+    const safeBody = keepPasswordHere(path, opts.body);
     let body: BodyInit | undefined;
-    if ((method === "POST" || method === "PATCH") && opts.body !== undefined) {
-      if (opts.body instanceof FormData) body = opts.body;
-      else if (typeof opts.body === "string") {
-        body = opts.body;
+    if ((method === "POST" || method === "PATCH") && safeBody !== undefined) {
+      if (safeBody instanceof FormData) body = safeBody;
+      else if (typeof safeBody === "string") {
+        body = safeBody;
         headers["Content-Type"] = headers["Content-Type"] || "application/x-www-form-urlencoded";
       } else {
-        const merged = auth === "vtop" || auth === "eventhub" ? await attachAuthBody(auth, opts.body) : opts.body;
+        const merged = auth === "vtop" || auth === "eventhub" ? await attachAuthBody(auth, safeBody) : safeBody;
         body = JSON.stringify(merged ?? {});
         headers["Content-Type"] = headers["Content-Type"] || "application/json";
       }

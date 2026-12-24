@@ -24,6 +24,7 @@ import { storage } from "@/lib/storage";
 import { getDefaultStore } from "jotai";
 import { credentialsAtom, isLoggedInAtom, demoModeAtom } from "@/store";
 import { trackFeatureUsage } from "@/lib/posthog";
+import PrivateSignInOption from "./PrivateSignInOption";
 import {
   Loader2,
   RefreshCw,
@@ -837,6 +838,8 @@ export default function SyncNotification({
                       </button>
                     </div>
                   </div>
+
+                  <PrivateSignInOption disabled={isLoggingIn} />
 
                   <div className="rounded-xl p-3 bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] text-xs text-slate-500 dark:text-zinc-400 leading-relaxed mt-1">
                     <p className="font-medium">

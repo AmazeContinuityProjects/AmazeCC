@@ -8,6 +8,7 @@ import type { UnifiedSemesterMarks } from "@/types/marks";
 import type { UnifiedCampusServices } from "@/types/campus";
 import type { UnifiedEventsAndNotices } from "@/types/events";
 import type { UnifiedAppSettings } from "@/types/appSettings";
+import { PRIVATE_SIGNIN_KEY } from "./privateSignIn/preference";
 
 export const KEYS = {
   ATTENDANCE: "attendance",
@@ -500,6 +501,7 @@ export function clearAllData(): void {
       KEYS.THEME,
       KEYS.FRIENDLY_NAME,
       KEYS.APP_ICON,
+      PRIVATE_SIGNIN_KEY,
     ]);
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const key = localStorage.key(i);

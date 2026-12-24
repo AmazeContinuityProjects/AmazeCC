@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { clearEventHubSession } from "@/lib/sync-engine";
 import { defaultCredentials } from "@/store/authAtoms";
 import { defaultSettings } from "@/store/settingsAtoms";
+import { clearStorageKeepingPrivateSignIn } from "@/lib/privateSignIn/preference";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import posthog from "posthog-js";
 
@@ -58,7 +59,7 @@ export function useLogoutAction({
     saved.theme = saved.theme || savedTheme;
 
     if (typeof window !== "undefined" && typeof window.localStorage !== "undefined") {
-      window.localStorage.clear();
+      clearStorageKeepingPrivateSignIn();
     }
     keysToKeep.forEach((key) => {
       if (saved[key] !== null && saved[key] !== undefined) {

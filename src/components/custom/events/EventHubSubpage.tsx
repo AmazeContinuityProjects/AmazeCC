@@ -302,8 +302,8 @@ export default function EventHubSubpage({
     const registrationDetails =
       registeredEvents?.find((e) => e.name === selectedEvent.title) || selectedEvent.registeredDetails;
     const linkToPay = registrationDetails.payNowLink || `/EventHub/showPaymentTC/${registrationDetails.orderId}/`;
-    setIsRegistering(true);
     if (IDs?.VtopUsername === "demo") {
+      setIsRegistering(true);
       await new Promise((resolve) => setTimeout(resolve, 650));
       setModalContent({
         title: "Payment Successful",
@@ -313,61 +313,34 @@ export default function EventHubSubpage({
       setIsRegistering(false);
       return;
     }
-    try {
-      const data = (await eventHubRequest(IDs, "events/paynow", {
-        username: IDs.VtopUsername,
-        password: IDs.VtopPassword,
-        url: linkToPay,
-      })) as any;
-      if (data.status === "payment_required" || data.status === "redirect") {
-        window.open(data.url, "_blank");
-      } else if (data.status === "payment_form") {
-        if (isMobilePWA() && data.tcUrl) {
-          setPwaUrl(data.tcUrl);
-          setPwaMode("pay");
-          return;
-        }
-        const win = window.open("", "_blank");
-        if (win) {
-          win.document.write(data.html);
-          if (data.tcUrl) {
-            // Wait 3.5 seconds for the Event Hub login to finish in the new tab,
-            // then redirect that same tab to the TC page.
-            setTimeout(() => {
-              try {
-                win.location.href = data.tcUrl;
-              } catch (e) {
-                console.error("Failed to redirect popup cross-origin", e);
-              }
-            }, 3500);
-          }
-        } else {
-          setModalContent({
-            title: "Popup Blocked",
-            message: "Please allow popups to proceed to the payment gateway.",
-          });
-          setModalOpen(true);
-        }
-      } else {
-        // `eventHubRequest` already throws on an `error` body, so arriving here
-        // is an unrecognised 200. Say so rather than closing the spinner and
-        // leaving the user to wonder whether they were charged.
-        setModalContent({
-          title: "Payment Failed",
-          message:
-            data?.message || "Event Hub did not return a payment page. Check your pending dues before trying again.",
-        });
-        setModalOpen(true);
-      }
-    } catch (err: any) {
-      setModalContent({ title: "Payment Failed", message: err.message });
-      if (err instanceof EventHubError && (err.reason === "invalid_credentials" || err.reason === "session_expired")) {
-        clearEventHubSession();
-      }
+    // Signing in to Event Hub happens in the tab we open, so neither the
+    // password nor the payment goes through our server.
+    const tcUrl = new URL(linkToPay, EVENTHUB_BASE);
+    if (tcUrl.origin !== EVENTHUB_BASE) {
+      setModalContent({ title: "Payment Failed", message: "Event Hub gave a payment link we don't recognise." });
       setModalOpen(true);
-    } finally {
-      setIsRegistering(false);
+      return;
     }
+    if (isMobilePWA()) {
+      setPwaUrl(tcUrl.href);
+      setPwaMode("pay");
+      return;
+    }
+    const win = window.open("", "_blank");
+    if (!win) {
+      setModalContent({ title: "Popup Blocked", message: "Please allow popups to proceed to the payment gateway." });
+      setModalOpen(true);
+      return;
+    }
+    win.document.write(eventHubLoginHtml(IDs.VtopUsername, IDs.VtopPassword));
+    // Give Event Hub time to finish signing in, then move that tab to the payment page.
+    setTimeout(() => {
+      try {
+        win.location.href = tcUrl.href;
+      } catch (e) {
+        console.error("Failed to redirect popup cross-origin", e);
+      }
+    }, 3500);
   };
 
   /**
@@ -672,7 +645,13 @@ export default function EventHubSubpage({
                   <strong>Click 'Done' or 'X' in the top bar immediately when the dashboard appears.</strong>
                 </p>
 
-                <form action="https://eventhubcc.vit.ac.in/EventHub/mainDashboard" method="POST" target="_blank">
+                {/* ph-no-capture: a feedback recording must not pick up the password. */}
+                <form
+                  action="https://eventhubcc.vit.ac.in/EventHub/mainDashboard"
+                  method="POST"
+                  target="_blank"
+                  className="ph-no-capture"
+                >
                   <input type="hidden" name="username" value={IDs?.VtopUsername} />
                   <input type="hidden" name="password" value={IDs?.VtopPassword} />
                   <input type="hidden" name="validateVitian" value="1" />
