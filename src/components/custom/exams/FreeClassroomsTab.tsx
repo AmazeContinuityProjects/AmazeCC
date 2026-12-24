@@ -613,7 +613,7 @@ export default function FreeClassroomsTab({
         // No semester picker (owner): follows the sidebar / bottom-bar semester.
         <div className="flex items-center gap-2">
           <IconButton title="Reload timetable" onClick={() => load(true, semesterId)} disabled={loading}>
-            <RefreshCcw className={loading ? "animate-spin" : ""} />
+            <RefreshCcw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
           </IconButton>
         </div>
       }

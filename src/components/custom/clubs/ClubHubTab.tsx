@@ -203,7 +203,7 @@ export default function ClubHubTab({ IDs, onBack }: { IDs: any; onBack?: () => v
       subtitle="Browse published student organisation profiles at VIT."
       actions={
         <IconButton title="Reload clubs" onClick={load} disabled={loading}>
-          <RefreshCcw className={loading ? "animate-spin" : ""} />
+          <RefreshCcw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
         </IconButton>
       }
       selectable

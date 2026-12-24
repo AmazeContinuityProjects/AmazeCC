@@ -242,9 +242,11 @@ const MobileBottomNav = memo(function MobileBottomNav({
 const navButtonBase = "";
 
 /** Brand overrides for AmazeUI's SidebarItem / SidebarGroupLabel (twMerge wins). */
+// Shorter rows on laptop-height screens, so more pages show without scrolling.
 const SIDEBAR_ITEM_BRAND =
-  "min-h-11 rounded-[10px] text-text-primary [&>div:first-child]:text-text-muted [&[data-active=true]>div:first-child]:text-highlight-foreground [&>div:first-child:empty]:hidden data-[active=true]:border-2 data-[active=true]:border-border-ink data-[active=true]:bg-highlight data-[active=true]:text-highlight-foreground data-[active=true]:shadow-brutal-sm [&[data-active=true]_svg]:text-highlight-foreground hover:bg-surface-hover";
-const SIDEBAR_GROUP_LABEL_BRAND = "font-mono text-xs font-semibold tracking-[0.06em] text-text-muted";
+  "min-h-11 [@media(max-height:860px)]:min-h-9 [@media(max-height:860px)]:py-1 rounded-[10px] text-text-primary [&>div:first-child]:text-text-muted [&[data-active=true]>div:first-child]:text-highlight-foreground [&>div:first-child:empty]:hidden data-[active=true]:border-2 data-[active=true]:border-border-ink data-[active=true]:bg-highlight data-[active=true]:text-highlight-foreground data-[active=true]:shadow-brutal-sm [&[data-active=true]_svg]:text-highlight-foreground hover:bg-surface-hover";
+const SIDEBAR_GROUP_LABEL_BRAND =
+  "[@media(max-height:860px)]:mt-1 [@media(max-height:860px)]:mb-0 font-mono text-xs font-semibold tracking-[0.06em] text-text-muted";
 
 function NavigationTabs({
   activeTab,
@@ -1256,6 +1258,18 @@ function NavigationTabs({
     ],
   );
 
+  // Keep the current page's row in view: on short screens it could sit below
+  // the fold with nothing selected in sight.
+  useEffect(() => {
+    if (!isOpen) return;
+    const t = window.setTimeout(() => {
+      sidebarRef.current
+        ?.querySelector<HTMLElement>('[data-sidebar-nav="true"][data-active="true"]')
+        ?.scrollIntoView?.({ block: "nearest" });
+    }, 350);
+    return () => window.clearTimeout(t);
+  }, [isOpen, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab]);
+
   const renderMobileNav = () => {
     return (
       <>
@@ -1338,7 +1352,7 @@ function NavigationTabs({
         onOpenChange={(val) => persistSidebarState(!val)}
       >
         {/* Sidebar Header */}
-        <SidebarHeader className="border-b-2 border-border-ink">
+        <SidebarHeader className="border-b-2 border-border-ink [@media(max-height:860px)]:pb-3 [@media(max-height:860px)]:pt-3">
           {/* Logo & Expand Toggle */}
           <div className={`flex items-center ${isOpen ? "justify-between w-full" : "justify-center w-full"}`}>
             <div className={`flex items-center min-w-0 overflow-hidden ${isOpen ? "gap-2.5" : "justify-center"}`}>
@@ -1390,11 +1404,10 @@ function NavigationTabs({
                 {/* Semester picker full width (user: "WINTER 2026-..." was cut
                     off in a 9rem box), then the stat tiles on other pages. */}
                 <div className="mt-3 space-y-2.5">
-                  <div className="space-y-1">
-                    <div className="px-0.5 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-muted">
-                      Semester
-                    </div>
-                    <div role="group" aria-label="Current semester" className="flex w-full">
+                  {/* The semester and its Sync button share a row; the picker
+                      reads as a semester without a caption. */}
+                  <div className="flex items-stretch gap-2">
+                    <div role="group" aria-label="Current semester" className="flex min-w-0 flex-1">
                       <OptionPicker
                         value={settings.currSemesterID || DEFAULT_SEMESTER_ID}
                         onChange={(val) => {
@@ -1408,6 +1421,22 @@ function NavigationTabs({
                         className="w-full [&>button:first-child]:h-10 [&>button:first-child]:w-full [&>button:first-child]:justify-between [&>button:first-child]:px-3 [&>button:first-child]:rounded-[10px] [&>button:first-child]:border-2 [&>button:first-child]:border-border-ink [&>button:first-child]:bg-surface [&>button:first-child]:shadow-brutal-sm [&>button:first-child_span]:text-sm [&>button:first-child_span]:font-semibold"
                       />
                     </div>
+                    <button
+                      type="button"
+                      onClick={handleSyncClick}
+                      className={`inline-flex min-h-10 w-11 shrink-0 items-center justify-center rounded-[10px] border-2 border-border-ink shadow-brutal-sm brutal-press cursor-pointer ${
+                        isOffline ? "bg-highlight text-highlight-foreground" : "bg-surface text-text-primary"
+                      }`}
+                      title={
+                        isOffline ? "You're offline — tap for details" : isSpinning ? "Syncing…" : "Sync data from VTOP"
+                      }
+                      aria-label={
+                        isOffline ? "Offline — tap for details" : isSpinning ? "Syncing" : "Sync data from VTOP"
+                      }
+                      aria-live="polite"
+                    >
+                      <RefreshCcw className={`h-4.5 w-4.5 ${isSpinning ? "animate-spin" : ""}`} aria-hidden />
+                    </button>
                   </div>
                   {/* Three tiles fit one row; with CGPA shown, four ~52px tiles
                       overflowed ("CREDITS", "79.1%"), so they go 2 x 2.
@@ -1499,14 +1528,13 @@ function NavigationTabs({
                   </div>
                 </div>
 
-                {/* Search, with Sync beside it (it used to be a pill crammed
-                    next to the logo). */}
-                <div className="flex items-stretch gap-2">
+                {/* Not on Home, which has its own search beside the greeting. */}
+                <div className={`flex items-stretch gap-2 ${activeTab === "home" ? "hidden" : ""}`}>
                   <button
                     data-sidebar-nav="true"
                     onClick={openCommandPalette}
                     onKeyDown={(event) => handleNavKeyDown(event, openCommandPalette)}
-                    className={`group flex min-w-0 flex-1 min-h-11 items-center gap-2 rounded-[10px] border border-border-muted bg-secondary/25 px-3 py-2 text-left text-sm text-text-muted transition-colors hover:bg-surface-secondary ${navButtonBase}`}
+                    className={`group flex min-w-0 flex-1 min-h-10 items-center gap-2 rounded-[10px] border border-border-muted bg-secondary/25 px-3 py-1.5 text-left text-sm text-text-muted transition-colors hover:bg-surface-secondary ${navButtonBase}`}
                     aria-label="Open command palette"
                   >
                     <Command className="h-4 w-4 shrink-0 text-sidebar-foreground transition-colors group-hover:text-sidebar-foreground" />
@@ -1516,22 +1544,6 @@ function NavigationTabs({
                     <kbd className="rounded-[6px] border border-border-muted bg-surface-secondary px-1.5 py-0.5 font-mono text-xs font-semibold text-text-primary">
                       {shortcutHint}
                     </kbd>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSyncClick}
-                    className={`inline-flex min-h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border-2 border-border-ink shadow-brutal-sm brutal-press cursor-pointer ${
-                      isOffline ? "bg-highlight text-highlight-foreground" : "bg-surface text-text-primary"
-                    }`}
-                    title={
-                      isOffline ? "You're offline — tap for details" : isSpinning ? "Syncing…" : "Sync data from VTOP"
-                    }
-                    aria-label={
-                      isOffline ? "Offline — tap for details" : isSpinning ? "Syncing" : "Sync data from VTOP"
-                    }
-                    aria-live="polite"
-                  >
-                    <RefreshCcw className={`h-4.5 w-4.5 ${isSpinning ? "animate-spin" : ""}`} aria-hidden />
                   </button>
                 </div>
               </m.div>
@@ -1590,7 +1602,7 @@ function NavigationTabs({
 
         {/* Navigation Content (Expanded Mode vs Compact Rail) */}
         {isOpen ? (
-          <SidebarContent>
+          <SidebarContent className="[@media(max-height:860px)]:py-2">
             <AnimatePresence mode="wait" initial={false}>
               <m.div
                 key={
@@ -1890,9 +1902,9 @@ function NavigationTabs({
         )}
 
         {/* Profile, Theme, and Logout Footer */}
-        <SidebarFooter className="bg-sidebar border-t-2 border-border-ink">
+        <SidebarFooter className="bg-sidebar border-t-2 border-border-ink [@media(max-height:860px)]:py-2.5">
           {isOpen ? (
-            <div className="shrink-0 space-y-2.5">
+            <div className="shrink-0 space-y-2.5 [@media(max-height:860px)]:space-y-1.5">
               <div>
                 <SidebarProfile
                   name={hideIdentity ? "Private" : profileName}

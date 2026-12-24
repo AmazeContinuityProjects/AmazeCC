@@ -59,7 +59,7 @@ export function ReloadButton({
       disabled={loading}
       className={`relative hit-expand ${FOCUS_RING} ${className}`.trim()}
     >
-      <RefreshCcw className={loading ? "animate-spin" : ""} />
+      <RefreshCcw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
     </IconButton>
   );
 }

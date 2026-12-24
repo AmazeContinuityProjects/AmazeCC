@@ -828,7 +828,13 @@ export default function FFCSDashboardHeader({
             />
           </button>
         )}
-        <div className="grid grid-cols-1 lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,2fr)] gap-3 items-start">
+        {/* With the tools folded away there is no left column: keeping it squeezed
+            the panels into the narrow slot the menu had. */}
+        <div
+          className={`grid grid-cols-1 gap-3 items-start ${
+            collapseTools && !mobileToolsOpen ? "" : "lg:grid-cols-[minmax(220px,0.8fr)_minmax(0,2fr)]"
+          }`}
+        >
           <nav
             id="ffcs-planner-menu"
             aria-label="Planner menu"

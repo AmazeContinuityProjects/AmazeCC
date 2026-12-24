@@ -401,6 +401,12 @@ export default function OverallAttendancePredictor({
     [predictions, targetThreshold],
   );
 
+  // Below target today, before anything is simulated: the same number Home shows.
+  const atRiskNow = useMemo(
+    () => predictions.filter((p) => p.currentTotal > 0 && p.currentPct < targetThreshold).length,
+    [predictions, targetThreshold],
+  );
+
   // Working days still ahead inside the selected window.
   const totalRemainingWorkingDays = useMemo(
     () => allWorkingDays.filter((d) => !cutoffDate || d.date <= cutoffDate).length,
@@ -979,8 +985,12 @@ export default function OverallAttendancePredictor({
       onBack={onBack}
       actions={
         <>
-          <GhostButton onClick={countMode ? () => setSkipCountInput("0") : handleResetAll} title="Reset simulation">
-            <RotateCcw className="w-3.5 h-3.5" />
+          <GhostButton
+            onClick={countMode ? () => setSkipCountInput("0") : handleResetAll}
+            title="Reset simulation"
+            className="min-h-11 min-w-11 justify-center !border-border-ink bg-surface shadow-brutal-sm"
+          >
+            <RotateCcw className="w-4 h-4" />
             <span className="hidden sm:inline">Reset</span>
           </GhostButton>
         </>
@@ -1015,10 +1025,14 @@ export default function OverallAttendancePredictor({
               tone: "text-text-heading",
             },
             {
-              label: "At risk",
-              value: String(overallStats.atRiskCount),
-              sub: overallStats.atRiskCount === 1 ? "course" : "courses",
-              tone: overallStats.atRiskCount > 0 ? "text-danger-foreground" : "text-text-heading",
+              // Home's number first, then where the plan leads: "0 at risk"
+              // alone contradicted Home's "3 courses".
+              label: "At risk now",
+              value: String(atRiskNow),
+              sub: `${overallStats.atRiskCount} by ${
+                mode === "CAT1" ? "CAT I" : mode === "CAT2" ? "CAT II" : mode === "LID" ? "LID" : "term end"
+              }`,
+              tone: atRiskNow > 0 ? "text-danger-foreground" : "text-text-heading",
             },
           ].map((f) => (
             <div key={f.label} className="min-w-0 px-3 py-3">

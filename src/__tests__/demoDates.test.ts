@@ -106,3 +106,33 @@ describe("rebaseDemoDates", () => {
     expect(rebaseDemoDates(out, NOW)).toEqual(out);
   });
 });
+
+describe("demo holidays", () => {
+  const at = (now: string) => rebaseDemoDates(structuredClone(demo) as any, new Date(now));
+  const labels = (data: any) =>
+    data.calendar.calendars.flatMap((m: any) =>
+      m.days.map((d: any) => ({ on: `${d.date} ${m.month.split(" ")[0]}`, text: JSON.stringify(d.events) })),
+    );
+
+  it("shows no festival outside its own date", () => {
+    for (const now of ["2026-12-24T06:00:00Z", "2027-03-10T06:00:00Z", "2027-08-02T06:00:00Z"]) {
+      for (const { on, text } of labels(at(now))) {
+        if (/Pongal/.test(text)) expect(on).toMatch(/^1[456] JANUARY$/);
+        if (/Republic Day/.test(text)) expect(on).toBe("26 JANUARY");
+        if (/Christmas/.test(text)) expect(on).toBe("25 DECEMBER");
+        expect(text).not.toMatch(/Poosam|Holi\)|Eid|Telugu|Good Friday|Vibrance/);
+      }
+    }
+  });
+
+  it("puts Christmas on 25 December and never moves an exam for a holiday", () => {
+    const days = labels(at("2026-12-24T06:00:00Z"));
+    expect(days.find((d: any) => d.on === "25 DECEMBER").text).toContain("Christmas");
+    for (const { text } of days) if (/CAT/.test(text)) expect(text).not.toMatch(/Holiday/);
+  });
+
+  it("moves again from the original days", () => {
+    const later = new Date("2027-03-10T06:00:00Z");
+    expect(rebaseDemoDates(at("2026-12-24T06:00:00Z"), later).calendar).toEqual(at(later.toISOString()).calendar);
+  });
+});

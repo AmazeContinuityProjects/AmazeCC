@@ -116,7 +116,69 @@ const weeksUpTo = (from: number, to: number) => Math.floor((to - from) / 7) * 7;
 /** Whole weeks that move `from` to the first day on or after `to`. */
 const weeksFrom = (from: number, to: number) => Math.ceil((to - from) / 7) * 7;
 
-type CalendarMonth = { month: string; days: { date: number; events: unknown[] }[] };
+/** `was`: the day's own events, kept when `nameHolidays` changed them. */
+type CalendarDay = { date: number; events: unknown[]; was?: unknown[] };
+type CalendarMonth = { month: string; days: CalendarDay[] };
+
+/** Holidays that fall on the same date every year: [month, day, name]. */
+const FIXED_HOLIDAYS: [number, number, string][] = [
+  [0, 1, "New Year's Day"],
+  [0, 14, "Pongal"],
+  [0, 15, "Pongal"],
+  [0, 16, "Pongal"],
+  [0, 26, "Republic Day"],
+  [3, 14, "Tamil New Year's Day"],
+  [4, 1, "May Day"],
+  [7, 15, "Independence Day"],
+  [9, 2, "Gandhi Jayanti"],
+  [11, 25, "Christmas"],
+];
+
+/** Undo `nameHolidays`, so dates can be moved again from the original days. */
+const restoreDays = (months: CalendarMonth[]): CalendarMonth[] =>
+  months.map((mo) => ({
+    ...mo,
+    days: (mo.days ?? []).map(({ was, ...day }) => (was ? { ...day, events: was } : day)),
+  }));
+
+/**
+ * Moving the calendar carried its festivals along ("Pongal" in December).
+ * Days off stay days off, but lose a name that does not belong to their new
+ * date, and holidays with a fixed date are put where they really are. Exam
+ * days are left alone.
+ */
+function nameHolidays(months: CalendarMonth[]): CalendarMonth[] {
+  return months.map((mo) => {
+    const mi = MONTHS_LONG.indexOf(mo.month.trim().split(/\s+/)[0].toUpperCase());
+    return {
+      ...mo,
+      days: mo.days.map((day) => {
+        const events = day.events as any[];
+        const label = events.map((e) => `${e?.category ?? ""} ${e?.text ?? ""}`).join(" ");
+        if (/\b(CAT|FAT|LID)\b/i.test(label)) return day;
+        const named = (name: string) =>
+          events.map((e) => (e?.category === "General" ? e : { ...e, text: `(${name})`, category: name }));
+        const fixed = FIXED_HOLIDAYS.find(([m, d]) => m === mi && d === day.date)?.[2];
+        const off = events.some((e) => e?.type === "Holiday");
+        if (fixed) {
+          const holiday = { text: "Holiday", type: "Holiday", color: "#eb556e", category: "General" };
+          const kept = named(fixed)
+            .filter((e) => e?.category !== "General")
+            .slice(0, 1);
+          return { ...day, was: events, events: [holiday, ...kept.map((e) => ({ ...e, type: "Holiday" }))] };
+        }
+        if (off && /vacation/i.test(label)) {
+          return mi === 11 || mi === 0 ? day : { ...day, was: events, events: named("Semester break") };
+        }
+        if (off) return { ...day, was: events, events: named("Holiday") };
+        if (/new year|good friday|vibrance/i.test(label)) {
+          return { ...day, was: events, events: named("Working Day") };
+        }
+        return day;
+      }),
+    };
+  });
+}
 
 /** Move an academic calendar (months of day entries) by `days`, regrouping months. */
 function shiftCalendar(months: CalendarMonth[], days: number): CalendarMonth[] {
@@ -191,10 +253,11 @@ export function rebaseDemoDates<T extends Record<string, any>>(data: T, now: Dat
 
   // Calendar (and hostel leaves, which follow its vacations): the busiest
   // three weeks of teaching start this week.
-  const busiest = busiestTeachingDay(data.calendar?.calendars ?? []);
+  const calendars = restoreDays(data.calendar?.calendars ?? []);
+  const busiest = busiestTeachingDay(calendars);
   if (busiest !== null) {
     const shift = Math.round((t - busiest) / 7) * 7;
-    out.calendar = { ...data.calendar, calendars: shiftCalendar(data.calendar.calendars, shift) };
+    out.calendar = { ...data.calendar, calendars: shiftCalendar(calendars, shift) };
     if (data.hostel) out.hostel = shiftTree(data.hostel, shift);
   }
 
@@ -227,6 +290,11 @@ export function rebaseDemoDates<T extends Record<string, any>>(data: T, now: Dat
         out.schedule = { ...data.schedule, Schedule: shiftTree(sched, weeksFrom(Math.min(...fat), t + 7)) };
       }
     }
+  }
+
+  // Last, so the exam dates above are read from the original days.
+  if (out.calendar && busiest !== null) {
+    out.calendar = { ...out.calendar, calendars: nameHolidays(out.calendar.calendars) };
   }
 
   // Events: the first registered event 5-11 days ahead.

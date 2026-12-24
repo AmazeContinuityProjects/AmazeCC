@@ -1,8 +1,8 @@
-import MoreSubTabs from "./MoreSubTabs";
 import FFCSTimetableTab from "../exams/FFCSTimetableTab";
 import SocialTab from "../social/SocialTab";
-import PageHeader from "../shared/PageHeader";
-import { LayoutGrid } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { navigateToFFCSPlanner } from "@/lib/ffcsNavigation";
+import { GhostButton } from "../shared/primitives";
 
 export default function MoreTab({
   attendanceData,
@@ -23,14 +23,22 @@ export default function MoreTab({
 }) {
   return (
     <div className="animate-fadeIn w-full max-w-7xl mx-auto md:pb-0">
-      <div className="mb-4 space-y-4">
-        <PageHeader icon={<LayoutGrid className="h-5 w-5 text-primary" />} title="More" />
-        <MoreSubTabs activeMoreSubTab={activeMoreSubTab} setActiveMoreSubTab={setActiveMoreSubTab} />
-      </div>
-
+      {/* No "More" header or one-item tab strip: Social has its own title, and
+          the FFCS planner is a separate tool, linked below. */}
       <div>
-        {activeMoreSubTab === "social" && (
-          <SocialTab attendanceData={attendanceData} isDemo={IDs?.VtopUsername === "demo"} />
+        {activeMoreSubTab !== "ffcs" && (
+          <>
+            <SocialTab attendanceData={attendanceData} isDemo={IDs?.VtopUsername === "demo"} />
+            <div className="mt-6 flex justify-center pb-2">
+              <GhostButton
+                onClick={() => navigateToFFCSPlanner()}
+                className="min-h-11 !border-border-ink bg-surface shadow-brutal-sm"
+              >
+                Open FFCS planner
+                <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden />
+              </GhostButton>
+            </div>
+          </>
         )}
         {activeMoreSubTab === "ffcs" && <FFCSTimetableTab />}
       </div>

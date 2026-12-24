@@ -504,6 +504,14 @@
   background-color: var(--highlight) !important;
   color: var(--highlight-foreground);
 }
+/* A tile inside a plain button (Events): the tile is the card, so it takes the
+   fill. On the square button it only showed as ochre corners. */
+.summary-row > button:first-child:not([class*="border"]) {
+  background-color: transparent !important;
+}
+.summary-row > button:first-child:not([class*="border"]) > :first-child {
+  background-color: var(--highlight) !important;
+}
 .summary-row > :first-child :not([class*="bg-"]):not(.crayon-hide):not(.crayon-hide *) {
   /* [data-private] values are NOT excluded: the attribute is on every
      maskable value, hidden or not, and excluding it left unhidden numbers in
