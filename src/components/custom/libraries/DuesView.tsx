@@ -7,17 +7,7 @@ import { runPageSync } from "@/lib/sync-engine/single-sync";
 import { setTypedStorageItem, storage } from "@/lib/storage";
 import { DEMO_DUES } from "@/lib/libraries/demo";
 import { num, type LibraryDueResponse, type PatronTable } from "@/lib/libraries/koha";
-import {
-  
-  EMPTY_STATE,
-  LIST_ROW,
-  LIST_SHELL,
-  SECTION_CHIP,
-  
-  TEXT_BLOCK,
-  
-  TONE_BADGE,
-} from "@/lib/libraries/ui";
+import { EMPTY_STATE, LIST_ROW, LIST_SHELL, SECTION_CHIP, TEXT_BLOCK, TONE_BADGE } from "@/lib/libraries/ui";
 import { ListSkeleton } from "../shared/primitives";
 
 interface DuesViewProps {
@@ -104,8 +94,9 @@ export default function DuesView({ creds, isDemo, refreshKey, onTotals }: DuesVi
       const library = (
         res?.library && typeof res.library === "object" ? { success: true, ...res.library } : res
       ) as LibraryDueResponse;
-      if ((library as any)?.success === false || (res as any)?.success === false) {
-        setError((library as any)?.error || (res as any)?.error || "Could not load dues");
+      // `success` is false when any finance page failed; only the library one matters here.
+      if (!res?.library && (res as any)?.success === false) {
+        setError((res as any)?.errors?.library || (res as any)?.error || "Could not load dues");
         return;
       }
       setData(library);
