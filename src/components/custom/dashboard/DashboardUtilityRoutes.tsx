@@ -115,7 +115,7 @@ export default function DashboardUtilityRoutes({
         <ClubHubTab IDs={resolvedIDs} loginToVTOP={loginToVTOP} onBack={onSystemBack} />
       </DashboardRoute>
       <DashboardRoute route="community">
-        <CommunityFeed IDs={resolvedIDs} loginToVTOP={loginToVTOP} onBack={onSystemBack} />
+        <CommunityFeed IDs={resolvedIDs} onBack={onSystemBack} />
       </DashboardRoute>
       <DashboardRoute route="free-class">
         <FreeClassroomsTab onBack={onSystemBack} handleReloadRequest={handleReloadRequest} />
