@@ -832,10 +832,10 @@ function NavigationTabs({
     } else if (t.kind === "external") {
       isActive = false;
     }
-    // The same page can be listed twice (under PINNED and in its group).
-    // Highlight only the pinned shortcut so the sidebar shows one current page.
+    // On the collapsed rail a page can appear twice (as a pin and in its
+    // group): highlight only the pin. The open sidebar lists it once.
     const pinKey = entry.pinId ?? entry.id;
-    if (isActive && entry.pinnable && (settings?.pinnedNavTabs ?? []).includes(pinKey)) isActive = false;
+    if (!isOpen && isActive && entry.pinnable && (settings?.pinnedNavTabs ?? []).includes(pinKey)) isActive = false;
     return {
       id: entry.id,
       label: entry.label,
@@ -877,29 +877,29 @@ function NavigationTabs({
   const homeItem = useMemo<NavItem | null>(() => {
     const e = registry.find((x) => x.id === "home" && x.surfaces.sidebar === true);
     return e ? toNavItem(e) : null;
-  }, [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx]);
+  }, [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isOpen]);
 
   const studyItems = useMemo<NavItem[]>(
     () =>
       registry
         .filter((e) => e.id !== "home" && e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "study")
         .map(toNavItem),
-    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx],
+    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isOpen],
   );
 
   const campusItems = useMemo<NavItem[]>(
     () => registry.filter((e) => e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "campus").map(toNavItem),
-    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx],
+    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isOpen],
   );
 
   const toolsItems = useMemo<NavItem[]>(
     () => registry.filter((e) => e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "tools").map(toNavItem),
-    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx],
+    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isOpen],
   );
 
   const accountItems = useMemo<NavItem[]>(
     () => registry.filter((e) => e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "account").map(toNavItem),
-    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx],
+    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isOpen],
   );
 
   const groups = useMemo<Group[]>(

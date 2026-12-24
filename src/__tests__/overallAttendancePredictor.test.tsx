@@ -44,7 +44,9 @@ describe("Skip predictor modes", () => {
     const countMode = () => screen.getByRole("button", { name: /^skip n classes$/i });
     const dateMode = () => screen.getByRole("button", { name: /back to day by day/i });
     // Tap the only Friday in the window: absent that day (the Fridays preset went).
-    const friday = screen.getAllByRole("button").find((b) => /FRI/.test(b.textContent ?? "") && /11/.test(b.textContent ?? ""));
+    const friday = screen
+      .getAllByRole("button")
+      .find((b) => /FRI/.test(b.textContent ?? "") && /11/.test(b.textContent ?? ""));
     fireEvent.click(friday!);
     const projected = () => screen.getByText("Projected").nextElementSibling.textContent;
     expect(projected()).toBe("66.67%");
@@ -70,5 +72,24 @@ describe("Skip predictor modes", () => {
     fireEvent.click(countMode());
     expect(countProjected()).toBe("58.33%");
     await act(async () => unmount());
+  });
+
+  it("counts to CAT II once the calendar arrives, and shows courses at risk now", () => {
+    vi.setSystemTime(new Date(2030, 0, 7, 12));
+    const course = { courseCode: "TEST101", courseTitle: "Data", slotName: "A1", attendedClasses: 7, totalClasses: 10 };
+    const page = (impDates?: any) => (
+      <OverallAttendancePredictor
+        attendanceData={[course]}
+        dayCardsMap={{ MON: [{ courseCode: "TEST101" }] }}
+        analyzeCalendars={[]}
+        impDates={impDates}
+      />
+    );
+    const { rerender } = render(page());
+    const target = () => screen.getByText("At risk now").parentElement!.textContent;
+    expect(target()).toContain("by LID");
+    rerender(page({ cat1Date: null, cat2Date: new Date(2030, 0, 30), lidLabDate: null, lidTheoryDate: null }));
+    expect(target()).toContain("by CAT II");
+    expect(screen.getByText("At risk now").nextElementSibling!.textContent).toBe("1");
   });
 });

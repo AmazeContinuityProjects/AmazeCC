@@ -168,12 +168,17 @@ export default function OverallAttendancePredictor({
   );
 
   // Simulation mode: "CAT1" | "CAT2" | "LID" | "ALL"
-  const [mode, setMode] = useState<SimulationMode>(() => {
-    const now = new Date();
-    if (impDates.cat1Date && impDates.cat1Date > now) return "CAT1";
-    if (impDates.cat2Date && impDates.cat2Date > now) return "CAT2";
-    return "LID";
-  });
+  // The default follows the dates until the student picks one: read only once,
+  // it stuck on LID whenever this page opened before the calendar had loaded.
+  const [pickedMode, setMode] = useState<SimulationMode | null>(null);
+  const rightNow = new Date();
+  const defaultMode: SimulationMode =
+    impDates.cat1Date && impDates.cat1Date > rightNow
+      ? "CAT1"
+      : impDates.cat2Date && impDates.cat2Date > rightNow
+        ? "CAT2"
+        : "LID";
+  const mode = pickedMode ?? defaultMode;
 
   // Date States: timestamp -> 0 (Attending), 1 (Absent / Bunked), 2 (Off / Holiday)
   const [dateStates, setDateStates] = useState<DayStates>({});
