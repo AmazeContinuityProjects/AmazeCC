@@ -49,7 +49,7 @@ const SPACE_ICONS = [
 ];
 
 let c = readFileSync("grounding/gen-gitbook.mjs", "utf8");
-const list = SPACE_ICONS.map((i) => i.replace(/-/g, "\\-"));
+const list = SPACE_ICONS.map((i) => i.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
 const iconArg = new RegExp(`, "(${list.join("|")})"(?=\\s*(\\)|, \\{))`, "g");
 const before = (c.match(new RegExp(iconArg, "g")) ?? []).length;
 c = c.replace(iconArg, "");
