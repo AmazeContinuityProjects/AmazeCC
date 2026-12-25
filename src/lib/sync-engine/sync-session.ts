@@ -1,11 +1,25 @@
 import { useSyncExternalStore } from "react";
 import type { ProgressEvent } from "./types";
 import { getOpMeta } from "./operation-registry";
-import { classifyAuthFailure } from "./errors";
+import { classifyAuthFailure, isCaptchaFailMessage } from "./errors";
 import { diffSnapshots, takeSnapshot, type DataSnapshot } from "../syncChanges";
 import { recordSyncLog } from "../syncLog";
 import { subscribeUniccLogEvents } from "../unicc-fallback";
 import { cancelAllRequests, resetActiveSignal } from "./request-layer";
+import { trackCustomEvent } from "../posthog";
+
+/** Why a sync failed, as one of a few words: the message itself can hold details. */
+function failureReason(lines: SyncLogLine[]): string {
+  const errors = lines.filter((l) => l.status === "error").map((l) => l.text);
+  const has = (test: (text: string) => unknown) => errors.some((text) => test(text));
+  if (has((t) => classifyAuthFailure(t) === "bad-credentials")) return "wrong_password";
+  if (has(isCaptchaFailMessage)) return "captcha";
+  if (has((t) => /VTOP is down|unreachable/i.test(t))) return "vtop_down";
+  if (has((t) => /offline|no internet/i.test(t))) return "offline";
+  if (has((t) => /time[d ]*out|failed to fetch|couldn't reach|could not answer|\b5\d\d\b/i.test(t)))
+    return "our_server";
+  return "other";
+}
 
 export type SyncLineStatus = "success" | "error" | "pending" | "info" | "loading";
 
@@ -234,6 +248,12 @@ export function bumpSyncProgress(delta: number) {
 export function closeSyncSession(holdMs: number = DEFAULT_HOLD_MS, outcome: Exclude<SyncOutcome, null> = "success") {
   if (!state.open) return;
   setSyncProgress(100);
+  if (state.outcome === null && !state.notice) {
+    trackCustomEvent("sync_finished", {
+      result: outcome,
+      ...(outcome === "error" ? { reason: failureReason(state.lines) } : {}),
+    });
+  }
   // What this run changed, and one line in the sync log.
   if (runSnapshot) {
     const after = outcome === "success" ? safeSnapshot() : null;

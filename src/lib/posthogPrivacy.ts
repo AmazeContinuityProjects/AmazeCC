@@ -67,11 +67,19 @@ export function studentGroup(registrationNumber: string): Record<string, unknown
   return { admission_year: 2000 + Number(year), branch };
 }
 
+/** What was last sent about this student, so it is sent again only when it changes. */
+const SENT_KEY = "amazecc_analytics_sent";
+
 /** File usage under the student's code, the same one on each of their devices. */
 export function identifyStudent(properties: Record<string, unknown> = {}): void {
   try {
     const code = localStorage.getItem(ANALYTICS_CODE_KEY);
-    if (code) posthog.identify(`${CODE_PREFIX}${code}`, properties);
+    if (!code) return;
+    const id = `${CODE_PREFIX}${code}`;
+    const sent = JSON.stringify([id, properties]);
+    if (posthog.get_distinct_id() === id && localStorage.getItem(SENT_KEY) === sent) return;
+    posthog.identify(id, properties);
+    localStorage.setItem(SENT_KEY, sent);
   } catch (err) {
     console.debug("[PostHog identify]", err);
   }

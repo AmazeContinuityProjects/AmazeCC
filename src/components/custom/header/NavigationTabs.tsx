@@ -650,7 +650,7 @@ function NavigationTabs({
           setActiveProfileSubTab("settings");
           return;
         }
-        activateEntry(entry, navCtx);
+        activateEntry(entry, navCtx, "sidebar");
       },
     };
   };
@@ -862,7 +862,7 @@ function NavigationTabs({
             ...item,
             isActive,
             onSelect: () => {
-              activateEntry(e, navCtx);
+              activateEntry(e, navCtx, "sidebar");
               if (t.kind === "tabSub") {
                 selectTab("academics");
                 setActiveSubTab(t.subtab);
@@ -891,7 +891,7 @@ function NavigationTabs({
             ...item,
             isActive,
             onSelect: () => {
-              activateEntry(e, navCtx);
+              activateEntry(e, navCtx, "sidebar");
               if (t.kind === "tabSub" && t.subtabKey === "tools") {
                 selectTab("tools");
                 setActiveToolsSubTab?.(t.subtab);
@@ -915,7 +915,7 @@ function NavigationTabs({
             ...item,
             isActive,
             onSelect: () => {
-              activateEntry(e, navCtx);
+              activateEntry(e, navCtx, "sidebar");
               if (t.kind === "tabSub" && t.subtabKey === "hostel") {
                 selectTab("hostel");
                 setHostelActiveSubTab(t.subtab);

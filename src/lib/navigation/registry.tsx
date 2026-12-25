@@ -1,5 +1,6 @@
 "use client";
 
+import { noteOpenedFrom, type OpenedFrom } from "@/lib/posthogEvents";
 import type { LucideIcon } from "lucide-react";
 import {
   BookOpen,
@@ -964,7 +965,9 @@ export function getCommonNavEntries(ctx: NavContext = {} as NavContext): ModuleE
   );
 }
 
-export function activateEntry(entry: ModuleEntry, ctx: NavContext) {
+/** `from`: the menu it was opened from, counted with the page view. */
+export function activateEntry(entry: ModuleEntry, ctx: NavContext, from?: OpenedFrom) {
+  if (from) noteOpenedFrom(from);
   const t = entry.target;
   switch (t.kind) {
     case "tab":
@@ -1007,6 +1010,6 @@ export function getRegistryPaletteCommands(ctx: NavContext) {
       description: e.description || `Open ${e.label}`,
       icon: e.paletteIcon || "•",
       category: e.paletteCategory || e.group || "Navigation",
-      onSelect: () => activateEntry(e, ctx),
+      onSelect: () => activateEntry(e, ctx, "search"),
     }));
 }
