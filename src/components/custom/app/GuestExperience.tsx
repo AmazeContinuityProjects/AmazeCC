@@ -19,7 +19,8 @@ const loadLandingSections = () => import("../landing/LandingSections");
 
 const LandingSections = dynamic(loadLandingSections, {
   ssr: false,
-  loading: () => <div className="h-64" aria-hidden="true" />,
+  // A full screen tall, so the footer does not jump when the sections arrive.
+  loading: () => <div className="min-h-screen" aria-hidden="true" />,
 });
 
 const SECTIONS = [

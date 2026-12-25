@@ -15,6 +15,11 @@ const Field = ({ label, value }: { label: string; value: string }) => (
   </div>
 );
 
+/** VTOP's messages can contain HTML. Show their words only. */
+export function plainText(message: unknown): string {
+  return new DOMParser().parseFromString(String(message), "text/html").body.textContent?.trim() ?? "";
+}
+
 const ROW_WINDOW = 80;
 
 interface Creds {
@@ -263,9 +268,9 @@ export default function GenericApiView({
     const { warning, error: msgError, success } = msgs;
     return (
       <>
-        {warning && <div className="warning-banner mb-5" dangerouslySetInnerHTML={{ __html: warning }} />}
+        {warning && <div className="warning-banner mb-5">{plainText(warning)}</div>}
         {msgError && <ErrorDisplay message={msgError} />}
-        {success && <div className="success-banner mb-5" dangerouslySetInnerHTML={{ __html: success }} />}
+        {success && <div className="success-banner mb-5">{plainText(success)}</div>}
       </>
     );
   };

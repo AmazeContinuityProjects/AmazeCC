@@ -58,10 +58,14 @@ const persistentCache: typeof defaultCache = [
   {
     // Same-origin HTML documents: the app shell. NetworkFirst keeps it fresh
     // online and falls back to the cache when the network is gone.
+    // Requests for a page carry no Content-Type (that is a response header), so
+    // match on what the browser is loading instead.
     matcher: ({ request, url, sameOrigin }) =>
-      request.headers.get("Content-Type")?.includes("text/html") && sameOrigin && !url.pathname.startsWith("/api/"),
+      request.mode === "navigate" && sameOrigin && !url.pathname.startsWith("/api/"),
     handler: new NetworkFirst({
       cacheName: PAGES_CACHE_NAME.html,
+      // On a weak signal, open the saved copy instead of a blank screen.
+      networkTimeoutSeconds: 5,
       plugins: [
         new ExpirationPlugin({
           maxEntries: 64,

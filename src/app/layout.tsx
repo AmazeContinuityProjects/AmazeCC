@@ -4,7 +4,7 @@ import { ThemeProvider } from "@amazecontinuityprojects/amazeui";
 import UiSizeSync from "@/components/custom/theme/UiSizeSync";
 import NightThemeSync from "@/components/custom/theme/NightThemeSync";
 import GrawlixTagger from "@/components/custom/theme/GrawlixTagger";
-import { GoogleAnalytics } from "@next/third-parties/google";
+import LazyGoogleAnalytics from "@/components/custom/app/LazyGoogleAnalytics";
 import IconUpdater from "../components/custom/IconUpdater";
 import ServiceWorkerRegistrar from "../components/custom/ServiceWorkerRegistrar";
 import BackgroundPrefetch from "../components/custom/BackgroundPrefetch";
@@ -202,7 +202,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <AppLockGate>{children}</AppLockGate>
         </ThemeProvider>
       </body>
-      <GoogleAnalytics gaId="G-HGB7VDJKX0" />
+      <LazyGoogleAnalytics gaId="G-HGB7VDJKX0" />
     </html>
   );
 }
