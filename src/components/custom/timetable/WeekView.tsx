@@ -83,12 +83,18 @@ interface Block {
   accent: string;
 }
 
+/** For each weekday of a real week: whose timetable it follows, or why it has none. */
+export type WeekPlan = Partial<Record<AttendanceDay, { follows: AttendanceDay | null; note?: string }>>;
+
 export default function WeekView({
   attendance,
+  plan,
   now = new Date(),
   emptyText = "No classes in your timetable yet. Sync attendance, or register courses, and they show up here.",
 }: {
   attendance: any[];
+  /** Leave out for the usual timetable, the same every week. */
+  plan?: WeekPlan;
   now?: Date;
   emptyText?: string;
 }) {
@@ -99,11 +105,13 @@ export default function WeekView({
     return () => window.clearInterval(id);
   }, []);
 
-  const { blocks, days, startMin, endMin, courses } = useMemo(() => {
+  const { blocks, days, startMin, endMin, courses, hasTimetable } = useMemo(() => {
     const map = buildAttendanceDayCardsMap(attendance ?? []);
     const all: Block[] = [];
     for (const day of ATTENDANCE_DAYS) {
-      map[day].forEach((c: any, i: number) => {
+      const follows = plan?.[day] ? plan[day].follows : day;
+      if (!follows) continue;
+      map[follows].forEach((c: any, i: number) => {
         const { start, end } = getAttendanceTimeRange(c.time);
         if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
         const title = String(c.courseTitle || c.courseCode || "").trim();
@@ -137,7 +145,9 @@ export default function WeekView({
     const endMin = Math.ceil(last / 30) * 30;
     // Each course its own pastel, in code order (team review: courses shared
     // colours when they came from a hash of the code).
-    const codes = Array.from(new Set(all.map((b) => baseCode(b.code)))).sort();
+    // Counted over the usual week, so a holiday does not recolour the others.
+    const usual = ATTENDANCE_DAYS.flatMap((d) => map[d]);
+    const codes = Array.from(new Set(usual.map((c: any) => baseCode(String(c.courseCode || "").trim())))).sort();
     for (const b of all) b.accent = COURSE_ACCENTS[codes.indexOf(baseCode(b.code)) % COURSE_ACCENTS.length];
     const byCode = new Map<string, Block>();
     for (const b of all) {
@@ -146,13 +156,13 @@ export default function WeekView({
       const had = byCode.get(k);
       if (!had || (had.lab && !b.lab)) byCode.set(k, b);
     }
-    return { blocks: all, days, startMin, endMin, courses: [...byCode.values()] };
-  }, [attendance]);
+    return { blocks: all, days, startMin, endMin, courses: [...byCode.values()], hasTimetable: usual.length > 0 };
+  }, [attendance, plan]);
 
   if (blocks.length === 0) {
     return (
       <p className="rounded-[14px] border-2 border-dashed border-border-strong p-6 text-center text-sm text-text-muted">
-        {emptyText}
+        {plan && hasTimetable ? "No classes this week: holidays, exams or a break." : emptyText}
       </p>
     );
   }
@@ -170,8 +180,8 @@ export default function WeekView({
   return (
     <div className="space-y-3">
       <p className="font-mono text-xs text-text-muted">
-        Days across, times down · {blocks.length} classes, {Math.round((totalMin / 60) * 10) / 10} h a week · tap a
-        class for details
+        Days across, times down · {blocks.length} classes, {Math.round((totalMin / 60) * 10) / 10} h{" "}
+        {plan ? "this" : "a"} week · tap a class for details
       </p>
 
       <div className="rounded-[14px] border-2 border-border-ink bg-surface p-1.5 [--wv-mix:30%] dark:[--wv-mix:22%] sm:p-3">
@@ -236,6 +246,11 @@ export default function WeekView({
                     style={{ top: pct(m) }}
                   />
                 ))}
+                {plan?.[d]?.note ? (
+                  <p className="absolute inset-x-1 top-3 z-[1] text-center text-xs font-bold text-text-muted">
+                    {plan[d].note}
+                  </p>
+                ) : null}
                 {blocks
                   .filter((b) => b.day === d)
                   .map((b) => {

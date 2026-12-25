@@ -17,7 +17,7 @@ import config from "../../../../config.json";
 import { LAST_SYNC_EVENT, readLastSyncAt, useSyncSession } from "@/lib/sync-engine/sync-session";
 import { getSyncFailures, getSyncTimes, openFailure, STALE_AFTER_MS, subscribeSyncTimes } from "@/lib/syncTimes";
 import { useAppBadge } from "@/lib/useAppBadge";
-import WeekView from "../timetable/WeekView";
+import WeekView, { type WeekPlan } from "../timetable/WeekView";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { assignCourseAccents, courseAccent } from "@/lib/courseColors";
 import React, { Fragment, useState, useEffect, useMemo, useCallback, useRef, useSyncExternalStore } from "react";
@@ -380,6 +380,17 @@ const HomeInsightCarousel = React.memo(function HomeInsightCarousel({ slides }: 
   );
 });
 
+const dayNames: AttendanceDay[] = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+
+/** Monday to Sunday of the week `offset` weeks from now. */
+function weekDates(offset: number): Date[] {
+  const now = new Date();
+  const monday = now.getDate() + offset * 7 - ((now.getDay() + 6) % 7);
+  return ATTENDANCE_DAYS.map(
+    (_, i) => new Date(now.getFullYear(), now.getMonth(), monday + i, now.getHours(), now.getMinutes()),
+  );
+}
+
 export default function SimplifiedMobileHome({
   attendanceData,
   marksData,
@@ -574,7 +585,6 @@ export default function SimplifiedMobileHome({
 
   // Determine current day of week
   const todayDayIndex = new Date().getDay();
-  const dayNames: AttendanceDay[] = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
   const todayDayCode: AttendanceDay = dayNames[todayDayIndex];
 
   const [selectedDay, setSelectedDay] = useState<AttendanceDay>(todayDayCode);
@@ -1149,21 +1159,11 @@ export default function SimplifiedMobileHome({
   }, [calendarMonths]);
 
   // Integrated Calendar week days with accurate month-matched event detection
-  const weekDays = useMemo(() => {
-    const base = new Date();
-    base.setDate(base.getDate() + weekOffset * 7);
-
-    const currentDayOfWeek = base.getDay(); // 0 = Sun, 1 = Mon, ..., 6 = Sat
-    const distanceToMonday = currentDayOfWeek === 0 ? -6 : 1 - currentDayOfWeek;
-
-    const monday = new Date(base);
-    monday.setDate(base.getDate() + distanceToMonday);
-
-    const todayDate = new Date();
-
-    return ATTENDANCE_DAYS.map((code, index) => {
-      const d = new Date(monday);
-      d.setDate(monday.getDate() + index);
+  /** Everything the calendar, the exam list and Moodle say about one date. */
+  const describeDay = useCallback(
+    (d: Date) => {
+      const code = dayNames[d.getDay()];
+      const todayDate = new Date();
 
       const isToday =
         d.getDate() === todayDate.getDate() &&
@@ -1250,8 +1250,17 @@ export default function SimplifiedMobileHome({
         isExamDay: Boolean(calendarDay && calendarIsExamDay(calendarDay)),
         labFatPapers: isLabFatDay ? (labFatByDate.get(dateKey(d)) ?? []) : [],
       };
-    });
-  }, [weekOffset, allExams, calendarMonths, moodleData, labFatByDate, timetableMap, semesterFirstDay]);
+    },
+    [allExams, calendarMonths, moodleData, labFatByDate, timetableMap, semesterFirstDay],
+  );
+
+  const weekDays = useMemo(() => weekDates(weekOffset).map(describeDay), [weekOffset, describeDay]);
+  /** The week we are in, whichever week the strip is showing. */
+  const thisWeek = useMemo(
+    () => weekDates(0).map(describeDay),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- todayKey: a new day may start a new week
+    [describeDay, todayKey],
+  );
 
   // Active selected day's detailed calendar context
   const selectedDayMeta = useMemo(() => {
@@ -1297,6 +1306,21 @@ export default function SimplifiedMobileHome({
     [semesterLastDay],
   );
   const classesOver = isAfterTeaching(viewedDayDate);
+
+  // Which weekday's timetable each day of this week really follows, or why it
+  // has no classes. "Your day" and the week grid used to read the plain weekly
+  // timetable, and listed classes on holidays and exam days.
+  const thisWeekPlan = useMemo(() => {
+    const plan: WeekPlan = {};
+    for (const day of thisWeek) {
+      const exam = (day.hasExam || day.isExamDay) && !day.isLabFatDay;
+      if (exam) plan[day.dayCode] = { follows: null, note: "Exam day" };
+      else if (!day.hasClasses || isAfterTeaching(day.fullDate))
+        plan[day.dayCode] = { follows: null, note: day.dayType === "holiday" ? "Holiday" : "No classes" };
+      else plan[day.dayCode] = { follows: day.detectedDayOrder ?? day.dayCode };
+    }
+    return plan;
+  }, [thisWeek, isAfterTeaching]);
 
   // Classes for the selected day (or day order override)
   const selectedDayClasses = useMemo(() => {
@@ -1620,7 +1644,8 @@ export default function SimplifiedMobileHome({
   ];
 
   // ── "Your day" panel data (wide screens): today's class span and what is left.
-  const todayClassList: any[] = timetableMap[todayDayCode] || [];
+  const todayFollows = thisWeekPlan[todayDayCode]?.follows;
+  const todayClassList: any[] = (todayFollows && timetableMap[todayFollows]) || [];
   const daySummary = (() => {
     if (!todayClassList.length) return null;
     const first = String(todayClassList[0]?.time || "")
@@ -1977,7 +2002,7 @@ export default function SimplifiedMobileHome({
                   </div>
                 </div>
               </div>
-              <WeekView attendance={attendanceList ?? []} />
+              <WeekView attendance={attendanceList ?? []} plan={thisWeekPlan} />
             </div>
           ) : null}
           <div className={`space-y-4 text-left xl:col-start-1 xl:row-start-2 ${wideWeek && isWide ? "hidden" : ""}`}>
