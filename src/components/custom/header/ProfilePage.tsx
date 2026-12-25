@@ -64,6 +64,7 @@ import {
 } from "@/lib/uiTokens";
 import { getAssetPath } from "@/lib/utils";
 import { formatSemesterName } from "@/lib/formatSemesterName";
+import { shownPins, useShownFeatures } from "@/lib/featureSwitches";
 import { getPinLabel } from "@/lib/navigation/registry";
 import { parentOf } from "@/lib/settingsNav";
 import { privacyCategories, setPrivacyMode } from "@/lib/privacyMode";
@@ -751,6 +752,11 @@ export default function ProfilePage({
    * nothing about what is currently set. With it you can read the term, the
    * theme, the sync cadence and the sign-in state without opening a section.
    */
+  const shownFeatures = useShownFeatures();
+  const pinnedTabs = useMemo<string[]>(
+    () => shownPins(settings?.pinnedNavTabs ?? [], shownFeatures),
+    [settings?.pinnedNavTabs, shownFeatures],
+  );
   const sectionSummary = useMemo((): Record<SectionId, { value: string; tone?: "emerald" | "amber" | "red" }> => {
     const sync = settings?.autoSyncInterval || "off";
     return {
@@ -771,7 +777,7 @@ export default function ProfilePage({
         value: `${resolveMode(settings?.defaultSyncMode || "quarterly", customSyncModes)?.label ?? "Quarterly Sync"}${customSyncModes.length > 0 ? ` · ${customSyncModes.length} custom` : ""}`,
       },
       navigation: {
-        value: `${(settings?.pinnedNavTabs ?? []).length} pinned`,
+        value: `${pinnedTabs.length} pinned`,
       },
       advanced: {
         value: apiChoice === "backup" ? "Mirror API" : apiChoice === "custom" ? "Custom API" : "Default API",
@@ -782,7 +788,7 @@ export default function ProfilePage({
     settings?.autoSyncInterval,
     settings?.defaultSyncMode,
     customSyncModes,
-    settings?.pinnedNavTabs,
+    pinnedTabs,
     isLoggedIn,
     theme,
     resolvedTheme,
@@ -2208,19 +2214,22 @@ export default function ProfilePage({
         </p>
 
         <div className="flex flex-wrap gap-2 pt-1">
-          {[
-            "attendance",
-            "academics",
-            "tools",
-            "payments",
-            "libraries",
-            "cabshare",
-            "transport",
-            "more",
-            "profile",
-            "credentials",
-          ].map((tabId) => {
-            const pinned = settings?.pinnedNavTabs ?? [];
+          {shownPins(
+            [
+              "attendance",
+              "academics",
+              "tools",
+              "payments",
+              "libraries",
+              "cabshare",
+              "transport",
+              "more",
+              "profile",
+              "credentials",
+            ],
+            shownFeatures,
+          ).map((tabId) => {
+            const pinned = pinnedTabs;
             const isPinned = pinned.includes(tabId);
             const atLimit = !isPinned && pinned.length >= 4;
             const label = getPinLabel(tabId);
@@ -2233,8 +2242,7 @@ export default function ProfilePage({
                     setPinNotice("4 of 4 pins used — unpin one first");
                     return;
                   }
-                  const current = settings?.pinnedNavTabs ?? [];
-                  const next = isPinned ? current.filter((id: string) => id !== tabId) : [...current, tabId];
+                  const next = isPinned ? pinned.filter((id) => id !== tabId) : [...pinned, tabId];
                   setPinNotice(null);
                   updateSetting("pinnedNavTabs", next);
                 }}

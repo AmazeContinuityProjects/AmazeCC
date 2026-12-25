@@ -1,5 +1,6 @@
 "use client";
 
+import { shownPins, useShownFeatures } from "@/lib/featureSwitches";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   Sparkles,
@@ -168,7 +169,7 @@ export default function AmazeOnboardingFlow({
   const syncSession = useSyncSession();
   const [temp, setTemp] = useState({
     ...settings,
-    pinnedNavTabs: settings?.pinnedNavTabs || ["attendance", "academics", "cabshare"],
+    pinnedNavTabs: settings?.pinnedNavTabs || ["attendance", "academics"],
     showProfilePhoto: settings?.showProfilePhoto ?? true,
     isDayscholarWithBus: settings?.isDayscholarWithBus ?? false,
   });
@@ -237,8 +238,9 @@ export default function AmazeOnboardingFlow({
     setTemp((prev: any) => ({ ...prev, [key]: val }));
   };
 
+  const shownFeatures = useShownFeatures();
   const togglePinnedTab = (tabId: string) => {
-    const current = temp.pinnedNavTabs || [];
+    const current: string[] = shownPins(temp.pinnedNavTabs || [], shownFeatures);
     const isPinned = current.includes(tabId);
     if (!isPinned && current.length >= 4) return;
     const next = isPinned ? current.filter((id: string) => id !== tabId) : [...current, tabId];
@@ -645,6 +647,7 @@ export default function AmazeOnboardingFlow({
     </div>
   );
 
+  const pinnedTabs: string[] = shownPins(temp.pinnedNavTabs || [], shownFeatures);
   const renderBottomNavCard = () => (
     <div className="p-5 sm:p-6 rounded-[28px] sm:rounded-[32px] bg-zinc-900/80 border border-zinc-800/80 backdrop-blur-xl shadow-2xl space-y-3.5 text-left">
       {/* Live Dock Preview */}
@@ -653,7 +656,7 @@ export default function AmazeOnboardingFlow({
           <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
           <span className="text-xs font-bold text-zinc-400">Home</span>
         </div>
-        {(temp.pinnedNavTabs || []).map((tId: string) => {
+        {pinnedTabs.map((tId) => {
           const found = AVAILABLE_NAV_TABS.find((x) => x.id === tId);
           if (!found) return null;
           const Icon = found.icon;
@@ -672,8 +675,8 @@ export default function AmazeOnboardingFlow({
 
       {/* Tab Choices Grid */}
       <div className="grid grid-cols-2 gap-2">
-        {AVAILABLE_NAV_TABS.map((tab) => {
-          const isPinned = (temp.pinnedNavTabs || []).includes(tab.id);
+        {shownPins(AVAILABLE_NAV_TABS, shownFeatures).map((tab) => {
+          const isPinned = pinnedTabs.includes(tab.id);
           const Icon = tab.icon;
           return (
             <button

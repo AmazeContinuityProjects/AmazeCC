@@ -73,6 +73,7 @@ import {
   getRailLabel,
   type ModuleEntry,
 } from "@/lib/navigation/registry";
+import { shownPins, useShownFeatures } from "@/lib/featureSwitches";
 
 type NavItem = {
   id: string;
@@ -427,9 +428,15 @@ function NavigationTabs({
     [activeAttendanceSubTab],
   );
 
+  const shownFeatures = useShownFeatures();
+  const pinnedTabIds = useMemo<string[]>(
+    () => shownPins(settings?.pinnedNavTabs ?? [], shownFeatures),
+    [settings?.pinnedNavTabs, shownFeatures],
+  );
+
   const togglePin = useCallback(
     (tabId: string) => {
-      const current = settings?.pinnedNavTabs ?? [];
+      const current = pinnedTabIds;
       const isPinned = current.includes(tabId);
       const atLimit = !isPinned && current.length >= 4;
       if (atLimit) {
@@ -442,11 +449,11 @@ function NavigationTabs({
         return updated;
       });
     },
-    [settings, setSettings, showPinToast],
+    [pinnedTabIds, setSettings, showPinToast],
   );
 
   const rawNavItems = useMemo(() => {
-    const pinnedTabs = settings?.pinnedNavTabs ?? [];
+    const pinnedTabs = pinnedTabIds;
     const rawItems: MobileNavItem[] = [
       {
         id: "home",
@@ -525,7 +532,7 @@ function NavigationTabs({
 
     return rawItems;
   }, [
-    settings?.pinnedNavTabs,
+    pinnedTabIds,
     activeTab,
     activeProfileSubTab,
     isAppLibraryOpen,
@@ -578,6 +585,7 @@ function NavigationTabs({
       handleLogOutRequest,
       isHosteller,
       residentialStatus,
+      shownFeatures,
     }),
     [
       selectTab,
@@ -590,6 +598,7 @@ function NavigationTabs({
       handleLogOutRequest,
       isHosteller,
       residentialStatus,
+      shownFeatures,
     ],
   );
   const registry = useMemo(() => getModuleRegistry(navCtx), [navCtx]);
@@ -677,7 +686,7 @@ function NavigationTabs({
   );
 
   const pinnedItems = useMemo(() => {
-    const pinnedTabs = settings?.pinnedNavTabs ?? [];
+    const pinnedTabs = pinnedTabIds;
     const tabData: Record<string, { label: string; icon: any; onSelect: () => void; isActive: boolean }> = {
       attendance: {
         label: "Calendar",
@@ -832,14 +841,7 @@ function NavigationTabs({
     return pinnedTabs
       .filter((id: string) => Boolean(tabData[id]))
       .map((id: string) => ({ ...tabData[id], id, label: getPinLabel(id) }));
-  }, [
-    settings?.pinnedNavTabs,
-    activeTab,
-    activeProfileSubTab,
-    selectTab,
-    setActiveProfileSubTab,
-    setHostelActiveSubTab,
-  ]);
+  }, [pinnedTabIds, activeTab, activeProfileSubTab, selectTab, setActiveProfileSubTab, setHostelActiveSubTab]);
 
   const academicsItems = useMemo(
     () =>
