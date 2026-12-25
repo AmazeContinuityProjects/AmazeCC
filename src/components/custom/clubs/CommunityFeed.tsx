@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect, useMemo, type CSSProperties } from "react";
-import { useSetAtom } from "jotai";
-import { activeTabAtom } from "@/store";
+import { useAtomValue, useSetAtom } from "jotai";
+import { activeTabAtom, unifiedIdentityAtom } from "@/store";
 import { api } from "@/lib/sync-engine";
 import { Skeleton, cn } from "@amazecontinuityprojects/amazeui";
 import { m } from "framer-motion";
@@ -39,21 +39,15 @@ const LAZY_POST: CSSProperties = { contentVisibility: "auto", containIntrinsicSi
 const MARKDOWN =
   "prose prose-sm prose-zinc dark:prose-invert max-w-none text-zinc-700 dark:text-zinc-300 prose-headings:font-outfit prose-p:leading-relaxed prose-a:text-indigo-600 hover:prose-a:text-indigo-500 dark:prose-a:text-indigo-400 prose-img:rounded-xl [&>p:first-child]:mt-0 [&>p:last-child]:mb-0";
 
-export default function CommunityFeed({
-  IDs,
-  loginToVTOP,
-  onBack,
-}: {
-  IDs?: any;
-  loginToVTOP?: () => Promise<any>;
-  onBack?: () => void;
-}) {
+export default function CommunityFeed({ IDs, onBack }: { IDs?: any; onBack?: () => void }) {
   const [feed, setFeed] = useState<any[]>([]);
   const [events, setEvents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const setActiveTab = useSetAtom(activeTabAtom);
+  // The server files a like under the register number, which can differ from the sign-in name.
+  const myId = useAtomValue(unifiedIdentityAtom)?.regNumber || IDs?.VtopUsername;
 
   const fetchFeed = async (currentVtopId?: string) => {
     try {
@@ -84,32 +78,17 @@ export default function CommunityFeed({
   };
 
   useEffect(() => {
-    fetchFeed(IDs?.VtopUsername);
-  }, [IDs?.VtopUsername]);
+    fetchFeed(myId);
+  }, [myId]);
 
   const handlePromote = async (postId: string) => {
-    let currentAuthID = IDs?.VtopUsername;
-
-    if (!currentAuthID) {
-      if (loginToVTOP) {
-        try {
-          const creds = await loginToVTOP();
-          currentAuthID = creds.authorizedID;
-        } catch (e) {
-          alert("You must be logged into VTOP to promote posts.");
-          return;
-        }
-      } else {
-        alert("You must be logged into VTOP to promote posts.");
-        return;
-      }
-    }
-
     setActionLoading(postId);
     try {
       const data = (await api("club-admin/feed/promote", {
         method: "POST",
-        body: { post_id: postId, vtop_id: currentAuthID },
+        // The VTOP session proves who is liking; servers not updated yet still read vtop_id.
+        auth: "vtop",
+        body: { post_id: postId, vtop_id: myId },
       })) as any;
       if (data.success) {
         setFeed((prev) =>
@@ -128,7 +107,11 @@ export default function CommunityFeed({
         alert(data.error || "Failed to promote post");
       }
     } catch (e) {
-      alert("An error occurred");
+      alert(
+        e instanceof Error && e.message && !/^HTTP \d/.test(e.message)
+          ? e.message
+          : "Couldn't save your like. Please try again.",
+      );
     } finally {
       setActionLoading(null);
     }
@@ -196,7 +179,7 @@ export default function CommunityFeed({
           loading={loading}
           onClick={() => {
             setLoading(true);
-            fetchFeed(IDs?.VtopUsername);
+            fetchFeed(myId);
           }}
         />
       }
@@ -220,7 +203,7 @@ export default function CommunityFeed({
             <GhostButton
               onClick={() => {
                 setLoading(true);
-                fetchFeed(IDs?.VtopUsername);
+                fetchFeed(myId);
               }}
             >
               <RefreshCcw className="w-3.5 h-3.5" />

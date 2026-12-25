@@ -988,6 +988,10 @@ defineOp({
   },
   async run(ctx) {
     const data = await ctx.request("transport", {}, { auth: "vtop" });
+    // A failed read is not "no bus": keep what was saved before.
+    if (!data || data.error || data.success === false) {
+      throw new Error(data?.error || "Couldn't read your bus registration from VTOP.");
+    }
     persist("transportData", data);
     return data;
   },

@@ -106,8 +106,9 @@ export default function DuesView({ creds, isDemo, refreshKey, onTotals }: DuesVi
       const library = (
         res?.library && typeof res.library === "object" ? { success: true, ...res.library } : res
       ) as LibraryDueResponse;
-      if ((library as any)?.success === false || (res as any)?.success === false) {
-        setError((library as any)?.error || (res as any)?.error || "Could not load dues");
+      // `success` is false when any finance page failed; only the library one matters here.
+      if (!res?.library && (res as any)?.success === false) {
+        setError((res as any)?.errors?.library || (res as any)?.error || "Could not load dues");
         return;
       }
       setData(library);

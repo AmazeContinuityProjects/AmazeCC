@@ -57,7 +57,15 @@ export default function TransportRegistration({
   };
 
   if (loading) return <ListSkeleton rows={3} leading="dot" trailing />;
-  if (!data) return null;
+  if (!data) {
+    return (
+      <EmptyPanel
+        icon={<Bus className="h-7 w-7" />}
+        title="Bus registration not loaded yet"
+        description="We haven't been able to read it from VTOP. Sync again in a few minutes."
+      />
+    );
+  }
 
   if (!data.hasRegistration) {
     return (
