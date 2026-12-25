@@ -70,7 +70,7 @@ export default function PrivacyPolicyPage() {
             <h1 className="text-[32px] font-black tracking-tight text-balance leading-[1.15] text-slate-900 dark:text-white font-[family-name:var(--font-outfit)]">
               Privacy Policy
             </h1>
-            <p className="text-xs text-slate-500 dark:text-gray-400 mt-1 font-medium">Last updated: 23 Dec, 2026</p>
+            <p className="text-xs text-slate-500 dark:text-gray-400 mt-1 font-medium">Last updated: 25 Dec, 2026</p>
           </div>
 
           <div className="space-y-5 max-w-prose text-sm leading-normal font-medium text-pretty">
@@ -155,6 +155,15 @@ export default function PrivacyPolicyPage() {
                 papers you upload are saved too.
               </p>
               <p>To have this data deleted, write to the address at the end of this page.</p>
+            </section>
+
+            <section className="space-y-2">
+              <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">College Bus Lists</h2>
+              <p>
+                Our transport admins can upload the student list of a bus route: registration number, application number
+                and stop. A list can include you <strong>even if you never used the bus pages</strong>. Other students
+                cannot see it. To be removed, write to the address at the end of this page.
+              </p>
             </section>
 
             <section className="space-y-2">

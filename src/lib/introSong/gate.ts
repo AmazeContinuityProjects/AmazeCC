@@ -178,8 +178,11 @@ export async function fetchResolvedIntroSong(
   if (app) qs.set("applicationNumber", app);
 
   const base = (getActiveApiUrl() || PRIMARY_API_URL).replace(/\/+$/, "");
-  const url = `${base}/api/settings/intro-song?${qs.toString()}`;
-  const res = await fetch(url, { method: "GET" });
+  const url = `${base}/api/settings/intro-song`;
+  // Ask first without the student's number, and send it only if songs are switched on.
+  const open = await fetch(url, { method: "GET" });
+  if (!open.ok || !(await open.json().catch(() => null))?.enabled) return null;
+  const res = await fetch(`${url}?${qs.toString()}`, { method: "GET" });
   if (!res.ok) return null;
   const data = await res.json().catch(() => null);
   const song = data?.song;
