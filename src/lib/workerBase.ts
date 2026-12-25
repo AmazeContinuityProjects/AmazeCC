@@ -84,7 +84,7 @@ export function toCdnImageUrl(url: string | null | undefined): string | null {
  * A route belongs here only if it needs **no student credentials**: the worker
  * has no way to log into VTOP, and caching a credentialed response would leak
  * one student's data to every other student. That single rule is why this list
- * is three entries long while the app calls fifty routes — attendance, marks,
+ * is so short while the app calls fifty routes — attendance, marks,
  * hostel, payments and the rest all need a live VTOP session and stay on the
  * API host, where the existing primary→backup→UniCC failover still applies.
  *
@@ -98,6 +98,8 @@ export function toCdnImageUrl(url: string | null | undefined): string | null {
 const WORKER_ROUTES: ReadonlyMap<string, string> = new Map([
   ["buses", "/transport/buses"],
   ["fresher-resources", "/fresher/resources"],
+  // The public Event Hub list only. `events/...` routes need a student's session.
+  ["events", "/events"],
   // Public cohort aggregates — 3h freshness at cache.amazecc.com. No VTOP
   // credentials, so it is safe to divert off the credentialed API host.
   ["marks/stats", "/marks/stats"],
