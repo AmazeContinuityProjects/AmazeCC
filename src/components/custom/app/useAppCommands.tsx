@@ -11,6 +11,7 @@ import { useDashboardNavigator } from "../dashboard/DashboardNavigator";
 
 import type { Settings } from "@/store/settingsAtoms";
 import { getRegistryPaletteCommands } from "@/lib/navigation/registry";
+import { useShownFeatures } from "@/lib/featureSwitches";
 import {
   allGradesDataAtom,
   attendanceDataAtom,
@@ -45,6 +46,7 @@ interface AppCommandInputs {
 /** Builds search commands only while the command palette is open. */
 export function useAppCommands(input: AppCommandInputs) {
   const { enabled, handleReloadRequest, handleLogOutRequest, setModeEditorOpen, customModes } = input;
+  const shownFeatures = useShownFeatures();
   const attendanceData = useAtomValue(attendanceDataAtom);
   const attendancePercentage = useAtomValue(attendancePercentageAtom);
   const marksData = useAtomValue(marksDataAtom);
@@ -350,6 +352,7 @@ export function useAppCommands(input: AppCommandInputs) {
         handleLogOutRequest,
         setIsFeedbackOpen,
         setGradesDisplayIsOpen,
+        shownFeatures,
       } as any),
     );
 
@@ -1808,6 +1811,7 @@ export function useAppCommands(input: AppCommandInputs) {
     isLoggedIn,
     demoMode,
     setIsFeedbackOpen,
+    shownFeatures,
   ]);
 
   return cmds;
