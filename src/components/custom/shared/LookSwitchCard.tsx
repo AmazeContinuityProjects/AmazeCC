@@ -36,17 +36,30 @@ export default function LookSwitchCard({ dismissible = false }: { dismissible?: 
   return (
     <section
       aria-label="Try the new look"
-      className="mb-4 flex flex-col gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/40"
+      className="mb-3 rounded-2xl border border-indigo-200 bg-indigo-50 py-1 pl-3.5 pr-1 dark:border-indigo-900/60 dark:bg-indigo-950/40"
     >
-      <div className="flex items-start gap-3">
-        <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
-        <div className="min-w-0 flex-1">
-          <h2 className="text-base font-extrabold text-zinc-900 dark:text-white">Try the new look</h2>
-          <p className="mt-0.5 text-sm text-zinc-600 dark:text-zinc-300">
-            AmazeCC has a new design. Try it until {lastDay}. Your data stays, and you can switch back in Settings.
+      <div className="flex min-h-11 items-center gap-2.5">
+        <Sparkles className="h-4 w-4 shrink-0 text-indigo-600 dark:text-indigo-400" aria-hidden="true" />
+        <div className="min-w-0 flex-1 leading-tight">
+          <h2 className="text-sm font-bold text-zinc-900 dark:text-white">Try the new look</h2>
+          <p className="text-xs text-zinc-600 dark:text-zinc-300">
+            Until {lastDay}
+            {dismissible ? null : ". Your data stays, and you can switch back in Settings."}
           </p>
         </div>
-        {dismissible && (
+        <button
+          type="button"
+          onClick={() => void go()}
+          disabled={state === "busy"}
+          aria-label={state === "busy" ? "Getting it ready" : "Try it"}
+          className="group flex min-h-11 shrink-0 cursor-pointer items-center"
+        >
+          <span className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-bold text-white group-hover:bg-indigo-700 group-disabled:opacity-70">
+            {state === "busy" && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+            {state === "busy" ? "Wait" : "Try it"}
+          </span>
+        </button>
+        {dismissible ? (
           <button
             type="button"
             aria-label="Hide this"
@@ -54,23 +67,16 @@ export default function LookSwitchCard({ dismissible = false }: { dismissible?: 
               localStorage.setItem(DISMISSED_KEY, "1");
               setUntil(null);
             }}
-            className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
+            className="flex h-11 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
+        ) : (
+          <span className="w-2" aria-hidden="true" />
         )}
       </div>
-      <button
-        type="button"
-        onClick={() => void go()}
-        disabled={state === "busy"}
-        className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-70 sm:self-start"
-      >
-        {state === "busy" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-        {state === "busy" ? "Getting it ready" : "Try it"}
-      </button>
       {state === "failed" && (
-        <p role="alert" className="text-sm font-semibold text-rose-700 dark:text-rose-300">
+        <p role="alert" className="pb-2 pr-2 text-xs font-semibold text-rose-700 dark:text-rose-300">
           That didn&apos;t work, so nothing changed. Check your connection and try again.
         </p>
       )}
