@@ -49,6 +49,18 @@ describe("API registry", () => {
     expect(chain[0].mount.id).toBe("cache");
   });
 
+  it("reads the public event list from the cache, then from the API", () => {
+    const chain = resolveOperation("events", "none");
+    expect(chain.map((r) => r.mount.id)).toEqual(["cache", "legacy"]);
+    expect(chain[0].url).toBe("https://cache.amazecc.com/events");
+  });
+
+  it.each(["events/profile", "events/register", "events/login"])("never sends %s to the cache", (op) => {
+    for (const auth of ["none", "eventhub"] as const) {
+      expect(resolveOperation(op, auth).map((r) => r.mount.id)).not.toContain("cache");
+    }
+  });
+
   it.each(["status", "health"])("resolves %s as a public GET on both API mounts", (operation) => {
     expect(
       resolveOperation(operation, "none").map(({ mount, method, url, route }) => ({

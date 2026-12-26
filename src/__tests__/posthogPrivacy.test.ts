@@ -88,6 +88,12 @@ describe("student code", () => {
     saveAnalyticsCode("0123456789abcdef");
     identifyStudent({ theme: "dark" });
     expect(ph.identify).toHaveBeenCalledWith("student_0123456789abcdef", { theme: "dark" });
+    // Again on the next visit only when something changed.
+    ph.get_distinct_id.mockReturnValue("student_0123456789abcdef");
+    identifyStudent({ theme: "dark" });
+    expect(ph.identify).toHaveBeenCalledTimes(1);
+    identifyStudent({ theme: "light" });
+    expect(ph.identify).toHaveBeenCalledTimes(2);
   });
 
   it("stays anonymous without one, and never accepts a registration number", () => {

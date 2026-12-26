@@ -1,5 +1,6 @@
 "use client";
 
+import { shownPins, useShownFeatures } from "@/lib/featureSwitches";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   Sparkles,
@@ -249,8 +250,9 @@ export default function AmazeOnboardingFlow({
     setTemp((prev: any) => ({ ...prev, [key]: val }));
   };
 
+  const shownFeatures = useShownFeatures();
   const togglePinnedTab = (tabId: string) => {
-    const current = temp.pinnedNavTabs || [];
+    const current: string[] = shownPins(temp.pinnedNavTabs || [], shownFeatures);
     const isPinned = current.includes(tabId);
     if (!isPinned && current.length >= 4) return;
     const next = isPinned ? current.filter((id: string) => id !== tabId) : [...current, tabId];
@@ -663,6 +665,7 @@ export default function AmazeOnboardingFlow({
     </div>
   );
 
+  const pinnedTabs: string[] = shownPins(temp.pinnedNavTabs || [], shownFeatures);
   const renderBottomNavCard = () => (
     <div className="p-5 sm:p-6 rounded-[16px] border-3 border-border-ink bg-surface shadow-brutal-md space-y-3.5 text-left">
       {/* Live Dock Preview */}
@@ -671,7 +674,7 @@ export default function AmazeOnboardingFlow({
           <Sparkles className="w-3.5 h-3.5 text-primary" />
           <span className="text-xs font-bold text-text-muted">Home</span>
         </div>
-        {(temp.pinnedNavTabs || []).map((tId: string) => {
+        {pinnedTabs.map((tId) => {
           const found = AVAILABLE_NAV_TABS.find((x) => x.id === tId);
           if (!found) return null;
           const Icon = found.icon;

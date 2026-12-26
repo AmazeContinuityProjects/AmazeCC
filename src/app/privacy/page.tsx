@@ -89,7 +89,7 @@ const sections: LegalSection[] = [
     title: "What the AmazeCC server keeps",
     body: (
       <>
-        <p>Only when you use these features, and only what each one needs:</p>
+        <p>Only what each feature needs, and, except for the bus lists, only when you use it:</p>
         <ul>
           <li>
             <strong>Friend Finder / Social:</strong> if you choose to share, your name, registration number, the
@@ -100,7 +100,9 @@ const sections: LegalSection[] = [
             <strong>Cab Share:</strong> your name, registration number, phone number and trips.
           </li>
           <li>
-            <strong>Push notifications:</strong> your browser&rsquo;s push subscription, if you turn notifications on.
+            <strong>Push notifications:</strong> your browser&rsquo;s push address, if you turn notifications on.
+            Reminders are encrypted on your device first: our server keeps when to send each one, but can&rsquo;t read
+            what it says.
           </li>
           <li>
             <strong>Question papers:</strong> papers you choose to upload to the question bank.
@@ -109,11 +111,28 @@ const sections: LegalSection[] = [
             <strong>Clubs, events and GoRoBo:</strong> the posts, orders and details you submit there.
           </li>
           <li>
+            <strong>College buses:</strong> our transport admins can upload the student list of a bus route:
+            registration number, application number and stop. This one can include you even if you never used the bus
+            pages. Only our transport admins can change these lists, and other students can&rsquo;t see them. Email us
+            to be removed.
+          </li>
+          <li>
             <strong>Feedback and bug reports:</strong> your message, the email you give (optional) and the technical
             details of the error, so we can reply and fix it.
           </li>
         </ul>
       </>
+    ),
+  },
+  {
+    id: "library",
+    title: "Library login",
+    body: (
+      <p>
+        If you sign in to the library, your card number and password are saved encrypted in this browser. They go
+        through our server to VIT&rsquo;s library when you sign in or search, and once a day to update your due dates.
+        Our server does not save them; it remembers the library&rsquo;s session for ten minutes.
+      </p>
     ),
   },
   {
@@ -125,7 +144,7 @@ const sections: LegalSection[] = [
           <strong>UniCC</strong> is a separate project that we trust but do not run. If our servers do not answer, the
           app asks whether to load your data through it, and remembers if you agree. UniCC then receives your VTOP
           session, which gives access to your VTOP account until the session ends, and your Moodle login if you saved
-          one. Your VTOP password is not sent. You can withdraw permission in Profile, under Server order.
+          one. Your VTOP password is not sent. You can withdraw permission in Settings, under Advanced, then Servers.
         </p>
       </>
     ),
@@ -237,11 +256,11 @@ export default function PrivacyPolicyPage() {
       active="privacy"
       eyebrow="Privacy"
       title="Privacy policy"
-      updated="23 Dec 2026"
+      updated="25 Dec 2026"
       summary={[
         "Your VTOP password is saved encrypted in your browser, and your academic data stays on your device.",
         "To sign in, the AmazeCC server relays your ID and password to VTOP over HTTPS. It does not save your password.",
-        "The server only keeps what you choose to share: Friend Finder, Cab Share, uploads, feedback, notifications.",
+        "The server only keeps what you choose to share: Friend Finder, Cab Share, uploads, feedback, notifications. Bus route lists are the one exception.",
         "Usage analytics are filed under a private code, never your name or registration number. No ads, nothing sold.",
         "Sign out to clear your device; email us to delete anything on the server.",
       ]}

@@ -939,7 +939,6 @@ export function FFCSGeneratorSubpage({
         ranking_factor_count: enabledFactors.length,
       };
       posthog.capture("ffcs_timetable_generation_started", payload);
-      posthog.capture("timetable_generation_started", payload);
     }
     const startedAt = performance.now();
     let facultyRatings: FacultyRatingLookup = {};
@@ -1034,7 +1033,6 @@ export function FFCSGeneratorSubpage({
           duration_ms: durationMs,
         };
         posthog.capture("ffcs_timetable_generation_completed", payload);
-        posthog.capture("timetable_generation_completed", payload);
       }
     };
 
@@ -1241,7 +1239,6 @@ export function FFCSGeneratorSubpage({
     if (posthogConfigured) {
       const payload = { source: "generator", timetable_count: selected.length };
       posthog.capture("ffcs_timetable_saved", payload);
-      posthog.capture("timetable_saved", payload);
     }
     if (selected.length > 0) setActiveTimetableId(selected[0].id);
     setStagedTimetables([]);
@@ -1485,7 +1482,6 @@ export function FFCSGeneratorSubpage({
           if (posthogConfigured) {
             const payload = { source: "generator", timetable_count: 1 };
             posthog.capture("ffcs_timetable_saved", payload);
-            posthog.capture("timetable_saved", payload);
           }
           setActiveTimetableId(generatorPreviewTimetable.id);
           setStagedTimetables([]);

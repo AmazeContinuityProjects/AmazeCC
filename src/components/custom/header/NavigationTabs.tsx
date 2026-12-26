@@ -90,6 +90,7 @@ import {
   getRailLabel,
   type ModuleEntry,
 } from "@/lib/navigation/registry";
+import { shownPins, useShownFeatures } from "@/lib/featureSwitches";
 
 type NavItem = {
   id: string;
@@ -595,9 +596,15 @@ function NavigationTabs({
     [activeAttendanceSubTab],
   );
 
+  const shownFeatures = useShownFeatures();
+  const pinnedTabIds = useMemo<string[]>(
+    () => shownPins(settings?.pinnedNavTabs ?? [], shownFeatures),
+    [settings?.pinnedNavTabs, shownFeatures],
+  );
+
   const togglePin = useCallback(
     (tabId: string) => {
-      const current = settings?.pinnedNavTabs ?? [];
+      const current = pinnedTabIds;
       const isPinned = current.includes(tabId);
       const atLimit = !isPinned && current.length >= 4;
       if (atLimit) {
@@ -610,11 +617,11 @@ function NavigationTabs({
         return updated;
       });
     },
-    [settings, setSettings, showPinToast],
+    [pinnedTabIds, setSettings, showPinToast],
   );
 
   const rawNavItems = useMemo(() => {
-    const pinnedTabs = settings?.pinnedNavTabs ?? [];
+    const pinnedTabs = pinnedTabIds;
     const rawItems: MobileNavItem[] = [
       {
         id: "home",
@@ -693,7 +700,7 @@ function NavigationTabs({
 
     return rawItems;
   }, [
-    settings?.pinnedNavTabs,
+    pinnedTabIds,
     activeTab,
     activeProfileSubTab,
     isAppLibraryOpen,
@@ -765,6 +772,7 @@ function NavigationTabs({
       handleLogOutRequest,
       isHosteller,
       residentialStatus,
+      shownFeatures,
     }),
     [
       selectTab,
@@ -777,6 +785,7 @@ function NavigationTabs({
       handleLogOutRequest,
       isHosteller,
       residentialStatus,
+      shownFeatures,
     ],
   );
   const registry = useMemo(() => getModuleRegistry(navCtx), [navCtx]);
@@ -868,7 +877,7 @@ function NavigationTabs({
           setActiveProfileSubTab("settings");
           return;
         }
-        activateEntry(entry, navCtx);
+        activateEntry(entry, navCtx, "sidebar");
       },
     };
   };
@@ -933,7 +942,7 @@ function NavigationTabs({
     : groups;
 
   const pinnedItems = useMemo(() => {
-    const pinnedTabs = settings?.pinnedNavTabs ?? [];
+    const pinnedTabs = pinnedTabIds;
     const tabData: Record<string, { label: string; icon: any; onSelect: () => void; isActive: boolean }> = {
       attendance: {
         label: "Calendar",
@@ -1088,14 +1097,7 @@ function NavigationTabs({
     return pinnedTabs
       .filter((id: string) => Boolean(tabData[id]))
       .map((id: string) => ({ ...tabData[id], id, label: getPinLabel(id) }));
-  }, [
-    settings?.pinnedNavTabs,
-    activeTab,
-    activeProfileSubTab,
-    selectTab,
-    setActiveProfileSubTab,
-    setHostelActiveSubTab,
-  ]);
+  }, [pinnedTabIds, activeTab, activeProfileSubTab, selectTab, setActiveProfileSubTab, setHostelActiveSubTab]);
 
   // The open sidebar lists every group, so a pin that is already a row in one
   // of them would show twice ("Academics" under Pinned and under Study).
@@ -1129,7 +1131,7 @@ function NavigationTabs({
             ...item,
             isActive,
             onSelect: () => {
-              activateEntry(e, navCtx);
+              activateEntry(e, navCtx, "sidebar");
               if (t.kind === "tabSub") {
                 selectTab("academics");
                 setActiveSubTab(t.subtab);
@@ -1158,7 +1160,7 @@ function NavigationTabs({
             ...item,
             isActive,
             onSelect: () => {
-              activateEntry(e, navCtx);
+              activateEntry(e, navCtx, "sidebar");
               if (t.kind === "tabSub" && t.subtabKey === "tools") {
                 selectTab("tools");
                 setActiveToolsSubTab?.(t.subtab);
@@ -1182,7 +1184,7 @@ function NavigationTabs({
             ...item,
             isActive,
             onSelect: () => {
-              activateEntry(e, navCtx);
+              activateEntry(e, navCtx, "sidebar");
               if (t.kind === "tabSub" && t.subtabKey === "hostel") {
                 selectTab("hostel");
                 setHostelActiveSubTab(t.subtab);

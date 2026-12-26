@@ -26,6 +26,7 @@ import {
   type ModuleEntry,
   type NavContext,
 } from "@/lib/navigation/registry";
+import { shownPins, useShownFeatures } from "@/lib/featureSwitches";
 
 const groupOrder = ["Study", "Campus", "Tools", "Account"] as const;
 
@@ -82,6 +83,7 @@ const AppLibraryPortal = memo(
       window.setTimeout(() => setFeedbackOpen(true), 350);
     };
 
+    const shownFeatures = useShownFeatures();
     const ctx = useMemo<NavContext>(
       () => ({
         selectTab,
@@ -94,6 +96,7 @@ const AppLibraryPortal = memo(
         handleLogOutRequest,
         isHosteller,
         residentialStatus,
+        shownFeatures,
       }),
       [
         selectTab,
@@ -106,6 +109,7 @@ const AppLibraryPortal = memo(
         handleLogOutRequest,
         isHosteller,
         residentialStatus,
+        shownFeatures,
       ],
     );
 
@@ -113,7 +117,7 @@ const AppLibraryPortal = memo(
 
     const runEntry = (entry: ModuleEntry) => {
       if (entry.target.kind === "panel") return;
-      activateEntry(entry, ctx);
+      activateEntry(entry, ctx, "more_menu");
       onClose();
     };
 
@@ -332,8 +336,8 @@ const AppLibraryPortal = memo(
               </span>
             </summary>
             <div className="flex flex-wrap gap-1.5 pt-2 pb-1">
-              {quickPinTabs.map((tab) => {
-                const pinned = settings?.pinnedNavTabs ?? [];
+              {shownPins(quickPinTabs, shownFeatures).map((tab) => {
+                const pinned = shownPins(settings?.pinnedNavTabs ?? [], shownFeatures);
                 const isPinned = pinned.includes(tab.id);
                 const atLimit = !isPinned && pinned.length >= 4;
                 return (

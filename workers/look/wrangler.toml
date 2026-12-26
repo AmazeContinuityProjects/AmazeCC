@@ -1,0 +1,10 @@
+name = "amazecc-look"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+# Turned on only when deployed from the Cloudflare account that has amazecc.com.
+routes = [{ pattern = "amazecc.com/*", zone_name = "amazecc.com" }]
+
+[vars]
+NEW_LOOK_URL = "https://amazecc-redesign-135.pages.dev"
+# End of 4 January 2027, Indian time.
+NEW_LOOK_END = "2027-01-05T00:00:00+05:30"

@@ -2,6 +2,7 @@
 
 import { moduleTone } from "@/lib/uiTokens";
 import { useState } from "react";
+import { FEATURE_FLAGS, useShownFeatures, type SwitchedFeature } from "@/lib/featureSwitches";
 import { navigateToFFCSPlanner } from "@/lib/ffcsNavigation";
 import {
   Users,
@@ -23,6 +24,7 @@ interface ToolsHubProps {
 }
 
 export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
+  const shownFeatures = useShownFeatures();
   const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
 
@@ -92,7 +94,7 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
       icon: Compass,
       iconColor: moduleTone("ffcs"),
     },
-  ];
+  ].filter((tool) => !(tool.id in FEATURE_FLAGS) || shownFeatures.includes(tool.id as SwitchedFeature));
 
   const filteredTools = tools.filter((tool) => {
     const matchesCategory = categoryFilter === "all" || tool.category === categoryFilter;
