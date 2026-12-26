@@ -393,7 +393,7 @@ export function CommandPalette({ isOpen, onClose, commands, demoMode = false }: 
           role="dialog"
           aria-modal="true"
           aria-label="Search AmazeCC"
-          className="relative w-full max-w-2xl bg-surface border-[3px] border-border-ink rounded-[20px] shadow-brutal-lg overflow-hidden z-10 flex flex-col max-h-[80vh]"
+          className="relative w-full max-w-2xl bg-surface border-3 border-border-ink rounded-[20px] shadow-brutal-lg overflow-hidden z-10 flex flex-col max-h-[80vh]"
           onKeyDown={handleKeyDown}
         >
           {/* Subpage View */}

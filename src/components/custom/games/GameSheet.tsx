@@ -85,7 +85,7 @@ export default function GameSheet() {
         role="dialog"
         aria-modal="true"
         aria-label="Break some bricks"
-        className="relative w-full max-w-lg rounded-t-[20px] border-x-[3px] border-t-[3px] border-border-ink bg-background p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] md:rounded-[20px] md:border-[3px] md:shadow-brutal-lg"
+        className="relative w-full max-w-lg rounded-t-[20px] border-x-3 border-t-3 border-border-ink bg-background p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] md:rounded-[20px] md:border-3 md:shadow-brutal-lg"
       >
         <div className="mb-3 flex items-start justify-between gap-3">
           <div>

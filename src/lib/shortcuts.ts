@@ -43,13 +43,13 @@ export const TOGGLE_SIDEBAR_EVENT = "amazecc:toggle-sidebar";
 export const ACTION_SHORTCUTS: readonly { key: string; desc: string; action: ShortcutAction }[] = [
   { key: "p", desc: "Privacy mode on / off", action: "privacy" },
   { key: "b", desc: "Hide or show CGPA", action: "cgpa" },
-  { key: "t", desc: "Theme: light, dark, night", action: "theme" },
+  { key: "t", desc: "Theme: light or dark", action: "theme" },
   { key: "s", desc: "Collapse or expand the sidebar (opens Modules on phones)", action: "sidebar" },
 ];
 
-/** Next theme in the Alt+T cycle. */
-export function nextTheme(theme?: string): "light" | "dark" | "night" {
-  return theme === "light" ? "dark" : theme === "dark" ? "night" : "light";
+/** The other theme (Alt+T). */
+export function nextTheme(theme?: string): "light" | "dark" {
+  return theme === "light" ? "dark" : "light";
 }
 
 /** How long after "g" the second key still counts. */

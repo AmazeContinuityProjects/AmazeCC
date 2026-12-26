@@ -312,7 +312,7 @@ const OptionPicker = forwardRef<HTMLDivElement, OptionPickerProps>(function Opti
               role="dialog"
               aria-modal="true"
               aria-label="Choose an option"
-              className="relative flex w-full max-w-md min-h-0 flex-col bg-background rounded-t-[20px] border-[3px] border-b-0 border-border-ink overflow-hidden animate-in slide-in-from-bottom-4 fade-in duration-200 pb-[env(safe-area-inset-bottom,0px)]"
+              className="relative flex w-full max-w-md min-h-0 flex-col bg-background rounded-t-[20px] border-3 border-b-0 border-border-ink overflow-hidden animate-in slide-in-from-bottom-4 fade-in duration-200 pb-[env(safe-area-inset-bottom,0px)]"
               style={{ height: mobilePopupHeight, maxHeight: "85dvh" }}
             >
               <div className="flex shrink-0 items-center justify-between gap-2 border-b-2 border-border-ink px-4 py-2">

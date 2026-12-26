@@ -1,17 +1,16 @@
 "use client";
 
 /**
- * Sidebar footer theme switch: Light / Dark / Night (R7). Replaces AmazeUI's
- * two-option SidebarThemeControl until the brand layer moves into AmazeUI
+ * Sidebar footer theme switch: Light / Dark. Replaces AmazeUI's
+ * SidebarThemeControl until the brand layer moves into AmazeUI
  * (ROADMAP R9). Lives inside `.brand-sidebar`, so it uses that panel's
  * tokens; the current choice is an ochre chip.
  */
-import { Moon, MoonStar, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 
 const OPTIONS = [
   ["light", "Light"],
   ["dark", "Dark"],
-  ["night", "Night"],
 ] as const;
 
 export default function SidebarThemeSwitch({
@@ -22,7 +21,7 @@ export default function SidebarThemeSwitch({
 }: {
   theme?: string;
   onThemeChange: (theme: string, e?: React.MouseEvent<HTMLElement>) => void;
-  /** Collapsed rail: one button that cycles Light -> Dark -> Night. */
+  /** Collapsed rail: one button that switches theme. */
   compact?: boolean;
   className?: string;
 }) {
@@ -33,7 +32,7 @@ export default function SidebarThemeSwitch({
     );
     const [, label] = OPTIONS[i];
     const [nextValue, nextLabel] = OPTIONS[(i + 1) % OPTIONS.length];
-    const Icon = i === 0 ? Sun : i === 1 ? Moon : MoonStar;
+    const Icon = i === 0 ? Sun : Moon;
     return (
       <button
         type="button"

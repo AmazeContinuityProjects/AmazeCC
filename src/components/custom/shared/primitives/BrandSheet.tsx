@@ -94,7 +94,7 @@ export function BrandSheet({
             animate={{ y: 0, transition: SHEET_ENTER }}
             exit={{ y: "100%", transition: SHEET_EXIT }}
             {...dragProps}
-            className={`fixed bottom-0 left-0 right-0 z-[60] flex max-h-[86dvh] flex-col overflow-hidden rounded-t-[20px] border-x-[3px] border-t-[3px] border-border-ink bg-background md:hidden ${className}`.trim()}
+            className={`fixed bottom-0 left-0 right-0 z-[60] flex max-h-[86dvh] flex-col overflow-hidden rounded-t-[20px] border-x-3 border-t-3 border-border-ink bg-background md:hidden ${className}`.trim()}
             style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)", y }}
           >
             {/* Grabber + header: drag down to close. */}

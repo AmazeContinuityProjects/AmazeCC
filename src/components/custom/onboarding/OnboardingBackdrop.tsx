@@ -22,12 +22,12 @@ export default function OnboardingBackdrop({ step = 0, campus = true }: { step?:
 
       {/* Ochre sun, top right */}
       <div
-        className="onb-shape absolute -right-20 top-[9%] h-40 w-40 rounded-full border-[3px] border-border-ink bg-highlight shadow-brutal-md sm:-right-16 sm:top-[6%] sm:h-60 sm:w-60"
+        className="onb-shape absolute -right-20 top-[9%] h-40 w-40 rounded-full border-3 border-border-ink bg-highlight shadow-brutal-md sm:-right-16 sm:top-[6%] sm:h-60 sm:w-60"
         style={{ transform: `translate(${-s * 10}px, ${s * 6}px)` }}
       />
       {/* Sage tile, left */}
       <div
-        className="onb-shape onb-shape-slow absolute -left-10 top-[38%] h-28 w-28 rounded-[22px] border-[3px] border-border-ink bg-secondary shadow-brutal-sm sm:h-36 sm:w-36"
+        className="onb-shape onb-shape-slow absolute -left-10 top-[38%] h-28 w-28 rounded-[22px] border-3 border-border-ink bg-secondary shadow-brutal-sm sm:h-36 sm:w-36"
         style={{ transform: `translateY(${-s * 14}px) rotate(${12 + s * 4}deg)` }}
       />
       {/* Teal ring, bottom right (above the campus art) */}

@@ -196,7 +196,7 @@ describe("FacultyScheduleTab", () => {
     fireEvent.click(await screen.findByRole("button", { name: /browse all faculty/i }));
     expect(await screen.findByText("All faculty")).toBeTruthy();
     expect(screen.queryByText("Your course faculties")).toBeNull();
-    expect(screen.getByText(/Once your timetable and marks are synced/)).toBeTruthy();
+    expect(screen.getByText(/Sync your timetable/)).toBeTruthy();
   });
 
   it("ignores the FFCS planner's picks when opened from the simplified mobile home", async () => {
@@ -215,7 +215,7 @@ describe("FacultyScheduleTab", () => {
 
     // The join hint names only the enrolled sources — the planner is not one
     // of them for this launch.
-    expect(screen.getByText(/Once your timetable and marks are synced/)).toBeTruthy();
+    expect(screen.getByText(/Sync your timetable/)).toBeTruthy();
     expect(screen.queryByText(/FFCS planner/)).toBeNull();
   });
 

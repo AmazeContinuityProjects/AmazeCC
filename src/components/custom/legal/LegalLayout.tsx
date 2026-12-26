@@ -50,7 +50,7 @@ export default function LegalLayout({
   return (
     <div className="page-dots min-h-[100dvh] w-full bg-background text-text-primary">
       <header
-        className="brand-sidebar sticky top-0 z-40 border-b-[3px] border-border-ink"
+        className="brand-sidebar sticky top-0 z-40 border-b-3 border-border-ink"
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
@@ -98,7 +98,7 @@ export default function LegalLayout({
         {summary && summary.length > 0 && (
           <section
             aria-labelledby="in-short"
-            className="mt-8 rounded-[16px] border-[3px] border-border-ink bg-highlight p-5 text-highlight-foreground shadow-brutal-md sm:p-6"
+            className="mt-8 rounded-[16px] border-3 border-border-ink bg-highlight p-5 text-highlight-foreground shadow-brutal-md sm:p-6"
           >
             <h2 id="in-short" className="font-display text-lg font-bold uppercase">
               In short

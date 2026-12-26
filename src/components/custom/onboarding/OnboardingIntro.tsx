@@ -96,7 +96,7 @@ const inputClass =
   "min-h-12 w-full rounded-[10px] border-2 border-border-ink bg-background px-4 py-2.5 text-base font-bold text-text-heading transition-colors placeholder:font-normal placeholder:text-text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-ochre sm:text-sm";
 
 const ctaClass =
-  "flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] border-[3px] border-border-ink bg-primary px-5 font-mono text-sm font-bold uppercase tracking-[0.06em] text-primary-foreground shadow-brutal-md brutal-press cursor-pointer disabled:opacity-70";
+  "flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] border-3 border-border-ink bg-primary px-5 font-mono text-sm font-bold uppercase tracking-[0.06em] text-primary-foreground shadow-brutal-md brutal-press cursor-pointer disabled:opacity-70";
 
 /** Mount ids are internal; students see plain names plus any consequence. */
 function serverLabel(id: string, name: string): string {
@@ -240,7 +240,7 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
             {/* Amaze ID — one account for every AmazeCC app */}
             {/* Phones: after the VTOP form (it was the first thing on screen, above
                 the heading, and pushed the form below the fold). */}
-            <div className="brand-sidebar order-last rounded-[14px] border-[3px] border-border-ink p-4 shadow-brutal-md sm:p-5 lg:order-first lg:col-span-2">
+            <div className="brand-sidebar order-last rounded-[14px] border-3 border-border-ink p-4 shadow-brutal-md sm:p-5 lg:order-first lg:col-span-2">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="min-w-0">
@@ -324,7 +324,7 @@ export default function OnboardingIntro({ initialPhase, login, onDone }: Onboard
             </div>
 
             {/* Sign-in card */}
-            <div className="rounded-[14px] border-[3px] border-border-ink bg-surface p-4 shadow-brutal-lg sm:p-6">
+            <div className="rounded-[14px] border-3 border-border-ink bg-surface p-4 shadow-brutal-lg sm:p-6">
               <form onSubmit={submit} className="space-y-4 text-left">
                 <div className="space-y-1 border-b-2 border-border-ink pb-3">
                   <h2 className="font-title text-xl font-extrabold text-text-heading">Sign in to VTOP</h2>

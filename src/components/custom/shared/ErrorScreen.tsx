@@ -55,7 +55,7 @@ export default function ErrorScreen({
       <div className="mx-auto grid w-full max-w-5xl flex-1 items-center gap-8 py-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12">
         {/* Art + stamp. Above the card on phones, to the right on desktop. */}
         <div className="relative mx-auto w-full max-w-md lg:order-2 lg:max-w-none" aria-hidden="true">
-          <div className="rotate-[2deg] overflow-hidden rounded-[22px] border-[3px] border-border-ink bg-ochre shadow-brutal-lg">
+          <div className="rotate-[2deg] overflow-hidden rounded-[22px] border-3 border-border-ink bg-ochre shadow-brutal-lg">
             <img
               src={getAssetPath("/landing/campus-day.webp")}
               alt=""
@@ -74,7 +74,7 @@ export default function ErrorScreen({
             />
           </div>
           <span
-            className={`absolute -bottom-5 -left-2 -rotate-3 rounded-[12px] border-[3px] border-obsidian px-4 py-1.5 font-display text-[48px] font-bold leading-none text-obsidian shadow-brutal-md sm:-left-4 sm:text-[64px] ${stampTone}`}
+            className={`absolute -bottom-5 -left-2 -rotate-3 rounded-[12px] border-3 border-obsidian px-4 py-1.5 font-display text-[48px] font-bold leading-none text-obsidian shadow-brutal-md sm:-left-4 sm:text-[64px] ${stampTone}`}
           >
             {code}
           </span>
@@ -124,7 +124,7 @@ export default function ErrorScreen({
 
 /** Brand button styles for ErrorScreen actions (also used as link classes). */
 export const ERROR_PRIMARY =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-[10px] border-[3px] border-border-ink bg-highlight px-5 font-mono text-sm font-bold uppercase tracking-[0.06em] text-highlight-foreground shadow-brutal-md brutal-press cursor-pointer";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-[10px] border-3 border-border-ink bg-highlight px-5 font-mono text-sm font-bold uppercase tracking-[0.06em] text-highlight-foreground shadow-brutal-md brutal-press cursor-pointer";
 export const ERROR_SECONDARY =
   "inline-flex min-h-12 items-center justify-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface px-5 font-mono text-sm font-bold uppercase tracking-[0.06em] text-text-primary shadow-brutal-sm brutal-press cursor-pointer";
 export const ERROR_LINK =

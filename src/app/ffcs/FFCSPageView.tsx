@@ -50,7 +50,7 @@ export default function FFCSPageView() {
       {/* Brand top bar: makes it clear this is the separate FFCS planner site
           (it opens in its own tab from the app) and gives a way back. */}
       <header
-        className="brand-sidebar sticky top-0 z-40 border-b-[3px] border-border-ink"
+        className="brand-sidebar sticky top-0 z-40 border-b-3 border-border-ink"
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
         <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-8">
@@ -87,7 +87,7 @@ export default function FFCSPageView() {
         <FFCSTimetableTab onLayoutModeChange={setPlannerLayoutMode} />
       </main>
 
-      <footer className="border-t-[3px] border-border-ink bg-surface-secondary">
+      <footer className="border-t-3 border-border-ink bg-surface-secondary">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-6 font-mono text-xs sm:px-8">
           <p className="text-text-muted">{"AmazeCC FFCS planner // works offline // no sign-in needed"}</p>
           <nav aria-label="Footer" className="flex flex-wrap gap-4 font-semibold uppercase tracking-[0.06em]">

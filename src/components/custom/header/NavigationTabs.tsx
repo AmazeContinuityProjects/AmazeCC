@@ -2009,7 +2009,6 @@ function NavigationTabs({
                             [
                               ["light", "Light"],
                               ["dark", "Dark"],
-                              ["night", "Night"],
                             ] as const
                           ).map(([value, label]) => (
                             <button

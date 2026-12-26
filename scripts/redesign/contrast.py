@@ -55,9 +55,8 @@ def main():
     src = CSS.read_text()
     light = block(src, ":root")
     dark = {**light, **block(src, ".dark")}
-    night = {**dark, **block(src, ".dark.night")}  # R7 super-dark theme
     bad = 0
-    for name, toks in (("light", light), ("dark", dark), ("night", night)):
+    for name, toks in (("light", light), ("dark", dark)):
         print(f"\n{name}")
         for fg, bg, need, what in PAIRS:
             if fg not in toks or bg not in toks:

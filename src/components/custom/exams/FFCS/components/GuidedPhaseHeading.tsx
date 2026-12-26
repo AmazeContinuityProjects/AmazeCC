@@ -12,7 +12,7 @@ interface GuidedPhaseHeadingProps {
 }
 
 const toneClasses: Record<GuidedPhaseTone, { tile: string; text: string }> = {
-  // Sage tile, sage foreground: text-primary is mint in Dark/Night, the
+  // Sage tile, sage foreground: text-primary is mint in Dark, the
   // same as the tile, so the icon vanished.
   indigo: { tile: "bg-secondary border-border-ink", text: "text-secondary-foreground" },
   purple: { tile: "bg-secondary border-border-ink", text: "text-secondary-foreground" },

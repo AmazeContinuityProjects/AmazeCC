@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { motion } from "framer-motion";
-import { Sun, Moon, MoonStar } from "lucide-react";
+import { Sun, Moon } from "lucide-react";
 import { nextTheme } from "@/lib/shortcuts";
 
 /**
@@ -29,11 +29,8 @@ export function animateThemeCircularExpansion(
   }
   const root = document.documentElement;
   const applyRootClass = () => {
-    // "night" is the super-dark theme: it keeps the dark class (all dark:
-    // styles) and adds `night` for its own tokens (brand.css).
-    const dark = newTheme === "dark" || newTheme === "night";
+    const dark = newTheme === "dark";
     root.classList.toggle("dark", dark);
-    root.classList.toggle("night", newTheme === "night");
     root.style.colorScheme = dark ? "dark" : "light";
   };
   const pauseTransitions = () => root.classList.add("theme-switching");
@@ -77,11 +74,10 @@ export default function ThemeToggle({ className = "", showLabel = false }: Theme
 
   // next-themes only knows the saved theme in the browser. Keep the first
   // client render identical to the server render, then show the actual theme.
-  // Cycles light -> dark -> night (user: Night on every page, not only the app).
-  const current = mounted ? (theme === "night" ? "night" : theme === "dark" ? "dark" : "light") : "light";
+  const current = mounted && theme === "dark" ? "dark" : "light";
   const target = nextTheme(current);
-  const targetLabel = target === "night" ? "Night" : target === "dark" ? "Dark" : "Light";
-  const Icon = target === "night" ? MoonStar : target === "dark" ? Moon : Sun;
+  const targetLabel = target === "dark" ? "Dark" : "Light";
+  const Icon = target === "dark" ? Moon : Sun;
 
   const handleToggle = (e: React.MouseEvent<HTMLButtonElement>) => {
     animateThemeCircularExpansion(e, target, setTheme);

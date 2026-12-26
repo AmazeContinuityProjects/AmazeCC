@@ -127,7 +127,7 @@ export function CycleWord({
     <span className="relative inline-block align-baseline" aria-live="polite">
       <span
         key={w.text}
-        className={`landing-pop rounded-[10px] border-[3px] border-border-ink px-2 shadow-brutal-sm ${w.className}`}
+        className={`landing-pop rounded-[10px] border-3 border-border-ink px-2 shadow-brutal-sm ${w.className}`}
       >
         {w.text}
       </span>

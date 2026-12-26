@@ -137,7 +137,7 @@ export const TONE_TEXT: Record<string, string> = {
 
 /**
  * Icon tiles, one brand colour per tone (classes in brand.css "Icon tiles in
- * colour"). Light: soft tint + deep icon; dark/night: deeper tint + bright
+ * colour"). Light: soft tint + deep icon; dark: full colour + ink icon, not bright
  * icon. Before 2026-11-21 sky/blue/violet/indigo were all the same sage.
  */
 export type ToneName = "sky" | "sea" | "violet" | "teal" | "mint" | "ochre" | "coral" | "rose" | "apricot" | "neutral";

@@ -5,7 +5,7 @@ import { confirmItsYou } from "@/lib/appLock";
 import { clearStorageKeepingPrivateSignIn } from "@/lib/privateSignIn/preference";
 import { quickPinTabs } from "@/lib/navigation/registry";
 import { syncEngine } from "@/lib/sync-engine";
-import { switchApiHost, hasBackupApi, getActiveApiUrl, BACKUP_API_URL, type ApiHostChoice } from "@/lib/fetch-utils";
+import { switchApiHost, BACKUP_API_URL, type ApiHostChoice } from "@/lib/fetch-utils";
 import { isUniccAllowed, subscribeUniccPermission, withdrawUniccPermission } from "@/lib/uniccPermission";
 import { getMountOrder, listMounts, preferMount, resetMountOrder, setMountOrder } from "@/lib/apis/registry";
 import {
@@ -186,27 +186,17 @@ export default function ProfilePage({
    * Which API host the app is pointed at.
    *
    * Derived from storage at mount rather than assumed, so the control shows the
-   * real state after a reload — a custom URL is the strongest signal, then the
-   * active key, and primary is the default. The backup option is only offered
-   * when `hasBackupApi()` says it is a real, distinct mirror.
+   * real state after a reload: the active key,
+   * with the main server as the default.
    */
   const [apiChoice, setApiChoice] = useState<ApiHostChoice>(() => {
     if (typeof window !== "undefined") {
       try {
-        const custom = localStorage.getItem("amazecc_custom_api_url");
-        if (custom) return "custom";
         const active = localStorage.getItem("amazecc_active_api_url");
         if (active === BACKUP_API_URL) return "backup";
       } catch {}
     }
     return "default";
-  });
-
-  const [customApiInput, setCustomApiInput] = useState(() => {
-    if (typeof window !== "undefined") {
-      return localStorage.getItem("amazecc_custom_api_url") || "";
-    }
-    return "";
   });
 
   const uniccAllowed = useSyncExternalStore(subscribeUniccPermission, isUniccAllowed, () => false);
@@ -297,7 +287,6 @@ export default function ProfilePage({
         ...prev,
         syncAdditionalData: enable,
         syncExcRegistration: enable,
-        syncMinorHonour: enable,
         syncCourseCompletion: enable,
         syncProfileData: enable,
       };
@@ -329,8 +318,8 @@ export default function ProfilePage({
     window.dispatchEvent(new Event("app-icon-changed"));
   };
 
-  const applyApiChoice = (choice: ApiHostChoice, url?: string) => {
-    switchApiHost(choice, url);
+  const applyApiChoice = (choice: ApiHostChoice) => {
+    switchApiHost(choice);
     setApiChoice(choice);
     // Keep the server order in step with the older single-host switch.
     if (choice === "default") {
@@ -341,12 +330,6 @@ export default function ProfilePage({
       preferMount("hono");
       setMountOrderState(getMountOrder());
     }
-  };
-
-  const saveCustomApiUrl = () => {
-    const url = customApiInput.trim();
-    if (!url) return;
-    applyApiChoice("custom", url);
   };
 
   const handleReloadMyData = () => {
@@ -700,13 +683,7 @@ export default function ProfilePage({
         // A pinned "System" is worth showing as such rather than as the theme
         // the OS happens to be in right now.
         value:
-          (theme ?? resolvedTheme) === "system"
-            ? "System"
-            : (resolvedTheme ?? theme) === "night"
-              ? "Night"
-              : (resolvedTheme ?? theme) === "dark"
-                ? "Dark"
-                : "Light",
+          (theme ?? resolvedTheme) === "system" ? "System" : (resolvedTheme ?? theme) === "dark" ? "Dark" : "Light",
       },
       "home-privacy": { value: privacyCategories(settings).length ? "Private" : "Off" },
       academic: { value: semesterLabel(currSemesterID) },
@@ -722,7 +699,7 @@ export default function ProfilePage({
         value: `${(settings?.pinnedNavTabs ?? []).length} pinned`,
       },
       advanced: {
-        value: apiChoice === "backup" ? "Backup server" : apiChoice === "custom" ? "Custom server" : "Main server",
+        value: apiChoice === "backup" ? "Backup server" : "Main server",
       },
       about: { value: "v3.2.0" },
     };
@@ -787,7 +764,7 @@ export default function ProfilePage({
           ) : (
             <div
               aria-hidden
-              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[14px] border-[3px] border-border-ink bg-ochre font-display text-2xl font-bold text-obsidian shadow-brutal-sm sm:h-18 sm:w-18"
+              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[14px] border-3 border-border-ink bg-ochre font-display text-2xl font-bold text-obsidian shadow-brutal-sm sm:h-18 sm:w-18"
             >
               {/* Initials from the name (it showed "2", the first digit of the
                   registration number, when no nickname was set). */}
@@ -1415,17 +1392,16 @@ export default function ProfilePage({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
           <div>
             <p className="text-sm font-bold text-text-primary">Theme</p>
-            <p className="text-xs text-text-muted">Light, Dark, or Night (pitch black, easiest on the eyes at night)</p>
+            <p className="text-xs text-text-muted">Dark is pure black, easier on the eyes at night</p>
           </div>
           <SegmentedControl
             grow
             className="w-full shrink-0 sm:w-72"
-            value={theme === "night" ? "night" : theme === "dark" ? "dark" : "light"}
+            value={theme === "light" ? "light" : "dark"}
             onChange={(v) => handleThemeChange(v as string)}
             options={[
               { value: "light", label: "Light" },
               { value: "dark", label: "Dark" },
-              { value: "night", label: "Night" },
             ]}
           />
         </div>
@@ -2041,22 +2017,6 @@ export default function ProfilePage({
             }`}
           >
             <div>
-              <p className="text-sm font-bold text-text-primary">Minors & honours</p>
-              <p className="text-xs text-text-muted">Minor degrees and honour program course completions</p>
-            </div>
-            <Switch
-              checked={settings?.syncMinorHonour ?? true}
-              disabled={!(settings?.syncAdditionalData ?? true)}
-              onCheckedChange={(val) => updateSetting("syncMinorHonour", val)}
-            />
-          </div>
-
-          <div
-            className={`flex items-center justify-between py-3 pl-5 border-l-2 border-border-ink ml-1 ${
-              (settings?.syncAdditionalData ?? true) ? "" : "opacity-50"
-            }`}
-          >
-            <div>
               <p className="text-sm font-bold text-text-primary">Course completion</p>
               <p className="text-xs text-text-muted">Completed coursework and credit eligibility records</p>
             </div>
@@ -2260,50 +2220,6 @@ export default function ProfilePage({
               </button>
             )}
           </div>
-
-          <details className="text-xs">
-            <summary className="cursor-pointer py-2 font-bold text-text-primary">Advanced: custom legacy host</summary>
-            <div className="mt-2 space-y-2">
-              <SegmentedControl
-                value={apiChoice}
-                onChange={(choice) => {
-                  if (choice === "custom") {
-                    setApiChoice("custom");
-                    return;
-                  }
-                  applyApiChoice(choice);
-                }}
-                options={[
-                  { value: "default", label: "Default" },
-                  ...(hasBackupApi() ? [{ value: "backup" as ApiHostChoice, label: "Mirror" }] : []),
-                  { value: "custom", label: "Custom" },
-                ]}
-              />
-              {apiChoice === "custom" && (
-                <div className="flex gap-2">
-                  <input
-                    type="url"
-                    placeholder="https://api.amazecc.com"
-                    value={customApiInput}
-                    onChange={(e) => setCustomApiInput(e.target.value)}
-                    className={`${FIELD_INPUT} flex-1`}
-                  />
-                  <button
-                    type="button"
-                    onClick={saveCustomApiUrl}
-                    disabled={!customApiInput.trim()}
-                    className="px-4 py-2 text-sm font-bold text-primary-foreground bg-primary hover:brightness-110 rounded-xl border-2 border-border-ink transition-all cursor-pointer disabled:opacity-50"
-                  >
-                    Save
-                  </button>
-                </div>
-              )}
-              <p className="text-xs leading-relaxed text-text-secondary dark:text-text-muted font-medium">
-                Legacy active host: <span className="font-mono">{getActiveApiUrl()}</span> (used by old fallback paths
-                only).
-              </p>
-            </div>
-          </details>
         </div>
 
         <LocalDataBackupCard />

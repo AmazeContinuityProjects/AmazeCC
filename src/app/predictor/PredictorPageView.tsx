@@ -78,7 +78,7 @@ export default function PredictorPageView() {
             Finder's shape). The brand bar belongs to the guest landing. */}
         {!isLoggedIn ? (
           <header
-            className="brand-sidebar sticky top-0 z-40 border-b-[3px] border-border-ink"
+            className="brand-sidebar sticky top-0 z-40 border-b-3 border-border-ink"
             style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
           >
             <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
@@ -120,7 +120,7 @@ export default function PredictorPageView() {
           <PredictorLanding />
         )}
 
-        <footer className="border-t-[3px] border-border-ink bg-surface-secondary">
+        <footer className="border-t-3 border-border-ink bg-surface-secondary">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-6 font-mono text-xs sm:px-6">
             <p className="text-text-muted">{"AmazeCC grade prediction // a prediction, not an official result"}</p>
             <nav aria-label="Footer" className="flex flex-wrap gap-4 font-semibold uppercase tracking-[0.06em]">

@@ -58,10 +58,9 @@ describe("isTypingTarget", () => {
 import { ACTION_SHORTCUTS, nextTheme } from "../lib/shortcuts";
 
 describe("action shortcuts", () => {
-  it("cycles the theme light -> dark -> night -> light", () => {
+  it("cycles the theme between light and dark", () => {
     expect(nextTheme("light")).toBe("dark");
-    expect(nextTheme("dark")).toBe("night");
-    expect(nextTheme("night")).toBe("light");
+    expect(nextTheme("dark")).toBe("light");
   });
 
   it("uses each Alt key once", () => {

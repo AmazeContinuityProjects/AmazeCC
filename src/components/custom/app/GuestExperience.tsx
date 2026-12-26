@@ -6,7 +6,7 @@ import BrandLogo from "../shared/BrandLogo";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
-import { ArrowRight, ChevronRight, Heart, Menu as MenuIcon, Moon, MoonStar, Sun, X } from "lucide-react";
+import { ArrowRight, ChevronRight, Heart, Menu as MenuIcon, Moon, Sun, X } from "lucide-react";
 import { nextTheme } from "@/lib/shortcuts";
 import { CycleWord } from "../landing/LandingMotion";
 
@@ -37,15 +37,14 @@ interface GuestExperienceProps {
 }
 
 export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperienceProps) {
-  const { theme, resolvedTheme, setTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
   // Theme is only known in the browser; until mount, render the dark variant
   // the server rendered so hydration matches.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  // The header switch cycles light -> dark -> night, like the app.
-  const currentTheme = !mounted ? "dark" : theme === "night" ? "night" : resolvedTheme === "light" ? "light" : "dark";
+  const currentTheme = mounted && resolvedTheme === "light" ? "light" : "dark";
   const targetTheme = nextTheme(currentTheme);
-  const targetLabel = targetTheme === "night" ? "Night" : targetTheme === "dark" ? "Dark" : "Light";
+  const targetLabel = targetTheme === "dark" ? "Dark" : "Light";
   const [isScrolled, setIsScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -126,13 +125,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
             className="hidden h-10 w-10 items-center justify-center rounded-[10px] border-2 border-border-ink bg-surface text-text-primary shadow-brutal-sm brutal-press sm:inline-flex"
           >
             <span key={targetTheme} className="landing-pop">
-              {targetTheme === "night" ? (
-                <MoonStar size={16} aria-hidden />
-              ) : targetTheme === "dark" ? (
-                <Moon size={16} aria-hidden />
-              ) : (
-                <Sun size={16} aria-hidden />
-              )}
+              {targetTheme === "dark" ? <Moon size={16} aria-hidden /> : <Sun size={16} aria-hidden />}
             </span>
           </button>
           <button
@@ -176,7 +169,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
             <nav
               id="landing-menu"
               aria-label="Sections"
-              className="landing-menu-in absolute inset-x-3 top-full z-50 mt-2 max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-[16px] border-[3px] border-border-ink bg-surface p-3 shadow-brutal-lg sm:inset-x-8 lg:hidden"
+              className="landing-menu-in absolute inset-x-3 top-full z-50 mt-2 max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-[16px] border-3 border-border-ink bg-surface p-3 shadow-brutal-lg sm:inset-x-8 lg:hidden"
             >
               <p className="px-2 pb-1 font-mono text-xs font-bold uppercase tracking-[0.08em] text-text-muted">
                 Jump to
@@ -222,8 +215,8 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
                   aria-label="Theme"
                   className="flex gap-0.5 rounded-[10px] border-2 border-border-ink bg-background p-0.5"
                 >
-                  {(["light", "dark", "night"] as const).map((t) => {
-                    const Icon = t === "light" ? Sun : t === "dark" ? Moon : MoonStar;
+                  {(["light", "dark"] as const).map((t) => {
+                    const Icon = t === "light" ? Sun : Moon;
                     const on = currentTheme === t;
                     return (
                       <button
@@ -252,7 +245,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
                     setMenuOpen(false);
                     onGetStarted();
                   }}
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[10px] border-[3px] border-border-ink bg-highlight font-mono text-sm font-bold uppercase tracking-[0.06em] text-highlight-foreground shadow-brutal-sm brutal-press"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[10px] border-3 border-border-ink bg-highlight font-mono text-sm font-bold uppercase tracking-[0.06em] text-highlight-foreground shadow-brutal-sm brutal-press"
                 >
                   Sign in with VTOP
                   <ArrowRight size={16} aria-hidden />
@@ -284,7 +277,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
           e.currentTarget.style.setProperty("--mx", "0");
           e.currentTarget.style.setProperty("--my", "0");
         }}
-        className="relative z-10 flex-1 overflow-hidden border-b-[3px] border-border-ink"
+        className="relative z-10 flex-1 overflow-hidden border-b-3 border-border-ink"
       >
         {/* Campus art (the user's illustrations), day / night picked by CSS. A soft
             blur (user request) hides small artefacts in the art and keeps it
@@ -321,7 +314,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
         <div className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 pb-14 pt-6 sm:gap-12 sm:px-8 sm:pt-12 lg:grid-cols-[1fr_1.1fr] lg:gap-10 lg:pb-20">
           {/* On phones the words sit on the page (a card inside the page, with a
               second logo under the header one, read as a box in a box). */}
-          <div className="relative max-w-xl sm:rounded-[20px] sm:border-[3px] sm:border-border-ink sm:bg-surface sm:p-7 sm:shadow-brutal-lg">
+          <div className="relative max-w-xl sm:rounded-[20px] sm:border-3 sm:border-border-ink sm:bg-surface sm:p-7 sm:shadow-brutal-lg">
             {/* hidden on a wrapper: .landing-pop sets display and would win. */}
             <div className="mb-6 hidden sm:block">
               <div className="landing-pop">
@@ -356,7 +349,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
               <button
                 type="button"
                 onClick={onGetStarted}
-                className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[10px] border-[3px] border-border-ink bg-highlight px-7 font-mono text-sm font-bold uppercase tracking-[0.06em] text-highlight-foreground shadow-brutal-lg brutal-press"
+                className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[10px] border-3 border-border-ink bg-highlight px-7 font-mono text-sm font-bold uppercase tracking-[0.06em] text-highlight-foreground shadow-brutal-lg brutal-press"
               >
                 Sign in with VTOP
                 <ArrowRight size={18} aria-hidden />
@@ -380,7 +373,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
           <div className="relative mx-auto w-full max-w-[330px] px-6 pb-6 pt-4 md:hidden" aria-hidden="true">
             {/* The campus art, sharp and framed (blurred behind the whole
                 hero it was only a smudge under the phone). */}
-            <div className="absolute inset-x-0 bottom-2 top-10 rotate-[3deg] overflow-hidden rounded-[24px] border-[3px] border-border-ink bg-ochre shadow-brutal-md">
+            <div className="absolute inset-x-0 bottom-2 top-10 rotate-[3deg] overflow-hidden rounded-[24px] border-3 border-border-ink bg-ochre shadow-brutal-md">
               <img
                 src={getAssetPath("/landing/campus-day.webp")}
                 alt=""
@@ -400,7 +393,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
                 className="hidden h-full w-full object-cover object-[28%_60%] dark:block"
               />
             </div>
-            <div className="landing-float-b relative mx-auto w-[72%] overflow-hidden rounded-[26px] border-[3px] border-border-ink bg-surface shadow-brutal-lg [--tilt:-3deg]">
+            <div className="landing-float-b relative mx-auto w-[72%] overflow-hidden rounded-[26px] border-3 border-border-ink bg-surface shadow-brutal-lg [--tilt:-3deg]">
               <img
                 src={getAssetPath("/landing/home-phone-light.webp")}
                 alt=""
@@ -428,7 +421,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
               <span
                 key={st.t}
                 style={{ animationDelay: `${i * 0.6}s` }}
-                className={`absolute ${st.pos} ${st.anim} z-10 whitespace-nowrap rounded-[8px] border-[3px] border-border-ink ${st.c} px-2 py-0.5 font-mono text-xs font-bold uppercase tracking-[0.06em] text-obsidian shadow-brutal-sm`}
+                className={`absolute ${st.pos} ${st.anim} z-10 whitespace-nowrap rounded-[8px] border-3 border-border-ink ${st.c} px-2 py-0.5 font-mono text-xs font-bold uppercase tracking-[0.06em] text-obsidian shadow-brutal-sm`}
               >
                 {st.t}
               </span>
@@ -440,10 +433,10 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
             aria-hidden="true"
           >
             {/* Colour blocks behind the shots */}
-            <div className="landing-parallax absolute -right-2 top-0 h-[70%] w-[70%] rotate-3 rounded-[20px] border-[3px] border-border-ink bg-ochre [--depth:14px]" />
-            <div className="landing-parallax absolute -left-4 bottom-0 h-[45%] w-[45%] -rotate-6 rounded-[20px] border-[3px] border-border-ink bg-sage [--depth:-12px]" />
+            <div className="landing-parallax absolute -right-2 top-0 h-[70%] w-[70%] rotate-3 rounded-[20px] border-3 border-border-ink bg-ochre [--depth:14px]" />
+            <div className="landing-parallax absolute -left-4 bottom-0 h-[45%] w-[45%] -rotate-6 rounded-[20px] border-3 border-border-ink bg-sage [--depth:-12px]" />
 
-            <div className="landing-parallax relative -rotate-2 overflow-hidden rounded-[14px] border-[3px] border-border-ink bg-surface shadow-brutal-lg [--depth:8px]">
+            <div className="landing-parallax relative -rotate-2 overflow-hidden rounded-[14px] border-3 border-border-ink bg-surface shadow-brutal-lg [--depth:8px]">
               <div className="flex items-center gap-1.5 border-b-2 border-border-ink bg-surface-secondary px-3 py-2">
                 <span className="h-2.5 w-2.5 rounded-full border-2 border-border-ink bg-coral" />
                 <span className="h-2.5 w-2.5 rounded-full border-2 border-border-ink bg-ochre" />
@@ -472,7 +465,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
             </div>
 
             <div className="landing-parallax absolute -bottom-2 right-0 w-[34%] min-w-[120px] [--depth:-16px]">
-              <div className="landing-float-b overflow-hidden rounded-[20px] border-[3px] border-border-ink bg-surface shadow-brutal-lg [--tilt:4deg]">
+              <div className="landing-float-b overflow-hidden rounded-[20px] border-3 border-border-ink bg-surface shadow-brutal-lg [--tilt:4deg]">
                 <img
                   src={getAssetPath("/landing/home-phone-light.webp")}
                   alt=""
@@ -520,7 +513,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
               <span
                 key={st.t}
                 style={{ animationDelay: `${i * 0.6}s` }}
-                className={`absolute ${st.pos} ${st.anim} z-10 whitespace-nowrap rounded-[8px] border-[3px] border-border-ink ${st.c} px-2 py-0.5 font-mono text-xs font-bold uppercase tracking-[0.06em] text-obsidian shadow-brutal-sm`}
+                className={`absolute ${st.pos} ${st.anim} z-10 whitespace-nowrap rounded-[8px] border-3 border-border-ink ${st.c} px-2 py-0.5 font-mono text-xs font-bold uppercase tracking-[0.06em] text-obsidian shadow-brutal-sm`}
               >
                 {st.t}
               </span>
@@ -532,7 +525,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
       <LandingSections />
 
       {/* Closing call to action */}
-      <section className="relative overflow-hidden border-t-[3px] border-border-ink bg-ochre px-4 py-20 text-obsidian sm:px-8 sm:py-28">
+      <section className="relative overflow-hidden border-t-3 border-border-ink bg-ochre px-4 py-20 text-obsidian sm:px-8 sm:py-28">
         <img
           src={getAssetPath("/brand/glyph.svg")}
           alt=""
@@ -550,7 +543,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
             <button
               type="button"
               onClick={onGetStarted}
-              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[10px] border-[3px] border-obsidian bg-teal px-7 font-mono text-sm font-bold uppercase tracking-[0.06em] text-cream shadow-brutal-lg brutal-press"
+              className="inline-flex min-h-14 items-center justify-center gap-2 rounded-[10px] border-3 border-obsidian bg-teal px-7 font-mono text-sm font-bold uppercase tracking-[0.06em] text-cream shadow-brutal-lg brutal-press"
             >
               Sign in with VTOP
               <ArrowRight size={16} aria-hidden />
@@ -558,7 +551,7 @@ export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperi
             <button
               type="button"
               onClick={onTryDemo}
-              className="inline-flex min-h-14 items-center justify-center rounded-[10px] border-[3px] border-obsidian bg-cream px-7 font-mono text-sm font-bold uppercase tracking-[0.06em] text-obsidian shadow-brutal-lg brutal-press"
+              className="inline-flex min-h-14 items-center justify-center rounded-[10px] border-3 border-obsidian bg-cream px-7 font-mono text-sm font-bold uppercase tracking-[0.06em] text-obsidian shadow-brutal-lg brutal-press"
             >
               Try the demo
             </button>

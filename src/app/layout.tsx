@@ -2,7 +2,7 @@ import AppLockGate from "@/components/custom/app/AppLockGate";
 import * as React from "react";
 import { ThemeProvider } from "@amazecontinuityprojects/amazeui";
 import UiSizeSync from "@/components/custom/theme/UiSizeSync";
-import NightThemeSync from "@/components/custom/theme/NightThemeSync";
+import ThemeColorSync from "@/components/custom/theme/ThemeColorSync";
 import GrawlixTagger from "@/components/custom/theme/GrawlixTagger";
 import LazyGoogleAnalytics from "@/components/custom/app/LazyGoogleAnalytics";
 import IconUpdater from "../components/custom/IconUpdater";
@@ -68,7 +68,7 @@ const caveat = Caveat({
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#F7F1E6" },
-    { media: "(prefers-color-scheme: dark)", color: "#001E1D" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
   ],
   width: "device-width",
   // 1.0 since the brand redesign (was 0.85). At 85% every size in the type
@@ -146,7 +146,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${geist.className} ${geistMono.className} ${dmSans.className} ${spaceGrotesk.variable} ${spaceMono.variable} ${bricolage.variable} ${caveat.variable}`}
     >
       <head>
-        {/* AmazeCC has its own light/dark/Night themes. This tells the Dark Reader
+        {/* AmazeCC has its own light and dark themes. This tells the Dark Reader
             extension to leave the page alone; its rewrites of SVG attributes
             caused hydration-mismatch errors (user report, 2026-11-20). */}
         <meta name="darkreader-lock" />
@@ -156,9 +156,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         )}
         <script
           id="amaze-night-theme-early"
-          // Before first paint, so the Night theme does not flash obsidian.
+          // Night became Dark (owner, 2026-12-26): people who had it get Dark.
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var h=document.documentElement;var t=localStorage.getItem("theme");if(t==="night"||!t)h.classList.add("night");var st=JSON.parse(localStorage.getItem("settings")||"{}");if(st&&(st.uiSize==="compact"||st.uiSize==="large"))h.setAttribute("data-ui-size",st.uiSize);}catch(e){}})();`,
+            __html: `(function(){try{var h=document.documentElement;if(localStorage.getItem("theme")==="night")localStorage.setItem("theme","dark");var st=JSON.parse(localStorage.getItem("settings")||"{}");if(st&&(st.uiSize==="compact"||st.uiSize==="large"))h.setAttribute("data-ui-size",st.uiSize);}catch(e){}})();`,
           }}
         />
         <script
@@ -188,16 +188,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <BackgroundPrefetch />
         <ThemeProvider
           attribute="class"
-          // New visitors start in Night, the deeper dark (owner, 2026-11-21).
-          defaultTheme="night"
+          // New visitors start in Dark (owner, 2026-11-21).
+          defaultTheme="dark"
           enableSystem={false}
           disableTransitionOnChange
-          themes={["light", "dark", "night"]}
-          // "night" (super dark) rides on the dark class; NightThemeSync adds
-          // the extra `night` class that swaps the page tokens.
-          value={{ light: "light", dark: "dark", night: "dark" }}
+          themes={["light", "dark"]}
         >
-          <NightThemeSync />
+          <ThemeColorSync />
           <GrawlixTagger />
           <AppLockGate>{children}</AppLockGate>
         </ThemeProvider>

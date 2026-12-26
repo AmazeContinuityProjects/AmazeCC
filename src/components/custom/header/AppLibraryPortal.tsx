@@ -12,7 +12,7 @@ import { createPortal } from "react-dom";
 import SelectField from "../shared/primitives/SelectField";
 import { DEFAULT_SEMESTER_ID } from "@/store";
 import { formatSemesterName } from "@/lib/formatSemesterName";
-import { Bug, ChevronRight, ExternalLink, Home, Moon, MoonStar, Sun } from "lucide-react";
+import { Bug, ChevronRight, ExternalLink, Home, Moon, Sun } from "lucide-react";
 import { useSetAtom } from "jotai";
 import { feedbackModalCategoryAtom, isFeedbackModalOpenAtom } from "@/store/uiAtoms";
 import { BrandSheet as AppLibrary } from "../shared/primitives/BrandSheet";
@@ -225,8 +225,8 @@ const AppLibraryPortal = memo(
             aria-label="Theme"
             className="flex shrink-0 gap-0.5 rounded-[10px] border-2 border-border-ink bg-surface p-0.5"
           >
-            {(["light", "dark", "night"] as const).map((t) => {
-              const Icon = t === "light" ? Sun : t === "dark" ? Moon : MoonStar;
+            {(["light", "dark"] as const).map((t) => {
+              const Icon = t === "light" ? Sun : Moon;
               const on = theme === t;
               return (
                 <button

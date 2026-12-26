@@ -99,7 +99,7 @@ const faqs = [
 ];
 
 const INK = "text-obsidian";
-const CARD = "rounded-[14px] border-[3px] border-border-ink shadow-brutal-md";
+const CARD = "rounded-[14px] border-3 border-border-ink shadow-brutal-md";
 const BADGE =
   "inline-flex rounded-[6px] border-2 border-border-ink px-1.5 py-0.5 font-mono text-xs font-bold uppercase tracking-[0.06em]";
 
@@ -125,7 +125,7 @@ function AttendanceMini() {
         </span>
         <span className="pb-2 font-mono text-sm font-bold">53 of 67</span>
       </div>
-      <div className="relative h-5 overflow-hidden rounded-[6px] border-[3px] border-obsidian bg-cream">
+      <div className="relative h-5 overflow-hidden rounded-[6px] border-3 border-obsidian bg-cream">
         {inView ? <div className="landing-fill h-full bg-teal" style={{ width: "79%" }} /> : null}
         <div className="absolute inset-y-0 left-[75%] w-1 bg-obsidian" />
       </div>
@@ -326,14 +326,14 @@ export default function LandingSections() {
       ? `You can skip ${canSkip} class${canSkip === 1 ? "" : "es"} and stay above 75%.`
       : "Exactly at the line. Do not skip the next one.";
   const simBtn =
-    "inline-flex min-h-12 flex-1 items-center justify-center rounded-[10px] border-[3px] border-obsidian px-3 font-mono text-sm font-bold uppercase tracking-[0.06em] shadow-brutal-sm brutal-press";
+    "inline-flex min-h-12 flex-1 items-center justify-center rounded-[10px] border-3 border-obsidian px-3 font-mono text-sm font-bold uppercase tracking-[0.06em] shadow-brutal-sm brutal-press";
 
   const dayColours = ["bg-ochre", "bg-mint", "bg-coral", "bg-sage", "bg-orange", "bg-teal text-cream"];
 
   return (
     <div>
       {/* Ticker */}
-      <div className="border-y-[3px] border-border-ink bg-ochre py-3 text-obsidian">
+      <div className="border-y-3 border-border-ink bg-ochre py-3 text-obsidian">
         <Marquee items={MODULE_TAGS} itemClassName="font-display text-base font-bold uppercase sm:text-lg" />
       </div>
 
@@ -395,7 +395,7 @@ export default function LandingSections() {
                   </h3>
                   <p className="mt-3 max-w-md text-base opacity-90">{card.desc}</p>
                 </div>
-                <div className={`rounded-[12px] border-[3px] p-4 sm:p-5 ${card.panel}`}>{card.visual}</div>
+                <div className={`rounded-[12px] border-3 p-4 sm:p-5 ${card.panel}`}>{card.visual}</div>
               </article>
             </li>
           ))}
@@ -416,7 +416,7 @@ export default function LandingSections() {
                 as="li"
                 key={t}
                 delay={(idx % 3) * 70}
-                className="rounded-[12px] border-[3px] border-border-ink bg-surface p-4 shadow-brutal-sm"
+                className="rounded-[12px] border-3 border-border-ink bg-surface p-4 shadow-brutal-sm"
               >
                 <h4 className="font-title text-lg font-extrabold leading-tight text-text-heading">{t}</h4>
                 <p className="mt-1 text-sm text-text-muted">{d}</p>
@@ -427,7 +427,7 @@ export default function LandingSections() {
       </section>
 
       {/* Live simulator */}
-      <section className="border-y-[3px] border-border-ink bg-sage px-4 py-16 text-obsidian sm:px-8 sm:py-20">
+      <section className="border-y-3 border-border-ink bg-sage px-4 py-16 text-obsidian sm:px-8 sm:py-20">
         <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-2 lg:items-center">
           <Heading
             label="Try it"
@@ -449,7 +449,7 @@ export default function LandingSections() {
                 {mockAttended} of {mockTotal}
               </span>
             </div>
-            <div className="relative h-5 w-full overflow-hidden rounded-[6px] border-[3px] border-obsidian bg-white/60">
+            <div className="relative h-5 w-full overflow-hidden rounded-[6px] border-3 border-obsidian bg-white/60">
               <div
                 className={`h-full transition-[width] duration-300 ${below ? "bg-coral" : "bg-teal"}`}
                 style={{ width: `${Math.min(100, mockPercent)}%` }}
@@ -497,7 +497,7 @@ export default function LandingSections() {
             [<CountUp key="a" to={0} />, "ads, ever"],
             [<CountUp key="t" to={3} />, "themes: light, dark, night"],
           ].map(([n, label], i) => (
-            <Reveal as="li" key={i} delay={i * 80} className="border-l-[3px] border-ochre pl-4">
+            <Reveal as="li" key={i} delay={i * 80} className="border-l-3 border-ochre pl-4">
               <p className="font-display text-[40px] font-bold leading-none text-ochre sm:text-[48px]">{n}</p>
               <p className="mt-2 font-label text-xs font-bold">{label}</p>
             </Reveal>
@@ -526,7 +526,7 @@ export default function LandingSections() {
       {/* A day */}
       <section
         id="sec-timeline"
-        className="border-y-[3px] border-border-ink bg-surface-secondary px-4 py-16 sm:px-8 sm:py-20"
+        className="border-y-3 border-border-ink bg-surface-secondary px-4 py-16 sm:px-8 sm:py-20"
       >
         <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_1.3fr]">
           <Heading label="A day" title="One app from 8 am to 9 pm" />
@@ -539,7 +539,7 @@ export default function LandingSections() {
                   className={`${CARD} flex h-full flex-col gap-3 bg-surface p-4 lg:grid lg:grid-cols-[auto_1fr] lg:items-center lg:gap-4`}
                 >
                   <span
-                    className={`self-start rounded-[8px] border-[3px] border-border-ink px-2 py-1 font-mono text-sm font-bold lg:self-auto ${dayColours[i % dayColours.length]} ${i % dayColours.length === 5 ? "" : INK}`}
+                    className={`self-start rounded-[8px] border-3 border-border-ink px-2 py-1 font-mono text-sm font-bold lg:self-auto ${dayColours[i % dayColours.length]} ${i % dayColours.length === 5 ? "" : INK}`}
                   >
                     {t.time}
                   </span>
@@ -579,10 +579,7 @@ export default function LandingSections() {
       </section>
 
       {/* FAQ */}
-      <section
-        id="sec-faq"
-        className="border-t-[3px] border-border-ink bg-mint px-4 py-16 text-obsidian sm:px-8 sm:py-20"
-      >
+      <section id="sec-faq" className="border-t-3 border-border-ink bg-mint px-4 py-16 text-obsidian sm:px-8 sm:py-20">
         <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1fr_1.4fr]">
           <Heading label="FAQ" title="Questions students ask" />
           <Reveal className={`${CARD} divide-y-[3px] divide-obsidian overflow-hidden bg-cream mr-2`}>
@@ -611,10 +608,10 @@ export default function LandingSections() {
       </section>
 
       {/* Second ticker, reversed */}
-      <div className="border-y-[3px] border-border-ink bg-obsidian py-3 text-ochre">
+      <div className="border-y-3 border-border-ink bg-obsidian py-3 text-ochre">
         <Marquee
           reverse
-          items={["Free", "Made by students", "Works offline", "Light, dark and night", "No ads", "For VIT Chennai"]}
+          items={["Free", "Made by students", "Works offline", "Light and dark", "No ads", "For VIT Chennai"]}
           itemClassName="font-display text-base font-bold uppercase sm:text-lg"
         />
       </div>

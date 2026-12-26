@@ -2211,7 +2211,7 @@ export default function FFCSTimetableTab({
                     <div
                       role="menu"
                       aria-label="Planner options"
-                      className="absolute right-0 top-full z-[61] mt-2 w-64 space-y-1 rounded-[14px] border-[3px] border-border-ink bg-surface p-1.5 shadow-brutal-lg"
+                      className="absolute right-0 top-full z-[61] mt-2 w-64 space-y-1 rounded-[14px] border-3 border-border-ink bg-surface p-1.5 shadow-brutal-lg"
                     >
                       {[
                         { label: "Planner view", Icon: PanelsTopLeft, run: () => setIsLayoutModalOpen(true) },

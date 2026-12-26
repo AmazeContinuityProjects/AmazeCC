@@ -27,7 +27,6 @@ import {
   BellDot,
   Sun,
   Moon,
-  MoonStar,
 } from "lucide-react";
 import { AnimatePresence, m } from "framer-motion";
 import { getAssetPath } from "@/lib/utils";
@@ -390,7 +389,7 @@ export default function AmazeOnboardingFlow({
 
   // Render Helpers for shared cards across vertical & horizontal dual-pane layouts
   const renderProfileCard = () => (
-    <div className="p-5 sm:p-6 rounded-[16px] border-[3px] border-border-ink bg-surface shadow-brutal-md space-y-4 text-left">
+    <div className="p-5 sm:p-6 rounded-[16px] border-3 border-border-ink bg-surface shadow-brutal-md space-y-4 text-left">
       {/* Friendly Name */}
       <div className="space-y-1.5">
         <label className="font-label text-xs font-bold text-text-muted">What should we call you?</label>
@@ -548,7 +547,7 @@ export default function AmazeOnboardingFlow({
   );
 
   const renderDisplayCard = () => (
-    <div className="p-5 sm:p-6 rounded-[16px] border-[3px] border-border-ink bg-surface shadow-brutal-md space-y-4 text-left">
+    <div className="p-5 sm:p-6 rounded-[16px] border-3 border-border-ink bg-surface shadow-brutal-md space-y-4 text-left">
       {/* Dashboard Avatar Option */}
       <div className="space-y-1.5">
         <label className="font-label text-xs font-bold text-text-muted">Dashboard Greeting Avatar</label>
@@ -598,12 +597,11 @@ export default function AmazeOnboardingFlow({
       {/* Theme (first-run setup, owner review item 11): applies at once. */}
       <div className="space-y-1.5">
         <label className="font-label text-xs font-bold text-text-muted">Theme</label>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           {(
             [
               ["light", "Light", Sun],
               ["dark", "Dark", Moon],
-              ["night", "Night", MoonStar],
             ] as const
           ).map(([id, label, Icon]) => {
             const on = theme === id;
@@ -666,7 +664,7 @@ export default function AmazeOnboardingFlow({
   );
 
   const renderBottomNavCard = () => (
-    <div className="p-5 sm:p-6 rounded-[16px] border-[3px] border-border-ink bg-surface shadow-brutal-md space-y-3.5 text-left">
+    <div className="p-5 sm:p-6 rounded-[16px] border-3 border-border-ink bg-surface shadow-brutal-md space-y-3.5 text-left">
       {/* Live Dock Preview */}
       <div className="p-2.5 rounded-[12px] bg-background border-2 border-border-ink flex items-center justify-around">
         <div className="flex flex-col items-center gap-0.5 opacity-60">
@@ -731,7 +729,7 @@ export default function AmazeOnboardingFlow({
   );
 
   const renderNotificationsCard = () => (
-    <div className="p-5 sm:p-6 rounded-[16px] border-[3px] border-border-ink bg-surface shadow-brutal-md space-y-3 text-left">
+    <div className="p-5 sm:p-6 rounded-[16px] border-3 border-border-ink bg-surface shadow-brutal-md space-y-3 text-left">
       {[
         // Reminders are not live yet (they need a server change); say so
         // instead of promising them (owner review, 2026-11-28).
@@ -797,7 +795,7 @@ export default function AmazeOnboardingFlow({
   const renderInstallCard = () => {
     const showManualSteps = !canInstall && !isInstalled && isIosSafari();
     return (
-      <div className="p-5 sm:p-6 rounded-[16px] border-[3px] border-border-ink bg-surface shadow-brutal-md space-y-3 text-left">
+      <div className="p-5 sm:p-6 rounded-[16px] border-3 border-border-ink bg-surface shadow-brutal-md space-y-3 text-left">
         {[
           { title: "Full screen", desc: "Opens like an app, no browser bars", icon: Smartphone, soon: false },
           {
