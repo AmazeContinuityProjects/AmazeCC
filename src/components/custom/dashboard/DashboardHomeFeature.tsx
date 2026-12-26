@@ -4,6 +4,7 @@ import type { ComponentProps } from "react";
 import { useAtomValue } from "jotai";
 import { unifiedIdentityAtom, unifiedAcademicsAtom } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
+import LookSwitchCard from "../shared/LookSwitchCard";
 import SimplifiedHome from "../mobile/SimplifiedMobileHome";
 
 type SimplifiedHomeProps = ComponentProps<typeof SimplifiedHome>;
@@ -49,5 +50,10 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
         : props.attendanceData),
   };
 
-  return <SimplifiedHome {...enhancedProps} />;
+  return (
+    <>
+      <LookSwitchCard dismissible />
+      <SimplifiedHome {...enhancedProps} />
+    </>
+  );
 }

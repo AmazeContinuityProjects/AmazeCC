@@ -1,5 +1,6 @@
 "use client";
 
+import LookSwitchCard from "../shared/LookSwitchCard";
 import { syncEngine } from "@/lib/sync-engine";
 import { switchApiHost, hasBackupApi, getActiveApiUrl, BACKUP_API_URL, type ApiHostChoice } from "@/lib/fetch-utils";
 import { isUniccAllowed, subscribeUniccPermission, withdrawUniccPermission } from "@/lib/uniccPermission";
@@ -1437,6 +1438,7 @@ export default function ProfilePage({
   // 2. Appearance & Theme Section
   const renderPreferencesContent = () => (
     <div className="space-y-6">
+      <LookSwitchCard />
       {/* Theme & Layout Card */}
       <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5 space-y-5">
         <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">Theme & Display Mode</h3>
