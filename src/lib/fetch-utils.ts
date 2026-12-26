@@ -1,4 +1,4 @@
-import { getMountOrder, listMounts, preferMount, resetMountOrder } from "./apis/registry";
+import { listMounts, preferMount, resetMountOrder } from "./apis/registry";
 
 /**
  * Legacy API host compat layer.
@@ -12,10 +12,9 @@ export const BACKUP_API_URL = process.env.NEXT_PUBLIC_BACKUP_API_URL || "https:/
 
 export type ApiHostChoice = "default" | "backup" | "custom";
 
+/** The API in use. Never the public cache, which has only a few open lists. */
 function topMountBase(): string {
-  const mounts = listMounts();
-  const order = getMountOrder();
-  const top = mounts.find((m) => m.id === order[0]) ?? mounts[0];
+  const top = listMounts().find((m) => m.lib !== "cache");
   return (top?.baseUrl || PRIMARY_API_URL).replace(/\/+$/, "");
 }
 
