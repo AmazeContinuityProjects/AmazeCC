@@ -18,9 +18,7 @@ let currentQueue: ScheduledReminder[] = [];
  */
 const subscribers = new Set<(reminder: ScheduledReminder) => void>();
 
-export function subscribeReminders(
-  fn: (reminder: ScheduledReminder) => void
-): () => void {
+export function subscribeReminders(fn: (reminder: ScheduledReminder) => void): () => void {
   subscribers.add(fn);
   return () => {
     subscribers.delete(fn);
@@ -30,11 +28,7 @@ export function subscribeReminders(
 /**
  * Checks if a given timestamp falls within quiet hours (e.g. 22:00 to 07:00).
  */
-export function isInQuietHours(
-  timeMs: number,
-  startStr = "22:00",
-  endStr = "07:00"
-): boolean {
+export function isInQuietHours(timeMs: number, startStr = "22:00", endStr = "07:00"): boolean {
   const d = new Date(timeMs);
   const currentMinutes = d.getHours() * 60 + d.getMinutes();
 
@@ -55,11 +49,7 @@ export function isInQuietHours(
 /**
  * Builds a chronological queue of future reminder triggers from tasks and settings.
  */
-export function buildReminderQueue(
-  tasks: Task[],
-  settings?: Partial<Settings>,
-  now = Date.now()
-): ScheduledReminder[] {
+export function buildReminderQueue(tasks: Task[], settings?: Partial<Settings>, now = Date.now()): ScheduledReminder[] {
   const queue: ScheduledReminder[] = [];
   const quietEnabled = settings?.pushQuietHoursEnabled ?? false;
   const quietStart = settings?.pushQuietHoursStart || "22:00";
@@ -112,7 +102,7 @@ export function buildReminderQueue(
 export function startReminderScheduler(
   tasks: Task[],
   settings?: Partial<Settings>,
-  onNotify?: (reminder: ScheduledReminder) => void
+  onNotify?: (reminder: ScheduledReminder) => void,
 ) {
   if (typeof window === "undefined") return;
 
@@ -141,28 +131,9 @@ export function startReminderScheduler(
   }, safeDelay);
 }
 
-function deliverNotification(
-  reminder: ScheduledReminder,
-  onNotify?: (reminder: ScheduledReminder) => void
-) {
-  const title = `Task Reminder: ${reminder.taskTitle}`;
-  const body =
-    reminder.kind === "due_lead"
-      ? "This task is due shortly."
-      : "You set a reminder for this task.";
-
-  // Browser Web Notification
-  if (typeof window !== "undefined" && "Notification" in window) {
-    if (Notification.permission === "granted") {
-      try {
-        new Notification(title, {
-          body,
-          icon: "/icons/icon-192x192.png",
-        });
-      } catch {}
-    }
-  }
-
+function deliverNotification(reminder: ScheduledReminder, onNotify?: (reminder: ScheduledReminder) => void) {
+  // The notification itself comes from ReminderScheduler (server push, or local
+  // while the server does not send), so it is never shown twice.
   // App callback (e.g. for toast)
   onNotify?.(reminder);
   subscribers.forEach((fn) => {

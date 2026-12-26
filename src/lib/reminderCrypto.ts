@@ -11,6 +11,8 @@ export interface ReminderContent {
   body: string;
   url: string;
   tag: string;
+  /** Show it without a sound (Settings → Notifications). */
+  silent?: boolean;
 }
 
 // ── key storage (page + service worker) ──────────────────────────────

@@ -109,7 +109,7 @@ describe("exam schedule filter spacing", () => {
     const [html, filename, options] = downloadSpy.mock.calls[0];
     expect(filename).toBe("Exam_Schedule_FFCS");
     expect(options).toEqual(expect.objectContaining({ format: "png" }));
-    expect(html).toContain("Exam Schedule");
+    expect(html).toContain("Exams");
     expect(html).toContain("German Level I");
     expect(html).toContain("Mathematics");
     expect(html).toContain("BAGER101");
@@ -162,9 +162,20 @@ describe("exam schedule filter spacing", () => {
       fireEvent.click(modalTrigger);
     });
 
-    expect(screen.getByText("Download Exam Schedule")).toBeTruthy();
-    expect(screen.getByText("Choose an exam series and file format")).toBeTruthy();
+    expect(screen.getByText("Download exams")).toBeTruthy();
+    expect(screen.getByText("Pick the exams and the file type")).toBeTruthy();
     expect(screen.getByText("PDF (Schedule)")).toBeTruthy();
     expect(screen.getByText("PNG (Image)")).toBeTruthy();
+  });
+});
+
+describe("series order", () => {
+  it("puts the series with the next paper first and finished ones last", () => {
+    vi.useFakeTimers({ now: NOW });
+    const paper = (examDate: string) => [{ ...data.Schedule.CAT2[0], examDate }];
+    const Schedule = { FAT: paper("20-11-2026"), CAT1: paper("15-09-2026"), CAT2: paper("30-09-2026") };
+    render(<ExamSchedule data={{ ...data, Schedule }} handleScheduleFetch={vi.fn()} onBack={vi.fn()} />);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["CAT2", "FAT", "CAT1"]);
+    vi.useRealTimers();
   });
 });

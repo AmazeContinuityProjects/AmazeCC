@@ -65,7 +65,6 @@ export type Settings = {
   syncProfileData?: boolean;
   syncAdditionalData?: boolean;
   syncExcRegistration?: boolean;
-  syncMinorHonour?: boolean;
   syncCourseCompletion?: boolean;
   defaultSyncMode?: string;
   pinnedNavTabs?: string[];
@@ -95,6 +94,17 @@ export type Settings = {
   timetableDensityTouched?: boolean;
   interfaceChosen?: boolean;
 
+  /** Page the app opens on: a registry id from `START_PAGES`. Absent = Home. */
+  startPage?: string;
+  /** Home cards the student turned off (ids in `HOME_CARDS`). */
+  homeHidden?: string[];
+  /** Home's week strip and the calendar start on Sunday instead of Monday. */
+  weekStartsSunday?: boolean;
+  /** Class times as 14:00 instead of 2:00. */
+  clock24?: boolean;
+  /** Turn animations off even when the device allows them. */
+  reduceMotion?: boolean;
+
   // Push Notifications Settings & Feature Options
   pushNotificationsEnabled?: boolean;
   notifyLowAttendance?: boolean;
@@ -102,7 +112,13 @@ export type Settings = {
   /** Local alert when a sync drops a course below the target (ReminderScheduler). */
   notifyAttendanceDrop?: boolean;
   notifyExamAlerts?: boolean;
+  /** One notice each morning with the day's classes and what is due. */
+  notifyMorningSummary?: boolean;
+  /** 6, 7 or 8. */
+  morningSummaryHour?: number;
   notifyMessServing?: boolean;
+  /** Lunch and dinner menus, off until asked for. */
+  notifyMessMenu?: boolean;
   notifyAssignments?: boolean;
   notifyCirculars?: boolean;
   notifyHostelLeave?: boolean;
@@ -152,7 +168,6 @@ export const defaultSettings: Settings = {
   syncProfileData: true,
   syncAdditionalData: true,
   syncExcRegistration: true,
-  syncMinorHonour: true,
   syncCourseCompletion: true,
   defaultSyncMode: "quarterly",
   pinnedNavTabs: ["academics", "attendance"],
@@ -160,7 +175,7 @@ export const defaultSettings: Settings = {
   autoSyncInterval: "off",
   lowDataMode: false,
   soundEnabled: true,
-  smartMessFilter: false,
+  smartMessFilter: true,
   timetablePillStyle: "compact",
   timetableViewMode: "auto",
   timetableCellDensity: "full",
@@ -170,6 +185,8 @@ export const defaultSettings: Settings = {
   notifyLowAttendance: true,
   notifyClassReminders: true,
   notifyExamAlerts: true,
+  notifyMorningSummary: false,
+  morningSummaryHour: 7,
   notifyMessServing: true,
   notifyAssignments: true,
   notifyCirculars: true,

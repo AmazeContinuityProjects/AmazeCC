@@ -2,9 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { ChevronRight, Utensils } from "lucide-react";
-import { getTypedStorageItem } from "@/lib/storage";
-import { getAssetPath } from "@/lib/utils";
-import { getCurrentWeekOfMonth, getSmartMenuText } from "../hostel/MessDisplay";
+import { loadMessMenu, mealItems, mealNow, messMenuFile, type MessRow } from "@/lib/messMenu";
+import { useNowMinute } from "@/lib/useNow";
 
 /**
  * One line on Home for hostellers: the next meal and its first items
@@ -12,66 +11,29 @@ import { getCurrentWeekOfMonth, getSmartMenuText } from "../hostel/MessDisplay";
  * already caches on this device, falling back to the bundled copy; never
  * blocks Home and renders nothing if no menu is available.
  */
-const MEALS: Array<{ name: string; until: number }> = [
-  { name: "Breakfast", until: 10 },
-  { name: "Lunch", until: 15 },
-  { name: "Snacks", until: 18 },
-  { name: "Dinner", until: 22 },
-];
-
-function menuFile(hostelInfo: any): string {
-  const g = String(hostelInfo?.gender || "").toLowerCase() === "female" ? "W" : "M";
-  const t = String(hostelInfo?.messInfo || "").toUpperCase();
-  const k = t.startsWith("NON") ? "N" : t.startsWith("SPECIAL") ? "S" : "V";
-  return `VITC-${g}-${k}.json`;
-}
-
 export default function MessToday({ hostelInfo, onOpen }: { hostelInfo: any; onOpen: () => void }) {
-  const [line, setLine] = useState<{ meal: string; items: string } | null>(null);
+  // Home re-renders often, so this wakes once a minute and only here.
+  const minute = useNowMinute();
+  const [menu, setMenu] = useState<MessRow[]>([]);
+  const menuFile = messMenuFile(hostelInfo);
 
   useEffect(() => {
     let alive = true;
-    const file = menuFile(hostelInfo);
-    const pick = (list: any[]) => {
-      const now = new Date();
-      // After dinner (10 pm) the next meal is tomorrow's breakfast, and the
-      // line says so (critique: "Breakfast" late at night was ambiguous).
-      const lateNight = now.getHours() >= MEALS[3].until;
-      const forDay = new Date(now);
-      if (lateNight) forDay.setDate(forDay.getDate() + 1);
-      const day = forDay.toLocaleDateString("en-US", { weekday: "long" });
-      const row = list.find((r) => String(r?.Day) === day);
-      const meal = lateNight ? MEALS[0] : (MEALS.find((m) => now.getHours() < m.until) ?? MEALS[3]);
-      const raw = row?.[meal.name];
-      if (!raw) return;
-      const text = getSmartMenuText(String(raw), getCurrentWeekOfMonth(forDay));
-      const items = text
-        .split("\n")
-        .map((l) => l.replace(/^\d+\.\s*/, "").trim())
-        .filter(Boolean)
-        .slice(0, 2)
-        .join(" · ");
-      if (alive && items) setLine({ meal: lateNight ? `Tomorrow's ${meal.name.toLowerCase()}` : meal.name, items });
-    };
-    try {
-      const cached = getTypedStorageItem(file as any) as { list?: any[] } | null;
-      if (cached?.list?.length) {
-        pick(cached.list);
-        return () => {
-          alive = false;
-        };
-      }
-    } catch {}
-    fetch(getAssetPath(`/data/mess/${file}`))
-      .then((r) => r.json())
-      .then((d) => pick(d?.list ?? []))
-      .catch(() => {});
+    void loadMessMenu(menuFile).then((rows) => alive && setMenu(rows));
     return () => {
       alive = false;
     };
-  }, [hostelInfo]);
+  }, [menuFile]);
 
-  if (!line) return null;
+  const meal = mealNow(new Date(minute * 60_000));
+  const items = mealItems(menu, meal.day, meal.name);
+  if (!items) return null;
+  // Late at night the line says the breakfast is tomorrow's (critique: it was ambiguous).
+  const label = meal.tomorrow
+    ? `Tomorrow's ${meal.name.toLowerCase()}`
+    : meal.serving
+      ? `${meal.name}, now`
+      : meal.name;
   return (
     <button
       type="button"
@@ -82,8 +44,8 @@ export default function MessToday({ hostelInfo, onOpen }: { hostelInfo: any; onO
         <Utensils className="h-4 w-4" aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-label text-xs font-bold text-text-muted">Mess · {line.meal}</span>
-        <span className="block text-sm font-semibold leading-snug text-text-heading">{line.items}</span>
+        <span className="block font-label text-xs font-bold text-text-muted">Mess · {label}</span>
+        <span className="block text-sm font-semibold leading-snug text-text-heading">{items}</span>
       </span>
       <ChevronRight className="h-4 w-4 shrink-0 text-text-muted" aria-hidden />
     </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { libraryBook, searchLibrary } from "@/lib/libraries/account";
 import { plainErrorMessage } from "@/lib/plainError";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Loader2, Search, X } from "lucide-react";
@@ -21,22 +22,7 @@ import {
   type BookResult,
   type SearchIndex,
 } from "@/lib/libraries/koha";
-import {
-  
-  CHIP,
-  EMPTY_STATE,
-  
-  
-  LIST_ROW,
-  LIST_SHELL,
-  
-  SEG_ACTIVE,
-  
-  SEG_IDLE,
-  
-  
-  TONE_BADGE,
-} from "@/lib/libraries/ui";
+import { CHIP, EMPTY_STATE, LIST_ROW, LIST_SHELL, SEG_ACTIVE, SEG_IDLE, TONE_BADGE } from "@/lib/libraries/ui";
 import { type CSSProperties } from "react";
 
 interface CatalogSearchProps {
@@ -114,11 +100,17 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
           return;
         }
 
-        // /api/koha/** was retired to match Hono; the live catalog is gone.
-        setError("Live catalog search is no longer available.");
-        setBooks([]);
-        setTotal(0);
-        return;
+        const found = await searchLibrary(term, {
+          idx: index,
+          offset: off,
+          count: PAGE_SIZE,
+          signal: controller.signal,
+        });
+        if (controller.signal.aborted) return;
+        setBooks(found.books);
+        setTotal(found.total);
+        setOffset(off);
+        searchedRef.current?.(found.total, term);
       } catch (e: any) {
         if (controller.signal.aborted) return;
         setError(plainErrorMessage(e, "Could not reach the catalog."));
@@ -161,8 +153,7 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
           setDetail(DEMO_DETAILS[String(book.biblionumber)] || (book as BookDetail));
           return;
         }
-        setDetailError("Live catalog details are no longer available.");
-        return;
+        setDetail(book.biblionumber ? ((await libraryBook(book.biblionumber)) ?? book) : book);
       } catch (e: any) {
         setDetailError(plainErrorMessage(e, "Could not load details."));
       } finally {

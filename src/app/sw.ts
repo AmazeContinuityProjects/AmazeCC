@@ -200,19 +200,26 @@ self.addEventListener("push", function (event: any) {
     try {
       const data = event.data.json();
       // Encrypted reminder (lib/reminders.ts): only this device's key can
-      // read it. Without the key (site data cleared) show nothing rather
-      // than an unreadable notification.
+      // read it.
       if (data?.type === "amazecc-enc" && typeof data.c === "string") {
         event.waitUntil(
           (async () => {
+            // Without a readable reminder, still say something: browsers cut
+            // off sites that receive pushes and show nothing.
             const key = await readReminderKey();
-            if (!key) return;
-            const r = await decryptReminder(key, data.c);
+            const r = await (key ? decryptReminder(key, data.c) : Promise.reject()).catch(() => ({
+              title: "Open AmazeCC to set your reminders again",
+              body: "This device can no longer read the ones it had.",
+              url: "/",
+              tag: "renew",
+              silent: false,
+            }));
             await self.registration.showNotification(r.title, {
               body: r.body,
               icon: `${basePath}/brand/icon-primary-512.png`,
               badge: `${basePath}/brand/maskable-192.png`,
               tag: r.tag,
+              silent: r.silent === true,
               data: { url: `${basePath}${r.url}`, dateOfArrival: Date.now() },
             } as NotificationOptions);
           })().catch((e) => console.error("Reminder decrypt failed:", e)),

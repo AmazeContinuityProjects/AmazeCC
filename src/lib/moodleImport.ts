@@ -1,3 +1,4 @@
+import { moodleDue } from "./moodleDue";
 import { sanitizeCourseCode } from "./taskMatch";
 import { createTask, getTasks } from "./tasksStorage";
 import type { Task } from "@/types/tasks";
@@ -15,17 +16,10 @@ export interface MoodleAssignmentPreview {
 /**
  * Parses raw LMS / Moodle assignments and checks against existing tasks by `moodleUrl`.
  */
-export function previewMoodleImport(
-  assignments: any[],
-  existingTasks: Task[] = getTasks()
-): MoodleAssignmentPreview[] {
+export function previewMoodleImport(assignments: any[], existingTasks: Task[] = getTasks()): MoodleAssignmentPreview[] {
   if (!Array.isArray(assignments)) return [];
 
-  const existingUrls = new Set(
-    existingTasks
-      .map((t) => t.moodleUrl)
-      .filter((url): url is string => Boolean(url))
-  );
+  const existingUrls = new Set(existingTasks.map((t) => t.moodleUrl).filter((url): url is string => Boolean(url)));
 
   const previews: MoodleAssignmentPreview[] = [];
   const now = Date.now();
@@ -54,17 +48,9 @@ export function previewMoodleImport(
       courseCode = sanitizeCourseCode(item.courseName || item.courseCode || "");
     }
 
-    const rawDue = item.due || item.dueDate;
-    let dueDate: string | undefined;
-    let isPast = false;
-
-    if (rawDue) {
-      const d = new Date(rawDue);
-      if (!isNaN(d.getTime())) {
-        dueDate = d.toISOString();
-        isPast = d.getTime() < now;
-      }
-    }
+    const due = moodleDue(item);
+    const dueDate = due?.toISOString();
+    const isPast = Boolean(due && due.getTime() < now);
 
     const url = String(item.url || "");
     const alreadyImported = url ? existingUrls.has(url) : false;
@@ -86,9 +72,7 @@ export function previewMoodleImport(
 /**
  * Imports selected Moodle assignments as Digital Assignment tasks.
  */
-export function importMoodleTasks(
-  selected: MoodleAssignmentPreview[]
-): Task[] {
+export function importMoodleTasks(selected: MoodleAssignmentPreview[]): Task[] {
   let latestTasks = getTasks();
 
   for (const item of selected) {

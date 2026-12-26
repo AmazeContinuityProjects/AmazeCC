@@ -1,5 +1,6 @@
 "use client";
 
+import { formatSemesterName } from "@/lib/formatSemesterName";
 import { useMemo, useRef, useState, useCallback } from "react";
 import { buildExamIcs, isAndroid, saveIcs, type ExamPaper } from "@/lib/ics";
 import CalendarExportNote from "../shared/CalendarExportNote";
@@ -21,15 +22,7 @@ import { downloadExamSchedulePdf } from "@/lib/exportTimetable";
 import { generateExamScheduleHtml } from "@/lib/exportTimetableHtml";
 import { downloadHtmlImage } from "@/lib/imageDownload";
 import BottomSheet from "../shared/BottomSheet";
-import {
-  buildExamRows,
-  nextExamLabel,
-  prettyDate,
-  seatLabel,
-  seriesTone,
-  shortDate,
-  type ExamRow,
-} from "@/lib/examSchedule";
+import { buildExamRows, nextExamLabel, seatLabel, seriesTone, shortDate, type ExamRow } from "@/lib/examSchedule";
 import {
   PageShell,
   IconButton,
@@ -65,12 +58,15 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
   const { theme, resolvedTheme } = useTheme();
   const currentTheme = resolvedTheme || theme || "light";
 
-  const examTypes = useMemo(
-    () => (scheduleObj && typeof scheduleObj === "object" ? Object.keys(scheduleObj) : []),
-    [scheduleObj],
-  );
-
   const allRows = useMemo<ExamRow[]>(() => buildExamRows(scheduleObj), [scheduleObj]);
+
+  // The series with the next paper leads; finished series go last.
+  const examTypes = useMemo(() => {
+    const types = scheduleObj && typeof scheduleObj === "object" ? Object.keys(scheduleObj) : [];
+    const firstPaper = (type: string) =>
+      allRows.find((r) => r.examType === type && r.state !== "past")?.date?.getTime() ?? Number.MAX_SAFE_INTEGER;
+    return types.sort((a, b) => firstPaper(a) - firstPaper(b));
+  }, [scheduleObj, allRows]);
 
   const visibleRows = useMemo(
     () => (typeFilter === ALL_TYPES ? allRows : allRows.filter((r) => r.examType === typeFilter)),
@@ -206,8 +202,8 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
   const shellProps = {
     syncedOps: ["schedule"],
     eyebrow: "Academics",
-    title: "Exam Schedule",
-    subtitle: semester ? `Session ${semester}` : undefined,
+    title: "Exams",
+    subtitle: semester ? formatSemesterName(semester) : undefined,
     actions,
     onBack,
   };
@@ -236,9 +232,9 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
         <StatTile
           label="Next exam"
           tone={nextRow?.state === "today" ? "amber" : "emerald"}
-          badge={nextRow ? (nextRow.state === "today" ? "Today" : "Next") : undefined}
+          badge={nextRow?.state === "today" ? "Today" : undefined}
           value={nextExamLabel(nextRow)}
-          sub={nextRow ? `${nextRow.raw.courseCode} · ${prettyDate(nextRow.date)}` : "Nothing scheduled"}
+          sub={nextRow ? `${nextRow.raw.courseCode} · ${shortDate(nextRow.date)}` : "Nothing scheduled"}
         />
         <StatTile
           label="Exams left"
@@ -250,7 +246,7 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
               <span className="text-base sm:text-lg font-bold text-text-muted ml-1">of {allRows.length}</span>
             </>
           }
-          sub={`${examTypes.length} series`}
+          sub={examTypes.join(", ")}
         />
       </div>
 
@@ -312,15 +308,20 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
                       )}
                       <div className="min-w-0 flex-1">
                         <p
-                          className={`text-sm font-bold truncate font-outfit leading-tight ${
+                          className={`text-base font-bold font-outfit leading-tight ${
                             row.state === "past" ? "text-text-muted line-through" : "text-text-heading"
                           }`}
                         >
                           {subj.courseTitle || subj.courseCode}
                         </p>
-                        <p className="text-xs text-text-muted font-medium mt-1 truncate">
-                          {subj.courseCode} · {shortDate(row.date)} · {subj.examSession || "TBA"} ·{" "}
-                          {subj.venue === "-" ? "TBA" : subj.venue}
+                        <p className="text-sm text-text-muted mt-1">
+                          {subj.courseCode} · {shortDate(row.date)} ·{" "}
+                          {String(subj.examTime || "")
+                            .split("-")[0]
+                            .trim() ||
+                            subj.examSession ||
+                            "Time not set"}{" "}
+                          · {!subj.venue || subj.venue === "-" ? "Room not set" : subj.venue}
                         </p>
                       </div>
                       {/* Only "today" needs calling out — the tick and the
@@ -349,25 +350,31 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
                           <div className="px-4 pb-4 pt-2 space-y-2.5 border-t border-border-ink mt-1.5">
                             <div className="grid grid-cols-2 gap-3.5">
                               {[
-                                { label: "Date", value: subj.examDate || "TBA" },
-                                { label: "Exam Time", value: subj.examTime || "TBA" },
-                                { label: "Session", value: subj.examSession || "TBA" },
-                                { label: "Reporting", value: subj.reportingTime || "TBA" },
-                                { label: "Venue", value: subj.venue === "-" ? "TBA" : subj.venue || "TBA" },
-                                { label: "Slot", value: subj.slot === "-" ? "TBA" : subj.slot || "TBA" },
+                                { label: "Date", value: subj.examDate || "Not given yet" },
+                                { label: "Time", value: subj.examTime || "Not given yet" },
+                                { label: "Session", value: subj.examSession || "Not given yet" },
+                                { label: "Reporting", value: subj.reportingTime || "Not given yet" },
+                                {
+                                  label: "Venue",
+                                  value: subj.venue === "-" ? "Not given yet" : subj.venue || "Not given yet",
+                                },
+                                {
+                                  label: "Slot",
+                                  value: subj.slot === "-" ? "Not given yet" : subj.slot || "Not given yet",
+                                },
                               ].map((field) => (
                                 <div key={field.label} className="min-w-0">
-                                  <p className="font-label text-xs font-bold text-text-muted">{field.label}</p>
-                                  <p className="text-[12.5px] font-bold text-text-primary truncate mt-0.5">
-                                    {field.value}
-                                  </p>
+                                  <p className="text-sm text-text-muted">{field.label}</p>
+                                  <p className="text-base font-bold text-text-primary mt-0.5">{field.value}</p>
                                 </div>
                               ))}
                             </div>
                             <div className="flex items-center justify-between gap-3 min-w-0 pt-1.5">
-                              <p className="font-label text-xs font-bold text-text-muted shrink-0">Seat</p>
-                              <p className="text-[12.5px] font-bold text-text-primary truncate">
-                                Loc: {seatLabel(subj) || "TBA"} · No: {subj.seatNo || "TBA"}
+                              <p className="text-sm text-text-muted shrink-0">Seat</p>
+                              <p className="text-base font-bold text-text-primary">
+                                {[seatLabel(subj), subj.seatNo && subj.seatNo !== "-" ? `No. ${subj.seatNo}` : ""]
+                                  .filter(Boolean)
+                                  .join(" · ") || "Not given yet"}
                               </p>
                             </div>
                           </div>
@@ -445,8 +452,8 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
           onClose={() => setShowDownloadModal(false)}
           overlayId="download-exam-modal"
           maxWidth="max-w-md"
-          title="Download Exam Schedule"
-          subtitle="Choose an exam series and file format"
+          title="Download exams"
+          subtitle="Pick the exams and the file type"
           icon={<Download className="w-5 h-5 text-primary" />}
         >
           <div className="p-4 space-y-4">

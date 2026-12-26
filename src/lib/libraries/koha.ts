@@ -63,6 +63,15 @@ export interface PatronPage {
   alerts?: string[];
 }
 
+/** A book the student has now (from the API). */
+export interface Loan {
+  title: string;
+  author?: string;
+  /** "2027-01-05", or "" when the library's date could not be read. */
+  due: string;
+  dueText?: string;
+}
+
 export interface PatronPages {
   charges?: PatronPage;
   checkouts?: PatronPage;
@@ -169,8 +178,7 @@ export function parseLocation(loc?: string): ParsedLocation {
   }
 
   // "FLR 3" — the floor indicator came first, so re-read the token after it
-  const nextAfterFloor =
-    floorIdx >= 0 && floorIdx + 1 < parts.length ? parts[floorIdx + 1].toUpperCase() : "";
+  const nextAfterFloor = floorIdx >= 0 && floorIdx + 1 < parts.length ? parts[floorIdx + 1].toUpperCase() : "";
   if (!floor && nextAfterFloor) {
     if (/^\d+$/.test(nextAfterFloor)) floor = nextAfterFloor;
     else floor = ROMAN_MAP[nextAfterFloor] || "";
@@ -230,9 +238,7 @@ export function dedupeBooks(books: BookResult[] = []): BookResult[] {
   const seen = new Set<string>();
   const out: BookResult[] = [];
   for (const b of books) {
-    const key =
-      b.isbn ||
-      `${(b.title || "").toLowerCase().trim()}|${(b.author || "").toLowerCase().trim()}`;
+    const key = b.isbn || `${(b.title || "").toLowerCase().trim()}|${(b.author || "").toLowerCase().trim()}`;
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(b);
@@ -257,7 +263,10 @@ export function totalPages(total: number, pageSize = PAGE_SIZE): number {
 /** "kw,wrdl: algorithms" -> "algorithms" */
 export function stripSearchPrefix(value?: string): string {
   if (!value) return "";
-  return value.replace(/kw\s*,\s*wrdl\s*:\s*/i, "").replace(/^[\s,:-]+/, "").trim();
+  return value
+    .replace(/kw\s*,\s*wrdl\s*:\s*/i, "")
+    .replace(/^[\s,:-]+/, "")
+    .trim();
 }
 
 /** "Check-in date: 2026-01-02" -> "2026-01-02" */
@@ -302,7 +311,15 @@ export function computeDuesTotals(page?: PatronPage): DuesTotals {
 
 export function hasPatronData(pages?: PatronPages | null): boolean {
   if (!pages) return false;
-  return Object.values(pages).some(
-    (p) => (p?.tables?.length || 0) > 0 || (p?.alerts?.length || 0) > 0
-  );
+  return Object.values(pages).some((p) => (p?.tables?.length || 0) > 0 || (p?.alerts?.length || 0) > 0);
+}
+
+/** What is owed and how many books are late, from VTOP's library dues. */
+export function vtopDues(data: LibraryDueResponse | null | undefined): { owed: number; late: number } | null {
+  if (!data) return null;
+  const books = data.books ?? [];
+  return {
+    owed: books.reduce((sum, b) => sum + num(b.dueAmount), 0),
+    late: books.filter((b) => num(b.daysOverdue) > 0).length,
+  };
 }

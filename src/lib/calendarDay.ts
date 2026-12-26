@@ -1062,10 +1062,10 @@ export function monthLabel(monthIndex: number, year: number, short = false): str
 /** Monday-first weekday header, matching both the grid and `slotMap`. */
 export const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
-/** Number of Monday-first blanks before the 1st. */
-export function leadingBlanks(year: number, monthIndex: number): number {
+/** Number of blanks before the 1st, for a Monday-first (or Sunday-first) grid. */
+export function leadingBlanks(year: number, monthIndex: number, startSunday = false): number {
   const jsDay = new Date(year, monthIndex, 1).getDay(); // 0 = Sun
-  return (jsDay + 6) % 7;
+  return startSunday ? jsDay : (jsDay + 6) % 7;
 }
 
 // ---------------------------------------------------------------------------
