@@ -21,7 +21,6 @@ interface SimplifiedAcademicsPageProps {
   attendanceData?: any;
   loginToVTOP?: any;
   setActiveSubTab?: (subTab: string) => void;
-  decimalValues?: boolean;
   onSelectCourse?: (courseCode: string) => void;
 }
 
@@ -77,13 +76,10 @@ const getCourseCredits = (course: any) => {
   return credits > 0 ? credits : -1;
 };
 
-const formatUpToTwoDecimals = (num: number, padDecimals = false): string => {
+/** Marks keep the digits VTOP gives; the decimal setting is for attendance. */
+const formatUpToTwoDecimals = (num: number): string => {
   if (!Number.isFinite(num)) return "0";
-  const rounded = Math.round(num * 100) / 100;
-  if (padDecimals) {
-    return rounded.toFixed(2);
-  }
-  return Number(rounded.toFixed(2)).toString();
+  return (Math.round(num * 100) / 100).toString();
 };
 
 interface GrandWeightageResult {
@@ -96,7 +92,7 @@ interface GrandWeightageResult {
   displayMax: string;
 }
 
-const calculateGrandWeightage = (course: any, decimalValues = false): GrandWeightageResult => {
+const calculateGrandWeightage = (course: any): GrandWeightageResult => {
   const isEmbedded = Boolean(course.theory && course.lab);
   const theoryAssessments = course.theory?.assessments || [];
   const labAssessments = course.lab?.assessments || [];
@@ -148,8 +144,8 @@ const calculateGrandWeightage = (course: any, decimalValues = false): GrandWeigh
       percentage,
       hasAssessments: true,
       isEmbedded: true,
-      displayScore: formatUpToTwoDecimals(scored, decimalValues),
-      displayMax: maxWeight > 0 ? formatUpToTwoDecimals(maxWeight, decimalValues) : "0",
+      displayScore: formatUpToTwoDecimals(scored),
+      displayMax: maxWeight > 0 ? formatUpToTwoDecimals(maxWeight) : "0",
     };
   }
 
@@ -170,8 +166,8 @@ const calculateGrandWeightage = (course: any, decimalValues = false): GrandWeigh
     percentage,
     hasAssessments: true,
     isEmbedded: false,
-    displayScore: formatUpToTwoDecimals(scored, decimalValues),
-    displayMax: maxWeight > 0 ? formatUpToTwoDecimals(maxWeight, decimalValues) : "0",
+    displayScore: formatUpToTwoDecimals(scored),
+    displayMax: maxWeight > 0 ? formatUpToTwoDecimals(maxWeight) : "0",
   };
 };
 
@@ -208,7 +204,6 @@ export default function SimplifiedAcademicsPage({
   pastSemesterData,
   attendanceData,
   setActiveSubTab,
-  decimalValues = false,
   onSelectCourse,
 }: SimplifiedAcademicsPageProps) {
   const [searchTerm, setSearchTerm] = useState("");
@@ -581,7 +576,7 @@ export default function SimplifiedAcademicsPage({
     const displayCode = norm.baseCode || norm.code || course.courseCode;
     const displayTitle = norm.title || course.courseTitle;
 
-    const grandWeightage = calculateGrandWeightage(course, decimalValues);
+    const grandWeightage = calculateGrandWeightage(course);
 
     return (
       <div
@@ -642,7 +637,7 @@ export default function SimplifiedAcademicsPage({
                   </p>
                   {grandWeightage.percentage !== null && grandWeightage.maxWeight !== 100 ? (
                     <p data-private="marks" className="mt-1 text-xs text-text-muted tabular-nums">
-                      {formatUpToTwoDecimals(grandWeightage.percentage, decimalValues)}%
+                      {formatUpToTwoDecimals(grandWeightage.percentage)}%
                     </p>
                   ) : null}
                 </div>

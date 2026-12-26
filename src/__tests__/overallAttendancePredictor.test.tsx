@@ -49,17 +49,17 @@ describe("Skip predictor modes", () => {
       .find((b) => /FRI/.test(b.textContent ?? "") && /11/.test(b.textContent ?? ""));
     fireEvent.click(friday!);
     const projected = () => screen.getByText("Projected").nextElementSibling.textContent;
-    expect(projected()).toBe("66.67%");
+    expect(projected()).toBe("66%");
 
     fireEvent.click(countMode());
     const input = screen.getByRole("textbox", { name: /upcoming classes to skip/i });
     const countProjected = () => screen.getByText("Predicted attendance").nextElementSibling.textContent;
     expect(screen.getByRole("button", { name: "Course" }).textContent).toContain("TEST101");
-    expect(screen.getByText("Current attendance").nextElementSibling.textContent).toBe("70.00%");
+    expect(screen.getByText("Current attendance").nextElementSibling.textContent).toBe("70%");
     expect(screen.getByText("Remaining classes").nextElementSibling.textContent).toBe("2");
-    expect(countProjected()).toBe("75.00%");
+    expect(countProjected()).toBe("75%");
     fireEvent.change(input, { target: { value: "1" } });
-    expect(countProjected()).toBe("66.67%");
+    expect(countProjected()).toBe("66%");
     expect(screen.getByText(/attend 5 class sessions/i)).toBeDefined();
     fireEvent.change(input, { target: { value: "3" } });
     expect(screen.getByRole("alert").textContent).toMatch(/only 2 classes remain/i);
@@ -68,9 +68,9 @@ describe("Skip predictor modes", () => {
     expect(screen.getByRole("alert").textContent).toMatch(/whole number/i);
     fireEvent.change(input, { target: { value: "2" } });
     fireEvent.click(dateMode());
-    expect(projected()).toBe("66.67%");
+    expect(projected()).toBe("66%");
     fireEvent.click(countMode());
-    expect(countProjected()).toBe("58.33%");
+    expect(countProjected()).toBe("58%");
     await act(async () => unmount());
   });
 

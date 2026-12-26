@@ -1,5 +1,6 @@
 "use client";
 
+import { searchLibrary } from "@/lib/libraries/account";
 import React, { useState, useEffect, useRef, useMemo, useDeferredValue, useCallback } from "react";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { AnimatePresence, m } from "framer-motion";
@@ -254,9 +255,23 @@ export function CommandPalette({ isOpen, onClose, commands, demoMode = false }: 
       return () => clearTimeout(timer);
     }
 
-    // /api/koha/** was retired to match Hono; no live catalog to search.
-    setKohaBooks([]);
-    setKohaLoading(false);
+    // Waits for a pause in typing, so each letter is not its own search.
+    const controller = new AbortController();
+    const done = (books: any[]) => {
+      if (controller.signal.aborted) return;
+      setKohaBooks(books);
+      setKohaLoading(false);
+    };
+    const timer = setTimeout(() => {
+      searchLibrary(searchTerm, { count: 10, signal: controller.signal }).then(
+        (found) => done(found.books),
+        () => done([]),
+      );
+    }, 350);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [deferredQuery, isOpen, demoMode]);
 
   // Dynamic Koha command items
@@ -264,13 +279,18 @@ export function CommandPalette({ isOpen, onClose, commands, demoMode = false }: 
     return kohaBooks.map((b, i) => ({
       id: `koha-dynamic-${i}`,
       label: b.title || "Book Title",
-      description: `${b.author || "Author"} · ${b.availability || "Status"}`,
+      description: [b.author, b.availability || b.publisher].filter(Boolean).join(" · "),
       icon: "📖",
       category: "Koha Library Catalog",
       rightSlot: undefined,
       detail: undefined,
       subpage: undefined,
-      onSelect: () => window.open("http://opac.vit.ac.in", "_blank"),
+      onSelect: () =>
+        window.open(
+          `https://webopaccc.vit.ac.in/cgi-bin/koha/opac-detail.pl?biblionumber=${encodeURIComponent(b.biblionumber ?? "")}`,
+          "_blank",
+          "noopener",
+        ),
     }));
   }, [kohaBooks]);
 

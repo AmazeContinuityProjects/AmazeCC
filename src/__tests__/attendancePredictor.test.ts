@@ -9,7 +9,6 @@ import {
   courseMeetsOn,
   dayKey,
   effectiveWeekday,
-  formatPct,
   gridCeiling,
   isLabCourse,
   isProjectableCourse,
@@ -613,17 +612,6 @@ describe("summarise", () => {
     expect(s.currentPct).toBe(0);
     expect(s.predictedPct).toBe(0);
     expect(s.totalCourses).toBe(0);
-  });
-});
-
-describe("formatPct", () => {
-  it("gives two decimals by default, as the screen promises", () => {
-    expect(formatPct(87.4567)).toBe("87.46");
-    expect(formatPct(87.4567, true)).toBe("87.46");
-  });
-
-  it("drops to one when the app-wide setting says so", () => {
-    expect(formatPct(87.4567, false)).toBe("87.5");
   });
 });
 

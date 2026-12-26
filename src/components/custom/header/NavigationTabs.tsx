@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPercent } from "@/lib/percent";
 import { takeResyncRequest } from "@/lib/storageRepair";
 import { totalCreditsEarned } from "@/lib/credits";
 
@@ -471,7 +472,7 @@ function NavigationTabs({
   const formatAttendancePercentage = (value: unknown) => {
     const numeric = Number(value);
     if (value == null || value === "" || !Number.isFinite(numeric) || numeric < 0) return undefined;
-    return `${numeric.toFixed(settings.decimalValues ? 1 : 0)}%`;
+    return `${formatPercent(numeric, settings.decimalValues)}%`;
   };
   const normalizedOverallAttendance =
     settings.attendancePercentageOrString === "percentage"

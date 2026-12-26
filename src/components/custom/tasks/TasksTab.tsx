@@ -1,9 +1,11 @@
 "use client";
 
+import { playChime } from "@/lib/sound";
 import { useState, useEffect, useMemo } from "react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { Plus, Download, Clock, AlertCircle, CheckCircle2 } from "lucide-react";
 import { tasksAtom } from "@/store/dataAtoms";
+import { settingsAtom } from "@/store/settingsAtoms";
 import { tasksQuickAddRequestAtom } from "@/store/uiAtoms";
 import {
   getTasks,
@@ -128,6 +130,11 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
   }, [quickAddRequest, setQuickAddRequest]);
 
   // Handlers
+  const settings = useAtomValue(settingsAtom);
+  const chime = () => {
+    if (settings?.soundEnabled !== false) playChime();
+  };
+
   const taskProperties = (task: Partial<Task>) => ({
     task_kind: task.kind,
     status: task.status,
@@ -148,6 +155,7 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
 
   const handleUpdateTask = (draft: Partial<Task> & { title: string }) => {
     if (!draft.id) return;
+    if (draft.status === "done" && tasks.find((t) => t.id === draft.id)?.status !== "done") chime();
     const updated = updateTask(draft.id, draft);
     setTasks(updated);
     if (posthogConfigured) {
@@ -160,6 +168,7 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
     const updated = cycleTaskStatus(id);
     setTasks(updated);
     const task = updated.find((candidate) => candidate.id === id);
+    if (task?.status === "done") chime();
     if (task && posthogConfigured) {
       posthog.capture("task_status_changed", { status: task.status });
       posthogTaskLogger.info("task status changed", { status: task.status });

@@ -1,4 +1,5 @@
 "use client";
+import { formatPercent } from "@/lib/percent";
 import { plainErrorMessage } from "@/lib/plainError";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { downloadCourseMaterialProxy } from "@/lib/courseMaterials";
@@ -152,6 +153,7 @@ export default function CourseDetailSubpage({
   loginToVTOP,
   setActiveSubTab,
   calendars,
+  decimalValues,
   isDayscholarWithBus,
   selectedCode,
   initialTab,
@@ -1478,7 +1480,7 @@ export default function CourseDetailSubpage({
       return {
         id: badge.toLowerCase(),
         title: "Attendance",
-        headline: total > 0 ? `${Number(pct.toFixed(1))}%` : "—",
+        headline: total > 0 ? `${formatPercent(pct, decimalValues)}%` : "—",
         subline:
           total > 0 ? `${attended}/${total}${item?.slotVenue ? ` · ${item.slotVenue}` : ""}` : "No attendance data",
         badge,
@@ -1827,7 +1829,7 @@ export default function CourseDetailSubpage({
           data-private="attendance"
           className={`text-base font-bold font-outfit tracking-tight leading-none ${TONE_TEXT[ATT_TONE[d.status] ?? "zinc"]}`}
         >
-          {d.total > 0 ? `${Number(d.pct.toFixed(1))}%` : "—"}
+          {d.total > 0 ? `${formatPercent(d.pct, decimalValues)}%` : "—"}
         </span>
         <ChevronRight className="w-4 h-4 text-text-muted" />
       </div>
@@ -1853,7 +1855,7 @@ export default function CourseDetailSubpage({
     <div className="grid grid-cols-2 gap-3 sm:gap-4">
       <StatTile
         label="Attendance"
-        value={d.total > 0 ? `${Number(d.pct.toFixed(1))}%` : "—"}
+        value={d.total > 0 ? `${formatPercent(d.pct, decimalValues)}%` : "—"}
         badge={<span data-private="attendance">{d.status}</span>}
         tone={ATT_TONE[d.status] ?? "zinc"}
         privacyCategory="attendance"

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPercent } from "@/lib/percent";
 import { totalCreditsEarned } from "@/lib/credits";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import { lastInstructionalDay, type ExamPaper, type SemesterDay } from "@/lib/ics";
@@ -986,7 +987,7 @@ export default function SimplifiedMobileHome({
       id: "attendance",
       label: "Attendance",
       value:
-        overallAttendance.total > 0 ? `${overallAttendance.percentage.toFixed(settings?.decimalValues ? 1 : 0)}%` : "—",
+        overallAttendance.total > 0 ? `${formatPercent(overallAttendance.percentage, settings?.decimalValues)}%` : "—",
       sub: (
         <span data-private="attendance">
           {overallAttendance.total > 0 ? (

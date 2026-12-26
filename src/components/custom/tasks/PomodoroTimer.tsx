@@ -1,5 +1,6 @@
 "use client";
 
+import { playChime } from "@/lib/sound";
 import { useState, useEffect, useCallback } from "react";
 import { useAtom } from "jotai";
 import { Play, Pause, RotateCcw, SkipForward } from "lucide-react";
@@ -41,22 +42,8 @@ export default function PomodoroTimer({
   const [startedAt, setStartedAt] = useState<string | null>(null);
 
   // Sound chime
-  const playChime = useCallback(() => {
-    if (!settings?.soundEnabled) return;
-    try {
-      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
-      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.3); // A5
-      gain.gain.setValueAtTime(0.2, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.6);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.6);
-    } catch {}
+  const chime = useCallback(() => {
+    if (settings?.soundEnabled !== false) playChime();
   }, [settings?.soundEnabled]);
 
   const taskId = task?.id || null;
@@ -69,7 +56,7 @@ export default function PomodoroTimer({
         setTimeLeft((prev) => prev - 1);
       }, 1000);
     } else if (isRunning && timeLeft <= 0) {
-      playChime();
+      chime();
       if (phase === "focus") {
         if (currentRound < totalRounds) {
           setPhase("break");
@@ -105,7 +92,7 @@ export default function PomodoroTimer({
     totalRounds,
     focusMinutes,
     breakMinutes,
-    playChime,
+    chime,
     startedAt,
     taskId,
     onSessionComplete,
@@ -128,7 +115,7 @@ export default function PomodoroTimer({
   };
 
   const handleSkip = () => {
-    playChime();
+    chime();
     if (phase === "focus") {
       if (currentRound < totalRounds) {
         setPhase("break");

@@ -1,4 +1,5 @@
 "use client";
+import { formatPercent } from "@/lib/percent";
 import { cn } from "@/lib/utils";
 import SelectField from "../shared/primitives/SelectField";
 import { assignCourseAccents, courseAccent } from "@/lib/courseColors";
@@ -18,7 +19,6 @@ import {
   courseLockDate,
   courseMeetingDates,
   dayKey,
-  formatPct,
   gridCeiling,
   isLabCourse,
   isProjectableCourse,
@@ -126,7 +126,7 @@ export default function OverallAttendancePredictor({
   impDates = {},
   isDayscholarWithBus = false,
   onBack,
-  decimalValues = true,
+  decimalValues = false,
 }: OverallAttendancePredictorProps) {
   const setSettings = useSetAtom(settingsAtom);
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
@@ -807,7 +807,7 @@ export default function OverallAttendancePredictor({
                               : "text-danger-foreground"
                           }`}
                         >
-                          {formatPct(course.predictedPct, decimalValues)}%
+                          {formatPercent(course.predictedPct, decimalValues)}%
                         </span>
                         <ChevronRight
                           className={`h-4 w-4 shrink-0 text-text-muted transition-transform duration-200 ${expanded ? "rotate-90" : ""}`}
@@ -982,8 +982,8 @@ export default function OverallAttendancePredictor({
           "Skip N classes"
         ) : (
           <>
-            Projected <span data-private="attendance">{formatPct(overallStats.predictedPct, decimalValues)}%</span> ·
-            target {targetThreshold}%
+            Projected <span data-private="attendance">{formatPercent(overallStats.predictedPct, decimalValues)}%</span>{" "}
+            · target {targetThreshold}%
           </>
         )
       }
@@ -1019,8 +1019,8 @@ export default function OverallAttendancePredictor({
           {[
             {
               label: "Projected",
-              value: `${formatPct(overallStats.predictedPct, decimalValues)}%`,
-              sub: `now ${formatPct(overallStats.currentPct, decimalValues)}%`,
+              value: `${formatPercent(overallStats.predictedPct, decimalValues)}%`,
+              sub: `now ${formatPercent(overallStats.currentPct, decimalValues)}%`,
               tone: overallStats.predictedPct >= targetThreshold ? "text-success-foreground" : "text-danger-foreground",
             },
             {
@@ -1165,13 +1165,13 @@ export default function OverallAttendancePredictor({
               <div>
                 <dt>Current attendance</dt>
                 <dd className="font-bold" data-private="attendance">
-                  {formatPct(countCourse.currentPct, decimalValues)}%
+                  {formatPercent(countCourse.currentPct, decimalValues)}%
                 </dd>
               </div>
               <div>
                 <dt>Predicted attendance</dt>
                 <dd className="font-bold" data-private="attendance">
-                  {countInputError ? "—" : `${formatPct(countCourse.predictedPct, decimalValues)}%`}
+                  {countInputError ? "—" : `${formatPercent(countCourse.predictedPct, decimalValues)}%`}
                 </dd>
               </div>
               <div>

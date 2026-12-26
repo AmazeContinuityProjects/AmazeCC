@@ -601,11 +601,6 @@ export function summarise(courses: readonly ScheduleResult[], threshold: number)
   };
 }
 
-/** Two decimal places, or one when the app-wide setting says so. */
-export function formatPct(value: number, decimals = true): string {
-  return decimals ? value.toFixed(2) : value.toFixed(1);
-}
-
 /**
  * `summarise` for the predictor screen's rows, which carry the projector's
  * numbers under UI names (currentAttended / currentTotal / futureClasses).

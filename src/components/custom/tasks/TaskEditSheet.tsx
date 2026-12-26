@@ -127,6 +127,11 @@ export default function TaskEditSheet({
     }
   }
 
+  // Asked here, where the reason is clear, never when the app opens.
+  const askToNotify = () => {
+    if ("Notification" in window && Notification.permission === "default") void Notification.requestPermission();
+  };
+
   // Quick reminder offsets
   const addLeadReminder = (minutesBefore: number) => {
     if (!dueDate) return;
@@ -135,6 +140,7 @@ export default function TaskEditSheet({
     const remTime = new Date(dueTime - minutesBefore * 60 * 1000).toISOString();
     if (!reminders.includes(remTime)) {
       setReminders([...reminders, remTime].sort());
+      askToNotify();
     }
   };
 
@@ -144,6 +150,7 @@ export default function TaskEditSheet({
     if (iso && !reminders.includes(iso)) {
       setReminders([...reminders, iso].sort());
       setCustomReminder("");
+      askToNotify();
     }
   };
 

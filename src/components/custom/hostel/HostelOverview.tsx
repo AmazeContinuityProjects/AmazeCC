@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getTypedStorageItem } from "@/lib/storage";
-import { getAssetPath } from "@/lib/utils";
-import { getCurrentWeekOfMonth, getSmartMenuText } from "./MessDisplay";
+import { loadMessMenu, mealLines, mealNow, messMenuFile, type MessRow } from "@/lib/messMenu";
+import { useNow } from "@/lib/useNow";
 import { BedDouble, CalendarDays, ChevronRight, DoorOpen, ExternalLink, Layers, Shirt, Utensils } from "lucide-react";
 import { KeyValue, ListRowText, ListShell, SectionHeader, TitleBlock } from "../shared/primitives";
 import { LIST_ROW, TONE_ICON_TILE } from "@/lib/uiTokens";
@@ -16,74 +15,20 @@ interface HostelOverviewProps {
 }
 
 export default function HostelOverview({ hostelData, setHostelActiveSubTab }: HostelOverviewProps) {
-  const [activeMeal, setActiveMeal] = useState({ name: "Breakfast", time: "7:30 AM - 9:00 AM" });
-  const [menuItems, setMenuItems] = useState<string>("");
-  const [nextMealCountdown, setNextMealCountdown] = useState<string>("");
-
-  const getActiveMealDetails = () => {
-    const now = new Date();
-    const hour = now.getHours();
-    const minute = now.getMinutes();
-    const totalMinutes = hour * 60 + minute;
-
-    // Breakfast: 7:30 AM (450) - 9:00 AM (540)
-    // Lunch: 12:30 PM (750) - 2:00 PM (840)
-    // Snacks: 4:30 PM (990) - 5:30 PM (1050)
-    // Dinner: 7:30 PM (1170) - 9:00 PM (1260)
-
-    if (totalMinutes < 540) {
-      const diff = 540 - totalMinutes;
-      setNextMealCountdown(`Breakfast ends in ${Math.floor(diff / 60)}h ${diff % 60}m`);
-      return { name: "Breakfast", time: "7:30 AM - 9:00 AM" };
-    } else if (totalMinutes < 840) {
-      const diff = 840 - totalMinutes;
-      setNextMealCountdown(`Lunch ends in ${Math.floor(diff / 60)}h ${diff % 60}m`);
-      return { name: "Lunch", time: "12:30 PM - 2:00 PM" };
-    } else if (totalMinutes < 1050) {
-      const diff = 1050 - totalMinutes;
-      setNextMealCountdown(`Snacks ends in ${Math.floor(diff / 60)}h ${diff % 60}m`);
-      return { name: "Snacks", time: "4:30 PM - 5:30 PM" };
-    } else if (totalMinutes < 1260) {
-      const diff = 1260 - totalMinutes;
-      setNextMealCountdown(`Dinner ends in ${Math.floor(diff / 60)}h ${diff % 60}m`);
-      return { name: "Dinner", time: "7:30 PM - 9:00 PM" };
-    } else {
-      setNextMealCountdown("Kitchen is closed. Reopens at 7:30 AM");
-      return { name: "Breakfast", time: "Tomorrow 7:30 AM" };
-    }
-  };
+  const now = useNow();
+  const [menu, setMenu] = useState<MessRow[]>([]);
+  const menuFile = messMenuFile(hostelData?.hostelInfo);
 
   useEffect(() => {
-    const meal = getActiveMealDetails();
-    setActiveMeal(meal);
+    let alive = true;
+    void loadMessMenu(menuFile).then((rows) => alive && setMenu(rows));
+    return () => {
+      alive = false;
+    };
+  }, [menuFile]);
 
-    try {
-      const isFemale = hostelData.hostelInfo?.gender?.toLowerCase() === "female";
-      const genderLetter = isFemale ? "W" : "M";
-      const rawType = hostelData.hostelInfo?.messInfo?.toUpperCase() || "VEG";
-      const typeLetter = rawType.includes("NON") ? "N" : rawType.includes("SPECIAL") ? "S" : "V";
-
-      const fileName = `VITC-${genderLetter}-${typeLetter}.json`;
-      const pick = (list: any[]) => {
-        const weekday = new Date().toLocaleDateString("en-US", { weekday: "long" });
-        const todayMenu = list.find((day: any) => day.Day === weekday);
-        const raw = todayMenu?.[meal.name];
-        if (raw) setMenuItems(getSmartMenuText(String(raw), getCurrentWeekOfMonth(new Date())));
-      };
-      const cached = getTypedStorageItem(fileName) as { list?: any[] } | null;
-      if (cached?.list?.length) {
-        pick(cached.list);
-      } else {
-        // Nothing cached yet (first visit, demo): use the bundled copy, like Home.
-        fetch(getAssetPath(`/data/mess/${fileName}`))
-          .then((r) => r.json())
-          .then((d) => pick(d?.list ?? []))
-          .catch(() => {});
-      }
-    } catch (e) {
-      console.warn("Failed to load cached mess data:", e);
-    }
-  }, [hostelData]);
+  const meal = mealNow(now);
+  const menuLines = mealLines(menu, meal.day, meal.name);
 
   // Extract hostel profile info
   const info = hostelData?.hostelInfo || {};
@@ -102,7 +47,6 @@ export default function HostelOverview({ hostelData, setHostelActiveSubTab }: Ho
     }
     return new Date(dateStr);
   };
-  const now = new Date();
   const activeLeaves = leaveHistory.filter((leave: any) => {
     const from = parseDate(leave.from);
     const to = parseDate(leave.to);
@@ -110,11 +54,6 @@ export default function HostelOverview({ hostelData, setHostelActiveSubTab }: Ho
     return (from <= now && now <= to) || from > now || (daysSinceEnd > 0 && daysSinceEnd <= 3);
   });
   const activeLeave = activeLeaves[0];
-
-  const menuLines = menuItems
-    .split("\n")
-    .map((l) => l.replace(/^\d+\.\s*/, "").trim())
-    .filter(Boolean);
 
   const sections = [
     {
@@ -152,7 +91,7 @@ export default function HostelOverview({ hostelData, setHostelActiveSubTab }: Ho
   return (
     <div className="space-y-6">
       <div>
-        <TitleBlock eyebrow="Hostel" title="Hostel Hub" subtitle="Mess menu, laundry, leave and room counselling" />
+        <TitleBlock eyebrow="Campus" title="Hostel" subtitle="Mess menu, laundry, leave and room counselling" />
         <LastSynced ops={["hostel"]} />
       </div>
 
@@ -171,13 +110,13 @@ export default function HostelOverview({ hostelData, setHostelActiveSubTab }: Ho
             </span>
             <div className="min-w-0 flex-1">
               <p className="font-label text-xs font-semibold text-text-muted">
-                {activeMeal.name === "Breakfast" && activeMeal.time.startsWith("Tomorrow")
-                  ? "Next meal"
-                  : "Now serving"}
+                {meal.serving ? "Now serving" : "Next meal"}
               </p>
-              <p className="font-outfit text-lg font-bold leading-tight text-text-heading">{activeMeal.name}</p>
+              <p className="font-outfit text-lg font-bold leading-tight text-text-heading">{meal.name}</p>
             </div>
-            <span className="shrink-0 font-mono text-xs font-semibold text-text-muted">{activeMeal.time}</span>
+            <span className="shrink-0 font-mono text-xs font-semibold text-text-muted">
+              {meal.tomorrow ? "Tomorrow 7:30 AM" : meal.time}
+            </span>
           </div>
           {menuLines.length ? (
             <ul className="grid gap-1 rounded-[10px] border-2 border-border-ink bg-surface-secondary p-3 text-sm text-text-primary">
@@ -197,7 +136,7 @@ export default function HostelOverview({ hostelData, setHostelActiveSubTab }: Ho
             </p>
           )}
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-text-muted">{nextMealCountdown}</p>
+            <p className="text-xs text-text-muted">{meal.note}</p>
             <span className="inline-flex items-center gap-1 font-label text-sm font-semibold text-primary">
               Full menu <ChevronRight className="h-4 w-4" aria-hidden />
             </span>
