@@ -100,7 +100,7 @@ describe("credential vault", () => {
     localStorage.setItem("cache_whoami", JSON.stringify(profile));
 
     const ks = memoryKeyStore();
-    let h = await open(ks);
+    const h = await open(ks);
     await h!.flush();
     expect(JSON.parse(localStorage.getItem("cache_whoami")!)).toEqual(profile);
     expect(JSON.parse(rawGet("cache_whoami"))).toEqual({ regNo: "21BCE0000", ranks: [1] });
@@ -112,7 +112,7 @@ describe("credential vault", () => {
     await h!.flush();
     h!.uninstall();
     expect(JSON.stringify(localStorage)).not.toContain("newer-pass");
-    h = await open(ks);
+    await open(ks);
     expect(JSON.parse(localStorage.getItem("cache_whoami")!)).toEqual(next);
 
     // A copy without logins, or removing the profile, forgets them.
