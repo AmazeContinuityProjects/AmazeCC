@@ -31,6 +31,7 @@ import {
   setSyncPresentation,
 } from "@/lib/sync-engine/sync-session";
 import BottomSheet from "@/components/custom/shared/BottomSheet";
+import PrivateSignInOption from "@/components/custom/shared/PrivateSignInOption";
 import { AnimatePresence } from "framer-motion";
 
 interface FriendFinderLoginModalProps {
@@ -342,6 +343,8 @@ export default function FriendFinderLoginModal({
                 </button>
               </div>
             </div>
+
+            <PrivateSignInOption disabled={isSubmitting} />
 
             {/* Error Message */}
             {loginError && (

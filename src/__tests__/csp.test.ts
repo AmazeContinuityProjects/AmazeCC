@@ -21,7 +21,12 @@ describe("buildContentSecurityPolicy", () => {
 
   it("allows the script hosts the app really loads", () => {
     const s = directives()["script-src"];
-    for (const host of ["'self'", "https://www.googletagmanager.com", "https://shoot.amazecc.com", "https://cdn.jsdelivr.net"]) {
+    for (const host of [
+      "'self'",
+      "https://www.googletagmanager.com",
+      "https://shoot.amazecc.com",
+      "https://cdn.jsdelivr.net",
+    ]) {
       expect(s).toContain(host);
     }
   });
@@ -31,7 +36,7 @@ describe("buildContentSecurityPolicy", () => {
   });
 
   it("keeps API calls open to custom https hosts", () => {
-    expect(directives()["connect-src"]).toEqual(["'self'", "https:"]);
+    expect(directives()["connect-src"]).toEqual(["'self'", "https:", "wss:"]);
   });
 
   it("upgrades insecure requests", () => {

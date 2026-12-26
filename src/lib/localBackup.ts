@@ -52,13 +52,23 @@ function backupableKey(key: string): boolean {
   );
 }
 
+/** The saved profile also lists passwords for other college accounts. */
+function withoutLinkedAccounts(value: string): string {
+  try {
+    const { credentials: _omitted, ...rest } = JSON.parse(value);
+    return JSON.stringify(rest);
+  } catch {
+    return "null";
+  }
+}
+
 function storageSnapshot(storage: StorageLike): Record<string, string> {
   const entries: Record<string, string> = {};
   for (let index = 0; index < storage.length; index += 1) {
     const key = storage.key(index);
     if (!key || !backupableKey(key)) continue;
     const value = storage.getItem(key);
-    if (value !== null) entries[key] = value;
+    if (value !== null) entries[key] = key === "cache_whoami" ? withoutLinkedAccounts(value) : value;
   }
   return entries;
 }

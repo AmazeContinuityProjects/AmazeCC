@@ -1,6 +1,7 @@
 "use client";
 
 import LookSwitchCard from "../shared/LookSwitchCard";
+import { clearStorageKeepingPrivateSignIn } from "@/lib/privateSignIn/preference";
 import { syncEngine } from "@/lib/sync-engine";
 import { switchApiHost, hasBackupApi, getActiveApiUrl, BACKUP_API_URL, type ApiHostChoice } from "@/lib/fetch-utils";
 import { isUniccAllowed, subscribeUniccPermission, withdrawUniccPermission } from "@/lib/uniccPermission";
@@ -85,6 +86,7 @@ import ProfileStatusCards from "../profile/ProfileStatusCards";
 import AcknowledgementCards from "../profile/AcknowledgementCards";
 import { useIsMobile } from "../shared";
 import BottomSheet from "../shared/BottomSheet";
+import PrivateSignInOption, { usePrivateSignIn } from "../shared/PrivateSignInOption";
 import { effectiveCellDensity } from "../timetable/useTimetableViewMode";
 import SyncModeEditor, { SyncModeEditorContent } from "../shared/SyncModeEditor";
 import SyncCadenceGuide from "../shared/SyncCadenceGuide";
@@ -389,7 +391,7 @@ export default function ProfilePage({
 
   const handleResetCache = () => {
     if (confirm("Are you sure you want to reset all cached data? You will need to log in again.")) {
-      localStorage.clear();
+      clearStorageKeepingPrivateSignIn();
       window.location.reload();
     }
   };
@@ -799,6 +801,7 @@ export default function ProfilePage({
     apiChoice,
   ]);
 
+  const privateSignIn = usePrivateSignIn();
   const credAccounts =
     credData?.credentials ||
     credData?.tables?.[0]?.rows?.map((r: any) => {
@@ -1128,8 +1131,11 @@ export default function ProfilePage({
       <div className="space-y-3">
         <SectionHeader icon={Shield} title="Stored logins" count={3} />
         <p className="px-1 -mt-1 text-sm leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
-          Saved on this device alone for autofill and auto-login. Nothing here ever leaves your phone.
+          {privateSignIn
+            ? "Saved encrypted on this device so you stay signed in. When you sign in or sync, your passwords are encrypted here and only VIT can open them."
+            : "Saved encrypted on this device so you stay signed in. When you sign in or sync, they are sent to VTOP through the AmazeCC server, which does not keep them."}
         </p>
+        <PrivateSignInOption />
         <div className={TILE_CARD}>
           <p className="text-sm font-bold text-text-heading font-outfit tracking-tight mb-3">VTOP portal</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1262,7 +1268,8 @@ export default function ProfilePage({
       </div>
 
       <p className="px-1 -mt-3 text-sm leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
-        These are the logins VTOP itself reports for your account — read live from your session, never stored.
+        These are the logins VTOP itself lists for your account, with their default passwords. A copy is kept on this
+        device. If you still use a default password, change it.
       </p>
 
       {/* Linked portal accounts */}
@@ -1303,7 +1310,7 @@ export default function ProfilePage({
             {credAccounts.map((row: any, idx: number) => {
               const accountName = row.account || "Portal Account";
               const userName = row.username || "";
-              const pass = row.defaultCredentials || "";
+              const pass = row.password || row.defaultCredentials || "";
               const url = row.url || "";
 
               return (
