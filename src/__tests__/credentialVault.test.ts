@@ -95,6 +95,34 @@ describe("credential vault", () => {
     expect(rawGet(VAULT_KEY)).toBeNull();
   });
 
+  it("encrypts the other college logins inside the saved profile", async () => {
+    const profile = { regNo: "21BCE0000", ranks: [1], credentials: [{ account: "Library", password: "linked-pass" }] };
+    localStorage.setItem("cache_whoami", JSON.stringify(profile));
+
+    const ks = memoryKeyStore();
+    let h = await open(ks);
+    await h!.flush();
+    expect(JSON.parse(localStorage.getItem("cache_whoami")!)).toEqual(profile);
+    expect(JSON.parse(rawGet("cache_whoami"))).toEqual({ regNo: "21BCE0000", ranks: [1] });
+    expect(rawGet(VAULT_KEY)).not.toContain("linked-pass");
+
+    // A later sync saves a new copy, and a reload still reads it.
+    const next = { ...profile, credentials: [{ account: "Library", password: "newer-pass" }] };
+    localStorage.setItem("cache_whoami", JSON.stringify(next));
+    await h!.flush();
+    h!.uninstall();
+    expect(JSON.stringify(localStorage)).not.toContain("newer-pass");
+    h = await open(ks);
+    expect(JSON.parse(localStorage.getItem("cache_whoami")!)).toEqual(next);
+
+    // A copy without logins, or removing the profile, forgets them.
+    localStorage.setItem("cache_whoami", JSON.stringify({ regNo: "21BCE0000", credentials: [] }));
+    expect(JSON.parse(localStorage.getItem("cache_whoami")!).credentials).toEqual([]);
+    localStorage.setItem("cache_whoami", JSON.stringify(next));
+    localStorage.removeItem("cache_whoami");
+    expect(localStorage.getItem("whoami_logins")).toBeNull();
+  });
+
   it("removeItem and clear forget credentials", async () => {
     const h = await open(memoryKeyStore());
     localStorage.setItem("IDs", IDS);
