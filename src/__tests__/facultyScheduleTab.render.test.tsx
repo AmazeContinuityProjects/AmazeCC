@@ -4,7 +4,6 @@ import { getDefaultStore } from "jotai";
 import { attendanceDataAtom, marksDataAtom } from "../store/dataAtoms";
 import FacultyScheduleTab from "../components/custom/exams/FacultyScheduleTab";
 import { broadcastGlobalSemesterChange } from "@/lib/ffcsReports";
-import { settingsAtom } from "@/store/settingsAtoms";
 
 /**
  * This jsdom environment has no `localStorage` — not even on `window`. Stubbed
@@ -134,6 +133,7 @@ describe("FacultyScheduleTab", () => {
     render(<FacultyScheduleTab />);
 
     expect(await screen.findByText("Your course faculties")).toBeTruthy();
+    fireEvent.click(await screen.findByRole("button", { name: /browse other faculty/i }));
     const othersHeader = screen.getByText("All other faculty");
     expect(othersHeader).toBeTruthy();
 
@@ -158,6 +158,7 @@ describe("FacultyScheduleTab", () => {
     render(<FacultyScheduleTab />);
     expect(await screen.findByText("Your course faculties")).toBeTruthy();
 
+    fireEvent.click(await screen.findByRole("button", { name: /browse other faculty/i }));
     const othersHeader = screen.getByText("All other faculty");
     // Both atom-sourced faculties are hoisted...
     expect(
@@ -192,6 +193,7 @@ describe("FacultyScheduleTab", () => {
     store.clear();
     render(<FacultyScheduleTab />);
 
+    fireEvent.click(await screen.findByRole("button", { name: /browse all faculty/i }));
     expect(await screen.findByText("All faculty")).toBeTruthy();
     expect(screen.queryByText("Your course faculties")).toBeNull();
     expect(screen.getByText(/Once your timetable and marks are synced/)).toBeTruthy();
@@ -203,6 +205,7 @@ describe("FacultyScheduleTab", () => {
     store.setItem("faculty_schedule_source", "home");
     render(<FacultyScheduleTab />);
 
+    fireEvent.click(await screen.findByRole("button", { name: /browse all faculty/i }));
     expect(await screen.findByText("All faculty")).toBeTruthy();
     expect(screen.queryByText("Your course faculties")).toBeNull();
     const allHeader = screen.getByText("All faculty");
@@ -225,6 +228,7 @@ describe("FacultyScheduleTab", () => {
     render(<FacultyScheduleTab />);
     expect(await screen.findByText("Your course faculties")).toBeTruthy();
 
+    fireEvent.click(await screen.findByRole("button", { name: /browse other faculty/i }));
     const othersHeader = screen.getByText("All other faculty");
     expect(
       screen.getByText("ARJUN K").compareDocumentPosition(othersHeader) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -238,6 +242,7 @@ describe("FacultyScheduleTab", () => {
   it("clears the home launch flag on unmount so later launches keep the planner hoisting", async () => {
     store.setItem("faculty_schedule_source", "home");
     const first = render(<FacultyScheduleTab />);
+    fireEvent.click(await screen.findByRole("button", { name: /browse all faculty/i }));
     await screen.findByText("All faculty");
     first.unmount();
     expect(store.getItem("faculty_schedule_source")).toBeNull();
@@ -254,10 +259,11 @@ describe("FacultyScheduleTab", () => {
     // observable, and leave `ffcs_semester` absent to prove it stays that way.
     store.setItem("settings", JSON.stringify({ currSemesterID: "CH20262705" }));
     render(<FacultyScheduleTab />);
+    fireEvent.click(await screen.findByRole("button", { name: /browse all faculty/i }));
     await screen.findByText("All faculty");
 
-    expect(screen.getByRole("button", { name: "Fall 2026-27" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Winter 2026-27" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Fall 2026-27" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Winter 2026-27" })).toBeNull();
 
     // Broadcast global switch to Fall
     act(() => {
@@ -268,25 +274,5 @@ describe("FacultyScheduleTab", () => {
     // `ffcs_semester` key is not touched — the two are decoupled.
     expect(store.getItem("ffcs_semester")).toBeNull();
     expect(JSON.parse(store.getItem("settings") || "{}").currSemesterID).toBe("CH20262701");
-  });
-
-  it("hands a user semester switch to the shell reload, not a local relabel", async () => {
-    store.clear();
-    // Pin the starting term so the switch below is unambiguous.
-    jotaiStore.set(settingsAtom, { ...jotaiStore.get(settingsAtom), currSemesterID: "CH20262705" });
-    const handleReloadRequest = vi.fn(async () => {});
-
-    render(<FacultyScheduleTab handleReloadRequest={handleReloadRequest} />);
-    await screen.findByText("All faculty");
-
-    fireEvent.click(screen.getByRole("button", { name: "Fall 2026-27" }));
-
-    // The reload owns the whole switch — the global semester write, the
-    // broadcast, and (because the term changed) the forced full sync. The tab
-    // only reports the target, as the VTOP id the reload keys everything on.
-    expect(handleReloadRequest).toHaveBeenCalledTimes(1);
-    expect(handleReloadRequest).toHaveBeenCalledWith("CH20262701");
-    // Nothing behind the reload's back: settings still hold the old term.
-    expect(jotaiStore.get(settingsAtom).currSemesterID).toBe("CH20262705");
   });
 });

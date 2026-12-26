@@ -4,7 +4,6 @@ import type { ComponentProps } from "react";
 import { useAtomValue } from "jotai";
 import { unifiedIdentityAtom, unifiedAcademicsAtom } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
-import LookSwitchCard from "../shared/LookSwitchCard";
 import SimplifiedHome from "../mobile/SimplifiedMobileHome";
 
 type SimplifiedHomeProps = ComponentProps<typeof SimplifiedHome>;
@@ -50,10 +49,10 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
         : props.attendanceData),
   };
 
+  // Privacy mode hides values only on Home and the sidebar (globals.css).
   return (
-    <>
-      <LookSwitchCard dismissible />
+    <div data-privacy-zone="home" className="contents">
       <SimplifiedHome {...enhancedProps} />
-    </>
+    </div>
   );
 }

@@ -98,7 +98,6 @@ export default function CourseDashboard({
         attendanceData={attendanceData}
         loginToVTOP={loginToVTOP}
         setActiveSubTab={setActiveSubTab}
-        decimalValues={decimalValues}
         onSelectCourse={(courseCode) => handleSelectCourse(courseCode)}
       />
     );

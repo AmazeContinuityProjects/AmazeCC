@@ -1,9 +1,6 @@
 import { formatSemesterName } from "@/lib/formatSemesterName";
-import { GRADE_BAR_CLASS, GRADE_TONE } from "@/lib/gradeColors";
 import type { AssessmentItem, CourseItem } from "@/types/data/marks";
 import type { GradeBreakdown, GradeItem, GradeResultsMap } from "@/types/data/allgrades";
-
-export { GRADE_TONE };
 
 /**
  * Grade history, as numbers.
@@ -220,6 +217,30 @@ export function gradePoints(grade: string | undefined | null): number | null {
   return GRADE_POINTS_LOOKUP[key] === undefined ? null : GRADE_POINTS_LOOKUP[key];
 }
 
+/**
+ * Grade -> `TONE_BADGE` tone.
+ *
+ * Deliberately coarser than a one-hue-per-grade ladder: the token recipe has six
+ * semantic hues, so `E` and `F` share `red`. That collapse is not a compromise to
+ * make here — a failing grade is a failing grade, and two shades of the same red
+ * were never distinguishable at list size anyway. `Cyan` and `violet` carry the
+ * middle of the ladder instead of inventing hues for it.
+ */
+// Calm-to-alarm ladder (team review 2026-11-28): blue for the top grade,
+// green for good, yellow for the middle, red for failing, so warmth tracks
+// how much a grade should worry you. (S used to be yellow, above green.)
+export const GRADE_TONE: Record<string, string> = {
+  S: "violet",
+  A: "blue",
+  B: "emerald",
+  C: "amber",
+  D: "amber",
+  E: "amber",
+  F: "red",
+  N: "zinc",
+  P: "violet",
+};
+
 export const toneForGrade = (grade: string | undefined | null): string =>
   GRADE_TONE[
     String(grade ?? "")
@@ -234,15 +255,15 @@ export const toneForGrade = (grade: string | undefined | null): string =>
  * decision is shared — the Tailwind recipe each screen paints with stays local.
  */
 export const GRADE_BAR: Record<string, string> = {
-  S: GRADE_BAR_CLASS.S,
-  A: GRADE_BAR_CLASS.A,
-  B: GRADE_BAR_CLASS.B,
-  C: GRADE_BAR_CLASS.C,
-  D: GRADE_BAR_CLASS.D,
-  E: GRADE_BAR_CLASS.E,
-  F: GRADE_BAR_CLASS.F,
-  N: "bg-zinc-400",
-  P: "bg-violet-500",
+  S: "bg-ochre",
+  A: "bg-mint",
+  B: "bg-sage",
+  C: "bg-teal dark:bg-cream",
+  D: "bg-orange",
+  E: "bg-coral",
+  F: "bg-coral",
+  N: "bg-border-muted",
+  P: "bg-mint",
 };
 
 export type DistributionRow = {
@@ -597,4 +618,56 @@ export function segmentBlend(segments: EmbeddedSegment[], published: GradeItem["
     theoryCredits,
     labCredits,
   };
+}
+
+/** One side of a term comparison. */
+export type TermSide = {
+  id: string;
+  label: string;
+  gpa: number;
+  courses: number;
+  avgScore: number;
+  /** Letter → count, in GRADE_ORDER, letters with no courses left out. */
+  mix: { grade: GradeLetter; count: number }[];
+};
+
+export type TermComparison = {
+  a: TermSide;
+  b: TermSide;
+  /** a.gpa − b.gpa, 0 when either term has no GPA. */
+  gpaDelta: number;
+  /** a.avgScore − b.avgScore, null when either term has no scored courses. */
+  scoreDelta: number | null;
+};
+
+function toSide(row: SemesterRow): TermSide {
+  const dist = gradeDistribution(row.courses);
+  return {
+    id: row.id,
+    label: row.label,
+    gpa: row.gpa,
+    courses: row.courses.length,
+    avgScore: row.avgScore,
+    mix: dist.map((d) => ({ grade: d.grade as GradeLetter, count: d.count })),
+  };
+}
+
+/** Compare term `a` (the one being read) against term `b`. */
+export function compareTerms(a: SemesterRow, b: SemesterRow): TermComparison {
+  const sa = toSide(a);
+  const sb = toSide(b);
+  return {
+    a: sa,
+    b: sb,
+    gpaDelta: sa.gpa > 0 && sb.gpa > 0 ? Math.round((sa.gpa - sb.gpa) * 100) / 100 : 0,
+    scoreDelta: a.scored.length && b.scored.length ? Math.round((sa.avgScore - sb.avgScore) * 10) / 10 : null,
+  };
+}
+
+/** The term to compare against by default: the one before `id`, else the one after. */
+export function defaultCompareTarget(rows: readonly SemesterRow[], id: string): SemesterRow | null {
+  const graded = rows.filter((r) => r.courses.length > 0);
+  const i = graded.findIndex((r) => r.id === id);
+  if (i < 0 || graded.length < 2) return null;
+  return graded[i - 1] ?? graded[i + 1] ?? null;
 }

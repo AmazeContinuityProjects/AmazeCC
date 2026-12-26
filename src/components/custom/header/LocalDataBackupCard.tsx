@@ -89,14 +89,14 @@ export default function LocalDataBackupCard() {
   return (
     <section className={`${TILE_CARD} space-y-3`} aria-labelledby="local-backup-title">
       <div className="flex items-start gap-3">
-        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] border-2 border-zinc-200 dark:border-zinc-800 bg-secondary text-secondary-foreground">
+        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] border-2 border-border-ink bg-secondary text-secondary-foreground">
           <ShieldCheck className="h-5 w-5" aria-hidden="true" />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 id="local-backup-title" className="font-outfit text-sm font-bold text-zinc-900 dark:text-white">
+          <h3 id="local-backup-title" className="font-display text-sm font-bold text-text-heading">
             Local data backup
           </h3>
-          <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+          <p className="mt-1 text-xs leading-relaxed text-text-muted">
             Save settings, plans, tasks, social lists and scanner files to a file on this device.
           </p>
         </div>
@@ -144,7 +144,7 @@ export default function LocalDataBackupCard() {
         />
       </div>
 
-      <p className="flex items-start gap-2 rounded-[10px] border-2 border-zinc-200 dark:border-zinc-800 bg-highlight px-3 py-2 text-xs leading-relaxed text-highlight-foreground">
+      <p className="flex items-start gap-2 rounded-[10px] border-2 border-border-ink bg-highlight px-3 py-2 text-xs leading-relaxed text-highlight-foreground">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         Backup files are readable JSON and may contain academic records, social lists and scanned papers. Keep them
         private. Login credentials, session tokens and cryptographic keys are never included.
@@ -152,40 +152,38 @@ export default function LocalDataBackupCard() {
 
       {preview && (
         <div
-          className="space-y-3 rounded-[10px] border-2 border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/50 p-3"
+          className="space-y-3 rounded-[10px] border-2 border-border-ink bg-surface-secondary p-3"
           aria-live="polite"
         >
-          <h4 className=" font-outfit text-xs font-bold text-zinc-900 dark:text-white">Review before restoring</h4>
+          <h4 className="font-label font-display text-xs font-bold text-text-heading">Review before restoring</h4>
           <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
             <div>
-              <dt className="text-zinc-500 dark:text-zinc-400">Saved local items</dt>
-              <dd className="font-outfit font-bold text-zinc-900 dark:text-white">{preview.localStorageItems}</dd>
+              <dt className="text-text-muted">Saved local items</dt>
+              <dd className="font-mono font-bold text-text-heading">{preview.localStorageItems}</dd>
             </div>
             <div>
-              <dt className="text-zinc-500 dark:text-zinc-400">Scanner records</dt>
-              <dd className="font-outfit font-bold text-zinc-900 dark:text-white">{preview.scannerRecords}</dd>
+              <dt className="text-text-muted">Scanner records</dt>
+              <dd className="font-mono font-bold text-text-heading">{preview.scannerRecords}</dd>
             </div>
             <div>
-              <dt className="text-zinc-500 dark:text-zinc-400">Approx. file size</dt>
-              <dd className="font-outfit font-bold text-zinc-900 dark:text-white">
-                {formatBytes(preview.approximateSizeBytes)}
-              </dd>
+              <dt className="text-text-muted">Approx. file size</dt>
+              <dd className="font-mono font-bold text-text-heading">{formatBytes(preview.approximateSizeBytes)}</dd>
             </div>
             <div>
-              <dt className="text-zinc-500 dark:text-zinc-400">Created</dt>
-              <dd className="font-outfit font-bold text-zinc-900 dark:text-white">
+              <dt className="text-text-muted">Created</dt>
+              <dd className="font-mono font-bold text-text-heading">
                 {preview.createdAt ? new Date(preview.createdAt).toLocaleDateString("en-GB") : "Older settings file"}
               </dd>
             </div>
           </dl>
           {preview.excludedCredentialCount > 0 && (
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-text-muted">
               {preview.excludedCredentialCount} login, session or secret item(s) were excluded from the backup.
             </p>
           )}
           {backup.legacy ? (
             <>
-              <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs leading-relaxed text-text-muted">
                 This older file only contains settings. It will update those settings and leave other data untouched.
               </p>
               <Button
@@ -201,7 +199,7 @@ export default function LocalDataBackupCard() {
             </>
           ) : (
             <>
-              <p className="text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs leading-relaxed text-text-muted">
                 Merge adds missing items and keeps this device&apos;s existing values. Replace overwrites saved local
                 data and scanner records, but leaves sign-in information untouched.
               </p>

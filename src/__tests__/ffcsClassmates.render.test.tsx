@@ -106,6 +106,8 @@ describe("FriendFinderTab", () => {
     ensureMock.mockResolvedValue({ cookies: ["x"], authorizedID: "A", csrf: "c", fetchedAt: Date.now() });
     window.sessionStorage.clear();
     ls.clear();
+    // A re-read of your registration ran today; tests that want it clear this.
+    window.localStorage.setItem("amaze_friend_finder_republished_CH20262705", String(Date.now()));
     getDefaultStore().set(isLoggedInAtom, true);
     getDefaultStore().set(demoModeAtom, false);
   });
@@ -172,6 +174,19 @@ describe("FriendFinderTab", () => {
     fireEvent.click(screen.getByRole("button", { name: "Profile" }));
     expect(await screen.findByText("Mohammed Anas")).toBeTruthy();
     expect(screen.getByText("1 class")).toBeTruthy();
+  });
+
+  it("re-reads your registered sections once a day so add/drop shows", async () => {
+    window.localStorage.removeItem("amaze_friend_finder_republished_CH20262705");
+    apiMock.mockResolvedValueOnce(joinedWithMatch()).mockResolvedValueOnce(joinedWithMatch());
+    await renderTab();
+    await act(async () => {});
+    expect(apiMock).toHaveBeenCalledTimes(2);
+    expect(apiMock).toHaveBeenLastCalledWith(
+      "social/ffcs-match",
+      expect.objectContaining({ body: expect.objectContaining({ op: "publish", source: "registered" }) }),
+    );
+    expect(Number(window.localStorage.getItem("amaze_friend_finder_republished_CH20262705"))).toBeGreaterThan(0);
   });
 
   it("asks for a second tap before removing you", async () => {
@@ -619,7 +634,7 @@ describe("FriendFinderTab", () => {
     await renderTab();
 
     fireEvent.click(screen.getByRole("button", { name: "Friends" }));
-    const searchInput = screen.getByPlaceholderText(/Search friends by name/i);
+    const searchInput = screen.getByPlaceholderText(/Search by name/i);
 
     // Search by name
     fireEvent.change(searchInput, { target: { value: "Devansh" } });

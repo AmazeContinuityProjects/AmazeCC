@@ -4,6 +4,8 @@ export const activeTabAtom = atom<string>("home");
 export const activeSubTabAtom = atom<string>("courses-simplified");
 export const activeAttendanceSubTabAtom = atom<string>("calendar");
 export const activeToolsSubTabAtom = atom<string>("overview");
+/** Open the grade predictor on this course (e.g. from exam week); cleared once read. */
+export const predictorStartCourseAtom = atom<string | null>(null as string | null);
 export const activeDayscholarSubTabAtom = atom<string>("finder");
 export const activeMoreSubTabAtom = atom<string>("social");
 /**
@@ -56,3 +58,6 @@ export const gradesDisplayIsOpenAtom = atom<boolean>(false);
 export const isOfflineAtom = atom<boolean>(false);
 export const isAPIworkingAtom = atom<boolean>(false);
 export const showReloadBannerAtom = atom<boolean>(false);
+
+/** The brick-breaker sheet (offline game / easter egg). */
+export const isGameOpenAtom = atom(false);

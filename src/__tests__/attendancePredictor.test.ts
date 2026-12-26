@@ -9,7 +9,6 @@ import {
   courseMeetsOn,
   dayKey,
   effectiveWeekday,
-  formatPct,
   gridCeiling,
   isLabCourse,
   isProjectableCourse,
@@ -159,9 +158,7 @@ describe("courseCeiling", () => {
   it("uses the same day for the lock as for the ceiling", () => {
     for (const mode of ["CAT1", "CAT2", "LID", "ALL"] as const) {
       for (const isLab of [true, false]) {
-        expect(courseLockDate(mode, isLab, DATES_2026)).toEqual(
-          courseCeiling(mode, isLab, DATES_2026)
-        );
+        expect(courseLockDate(mode, isLab, DATES_2026)).toEqual(courseCeiling(mode, isLab, DATES_2026));
       }
     }
   });
@@ -193,26 +190,20 @@ describe("effectiveWeekday", () => {
   it("follows a published day order on a Saturday", () => {
     // The real payload: 22 Aug 2026 carries
     // "(Instructional Day - Thursday Day Order)".
-    expect(
-      effectiveWeekday("Sat", [{ text: "(Instructional Day - Thursday Day Order)" }])
-    ).toBe("THU");
+    expect(effectiveWeekday("Sat", [{ text: "(Instructional Day - Thursday Day Order)" }])).toBe("THU");
   });
 
   it("reads the day order out of category when text does not carry it", () => {
     expect(
-      effectiveWeekday("SAT", [
-        { text: "Instructional Day", category: "Instructional Day - Friday Day Order" },
-      ])
+      effectiveWeekday("SAT", [{ text: "Instructional Day", category: "Instructional Day - Friday Day Order" }]),
     ).toBe("FRI");
   });
 
   it("reads the enriched calendarDay shape", () => {
-    expect(
-      effectiveWeekday("Sat", [{ title: "(Instructional Day Order - Wednesday Day Order)" }])
-    ).toBe("WED");
-    expect(
-      effectiveWeekday("Sat", [{ title: "Instructional Day", detail: "Working Day / Monday Day Order" }])
-    ).toBe("MON");
+    expect(effectiveWeekday("Sat", [{ title: "(Instructional Day Order - Wednesday Day Order)" }])).toBe("WED");
+    expect(effectiveWeekday("Sat", [{ title: "Instructional Day", detail: "Working Day / Monday Day Order" }])).toBe(
+      "MON",
+    );
   });
 
   it("prefers the longest day named, so 'Day Order - Friday' is not read as Thursday", () => {
@@ -359,6 +350,41 @@ const projectTheory = (over: Partial<Parameters<typeof projectCourse>[0]> = {}) 
   });
 
 describe("projectCourse", () => {
+  it("keeps count simulations independent from whole-day and per-course date skips", () => {
+    const skips = new Set([futureDays[0].date.getTime()]);
+    const dateStates = { [futureDays[1].date.getTime()]: 1 as const };
+    expect(projectTheory({ skips, dateStates }).missedDays).toBe(2);
+    expect(projectTheory({ skips, dateStates, skipCount: 0 }).predictedAttended).toBe(26);
+    const count = projectTheory({ skips, dateStates, skipCount: 3 });
+    expect(count.predictedPct).toBeCloseTo((23 / 31) * 100);
+    expect(count.classesNeeded).toBe(4);
+    expect(count.futureDays - count.missedDays).toBe(3);
+  });
+
+  it.each([-1, 1.5, NaN, Infinity])("ignores invalid numerical skip counts (%s)", (skipCount) => {
+    expect(projectTheory({ skipCount }).missedDays).toBe(0);
+  });
+
+  it("limits the numerical skip to sessions before the freeze and respects a lab's weight", () => {
+    const lockDate = ymd(2026, 8, 3); // Thursday lab falls on the lock date.
+    const workingDays = [...labDays, day(lockDate)];
+    const result = projectTheory({
+      course: labCourse,
+      workingDays,
+      effectiveMap: buildEffectiveDayMap(workingDays),
+      lockDate,
+      skipCount: 10,
+    });
+    expect(result).toMatchObject({
+      futureDays: 3,
+      missedDays: 3,
+      predictedAttended: 12,
+      predictedTotal: 21,
+      classesNeeded: 8,
+    });
+    expect(projectTheory({ lockDate: futureDays[0].date, skipCount: 1 }).missedDays).toBe(0);
+  });
+
   it("counts only the days the course actually meets", () => {
     const r = projectTheory();
     expect(r.meetingDays.sort()).toEqual(["FRI", "MON", "WED"]);
@@ -535,14 +561,7 @@ describe("courseMeetingDates", () => {
   });
 
   it("omits a locked date, so the skipper never offers an impossible skip", () => {
-    const dates = courseMeetingDates(
-      "BACSE105",
-      dayCardsMap,
-      futureDays,
-      map,
-      null,
-      ymd(2026, 8, 2)
-    );
+    const dates = courseMeetingDates("BACSE105", dayCardsMap, futureDays, map, null, ymd(2026, 8, 2));
     expect(dates.map((d) => d.getDate())).toEqual([24, 26, 28, 31]);
   });
 
@@ -555,9 +574,7 @@ describe("courseMeetingDates", () => {
     // 29 Aug 2026 is a Saturday that follows the Thursday day order, so the
     // TUE/THU lab meets it while it does not meet a normal Saturday.
     const plainSaturday = day(ymd(2026, 7, 29));
-    const thursdayOrder = day(ymd(2026, 7, 29), [
-      { text: "(Instructional Day - Thursday Day Order)" },
-    ]);
+    const thursdayOrder = day(ymd(2026, 7, 29), [{ text: "(Instructional Day - Thursday Day Order)" }]);
     const ordered = buildEffectiveDayMap([thursdayOrder]);
 
     expect(courseMeetingDates("BACSE102", dayCardsMap, [thursdayOrder], ordered).length).toBe(1);
@@ -580,10 +597,8 @@ describe("summarise", () => {
     expect(s.totalCourses).toBe(2);
     expect(s.atRiskCount + s.safeCount).toBe(2);
     expect(s.predictedPct).toBeCloseTo(
-      ((a.predictedAttended + b.predictedAttended) /
-        (a.predictedTotal + b.predictedTotal)) *
-        100,
-      5
+      ((a.predictedAttended + b.predictedAttended) / (a.predictedTotal + b.predictedTotal)) * 100,
+      5,
     );
   });
 
@@ -600,19 +615,26 @@ describe("summarise", () => {
   });
 });
 
-describe("formatPct", () => {
-  it("gives two decimals by default, as the screen promises", () => {
-    expect(formatPct(87.4567)).toBe("87.46");
-    expect(formatPct(87.4567, true)).toBe("87.46");
-  });
-
-  it("drops to one when the app-wide setting says so", () => {
-    expect(formatPct(87.4567, false)).toBe("87.5");
-  });
-});
-
 describe("the CAT lock offset is the number the college states", () => {
   it("is three days", () => {
     expect(CAT_LOCK_OFFSET_DAYS).toBe(3);
+  });
+});
+import { summarisePredictionRows } from "../lib/attendancePredictor";
+
+describe("summarisePredictionRows", () => {
+  it("reads the UI field names, so 'Now' is the real current percentage", () => {
+    const row = (a: number, t: number) => ({
+      currentAttended: a,
+      currentTotal: t,
+      futureClasses: 4,
+      predictedAttended: a,
+      predictedTotal: t,
+      predictedPct: (a / t) * 100,
+      safeBunks: 0,
+    });
+    const s = summarisePredictionRows([row(8, 8), row(7, 10)], 75);
+    expect(s.currentPct).toBeCloseTo((15 / 18) * 100, 5);
+    expect(s.remainingDays).toBe(4);
   });
 });

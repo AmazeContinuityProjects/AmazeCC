@@ -76,8 +76,8 @@ export default function PredictionDetailsSheet({
   }
 
   const halves = [
-    { key: "theory", label: "Theory", tone: "blue" as const, dot: "bg-indigo-500", stats: theoryStats },
-    { key: "lab", label: "Lab", tone: "emerald" as const, dot: "bg-emerald-500", stats: labStats },
+    { key: "theory", label: "Theory", tone: "blue" as const, dot: "bg-teal", stats: theoryStats },
+    { key: "lab", label: "Lab", tone: "emerald" as const, dot: "bg-mint", stats: labStats },
   ].filter((half) => half.stats);
 
   return (
@@ -89,16 +89,16 @@ export default function PredictionDetailsSheet({
       title="Grade breakdown"
       subtitle={`${course.courseCode} · ${course.courseType}`}
       icon={<Gauge className="w-4 h-4" />}
-      accent="bg-indigo-500/10 text-indigo-500 border-indigo-500/20"
+      accent="bg-secondary text-text-primary border-border-muted"
     >
       <div className="space-y-4 px-1 pt-1">
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-black uppercase tracking-wider text-zinc-400 dark:text-zinc-500 font-outfit">
+            <p className="text-xs font-bold uppercase tracking-wider text-text-muted dark:text-text-muted font-outfit">
               Predicted grade
             </p>
             <p
-              className={`text-[32px] font-black font-outfit tracking-tight leading-none ${TONE_TEXT[toneForGrade(optimalGrade?.letter ?? "")]}`}
+              className={`text-[32px] font-bold font-outfit tracking-tight leading-none ${TONE_TEXT[toneForGrade(optimalGrade?.letter ?? "")]}`}
             >
               {optimalGrade?.letter ?? "—"}
             </p>
@@ -115,9 +115,7 @@ export default function PredictionDetailsSheet({
           {rows.map((row) => (
             <div key={row.label} className="flex items-center justify-between gap-3 px-4 py-2.5">
               <span className="text-xs font-bold text-text-secondary dark:text-text-muted">{row.label}</span>
-              <span className="text-sm font-black font-outfit text-text-heading dark:text-white tabular-nums">
-                {row.value}
-              </span>
+              <span className="text-sm font-bold font-outfit text-text-heading tabular-nums">{row.value}</span>
             </div>
           ))}
         </ListShell>
@@ -131,9 +129,9 @@ export default function PredictionDetailsSheet({
             ]}
           />
           <div className="h-3 w-full rounded-xl bg-surface-tertiary dark:bg-surface-secondary overflow-hidden flex">
-            <div style={{ width: `${scoredPercent}%` }} className="h-full bg-indigo-600 dark:bg-indigo-500" />
-            <div style={{ width: `${pendingPercent}%` }} className="h-full bg-sky-400 dark:bg-sky-500" />
-            <div style={{ width: `${lostPercent}%` }} className="h-full bg-red-500 dark:bg-red-600" />
+            <div style={{ width: `${scoredPercent}%` }} className="h-full bg-teal dark:bg-teal" />
+            <div style={{ width: `${pendingPercent}%` }} className="h-full bg-sage dark:bg-sage" />
+            <div style={{ width: `${lostPercent}%` }} className="h-full bg-coral dark:bg-coral" />
           </div>
         </div>
 
@@ -146,7 +144,7 @@ export default function PredictionDetailsSheet({
                 return (
                   <div key={half.key} className="flex items-center gap-3 px-4 py-2.5">
                     <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${half.dot}`} />
-                    <span className="min-w-0 flex-1 text-xs font-bold text-text-heading dark:text-zinc-200">
+                    <span className="min-w-0 flex-1 text-xs font-bold text-text-heading dark:text-text-muted">
                       {half.label}
                     </span>
                     <span className="text-xs font-medium text-text-secondary dark:text-text-muted tabular-nums">

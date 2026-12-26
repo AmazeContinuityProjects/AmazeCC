@@ -77,6 +77,11 @@ export function DashboardNavigatorProvider({ children }: { children: ReactNode }
     [activeTab, setActiveTab],
   );
 
+  // ?tab= deep links are handled once, in NavigationTabs, through the module
+  // registry (ids and aliases). This used to also set the raw value as the
+  // tab, so an unknown one ("?tab=settings") left an empty page instead of
+  // Home.
+
   /**
    * The attendance pages are top-level tabs now (`calendar`, `od`,
    * `circulars`, `predictor`). The old setter is kept as a mapping so every
@@ -95,17 +100,6 @@ export function DashboardNavigatorProvider({ children }: { children: ReactNode }
       setActiveAttendanceSubTabAtom(activeTab as (typeof ATTENDANCE_PAGE_TABS)[number]);
     }
   }, [activeTab, setActiveAttendanceSubTabAtom]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const tabParam = params.get("tab");
-      if (tabParam) {
-        setActiveTab(tabParam);
-      }
-    } catch {}
-  }, [setActiveTab]);
 
   useEffect(() => {
     const academicsHome = "courses-simplified";
@@ -213,5 +207,12 @@ export function DashboardRoute({
   children: ReactNode;
 }) {
   const { activeTab } = useDashboardNavigator();
-  return enabled && activeTab === route ? <>{children}</> : null;
+  // A short fade-and-rise when a page opens, like a native app's screen
+  // change (owner review: switching pages felt abrupt). Keyed by route so it
+  // replays per page; off for reduced motion.
+  return enabled && activeTab === route ? (
+    <div key={route} className="page-enter">
+      {children}
+    </div>
+  ) : null;
 }

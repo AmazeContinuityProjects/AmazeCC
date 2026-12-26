@@ -2,10 +2,11 @@ import { useSyncExternalStore } from "react";
 import type { ProgressEvent } from "./types";
 import { getOpMeta } from "./operation-registry";
 import { classifyAuthFailure, isCaptchaFailMessage } from "./errors";
-import { diffSnapshots, takeSnapshot, type DataSnapshot } from "../syncChanges";
-import { recordSyncLog } from "../syncLog";
 import { subscribeUniccLogEvents } from "../unicc-fallback";
 import { cancelAllRequests, resetActiveSignal } from "./request-layer";
+import { friendlyErrorWithDetail } from "./errors";
+import { diffSnapshots, takeSnapshot, type DataSnapshot, type SyncChanges } from "../syncChanges";
+import { recordSyncLog } from "../syncLog";
 import { trackCustomEvent } from "../posthog";
 
 /** Why a sync failed, as one of a few words: the message itself can hold details. */
@@ -62,6 +63,8 @@ interface SyncSessionState {
   presentation: SyncPresentation;
   /** Incremented for noteworthy info/errors so the floating notification expands. */
   attentionVersion: number;
+  /** What the finished run changed (new marks, attendance…); null while running. */
+  changes: SyncChanges | null;
 }
 
 const MAX_LINES = 60;
@@ -82,7 +85,11 @@ let state: SyncSessionState = {
   loginLight: false,
   presentation: "sheet",
   attentionVersion: 0,
+  changes: null,
 };
+// The saved data when the current run started, to say what it changed.
+let runSnapshot: DataSnapshot | null = null;
+let runStartedAt = 0;
 const listeners = new Set<() => void>();
 let closeTimer: ReturnType<typeof setTimeout> | null = null;
 // Run dismissed by the user mid-flight: later events from the same run must
@@ -95,9 +102,6 @@ let engineManagedRunId = -1;
 let engineActiveOperations = 0;
 let engineRunFailed = false;
 let engineRunAborted = false;
-// Data as it was when a real run opened, so the sync log can say what changed.
-let runSnapshot: DataSnapshot | null = null;
-let runStartedAt = 0;
 
 function resetEngineOwnership() {
   engineManagedRunId = -1;
@@ -138,6 +142,7 @@ export function openSyncSession(title: string, notice: SyncNotice = null) {
     // mid-run must not be undone by the next `openSyncSession`.
     presentation: state.presentation,
     attentionVersion: notice ? 1 : 0,
+    changes: null,
   };
   // A real run (not an offline/login notice): remember the data as it was.
   runSnapshot = notice ? null : safeSnapshot();
@@ -196,6 +201,7 @@ export function openLoginSyncSession(title: string = "Sign in with VTOP", option
     loginLight: options?.light === true,
     presentation: state.presentation,
     attentionVersion: 1,
+    changes: null,
   };
   runSnapshot = null;
   emit();
@@ -245,6 +251,19 @@ export function bumpSyncProgress(delta: number) {
  * dismissed, because the sheet is where the password prompt and its CTA
  * live, and a timed close would take them away before the student can act.
  */
+export const LAST_SYNC_KEY = "amazecc.lastSyncAt";
+export const LAST_SYNC_EVENT = "amazecc:last-sync";
+
+/** Milliseconds timestamp of the last successful sync, or null. */
+export function readLastSyncAt(): number | null {
+  try {
+    const v = Number(localStorage.getItem(LAST_SYNC_KEY));
+    return Number.isFinite(v) && v > 0 ? v : null;
+  } catch {
+    return null;
+  }
+}
+
 export function closeSyncSession(holdMs: number = DEFAULT_HOLD_MS, outcome: Exclude<SyncOutcome, null> = "success") {
   if (!state.open) return;
   setSyncProgress(100);
@@ -255,9 +274,10 @@ export function closeSyncSession(holdMs: number = DEFAULT_HOLD_MS, outcome: Excl
     });
   }
   // What this run changed, and one line in the sync log.
+  let changes: SyncChanges | null = null;
   if (runSnapshot) {
     const after = outcome === "success" ? safeSnapshot() : null;
-    const changes = after ? diffSnapshots(runSnapshot, after) : null;
+    changes = after ? diffSnapshots(runSnapshot, after) : null;
     const firstError = state.lines.find((l) => l.status === "error")?.text;
     try {
       recordSyncLog({
@@ -266,14 +286,23 @@ export function closeSyncSession(holdMs: number = DEFAULT_HOLD_MS, outcome: Excl
         ok: outcome === "success",
         ms: Date.now() - runStartedAt,
         changes,
-        ...(outcome === "error" && firstError ? { error: firstError } : {}),
+        ...(outcome === "error" && firstError ? { error: friendlyErrorWithDetail(firstError) } : {}),
       });
     } catch {
       /* the log is a convenience */
     }
     runSnapshot = null;
   }
-  state = { ...state, outcome };
+  state = { ...state, outcome, changes };
+  // When the data last synced, for "Synced 12 min ago" (critique #33).
+  if (outcome === "success") {
+    try {
+      localStorage.setItem(LAST_SYNC_KEY, String(Date.now()));
+      window.dispatchEvent(new Event(LAST_SYNC_EVENT));
+    } catch {
+      // storage blocked: the label just stays hidden
+    }
+  }
   emit();
 
   // Nothing this run can fix on its own, so the hold would only take the CTA
@@ -290,7 +319,13 @@ export function closeSyncSession(holdMs: number = DEFAULT_HOLD_MS, outcome: Excl
   const runId = state.runId;
   // Keep an auto-expanded error visible long enough to read even when a caller
   // requested an immediate close for a non-actionable failure.
-  const visibleHoldMs = Math.max(holdMs, outcome === "error" && state.attentionVersion > 0 ? DEFAULT_HOLD_MS : 0);
+  // A run that changed something stays up long enough to tap "What's new".
+  const changedSomething = outcome === "success" && (changes?.items.length ?? 0) > 0;
+  const visibleHoldMs = Math.max(
+    holdMs,
+    outcome === "error" && state.attentionVersion > 0 ? DEFAULT_HOLD_MS : 0,
+    changedSomething ? 8000 : 0,
+  );
   if (closeTimer) clearTimeout(closeTimer);
   closeTimer = setTimeout(() => {
     if (state.runId === runId) {
@@ -478,7 +513,7 @@ export function handleEngineProgressEvent(e: ProgressEvent) {
     finishEngineManagedOperation(false);
   } else if (e.phase === "error") {
     const isAbort = e.error?.kind === "aborted";
-    const detail = !isAbort && e.error && "message" in e.error ? ` — ${e.error.message}` : "";
+    const detail = !isAbort && e.error && "message" in e.error ? ` — ${friendlyErrorWithDetail(e.error.message)}` : "";
     const line = `${meta.label} ${isAbort ? "cancelled" : `failed${detail}`}`;
     const status = isAbort ? ("info" as const) : ("error" as const);
     if (manualOpen) {

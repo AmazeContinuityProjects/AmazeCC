@@ -1,7 +1,8 @@
 "use client";
 
+import { plainErrorMessage } from "@/lib/plainError";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Skeleton, cn } from "@amazecontinuityprojects/amazeui";
+import { cn } from "@amazecontinuityprojects/amazeui";
 import { OptionPicker } from "../shared/primitives";
 import { m } from "framer-motion";
 import {
@@ -18,7 +19,7 @@ import {
   Zap,
 } from "lucide-react";
 
-import { LIST_ROW, SEARCH_FIELD, TILE_CARD, TONE_BADGE, TEXT_CAPTION } from "@/lib/uiTokens";
+import { LIST_ROW, SEARCH_FIELD, TONE_BADGE } from "@/lib/uiTokens";
 import {
   DAYS_OF_WEEK,
   DAY_LABELS,
@@ -27,14 +28,15 @@ import {
   buildWeekIndex,
   freeRoomsForPeriod,
   freeRoomsForRun,
+  freeUntil,
   positionLabel,
   parseCachedCourses,
   resolveNow,
+  openingSlot,
   resolvePeriods,
   type DayId,
   type FreeRoomCourse,
   type FreeRooms,
-  type PeriodOption,
   type WeekMap,
 } from "@/lib/freeClassrooms";
 import { buildWeekIndexAsync } from "@/lib/freeClassroomWorkerBridge";
@@ -43,33 +45,24 @@ import { mergeDay, type MergedDay, type MergedOccupant } from "@/lib/roomMerge";
 import BottomSheet from "../shared/BottomSheet";
 import ClassDetailsModal from "./ClassDetailsModal";
 import {
-  ChipTabs,
   DotPill,
   EmptyPanel,
   GhostButton,
   IconButton,
-  InsightCarousel,
   ListRowText,
   ListShell,
   ListSkeleton,
   PageShell,
-  SectionHeader,
   SegmentedControl,
-  StatTile,
   ToneBadge,
-  useCarousel,
-  type InsightSlide,
 } from "../shared/primitives";
 
 import chennaiSchema from "@/data/campus/chennai.json";
-import { useAtom } from "jotai";
+import { useAtomValue } from "jotai";
 import { settingsAtom } from "@/store/settingsAtoms";
 import { getTypedStorageItem } from "@/lib/storage";
 import {
-  FINAL_FFCS_REPORTS,
   GLOBAL_SEMESTER_CHANGE_EVENT,
-  broadcastGlobalSemesterChange,
-  finalSemesterToVtopId,
   getSelectedFinalSemesterId,
   mapToFinalSemesterId,
   type FinalFFCSSemesterId,
@@ -110,22 +103,6 @@ const roomNumber = (code: string) => {
 };
 
 /**
- * The period with the most free rooms, from the merged answer.
- *
- * The same question the report-only version asked, asked of the merged one:
- * "where should I walk to" is answered by the emptiest moment of the day, and
- * that moment can move once the server's classes are in the mix.
- */
-function bestPeriodOf(merged: MergedDay, periods: PeriodOption[]): { period: PeriodOption; free: number } | null {
-  let best: { period: PeriodOption; free: number } | null = null;
-  for (const period of periods) {
-    const free = merged.periods.get(period.key)?.free.rooms.length ?? 0;
-    if (!best || free > best.free) best = { period, free };
-  }
-  return best && best.free > 0 ? best : null;
-}
-
-/**
  * A room chip with two targets.
  *
  * The number copies, the chevron opens the schedule. They are separate buttons
@@ -139,57 +116,39 @@ function RoomChip({
   onCopy,
   onInspect,
   copied,
+  until,
 }: {
   code: string;
   kind: "theory" | "lab";
+  /** When it stops being free ("2:00"); null = free for the rest of the day; undefined = unknown. */
+  until?: string | null;
   onCopy: (code: string) => void;
   onInspect: (code: string) => void;
   copied: boolean;
 }) {
   const lab = kind === "lab";
   return (
-    <div
-      className={cn(
-        "group inline-flex items-center rounded-xl border text-xs font-bold font-outfit shadow-2xs select-none transition-all duration-150",
-        lab
-          ? "bg-cyan-500/5 border-cyan-500/25 hover:border-cyan-400/50 hover:bg-cyan-500/10 text-cyan-800 dark:text-cyan-200"
-          : "bg-indigo-500/5 border-indigo-500/25 hover:border-indigo-400/50 hover:bg-indigo-500/10 text-indigo-800 dark:text-indigo-200",
-      )}
+    <button
+      type="button"
+      onClick={() => onInspect(code)}
+      title={`Schedule for ${code}`}
+      aria-label={`View the schedule for ${code}${lab ? " (lab)" : ""}${
+        until === undefined ? "" : until === null ? ", free all day" : `, free till ${until}`
+      }`}
+      // Team review: no border wall, and no colour either ("you don't have to
+      // colour the room mini cards"). One plain fill; labs sit under their
+      // own "Labs" heading instead of each saying "Lab".
+      className="flex min-h-11 w-full flex-col items-center justify-center rounded-[8px] bg-surface-secondary px-1 py-1 select-none cursor-pointer transition-colors hover:bg-secondary/40"
     >
-      <button
-        type="button"
-        onClick={() => onInspect(code)}
-        title={`Schedule for ${code}`}
-        aria-label={`View the schedule for ${code}`}
-        className="relative hit-expand pl-2.5 pr-1.5 py-1.5 cursor-pointer inline-flex items-center gap-1.5 active:scale-95 transition-transform"
-      >
-        <span className="tabular-nums tracking-tight">{roomNumber(code)}</span>
-        {lab && (
-          <span className="text-xs font-semibold px-1 py-0.2 rounded bg-cyan-500/20 text-cyan-700 dark:text-cyan-300">
-            Lab
-          </span>
-        )}
-      </button>
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onCopy(code);
-        }}
-        title={`Copy ${code}`}
-        aria-label={`Copy ${code}`}
-        className={cn(
-          "relative hit-expand pr-2 pl-1 py-2.5 cursor-pointer text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-100 transition-colors active:scale-90",
-          copied && "text-emerald-500",
-        )}
-      >
-        {copied ? (
-          <Check className="w-3.5 h-3.5 text-emerald-500" />
-        ) : (
-          <Copy className="w-3 h-3 opacity-40 group-hover:opacity-100 transition-opacity" />
-        )}
-      </button>
-    </div>
+      <span className="font-display text-xs font-bold tabular-nums tracking-tight text-text-primary">
+        {roomNumber(code)}
+      </span>
+      {until !== undefined && (
+        <span className="font-mono text-[12px] leading-tight tabular-nums text-text-muted">
+          {until === null ? "all day" : `till ${until}`}
+        </span>
+      )}
+    </button>
   );
 }
 
@@ -209,14 +168,15 @@ function DayPicker({
 }: {
   value: DayId;
   onChange: (d: DayId) => void;
-  today: DayId;
+  /** Null on a weekend: no day in the picker is today. */
+  today: DayId | null;
   compact?: boolean;
 }) {
   return (
     <div
       role="tablist"
       aria-label="Day of week"
-      className="grid grid-cols-5 gap-1.5 p-1.5 rounded-2xl bg-zinc-100/90 dark:bg-zinc-900/90 border border-zinc-200/70 dark:border-zinc-800/70"
+      className="grid grid-cols-5 gap-1.5 p-1.5 rounded-[14px] bg-surface-secondary border border-border-muted"
     >
       {DAYS_OF_WEEK.map((d) => {
         const selected = value === d;
@@ -230,33 +190,22 @@ function DayPicker({
             onClick={() => onChange(d)}
             title={`${DAY_LABELS[d].full}${isToday ? " — today" : ""}`}
             className={cn(
-              "flex flex-col items-center justify-center min-h-11 rounded-xl transition-all cursor-pointer",
+              "flex flex-col items-center justify-center min-h-11 rounded-[10px] transition-all cursor-pointer",
               compact ? "gap-0 py-1.5 px-1" : "gap-0.5 py-2 px-1",
-              selected ? "bg-white dark:bg-zinc-800 shadow-xs" : "hover:bg-white/60 dark:hover:bg-zinc-800/50",
+              selected
+                ? "bg-surface border-2 border-border-ink shadow-brutal-sm"
+                : "border-2 border-transparent hover:bg-surface-hover",
             )}
           >
             <span
               className={cn(
-                "font-black uppercase tracking-wide",
+                "font-label font-bold",
                 compact ? "text-xs" : "text-xs",
-                selected
-                  ? "text-indigo-600 dark:text-indigo-300"
-                  : isToday
-                    ? "text-emerald-600 dark:text-emerald-400"
-                    : "text-zinc-500 dark:text-zinc-400",
+                selected ? "text-primary" : isToday ? "text-success-foreground" : "text-text-muted",
               )}
             >
               {DAY_LABELS[d].short}
             </span>
-            {isToday && (
-              <span
-                className={cn(
-                  "rounded-full",
-                  compact ? "w-1 h-1" : "w-1.5 h-1.5",
-                  selected ? "bg-emerald-500" : "bg-emerald-500/70",
-                )}
-              />
-            )}
           </button>
         );
       })}
@@ -266,7 +215,6 @@ function DayPicker({
 
 export default function FreeClassroomsTab({
   onBack,
-  handleReloadRequest,
 }: {
   onBack?: () => void;
   /**
@@ -278,7 +226,7 @@ export default function FreeClassroomsTab({
   handleReloadRequest?: (semesterId?: string, modeId?: string) => Promise<void>;
 }) {
   const [courses, setCourses] = useState<FreeRoomCourse[]>([]);
-  const [settings, setSettings] = useAtom(settingsAtom);
+  const settings = useAtomValue(settingsAtom);
   const globalFinalSemester = useMemo(
     () => mapToFinalSemesterId(settings?.currSemesterID) ?? getSelectedFinalSemesterId(),
     [settings?.currSemesterID],
@@ -312,24 +260,10 @@ export default function FreeClassroomsTab({
     };
   }, [semesterId]);
 
-  const handleSemesterSwitch = useCallback(
-    (next: FinalFFCSSemesterId) => {
-      if (next === semesterId) return;
-      setSemesterId(next);
-      if (handleReloadRequest) {
-        // The reload owns the global semester write, the broadcast, and the
-        // full sync the new term's caches need — this page only tracks it.
-        void handleReloadRequest(finalSemesterToVtopId(next));
-      } else {
-        broadcastGlobalSemesterChange(next);
-        setSettings((prev) => ({ ...prev, currSemesterID: finalSemesterToVtopId(next) }));
-      }
-    },
-    [semesterId, handleReloadRequest, setSettings],
-  );
-
-  const [day, setDay] = useState<DayId>("mon");
-  const [periodKey, setPeriodKey] = useState("");
+  // Open on today and the live or next period, not Monday 8:00 (user report).
+  const [opening] = useState(() => openingSlot((d) => resolvePeriods(SCHEMA, d)));
+  const [day, setDay] = useState<DayId>(opening.day);
+  const [periodKey, setPeriodKey] = useState(opening.periodKey);
   const [kindFilter, setKindFilter] = useState<"all" | "theory" | "lab">("all");
   const [blockFilter, setBlockFilter] = useState("All");
   const [query, setQuery] = useState("");
@@ -338,7 +272,7 @@ export default function FreeClassroomsTab({
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
 
   const [inspectedRoom, setInspectedRoom] = useState<string | null>(null);
-  const [inspectDay, setInspectDay] = useState<DayId>("mon");
+  const [inspectDay, setInspectDay] = useState<DayId>(opening.day);
   const [copied, setCopied] = useState<string | null>(null);
 
   /** Selected class occupant for detail sheet */
@@ -391,7 +325,7 @@ export default function FreeClassroomsTab({
         const parsed = await loadCourseCatalog(targetSemester);
         setCourses(parsed);
       } catch (err: any) {
-        setError(err.message || "Failed to load timetable data");
+        setError(plainErrorMessage(err, "Couldn't load timetable data."));
       } finally {
         setLoading(false);
       }
@@ -471,10 +405,14 @@ export default function FreeClassroomsTab({
   // Land on something real: today's period when it is live, otherwise the
   // first period of the day rather than an empty list.
   useEffect(() => {
-    const next = now.isLive && livePeriodKey ? livePeriodKey : periods[0]?.key || "";
+    const upcoming =
+      day === now.day ? periods.find((p) => p.startMinutes > tick.getHours() * 60 + tick.getMinutes()) : null;
+    const next = now.isLive && livePeriodKey ? livePeriodKey : upcoming?.key || periods[0]?.key || "";
     setPeriodKey((current) => (periods.some((p) => p.key === current) ? current : next));
     setRunOnly(false);
     setExpanded({});
+    // `tick` is read for "upcoming" only when the day's periods change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [periods, now.isLive, livePeriodKey]);
 
   /**
@@ -545,6 +483,13 @@ export default function FreeClassroomsTab({
     return period.free;
   }, [runOnly, runFree, merged, index, activePeriodKey]);
 
+  /** Room → when it stops being free, from the selected period ("till 2:00"). */
+  const freeTill = useMemo(() => {
+    const sets = new Map<string, Set<string>>();
+    for (const [key, period] of merged.periods) sets.set(key, new Set(period.free.rooms));
+    return freeUntil(periods, activePeriodKey, free.rooms, (key, room) => sets.get(key)?.has(room) ?? true);
+  }, [merged, periods, activePeriodKey, free.rooms]);
+
   /** The blocks, from whichever answer is in play. */
   const blocks = useMemo(() => {
     const run = merged.runs.get(runKeys[0] ?? "");
@@ -569,63 +514,6 @@ export default function FreeClassroomsTab({
 
   /* ── hero ─────────────────────────────────────────────────────────────── */
 
-  const insightSlides = useMemo<InsightSlide[]>(() => {
-    const slides: InsightSlide[] = [];
-    if (metrics.theory > 0) {
-      slides.push({
-        id: "theory",
-        label: "Classrooms",
-        value: metrics.theory,
-        sub: "Lecture halls free now",
-        badge: "Rooms",
-        tone: "indigo",
-      });
-    }
-    if (metrics.lab > 0) {
-      slides.push({
-        id: "lab",
-        label: "Laboratories",
-        value: metrics.lab,
-        sub: "With benches free now",
-        badge: "Labs",
-        tone: "sky",
-      });
-    }
-    const best = bestPeriodOf(merged, periods);
-    if (best) {
-      slides.push({
-        id: "best",
-        label: "Emptiest period",
-        value: best.free,
-        sub: best.period.label,
-        badge: "Best",
-        tone: "violet",
-        onClick: () => {
-          setRunOnly(false);
-          setPeriodKey(best.period.key);
-        },
-      });
-    }
-    if (runFree.rooms.length > 0) {
-      slides.push({
-        id: "run",
-        label: `Free for ${RUN_LENGTH} periods`,
-        value: runFree.rooms.length,
-        sub: `From ${periods[periodIndex]?.label ?? "now"} onward`,
-        badge: "Stay",
-        tone: "emerald",
-        onClick: () => {
-          setRunOnly((v) => !v);
-          setBlockFilter("All");
-          setQuery("");
-        },
-      });
-    }
-    return slides;
-  }, [metrics, merged, runFree, periods, periodIndex]);
-
-  const carousel = useCarousel(insightSlides.length, 8000);
-
   /* ── list ─────────────────────────────────────────────────────────────── */
 
   const visibleBlocks = useMemo(() => {
@@ -646,7 +534,7 @@ export default function FreeClassroomsTab({
       { value: "All", label: "All blocks" },
       ...blocks.map((b) => ({
         value: b.block,
-        label: `${b.block} · ${b.free}`,
+        label: `${b.block} · ${b.free} free`,
       })),
     ],
     [blocks],
@@ -658,13 +546,15 @@ export default function FreeClassroomsTab({
     setTimeout(() => setCopied((c) => (c === code ? null : c)), 1800);
   }, []);
 
+  // "Now" when a period is running; otherwise the next slot (later today, or
+  // the next teaching day's first), so it never lands on 8:00 at 6pm.
   const jumpToNow = useCallback(() => {
-    const target = now.isLive && now.period ? now.period : periods[0];
-    if (!target) return;
-    setDay(now.day);
-    setPeriodKey(target.key);
+    const target = openingSlot((d) => resolvePeriods(SCHEMA, d), new Date());
+    if (!target.periodKey) return;
+    setDay(target.day);
+    setPeriodKey(target.periodKey);
     setRunOnly(false);
-  }, [now, periods]);
+  }, []);
 
   /* ── inspector ────────────────────────────────────────────────────────── */
 
@@ -718,60 +608,27 @@ export default function FreeClassroomsTab({
       onBack={onBack}
       eyebrow="Free Classrooms"
       title="Find an empty room"
-      subtitle="Every room on campus, from the FFCS report and the live timetable."
+      subtitle="Find available rooms by day, time and block."
       actions={
+        // No semester picker (owner): follows the sidebar / bottom-bar semester.
         <div className="flex items-center gap-2">
-          <SegmentedControl
-            options={FINAL_FFCS_REPORTS.map((r) => ({ value: r.id, label: r.label }))}
-            value={semesterId}
-            onChange={(val) => {
-              handleSemesterSwitch(val as FinalFFCSSemesterId);
-            }}
-          />
           <IconButton title="Reload timetable" onClick={() => load(true, semesterId)} disabled={loading}>
-            <RefreshCcw className={loading ? "animate-spin" : ""} />
+            <RefreshCcw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
           </IconButton>
         </div>
       }
       selectable
     >
-      {/* ── HERO STAT TILES ── */}
-      {loading ? (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
-          <Skeleton className="h-32 sm:h-36 rounded-[24px]" />
-          <Skeleton className="h-32 sm:h-36 rounded-[24px]" />
-        </div>
-      ) : error ? null : (
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
-          <button
-            type="button"
-            onClick={jumpToNow}
-            title="Jump to the current period"
-            className="w-full text-left cursor-pointer transition-transform hover:scale-[1.01] active:scale-[0.98]"
-          >
-            <StatTile
-              label="Free now"
-              value={metrics.total}
-              sub={`${metrics.blocks} ${metrics.blocks === 1 ? "block" : "blocks"} with space`}
-              badge={isLiveSlot ? "Live" : "Selected"}
-              tone={isLiveSlot ? "emerald" : "indigo"}
-            />
-          </button>
-          <InsightCarousel
-            slides={insightSlides}
-            carousel={carousel}
-            height="h-32 sm:h-36"
-            ariaLabel="Availability insights"
-          />
-        </div>
-      )}
-
-      {/* ── TIME SELECTOR ── */}
+      {/* Stat tiles removed (owner: cluttered); the filter below carries
+          the free counts and the slot picker has "Now". */}
+      {/* ── TIME SELECTOR ── Team review: the stacked controls all wore the
+          same heavy edge. Thin muted borders here; the selected day keeps the
+          strong one. */}
       {!loading && !error && (
-        <div className="rounded-2xl p-3 sm:p-3.5 bg-zinc-50/80 dark:bg-zinc-900/60 border border-zinc-200/70 dark:border-zinc-800/70 space-y-2.5">
+        <div className="rounded-[14px] p-3 sm:p-3.5 bg-surface-secondary border border-border-muted space-y-2.5">
           <div className="flex items-center justify-between gap-2 px-0.5">
-            <div className="flex items-center gap-1.5 text-xs font-bold font-outfit text-zinc-700 dark:text-zinc-300">
-              <Clock className="w-3.5 h-3.5 text-indigo-500" />
+            <div className="flex items-center gap-1.5 text-xs font-bold font-display text-text-primary">
+              <Clock className="w-3.5 h-3.5 text-primary" />
               <span>Day & Slot</span>
             </div>
             {isLiveSlot ? (
@@ -780,16 +637,24 @@ export default function FreeClassroomsTab({
               <button
                 type="button"
                 onClick={jumpToNow}
-                className="inline-flex items-center gap-1 px-2.5 py-0.5 min-h-11 rounded-lg text-xs font-bold font-outfit text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 active:scale-95 transition-all cursor-pointer"
+                className="relative hit-expand inline-flex min-h-8 items-center gap-1 rounded-[8px] border-2 border-border-ink bg-highlight px-2.5 font-mono text-xs font-bold uppercase tracking-[0.06em] text-highlight-foreground shadow-brutal-sm brutal-press cursor-pointer"
                 title="Jump to current live period"
               >
                 <Zap className="w-3 h-3" />
-                Now
+                {now.isLive ? "Now" : "Next slot"}
               </button>
             )}
           </div>
 
-          <DayPicker value={day} onChange={setDay} today={now.day} />
+          {opening.rolledOver && day === opening.day ? (
+            <p className="px-0.5 font-mono text-xs text-text-muted">
+              {tick.getDay() === 0 || tick.getDay() === 6
+                ? `No timetable on weekends: showing ${DAY_LABELS[opening.day].full}.`
+                : `Classes are over for today: showing ${DAY_LABELS[opening.day].full}.`}
+            </p>
+          ) : null}
+
+          <DayPicker value={day} onChange={setDay} today={tick.getDay() >= 1 && tick.getDay() <= 5 ? now.day : null} />
 
           <div className="flex items-center gap-2">
             <IconButton
@@ -805,7 +670,7 @@ export default function FreeClassroomsTab({
               onChange={setPeriodKey}
               options={periods.map((p) => ({ value: p.key, label: p.label }))}
               searchable={false}
-              className="flex-1 [&>div:first-child]:h-10 [&>div:first-child]:rounded-xl [&>div:first-child]:px-3.5 [&>div:first-child]:text-xs [&>div:first-child]:font-bold [&>div:first-child]:font-outfit"
+              className="flex-1 [&>button:first-child]:h-10 [&>button:first-child]:rounded-[10px] [&>button:first-child]:border [&>button:first-child]:border-border-muted [&>button:first-child]:bg-surface [&>button:first-child]:text-xs [&>button:first-child]:font-bold [&>button:first-child]:px-3.5"
             />
 
             <IconButton
@@ -818,7 +683,7 @@ export default function FreeClassroomsTab({
               <ChevronRight className="w-4 h-4" />
             </IconButton>
 
-            <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500 tabular-nums shrink-0 hidden xs:inline">
+            <span className="text-xs font-bold text-text-muted tabular-nums shrink-0 hidden xs:inline">
               {positionLabel(periodIndex, periods.length)}
             </span>
           </div>
@@ -843,42 +708,53 @@ export default function FreeClassroomsTab({
         <ListSkeleton rows={6} leading="dot" />
       ) : (
         <div className="space-y-4">
-          <SectionHeader
-            icon={Building2}
-            title="Rooms"
-            count={visibleBlocks.reduce((n, b) => n + b.free, 0)}
-            right={
-              <SegmentedControl
-                options={[
-                  { value: "all" as const, label: `All (${metrics.total})` },
-                  { value: "theory" as const, label: `Rooms (${metrics.theory})` },
-                  { value: "lab" as const, label: `Labs (${metrics.lab})` },
-                ]}
-                value={kindFilter}
-                onChange={setKindFilter}
-              />
-            }
+          <SegmentedControl
+            grow
+            className="border border-border-muted bg-surface-secondary"
+            options={[
+              { value: "all" as const, label: `All free (${metrics.total})` },
+              { value: "theory" as const, label: `Rooms (${metrics.theory})` },
+              { value: "lab" as const, label: `Labs (${metrics.lab})` },
+            ]}
+            value={kindFilter}
+            onChange={setKindFilter}
           />
 
           <div className="space-y-2.5">
-            <div className="relative">
-              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Filter rooms by number (e.g. 101, 208, AB3)…"
-                aria-label="Filter rooms"
-                className={cn(SEARCH_FIELD, "pl-10 pr-10 h-10 text-xs rounded-xl font-medium")}
-              />
-              {query && (
-                <button
-                  type="button"
-                  onClick={() => setQuery("")}
-                  aria-label="Clear filter"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 hit-expand p-2 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
+            {/* One row: search and the block picker (team review: the block
+                chips either ran off the edge or took three rows). */}
+            <div className="flex items-center gap-2">
+              <div className="relative min-w-0 flex-1">
+                <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Room, e.g. 208"
+                  aria-label="Filter rooms"
+                  className={cn(
+                    SEARCH_FIELD,
+                    "border border-border-muted bg-secondary/25 pl-10 pr-10 h-10 text-xs rounded-[10px] font-medium focus:border-border-ink focus:bg-surface focus:shadow-none",
+                  )}
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery("")}
+                    aria-label="Clear filter"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-[10px] text-text-muted hover:text-text-primary transition-colors cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              {blockTabs.length > 2 && (
+                <OptionPicker
+                  value={blockFilter}
+                  onChange={setBlockFilter}
+                  options={blockTabs.map((b) => ({ value: b.value, label: b.label }))}
+                  searchable={false}
+                  className="w-[9.75rem] shrink-0 [&>button:first-child>span]:text-xs [&>button:first-child]:h-10 [&>button:first-child]:rounded-[10px] [&>button:first-child]:border [&>button:first-child]:border-border-muted [&>button:first-child]:bg-secondary/25 [&>button:first-child]:text-xs [&>button:first-child]:font-bold [&>button:first-child]:px-3"
+                />
               )}
             </div>
 
@@ -889,17 +765,13 @@ export default function FreeClassroomsTab({
                   onClick={() => setRunOnly(false)}
                   className={cn(
                     TONE_BADGE.emerald,
-                    "cursor-pointer hover:opacity-80 active:scale-95 transition-transform",
+                    "cursor-pointer hover:opacity-80 brutal-press transition-transform",
                   )}
                   title="Stop filtering to the multi-period run"
                 >
                   Free for {RUN_LENGTH} periods ✕
                 </button>
               </div>
-            )}
-
-            {blockTabs.length > 2 && (
-              <ChipTabs options={blockTabs} value={blockFilter} onChange={setBlockFilter} size="sm" />
             )}
           </div>
 
@@ -934,17 +806,21 @@ export default function FreeClassroomsTab({
                 const pct = block.total > 0 ? Math.round((block.free / block.total) * 100) : 0;
 
                 return (
-                  <div key={block.block} className={cn(TILE_CARD, "space-y-3 p-4 rounded-2xl")}>
+                  <div
+                    key={block.block}
+                    // Repeated list cards: thin edge, no shadow (team review).
+                    className="space-y-3 rounded-[14px] border border-border-muted bg-surface p-3.5"
+                  >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400">
+                        <span className="w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0 bg-success-surface text-success-foreground">
                           <Building2 className="w-4 h-4" />
                         </span>
                         <div className="min-w-0">
-                          <h3 className="text-sm font-black text-zinc-900 dark:text-white font-outfit tracking-tight truncate">
+                          <h2 className="text-sm font-bold text-text-heading font-display tracking-tight truncate">
                             {block.block} Block
-                          </h3>
-                          <p className={`${TEXT_CAPTION} font-medium tabular-nums`}>
+                          </h2>
+                          <p className="text-xs text-text-muted font-medium tabular-nums">
                             {block.free} of {block.total} free
                           </p>
                         </div>
@@ -955,17 +831,17 @@ export default function FreeClassroomsTab({
                     </div>
 
                     {/* Progress bar */}
-                    <div className="h-1 w-full rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
+                    <div className="h-1 w-full rounded-full bg-surface-secondary overflow-hidden">
                       <m.div
-                        className="h-full rounded-full bg-emerald-500"
+                        className="h-full rounded-full bg-mint"
                         initial={false}
                         animate={{ width: `${pct}%` }}
                         transition={{ duration: 0.35, ease: "easeOut" }}
                       />
                     </div>
 
-                    <div className="flex flex-wrap gap-1.5 pt-0.5">
-                      {shown.map((code) => (
+                    {(() => {
+                      const chip = (code: string) => (
                         <RoomChip
                           key={code}
                           code={code}
@@ -973,15 +849,34 @@ export default function FreeClassroomsTab({
                           onCopy={handleCopy}
                           onInspect={setInspectedRoom}
                           copied={copied === code}
+                          until={runOnly ? undefined : freeTill.get(code)}
                         />
-                      ))}
-                    </div>
+                      );
+                      const labSet = new Set(block.lab);
+                      const shownRooms = shown.filter((c) => !labSet.has(c));
+                      const shownLabs = shown.filter((c) => labSet.has(c));
+                      const grid = "grid grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-1.5";
+                      return (
+                        <>
+                          {shownRooms.length > 0 && <div className={cn(grid, "pt-0.5")}>{shownRooms.map(chip)}</div>}
+                          {/* Team review: one "Labs" heading, not "Lab" on every room. */}
+                          {shownLabs.length > 0 && (
+                            <div className="space-y-1.5">
+                              <h3 className="border-b border-border-muted pb-1 pl-1.5 text-sm font-bold tracking-tight text-success-foreground">
+                                Labs
+                              </h3>
+                              <div className={grid}>{shownLabs.map(chip)}</div>
+                            </div>
+                          )}
+                        </>
+                      );
+                    })()}
 
                     {hidden > 0 && (
                       <button
                         type="button"
                         onClick={() => setExpanded((e) => ({ ...e, [block.block]: true }))}
-                        className="inline-flex items-center gap-1 min-h-11 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline active:underline cursor-pointer active:scale-95 transition-transform"
+                        className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline cursor-pointer transition-transform"
                       >
                         +{hidden} more in {block.block}
                         <ChevronRight className="w-3.5 h-3.5" />
@@ -991,7 +886,7 @@ export default function FreeClassroomsTab({
                       <button
                         type="button"
                         onClick={() => setExpanded((e) => ({ ...e, [block.block]: false }))}
-                        className="text-xs font-bold text-zinc-400 dark:text-zinc-500 hover:underline cursor-pointer active:scale-95 transition-transform"
+                        className="text-xs font-bold text-text-muted hover:underline cursor-pointer transition-transform"
                       >
                         Show fewer
                       </button>
@@ -1003,9 +898,9 @@ export default function FreeClassroomsTab({
           )}
 
           {/* ── FOOTNOTE / ATTRIBUTION ── */}
-          <div className="flex items-center justify-between text-xs text-zinc-400 dark:text-zinc-500 pt-1 px-1">
+          <div className="flex items-center justify-between text-xs text-text-muted pt-1 px-1">
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-zinc-400" />
+              <span className="w-1.5 h-1.5 rounded-full bg-border-muted" />
               Rooms based on official campus FFCS course catalog
             </span>
           </div>
@@ -1021,12 +916,12 @@ export default function FreeClassroomsTab({
           title={inspectedRoom}
           subtitle={`${DAY_LABELS[inspectDay].full} · ${timeline.filter((t) => t.occupants.length === 0).length}/${timeline.length} free`}
           icon={<DoorOpen className="w-5 h-5" />}
-          accent="bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400"
+          accent="bg-success-surface border-border-ink text-success-foreground"
           closeLabel="Close room inspector"
           trailing={
             <GhostButton onClick={() => handleCopy(inspectedRoom)} title="Copy room code" className="shrink-0">
               {copied === inspectedRoom ? (
-                <Check className="w-3.5 h-3.5 text-emerald-500" />
+                <Check className="w-3.5 h-3.5 text-success-foreground" />
               ) : (
                 <Copy className="w-3.5 h-3.5" />
               )}
@@ -1036,13 +931,18 @@ export default function FreeClassroomsTab({
           <div className="space-y-4 text-left">
             {/* The room's own week. Scoped to the sheet: browsing days here
                 answers "when is this room free?" without moving the list. */}
-            <DayPicker value={inspectDay} onChange={setInspectDay} today={now.day} compact />
+            <DayPicker
+              value={inspectDay}
+              onChange={setInspectDay}
+              today={tick.getDay() >= 1 && tick.getDay() <= 5 ? now.day : null}
+              compact
+            />
 
             {inspectDay !== day && (
               <button
                 type="button"
                 onClick={() => setDay(inspectDay)}
-                className="inline-flex items-center gap-1.5 min-h-11 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline active:underline cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline cursor-pointer"
               >
                 Show {DAY_LABELS[inspectDay].full} in the list
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -1130,14 +1030,14 @@ function ListRow({
     <button
       type="button"
       onClick={onClick}
-      className={cn(LIST_ROW, "gap-3 cursor-pointer", selected && "bg-indigo-50/60 dark:bg-indigo-950/20")}
+      className={cn(LIST_ROW, "gap-3 cursor-pointer", selected && "bg-secondary")}
     >
       <span
         className={cn(
-          "w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border",
+          "w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0 border",
           tone === "emerald"
-            ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400"
-            : "bg-zinc-100 dark:bg-zinc-800 border-zinc-200/60 dark:border-zinc-700/60 text-zinc-500 dark:text-zinc-400",
+            ? "bg-success-surface border-border-ink text-success-foreground"
+            : "bg-surface-secondary border-border-ink text-text-muted",
         )}
       >
         {icon}

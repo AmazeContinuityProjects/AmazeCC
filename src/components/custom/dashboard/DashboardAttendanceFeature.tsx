@@ -12,6 +12,7 @@ import type { Settings } from "@/store/settingsAtoms";
 import type { Creds } from "../exams/courseHelpers";
 import { buildAttendanceDayCardsMap } from "@/lib/attendanceTimetable";
 import { buildMilestoneDates } from "@/lib/milestoneDates";
+import { PageSkeleton } from "../shared/primitives/PageSkeleton";
 
 interface DashboardAttendanceFeatureProps {
   activeSubTab: string;
@@ -38,9 +39,19 @@ interface DashboardAttendanceFeatureProps {
 
 import CalendarSubpage from "../attendance/CalendarSubpage";
 
-const CircularsTab = dynamic(() => import("../exams/CircularsTab"));
-const OverallAttendancePredictor = dynamic(() => import("../attendance/OverallAttendancePredictor"));
-const ODTrackerSubpage = dynamic(() => import("../attendance/ODTrackerSubpage"));
+const subpageLoading = (label: string) => {
+  const LoadingSubpage = () => <PageSkeleton label={`Loading ${label}`} tiles={0} rows={4} />;
+  LoadingSubpage.displayName = `Loading ${label}`;
+  return LoadingSubpage;
+};
+
+const CircularsTab = dynamic(() => import("../exams/CircularsTab"), { loading: subpageLoading("circulars") });
+const OverallAttendancePredictor = dynamic(() => import("../attendance/OverallAttendancePredictor"), {
+  loading: subpageLoading("skip predictor"),
+});
+const ODTrackerSubpage = dynamic(() => import("../attendance/ODTrackerSubpage"), {
+  loading: subpageLoading("OD hours"),
+});
 
 /** Attendance, calendar, predictor, circulars, and OD screens. */
 export default function DashboardAttendanceFeature({

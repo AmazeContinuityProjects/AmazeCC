@@ -6,7 +6,7 @@ import BottomSheet from "../../shared/BottomSheet";
 import { ToneBadge } from "../../shared/primitives";
 
 const FIELD =
-  "w-full bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2.5 text-sm font-bold text-zinc-900 dark:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus:border-indigo-500";
+  "w-full bg-surface-secondary border-2 border-border-ink rounded-xl px-3 py-2.5 text-sm font-bold text-text-heading focus:outline-none focus:border-border-ink";
 
 /**
  * The add-an-assessment sheet.
@@ -65,7 +65,7 @@ export default function AddAssessmentSheet({
         {/* Fields */}
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <label htmlFor="add-title" className="text-xs font-black uppercase tracking-wider text-zinc-400">
+            <label htmlFor="add-title" className="font-label text-xs font-bold text-text-muted">
               Name
             </label>
             <input
@@ -79,7 +79,7 @@ export default function AddAssessmentSheet({
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="add-max" className="text-xs font-black uppercase tracking-wider text-zinc-400">
+            <label htmlFor="add-max" className="font-label text-xs font-bold text-text-muted">
               Maximum marks
             </label>
             <input
@@ -95,7 +95,7 @@ export default function AddAssessmentSheet({
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="add-weight" className="text-xs font-black uppercase tracking-wider text-zinc-400">
+            <label htmlFor="add-weight" className="font-label text-xs font-bold text-text-muted">
               Weightage (% of component)
             </label>
             <input
@@ -110,7 +110,7 @@ export default function AddAssessmentSheet({
               className={`${FIELD} w-28`}
             />
             {!weightValid && weight !== "" ? (
-              <p className="text-xs font-bold text-red-500">
+              <p className="text-xs font-bold text-danger-foreground">
                 Only {remaining.toFixed(1)} wt is still open in {componentLabel.toLowerCase()}.
               </p>
             ) : null}
@@ -131,10 +131,10 @@ export default function AddAssessmentSheet({
             });
             onClose();
           }}
-          className={`w-full flex items-center justify-center gap-2 px-5 py-2.5 min-h-11 rounded-xl text-xs font-black active:scale-95 transition-all ${
+          className={`w-full flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold transition-all ${
             valid
-              ? "bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs cursor-pointer"
-              : "bg-zinc-200 dark:bg-zinc-800 text-zinc-400 cursor-not-allowed"
+              ? "bg-primary hover:brightness-110 text-primary-foreground shadow-xs cursor-pointer"
+              : "bg-surface-tertiary text-text-muted cursor-not-allowed"
           }`}
         >
           <Plus className="w-4 h-4" />

@@ -140,10 +140,10 @@ export interface GradeBadge {
  * badge means the same thing in both. Mirrors the curriculum badge styling.
  */
 export const GRADE_BADGE_TONE_CLASSES: Record<GradeBadge["tone"], string> = {
-  red: "text-xs font-bold px-1.5 py-0.5 rounded-md border border-red-500/30 bg-red-500/10 text-red-500",
+  red: "text-xs font-bold px-1.5 py-0.5 rounded-[6px] border-2 border-border-ink bg-danger-surface text-danger-foreground",
   amber:
-    "text-xs font-bold px-1.5 py-0.5 rounded-md border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
-  blue: "text-xs font-bold px-1.5 py-0.5 rounded-md border border-blue-500/30 bg-blue-500/10 text-blue-500",
+    "text-xs font-bold px-1.5 py-0.5 rounded-[6px] border-2 border-border-ink bg-warning-surface text-warning-foreground",
+  blue: "text-xs font-bold px-1.5 py-0.5 rounded-[6px] border-2 border-border-ink bg-secondary text-secondary-foreground",
 };
 
 /**
@@ -164,10 +164,10 @@ export interface GradeLetter {
 }
 
 const LETTER_TONE: Record<GradeDisposition, string> = {
-  completed: "text-red-500",
-  improvement: "text-amber-500 dark:text-amber-400",
-  retry: "text-blue-500",
-  clear: "text-zinc-400 dark:text-zinc-500",
+  completed: "text-danger-foreground",
+  improvement: "text-warning-foreground",
+  retry: "text-primary",
+  clear: "text-text-muted",
 };
 
 export function gradeLetter(code: string, index: GradeIndex | null | undefined): GradeLetter | null {

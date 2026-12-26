@@ -77,7 +77,10 @@ function main() {
     process.exit(1);
   }
 
-  const isLazyChunk = (url) => /^\/_next\/static\/chunks\/.+\.js$/.test(url) && !eager.has(url);
+  const isLazyChunk = (url) =>
+    /^(?:\/[\w-]+)?\/_next\/static\/chunks\/.+\.js$/.test(url) &&
+    !eager.has(url) &&
+    !eager.has(url.slice(url.indexOf("/_next/")));
   const sizeOf = (url) => {
     try {
       return fs.statSync(path.join(outDir, url)).size;
@@ -92,6 +95,13 @@ function main() {
     (sum, entry) => sum + sizeOf(typeof entry === "string" ? entry : entry.url),
     0,
   );
+
+  // With an asset prefix the pages ask for /new/_next/…: put the files there.
+  const prefix = (process.env.NEXT_PUBLIC_ASSET_PREFIX || "").replace(/^\/|\/$/g, "");
+  if (prefix) {
+    fs.mkdirSync(path.join(outDir, prefix), { recursive: true });
+    fs.renameSync(path.join(outDir, "_next"), path.join(outDir, prefix, "_next"));
+  }
 
   // Function replacer: JSON output may contain `$` sequences that a string
   // replacement would interpret as substitution patterns.

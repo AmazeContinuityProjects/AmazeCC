@@ -15,13 +15,16 @@ import {
 import { storage } from "@/lib/storage";
 import { predictorData } from "@/lib/predictorData";
 import { PREDICTOR_PUBLIC_SEMESTER } from "@/lib/predictorSemester";
+import { PRIMARY_BUTTON } from "@/lib/uiTokens";
 import { EmptyPanel, IconButton, ToneBadge } from "../shared/primitives";
 
 const MarksPredictorTab = dynamic(() => import("@/components/custom/exams/MarksPredictorTab"), {
   ssr: false,
   loading: () => (
     <div className="flex min-h-[40vh] items-center justify-center" aria-busy="true">
-      <span className="animate-pulse text-sm text-slate-500 dark:text-gray-400">Loading your predictor…</span>
+      <span className="motion-safe:animate-pulse font-mono text-xs uppercase tracking-[0.06em] text-text-muted">
+        Loading your predictor…
+      </span>
     </div>
   ),
 });
@@ -149,11 +152,7 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
       title={`No ${SEMESTER.label} data yet`}
       description="Sync your Fall attendance and marks to open the predictor. They are stored under the predictor's own key, so your current semester in the app is untouched."
       action={
-        <button
-          type="button"
-          onClick={handleSync}
-          className="inline-flex items-center justify-center gap-2 rounded-2xl bg-primary hover:bg-primary/90 active:scale-[0.98] text-primary-foreground font-bold px-5 py-2.5 text-sm shadow-xs transition-all cursor-pointer"
-        >
+        <button type="button" onClick={handleSync} className={`justify-center cursor-pointer ${PRIMARY_BUTTON}`}>
           <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? "animate-spin" : ""}`} />
           Sync Fall data
         </button>

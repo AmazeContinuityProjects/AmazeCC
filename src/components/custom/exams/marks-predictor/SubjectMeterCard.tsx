@@ -41,7 +41,7 @@ export default function SubjectMeterCard({
       onClick={() => setSelectedGrade(null)}
     >
       <div className="flex items-center justify-between gap-2 px-1">
-        <span className="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-zinc-400 dark:text-zinc-500 font-outfit">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-text-muted dark:text-text-muted font-outfit">
           <Gauge className="w-3.5 h-3.5" />
           Class meter
         </span>
@@ -53,7 +53,7 @@ export default function SubjectMeterCard({
               sourceCycle.onCycle();
             }}
             title="Cycle statistics source: Auto → UniCC → AmazeCC"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-9 rounded-xl border border-border-strong bg-surface text-xs font-black text-text-secondary dark:text-text-muted hover:text-text-heading dark:hover:text-white cursor-pointer active:scale-[0.97] transition-all"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-9 rounded-xl border border-border-strong bg-surface text-xs font-bold text-text-secondary dark:text-text-muted hover:text-text-heading cursor-pointer transition-all"
           >
             <RefreshCw className="w-3 h-3" />
             {sourceCycle.label}
@@ -89,7 +89,7 @@ export default function SubjectMeterCard({
           </>
         ) : (
           <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-emerald-500" aria-hidden="true" />
+            <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-success-foreground" aria-hidden="true" />
             Absolute grading
           </span>
         )}
@@ -102,7 +102,7 @@ export default function SubjectMeterCard({
             {selected.to} marks
           </>
         ) : (
-          <span className="font-medium text-text-muted dark:text-zinc-500">Tap a band for its grade range</span>
+          <span className="font-medium text-text-muted dark:text-text-muted">Tap a band for its grade range</span>
         )}
       </p>
     </div>

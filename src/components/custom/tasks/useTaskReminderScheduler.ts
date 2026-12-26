@@ -5,11 +5,7 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { tasksAtom } from "@/store/dataAtoms";
 import { settingsAtom } from "@/store/settingsAtoms";
 import { messageAtom } from "@/store/uiAtoms";
-import {
-  startReminderScheduler,
-  stopReminderScheduler,
-  type ScheduledReminder,
-} from "@/lib/taskReminders";
+import { startReminderScheduler, stopReminderScheduler, type ScheduledReminder } from "@/lib/taskReminders";
 
 /**
  * Owns the foreground reminder scheduler for the whole app session.
@@ -23,26 +19,13 @@ export function useTaskReminderScheduler(enabled = true) {
 
   const notify = useCallback(
     (reminder: ScheduledReminder) => {
-      setMessage(
-        `⏰ ${reminder.taskTitle} — ${
-          reminder.kind === "due_lead" ? "due soon" : "reminder"
-        }`
-      );
+      setMessage(`⏰ ${reminder.taskTitle} — ${reminder.kind === "due_lead" ? "due soon" : "reminder"}`);
     },
-    [setMessage]
+    [setMessage],
   );
 
   useEffect(() => {
     if (!enabled) return;
-
-    // Ask once; if denied, the in-app banner is the only delivery channel
-    if (typeof window !== "undefined" && "Notification" in window) {
-      try {
-        if (Notification.permission === "default") {
-          void Notification.requestPermission();
-        }
-      } catch {}
-    }
 
     startReminderScheduler(tasks, settings, notify);
 

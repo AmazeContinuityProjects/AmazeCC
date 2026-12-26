@@ -15,7 +15,7 @@ function Avatar({ src, name }: { src: string; name: string }) {
     return (
       <span
         aria-hidden
-        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border font-outfit text-sm font-black ${TONE_ICON_TILE.indigo}`}
+        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-border-ink font-display text-sm font-bold ${TONE_ICON_TILE.indigo}`}
       >
         {name.charAt(0).toUpperCase()}
       </span>
@@ -31,15 +31,16 @@ function Avatar({ src, name }: { src: string; name: string }) {
       decoding="async"
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className="h-10 w-10 shrink-0 rounded-full border border-zinc-200 object-cover dark:border-zinc-800"
+      className="h-10 w-10 shrink-0 rounded-full border-2 border-border-ink object-cover"
     />
   );
 }
 
 /**
- * The people who wrote AmazeCC, most commits first. A snapshot of the GitHub
- * contributor lists in `data/contributors.json`, so the page works offline and
- * makes no call to GitHub on open.
+ * The people who wrote AmazeCC, most commits first (owner: list the
+ * contributors, at least the top five). A snapshot of the GitHub contributor
+ * lists in `data/contributors.json`, so the page works offline and makes no
+ * call to GitHub on open.
  */
 export default function ContributorList({ limit }: { limit?: number }) {
   const list = limit ? CONTRIBUTORS.slice(0, limit) : CONTRIBUTORS;

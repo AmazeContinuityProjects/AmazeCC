@@ -1,8 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { useAtomValue } from "jotai";
+import { attendanceDataAtom } from "@/store/dataAtoms";
+import { withRegisteredCourseFallback } from "@/lib/registeredCourses";
 import { getQBankCourses } from "@/lib/qbankApi";
 import { QBankCourse } from "@/types/qbank.types";
 
 export function useQBankCourses(allGradesData: any, marksData: any) {
+  const attendanceData = useAtomValue(attendanceDataAtom) as { attendance?: unknown[] } | null;
   const [courses, setCourses] = useState<QBankCourse[]>([]);
   const [globalCourses, setGlobalCourses] = useState<QBankCourse[]>([]);
   const [globalCoursesLoading, setGlobalCoursesLoading] = useState(false);
@@ -39,6 +43,22 @@ export function useQBankCourses(allGradesData: any, marksData: any) {
       });
     }
 
+    // Owner (2026-12-20): an account early in a new term showed "No courses
+    // found". Grade history can come as effectiveGrades only, and this
+    // term's marks are empty until CAT 1; read both of those, plus this
+    // term's attendance (or registration).
+    const effective = allGradesData?.effectiveGrades;
+    if (Array.isArray(effective)) {
+      effective.forEach((eg: any) => {
+        const code = eg?.courseCode;
+        if (code && !uniqueCourses.has(code)) uniqueCourses.set(code, eg?.courseTitle ?? eg?.basketTitle ?? code);
+      });
+    }
+    withRegisteredCourseFallback(attendanceData?.attendance).forEach((row: any) => {
+      const code = row?.courseCode;
+      if (code && !uniqueCourses.has(code)) uniqueCourses.set(code, row?.courseTitle ?? row?.courseName ?? code);
+    });
+
     // Add current semester courses from marksData
     if (marksData && marksData.courses && Array.isArray(marksData.courses)) {
       marksData.courses.forEach((course: any) => {
@@ -53,7 +73,16 @@ export function useQBankCourses(allGradesData: any, marksData: any) {
     if (uniqueCourses.size > 0) {
       setCourses(Array.from(uniqueCourses).map(([code, title]) => ({ code, title })));
     }
-  }, [allGradesData, marksData]);
+  }, [allGradesData, marksData, attendanceData]);
 
-  return { courses, globalCourses, globalCoursesLoading };
+  const termCodes = useMemo(
+    () =>
+      new Set<string>(
+        withRegisteredCourseFallback(attendanceData?.attendance)
+          .map((row: any) => row?.courseCode)
+          .filter(Boolean),
+      ),
+    [attendanceData],
+  );
+  return { courses, globalCourses, globalCoursesLoading, termCodes };
 }

@@ -4,7 +4,7 @@
  * Separate from `posthog.ts` because `instrumentation-client.ts` needs these
  * before it starts PostHog, and importing that module starts it.
  */
-import posthog from "posthog-js";
+import posthog, { whenPostHogReady } from "./posthogClient";
 
 /**
  * Test whether an identifier matches the standard VIT registration number format (e.g. 25BLC1081, 21BCE0001).
@@ -25,17 +25,19 @@ export function isRegistrationNumber(value: unknown): value is string {
  * which is all usage analytics needs.
  */
 export function forgetPostHogIdentity(): void {
-  try {
-    const ph = posthog as unknown as {
-      get_distinct_id?: () => string;
-      get_property?: (key: string) => unknown;
-    };
-    const id = ph.get_distinct_id?.() ?? "";
-    const named = ["registration_number", "name"].some((key) => ph.get_property?.(key) !== undefined);
-    if (named || isRegistrationNumber(id) || /^\d{6,12}$/.test(id)) posthog.reset();
-  } catch (err) {
-    console.debug("[PostHog forget identity]", err);
-  }
+  whenPostHogReady(() => {
+    try {
+      const ph = posthog as unknown as {
+        get_distinct_id?: () => string;
+        get_property?: (key: string) => unknown;
+      };
+      const id = ph.get_distinct_id?.() ?? "";
+      const named = ["registration_number", "name"].some((key) => ph.get_property?.(key) !== undefined);
+      if (named || isRegistrationNumber(id) || /^\d{6,12}$/.test(id)) posthog.reset();
+    } catch (err) {
+      console.debug("[PostHog forget identity]", err);
+    }
+  });
 }
 
 /**
@@ -76,10 +78,12 @@ export function identifyStudent(properties: Record<string, unknown> = {}): void 
     const code = localStorage.getItem(ANALYTICS_CODE_KEY);
     if (!code) return;
     const id = `${CODE_PREFIX}${code}`;
-    const sent = JSON.stringify([id, properties]);
-    if (posthog.get_distinct_id() === id && localStorage.getItem(SENT_KEY) === sent) return;
-    posthog.identify(id, properties);
-    localStorage.setItem(SENT_KEY, sent);
+    whenPostHogReady(() => {
+      const sent = JSON.stringify([id, properties]);
+      if (posthog.get_distinct_id() === id && localStorage.getItem(SENT_KEY) === sent) return;
+      posthog.identify(id, properties);
+      localStorage.setItem(SENT_KEY, sent);
+    });
   } catch (err) {
     console.debug("[PostHog identify]", err);
   }
@@ -87,11 +91,13 @@ export function identifyStudent(properties: Record<string, unknown> = {}): void 
 
 /** After sign-out, stop filing this device's usage under the student who left. */
 export function forgetStudent(): void {
-  try {
-    if (posthog.get_distinct_id().startsWith(CODE_PREFIX)) posthog.reset();
-  } catch (err) {
-    console.debug("[PostHog forget student]", err);
-  }
+  whenPostHogReady(() => {
+    try {
+      if (posthog.get_distinct_id().startsWith(CODE_PREFIX)) posthog.reset();
+    } catch (err) {
+      console.debug("[PostHog forget student]", err);
+    }
+  });
 }
 
 /**

@@ -7,6 +7,9 @@ import { dismissSyncSession, formatSessionMessage, useSyncSession } from "@/lib/
 import { cancelAllRequests } from "@/lib/sync-engine";
 import { isReloadingAtom } from "@/store";
 import { useAtom } from "jotai";
+import { useState } from "react";
+import WhatsNewSheet from "@/components/custom/shared/WhatsNewSheet";
+import type { SyncChanges } from "@/lib/syncChanges";
 
 interface SyncSessionHostProps {
   activeModeId?: string;
@@ -30,6 +33,7 @@ export default function SyncSessionHost({
 }: SyncSessionHostProps = {}) {
   const session = useSyncSession();
   const [isReloading, setIsReloading] = useAtom(isReloadingAtom);
+  const [whatsNew, setWhatsNew] = useState<{ title: string; at: number; changes: SyncChanges | null } | null>(null);
 
   return (
     <>
@@ -42,6 +46,11 @@ export default function SyncSessionHost({
             active={session.open}
             attentionVersion={session.attentionVersion}
             outcome={session.outcome}
+            changes={session.changes}
+            onOpenWhatsNew={() => {
+              setWhatsNew({ title: session.title, at: Date.now(), changes: session.changes });
+              dismissSyncSession();
+            }}
             notice={session.notice}
             loginLight={session.loginLight}
             modeId={activeModeId}
@@ -64,6 +73,14 @@ export default function SyncSessionHost({
           />
         )}
       </AnimatePresence>
+      {whatsNew ? (
+        <WhatsNewSheet
+          title={whatsNew.title}
+          at={whatsNew.at}
+          changes={whatsNew.changes}
+          onClose={() => setWhatsNew(null)}
+        />
+      ) : null}
     </>
   );
 }

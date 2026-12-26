@@ -6,12 +6,7 @@
  * every host, so demo mode shows the same catalogue everywhere.
  */
 
-import type {
-  BookDetail,
-  BookResult,
-  LibraryDueResponse,
-  PatronPages,
-} from "./koha";
+import type { BookDetail, BookResult, LibraryDueResponse, Loan, PatronPages } from "./koha";
 
 export const DEMO_BOOKS: BookResult[] = [
   {
@@ -110,8 +105,7 @@ export const DEMO_DETAILS: Record<string, BookDetail> = {
     ...DEMO_BOOKS[2],
     edition: "4th",
     ddc: "005.1",
-    summary:
-      "A comprehensive introduction to the modern study of computer algorithms.",
+    summary: "A comprehensive introduction to the modern study of computer algorithms.",
     description: "Hardcover, 1312 pages",
     subjects: ["Algorithms", "Computer programming"],
     holdings: [
@@ -137,7 +131,7 @@ export const DEMO_PATRON_PAGES: PatronPages = {
         headers: ["Type", "Description", "Amount", "Amount outstanding", "Created", "Updated"],
         rows: [
           ["Fine", "Overdue Fine: Introduction to Algorithms", "120.00", "120.00", "2026-06-15", "2026-06-20"],
-          ["Payment", "Fine payment — receipt FEE-2026-10492", "500.00", "0.00", "2026-06-02", "2026-06-02"],
+          ["Payment", "Fine payment, receipt FEE-2026-10492", "500.00", "0.00", "2026-06-02", "2026-06-02"],
         ],
       },
     ],
@@ -147,9 +141,7 @@ export const DEMO_PATRON_PAGES: PatronPages = {
     tables: [
       {
         headers: ["Title", "Author", "Due", "Call number", "Item type"],
-        rows: [
-          ["Introduction to Algorithms (30112)", "Cormen", "Check-in date: 2026-06-01", "005.1 COR", "Book"],
-        ],
+        rows: [["Introduction to Algorithms (30112)", "Cormen", "Check-in date: 2026-06-01", "005.1 COR", "Book"]],
       },
     ],
   },
@@ -168,6 +160,18 @@ export const DEMO_PATRON_PAGES: PatronPages = {
   },
 };
 
+/** Dates move with today, so the demo always has one due soon. */
+export function demoLoans(now = new Date()): Loan[] {
+  const day = (n: number) => {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + n);
+    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+  };
+  return [
+    { title: "Clean Code", author: "Robert C. Martin", due: day(1) },
+    { title: "Design Patterns", author: "Erich Gamma", due: day(9) },
+  ];
+}
+
 export const DEMO_PATRON_INFO = {
   name: "Demo Student",
   cardnumber: "22BCE1234",
@@ -178,8 +182,20 @@ export const DEMO_PATRON_INFO = {
 export const DEMO_DUES: LibraryDueResponse = {
   success: true,
   books: [
-    { title: "Introduction to Algorithms", author: "Cormen", isbn: "978-0262046305", dueAmount: "120.00", daysOverdue: 12 },
-    { title: "Discrete Mathematics and Its Applications", author: "Rosen", isbn: "978-0030596069", dueAmount: "60.00", daysOverdue: 4 },
+    {
+      title: "Introduction to Algorithms",
+      author: "Cormen",
+      isbn: "978-0262046305",
+      dueAmount: "120.00",
+      daysOverdue: 12,
+    },
+    {
+      title: "Discrete Mathematics and Its Applications",
+      author: "Rosen",
+      isbn: "978-0030596069",
+      dueAmount: "60.00",
+      daysOverdue: 4,
+    },
   ],
   messages: { warning: "2 books are past their due date." },
 };

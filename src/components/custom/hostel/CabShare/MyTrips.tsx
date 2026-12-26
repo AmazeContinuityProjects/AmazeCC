@@ -134,7 +134,7 @@ export default function MyTrips({
   const renderTripMeta = (trip: CabShareTrip | CabShareJoinedTrip) => (
     <div className="mt-2 flex flex-wrap gap-2">
       <ToneBadge tone="zinc" icon={<Calendar className="h-3 w-3" />}>
-        {new Date(trip.travel_date).toLocaleDateString()}
+        {new Date(trip.travel_date).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
       </ToneBadge>
       <ToneBadge tone="zinc" icon={<Clock className="h-3 w-3" />}>
         {trip.preferred_time}
@@ -148,8 +148,8 @@ export default function MyTrips({
         <div
           className={`flex items-center gap-2 rounded-2xl border p-4 text-sm font-semibold xl:col-span-2 ${
             message.type === "success"
-              ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-              : "border-red-500/20 bg-red-500/10 text-red-600 dark:text-red-400"
+              ? "border-border-ink bg-success-surface text-success-foreground dark:text-success-foreground"
+              : "border-border-ink bg-danger-surface text-danger-foreground dark:text-danger-foreground"
           }`}
         >
           {message.text}
@@ -224,16 +224,16 @@ export default function MyTrips({
                                     <IconButton
                                       title="Accept request"
                                       onClick={() => handleMatchAction(req.match_id, "accept")}
-                                      className={`relative hit-expand ${FOCUS_RING} hover:bg-emerald-500/10`}
+                                      className={`relative hit-expand ${FOCUS_RING} hover:bg-success-surface`}
                                     >
-                                      <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                                      <Check className="h-4 w-4 text-success-foreground dark:text-success-foreground" />
                                     </IconButton>
                                     <IconButton
                                       title="Reject request"
                                       onClick={() => handleMatchAction(req.match_id, "reject")}
-                                      className={`relative hit-expand ${FOCUS_RING} hover:bg-red-500/10`}
+                                      className={`relative hit-expand ${FOCUS_RING} hover:bg-danger-surface`}
                                     >
-                                      <X className="h-4 w-4 text-red-600 dark:text-red-400" />
+                                      <X className="h-4 w-4 text-danger-foreground dark:text-danger-foreground" />
                                     </IconButton>
                                   </>
                                 ) : (
@@ -293,7 +293,7 @@ export default function MyTrips({
                     Host: <strong className="text-text-heading">{trip.owner_name}</strong>
                   </p>
                   {trip.match_status === "accepted" && (
-                    <p className="mt-1 flex items-center gap-1 text-sm font-black text-emerald-600 dark:text-emerald-400">
+                    <p className="mt-1 flex items-center gap-1 text-sm font-black text-success-foreground dark:text-success-foreground">
                       <Phone className="h-4 w-4" /> {trip.owner_phone}
                     </p>
                   )}

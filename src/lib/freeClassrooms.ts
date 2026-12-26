@@ -653,7 +653,70 @@ export function resolveNow(periods: readonly PeriodOption[], now: Date = new Dat
   return { day, period, isLive: isWeekday && !!period };
 }
 
+/**
+ * The day and period the page should open on (user report: it always opened on
+ * Monday at 8:00, whatever the day or hour).
+ *
+ * - A teaching day, inside a period: that period.
+ * - A teaching day, before or between periods: the next period that day.
+ * - After the last period, or on a weekend: the next teaching day's first
+ *   period (Friday evening and the weekend roll over to Monday).
+ */
+export function openingSlot(
+  periodsFor: (day: DayId) => readonly PeriodOption[],
+  now: Date = new Date(),
+): { day: DayId; periodKey: string; rolledOver: boolean } {
+  const dayIndex = now.getDay();
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  if (dayIndex >= 1 && dayIndex <= 5) {
+    const today = DAYS_OF_WEEK[dayIndex - 1];
+    const periods = periodsFor(today);
+    const live = periods.find((p) => minutes >= p.startMinutes - 5 && minutes <= p.endMinutes);
+    const upcoming = live ?? periods.find((p) => p.startMinutes > minutes);
+    if (upcoming) return { day: today, periodKey: upcoming.key, rolledOver: false };
+  }
+  const next: DayId = dayIndex >= 1 && dayIndex <= 4 ? DAYS_OF_WEEK[dayIndex] : "mon";
+  return { day: next, periodKey: periodsFor(next)[0]?.key ?? "", rolledOver: true };
+}
+
 /** `3` → `"3 of 12"`. */
 export function positionLabel(index: number, total: number): string {
   return `${index + 1} of ${total}`;
+}
+
+/**
+ * How long each room stays free, counted from `fromKey`.
+ *
+ * Walks the day's periods in order from the selected one and stops at the
+ * first period the room is taken. The answer is that period's start
+ * ("2:00"), or null when the room stays free for the rest of the day.
+ * `isFree` is passed in so the page can answer from its merged data.
+ */
+export function freeUntil(
+  periods: readonly PeriodOption[],
+  fromKey: string,
+  rooms: readonly string[],
+  isFree: (periodKey: string, room: string) => boolean,
+): Map<string, string | null> {
+  const start = periods.findIndex((p) => p.key === fromKey);
+  const out = new Map<string, string | null>();
+  if (start < 0) return out;
+  for (const room of rooms) {
+    let until: string | null = null;
+    for (let i = start + 1; i < periods.length; i++) {
+      if (!isFree(periods[i].key, room)) {
+        until = shortClock(periods[i].startMinutes);
+        break;
+      }
+    }
+    out.set(room, until);
+  }
+  return out;
+}
+
+/** 840 → "2:00", 510 → "8:30": 12-hour, no am/pm (college hours only). */
+export function shortClock(minutes: number): string {
+  const h = Math.floor(minutes / 60) % 24;
+  const m = minutes % 60;
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, "0")}`;
 }

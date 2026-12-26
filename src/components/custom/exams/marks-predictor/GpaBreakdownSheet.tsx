@@ -68,15 +68,15 @@ export default function GpaBreakdownSheet({
       title={isSgpa ? "SGPA breakdown" : "CGPA breakdown"}
       subtitle={isSgpa ? "This semester, credit-weighted" : "This semester projected onto your cumulative CGPA"}
       icon={<Calculator className="w-4 h-4" />}
-      accent="bg-indigo-500/10 text-indigo-500 border-indigo-500/20"
+      accent="bg-secondary border-border-ink text-secondary-foreground"
     >
       <div className="space-y-4 px-1 pt-1">
         <div className="flex items-end justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-black uppercase tracking-wider text-zinc-400 dark:text-zinc-500 font-outfit">
+            <p className="text-xs font-black uppercase tracking-wider text-text-muted font-display">
               {isSgpa ? "SGPA projected" : "CGPA projected"}
             </p>
-            <p className="text-[32px] font-black font-outfit tracking-tight leading-none text-text-heading dark:text-white tabular-nums">
+            <p className="text-[32px] font-black font-display tracking-tight leading-none text-text-heading dark:text-white tabular-nums">
               {value === null ? "—" : value.toFixed(2)}
             </p>
           </div>
@@ -89,15 +89,15 @@ export default function GpaBreakdownSheet({
           {keyRows.map((row) => (
             <div key={row.label} className="flex items-center justify-between gap-3 px-4 py-2.5">
               <span className="text-xs font-bold text-text-secondary dark:text-text-muted">{row.label}</span>
-              <span className="text-sm font-black font-outfit text-text-heading dark:text-white tabular-nums">
+              <span className="text-sm font-black font-display text-text-heading dark:text-white tabular-nums">
                 {row.value}
               </span>
             </div>
           ))}
         </ListShell>
 
-        <div className="rounded-2xl border border-border-muted dark:border-border bg-surface-secondary p-3.5 space-y-1.5">
-          <p className="text-xs font-black uppercase tracking-wider text-zinc-400 dark:text-zinc-500 font-outfit">
+        <div className="rounded-[14px] border-2 border-border-ink bg-surface-secondary p-3.5 space-y-1.5">
+          <p className="text-xs font-black uppercase tracking-wider text-text-muted font-display">
             How it is calculated
           </p>
           <p className="text-xs font-medium leading-relaxed text-text-secondary dark:text-text-muted">
@@ -106,13 +106,13 @@ export default function GpaBreakdownSheet({
               : "CGPA = (anchor credits × anchor CGPA + graded credits × SGPA) / (anchor credits + graded credits). The anchor is the CGPA VTOP published; the semester side is this page's SGPA."}
           </p>
           {!isSgpa && hasAnchor && gpa.optimalCgpa !== null ? (
-            <p className="text-xs font-bold text-text-heading dark:text-zinc-200 tabular-nums break-words">
+            <p className="text-xs font-bold text-text-heading tabular-nums break-words">
               ({gpa.cumulativeCredits} × {anchorCgpa.toFixed(2)} + {gpa.optimalCredits} × {gpa.optimalSgpa.toFixed(2)})
               / {gpa.cumulativeCredits + gpa.optimalCredits} = {gpa.optimalCgpa.toFixed(2)}
             </p>
           ) : null}
           {!isSgpa && gpa.optimalCgpaIsAnchor ? (
-            <p className="text-xs font-medium text-text-muted dark:text-zinc-500">
+            <p className="text-xs font-medium text-text-muted">
               The anchor is shown untouched — no subject has a pace grade yet.
             </p>
           ) : null}

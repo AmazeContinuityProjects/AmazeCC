@@ -1,18 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import {
-  ExternalLink,
-  ThumbsUp,
-  ThumbsDown,
-  Sparkles,
-  BookOpen,
-  GraduationCap,
-  AlertTriangle,
-  Smile,
-  FileText,
-  Loader2,
-} from "lucide-react";
+import { ExternalLink, ThumbsUp, ThumbsDown, Sparkles, GraduationCap, AlertTriangle, Loader2 } from "lucide-react";
 import BottomSheet from "../../../shared/BottomSheet";
 import {
   useVitfacEnabled,
@@ -120,6 +109,9 @@ export default function FacultyReviewSheet({
   const greenLore = activeStats?.lore?.green ?? prof?.lore?.green ?? [];
   const redLore = activeStats?.lore?.red ?? prof?.lore?.red ?? [];
 
+  // Courses with no reviews made a row of "(0)" chips that ran off the edge.
+  const reviewedCourses = availableCourses.filter((c) => (c.reviews ?? 0) > 0);
+
   return (
     <BottomSheet
       onClose={onClose}
@@ -130,8 +122,10 @@ export default function FacultyReviewSheet({
       contentClassName="space-y-5"
     >
       {/* Header */}
-      <div className="flex items-start justify-between gap-3 border-b border-border-strong pb-4">
-        <div className="flex items-center gap-3">
+      <div className="flex items-start justify-between gap-3 border-b border-border-muted pb-4">
+        {/* min-w-0 + flex-1: a long name wraps instead of running under the
+            vitfac pill (owner). */}
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           <FacultyAvatar
             employeeId={prof?.employeeId || employeeId}
             name={prof?.name || facultyName}
@@ -140,7 +134,9 @@ export default function FacultyReviewSheet({
             tone="amber"
           />
           <div className="min-w-0">
-            <h3 className="font-bold text-lg text-text-heading leading-tight truncate">{prof?.name || facultyName}</h3>
+            <h3 className="font-display font-bold text-lg text-text-heading leading-tight line-clamp-2 break-words">
+              {prof?.name || facultyName}
+            </h3>
             <p className="text-xs text-muted-foreground mt-0.5 truncate">
               {prof?.designation ? `${prof.designation} · ` : ""}
               {prof?.dept || (employeeId ? `ERP: ${employeeId}` : "Faculty")}
@@ -161,8 +157,8 @@ export default function FacultyReviewSheet({
 
       {loading && !prof ? (
         <div className="py-12 flex flex-col items-center justify-center gap-2 text-muted-foreground">
-          <Loader2 className="w-6 h-6 animate-spin text-amber-500" />
-          <span className="text-xs tabular-nums">Loading faculty reviews…</span>
+          <Loader2 className="w-6 h-6 animate-spin text-warning-foreground" />
+          <span className="text-xs">Loading faculty reviews…</span>
         </div>
       ) : !prof || reviewsCount === 0 ? (
         <div className="py-8 text-center bg-surface-secondary/20 rounded-2xl border border-dashed border-border-strong p-6">
@@ -175,7 +171,7 @@ export default function FacultyReviewSheet({
             href={profileUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs text-amber-500 font-bold hover:underline mt-4"
+            className="inline-flex items-center gap-1 text-xs text-warning-foreground font-bold hover:underline mt-4"
           >
             Be the first to review on vitfac <ExternalLink className="w-3 h-3" />
           </a>
@@ -183,37 +179,37 @@ export default function FacultyReviewSheet({
       ) : (
         <>
           {/* Subject Filter Bar (matching vitfac subject toggle) */}
-          {availableCourses.length > 0 && (
+          {reviewedCourses.length > 0 && (
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[12px] font-bold text-muted-foreground uppercase tracking-wider">
+              <div className="font-label flex items-center justify-between text-xs font-bold text-muted-foreground">
                 <span>Filter by Course</span>
                 {selectedCourseStat && (
-                  <span className="text-amber-500 font-semibold lowercase">
+                  <span className="text-warning-foreground font-semibold lowercase">
                     showing {selectedCourseStat.code} stats
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => setActiveCourseFilter("global")}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`min-h-9 px-2.5 py-1 rounded-[8px] font-mono text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                     activeCourseFilter === "global"
-                      ? "bg-amber-500 text-white font-bold shadow-xs"
-                      : "bg-surface-secondary text-muted-foreground hover:text-text-heading border border-border-strong/70"
+                      ? "border-2 border-border-ink bg-secondary text-secondary-foreground font-bold shadow-brutal-sm"
+                      : "border border-border-muted bg-surface text-text-muted hover:text-text-heading"
                   }`}
                 >
                   All Courses ({bundle?.courseStats?.global?.reviews ?? reviewsCount})
                 </button>
-                {availableCourses.map((c) => (
+                {reviewedCourses.map((c) => (
                   <button
                     key={c.code}
                     type="button"
                     onClick={() => setActiveCourseFilter(c.code)}
-                    className={`px-2.5 py-1 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`min-h-9 px-2.5 py-1 rounded-[8px] font-mono text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                       activeCourseFilter.toUpperCase() === c.code.toUpperCase()
-                        ? "bg-amber-500 text-white font-bold shadow-xs"
-                        : "bg-surface-secondary text-muted-foreground hover:text-text-heading border border-border-strong/70"
+                        ? "border-2 border-border-ink bg-secondary text-secondary-foreground font-bold shadow-brutal-sm"
+                        : "border border-border-muted bg-surface text-text-muted hover:text-text-heading"
                     }`}
                   >
                     {c.code} ({c.reviews})
@@ -224,10 +220,10 @@ export default function FacultyReviewSheet({
           )}
 
           {/* Win / Loss Rating Hero */}
-          <div className="bg-surface rounded-2xl border border-border-strong p-4 shadow-xs space-y-3">
+          <div className="bg-surface rounded-[14px] border-2 border-border-ink p-4 shadow-brutal-sm space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Community Rating</span>
-              <span className="text-xs font-medium text-muted-foreground tabular-nums">
+              <span className="font-label text-xs font-bold text-muted-foreground">Community Rating</span>
+              <span className="text-xs font-medium text-muted-foreground">
                 {reviewsCount} {reviewsCount === 1 ? "student review" : "student reviews"}
               </span>
             </div>
@@ -235,8 +231,12 @@ export default function FacultyReviewSheet({
             <div className="flex items-baseline justify-between">
               <div className="flex items-center gap-2">
                 <span
-                  className={`text-3xl font-black font-outfit ${
-                    wPct >= 70 ? "text-emerald-500" : wPct >= 40 ? "text-amber-500" : "text-red-500"
+                  className={`text-3xl font-bold font-display tabular-nums ${
+                    wPct >= 70
+                      ? "text-success-foreground"
+                      : wPct >= 40
+                        ? "text-warning-foreground"
+                        : "text-danger-foreground"
                   }`}
                 >
                   {wPct}%
@@ -244,67 +244,55 @@ export default function FacultyReviewSheet({
                 <span className="text-sm font-bold text-text-heading">Win Rate</span>
               </div>
               <div className="flex items-center gap-3 text-xs font-bold">
-                <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                <span className="text-success-foreground flex items-center gap-1">
                   <ThumbsUp className="w-3.5 h-3.5" /> {wCount} W
                 </span>
-                <span className="text-red-500 flex items-center gap-1">
+                <span className="text-danger-foreground flex items-center gap-1">
                   <ThumbsDown className="w-3.5 h-3.5" /> {lCount} L
                 </span>
               </div>
             </div>
 
             {/* Progress split bar */}
-            <div className="w-full h-2.5 rounded-full bg-red-500/20 overflow-hidden flex">
-              <div className="h-full bg-emerald-500 transition-all duration-500" style={{ width: `${wPct}%` }} />
+            <div className="w-full h-2.5 rounded-full bg-danger-surface overflow-hidden flex">
+              <div className="h-full bg-mint transition-all duration-500" style={{ width: `${wPct}%` }} />
             </div>
           </div>
 
-          {/* 3 Metric Gauges */}
-          <div className="grid grid-cols-3 gap-2.5">
-            <div className="bg-surface rounded-xl border border-border-strong p-3 text-center">
-              <BookOpen className="w-4 h-4 mx-auto mb-1 text-blue-500" />
-              <div className="text-base font-black text-text-heading">
-                {lecture ? lecture.toFixed(1) : "—"}
-                <span className="text-[12px] font-normal text-muted-foreground tabular-nums">/5</span>
+          {/* Scores: one row inside the rating card's family, no separate
+              bordered tiles (team review: repeated cards). */}
+          <dl className="grid grid-cols-3 divide-x divide-border-muted rounded-[14px] bg-surface-secondary py-3 text-center">
+            {[
+              { label: "Lecture", v: lecture },
+              { label: "DA marks", v: da },
+              { label: "Vibe", v: vibe },
+            ].map((m) => (
+              <div key={m.label} className="px-2">
+                <dd className="font-display text-lg font-bold tabular-nums text-text-heading">
+                  {m.v ? m.v.toFixed(1) : "—"}
+                  <span className="text-xs font-normal text-text-muted">/5</span>
+                </dd>
+                <dt className="font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-muted">
+                  {m.label}
+                </dt>
               </div>
-              <div className="text-[12px] font-bold text-muted-foreground uppercase mt-0.5">Lecture</div>
-            </div>
-
-            <div className="bg-surface rounded-xl border border-border-strong p-3 text-center">
-              <FileText className="w-4 h-4 mx-auto mb-1 text-purple-500" />
-              <div className="text-base font-black text-text-heading">
-                {da ? da.toFixed(1) : "—"}
-                <span className="text-[12px] font-normal text-muted-foreground tabular-nums">/5</span>
-              </div>
-              <div className="text-[12px] font-bold text-muted-foreground uppercase mt-0.5">DA Marks</div>
-            </div>
-
-            <div className="bg-surface rounded-xl border border-border-strong p-3 text-center">
-              <Smile className="w-4 h-4 mx-auto mb-1 text-amber-500" />
-              <div className="text-base font-black text-text-heading">
-                {vibe ? vibe.toFixed(1) : "—"}
-                <span className="text-[12px] font-normal text-muted-foreground tabular-nums">/5</span>
-              </div>
-              <div className="text-[12px] font-bold text-muted-foreground uppercase mt-0.5">Vibe</div>
-            </div>
-          </div>
+            ))}
+          </dl>
 
           {/* Green Flags */}
           {greenLore.length > 0 && (
             <div className="space-y-1.5">
-              <div className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+              <div className="font-label text-xs font-bold text-success-foreground flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" /> Green Flags
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {greenLore.map((item, idx) => (
                   <span
                     key={idx}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-xs font-medium"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] bg-success-surface text-success-foreground text-xs font-medium"
                   >
                     <span>{item.text}</span>
-                    <span className="bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 px-1 rounded text-[12px] font-bold tabular-nums">
-                      +{item.count}
-                    </span>
+                    <span className="text-xs font-bold opacity-80">+{item.count}</span>
                   </span>
                 ))}
               </div>
@@ -314,19 +302,17 @@ export default function FacultyReviewSheet({
           {/* Red Flags */}
           {redLore.length > 0 && (
             <div className="space-y-1.5">
-              <div className="text-xs font-bold uppercase tracking-wider text-red-500 flex items-center gap-1.5">
+              <div className="font-label text-xs font-bold text-danger-foreground flex items-center gap-1.5">
                 <AlertTriangle className="w-3.5 h-3.5" /> Red Flags
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {redLore.map((item, idx) => (
                   <span
                     key={idx}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-300 text-xs font-medium"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] bg-danger-surface text-danger-foreground text-xs font-medium"
                   >
                     <span>{item.text}</span>
-                    <span className="bg-red-500/20 text-red-500 px-1 rounded text-[12px] font-bold tabular-nums">
-                      +{item.count}
-                    </span>
+                    <span className="text-xs font-bold opacity-80">+{item.count}</span>
                   </span>
                 ))}
               </div>
@@ -335,22 +321,24 @@ export default function FacultyReviewSheet({
 
           {/* Courses Taught */}
           {prof.courses && prof.courses.length > 0 && (
-            <div className="space-y-1.5 pt-2 border-t border-border-strong/40">
-              <div className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground">Known Courses</div>
-              <div className="flex flex-wrap gap-1">
-                {prof.courses.map((c) => (
-                  <span
-                    key={c}
-                    className={`px-2 py-0.5 rounded text-[12px] font-mono font-medium border ${
-                      courseCode && c.toUpperCase().includes(courseCode.toUpperCase())
-                        ? "bg-amber-500/20 border-amber-500/40 text-amber-500 font-bold"
-                        : "bg-surface-secondary/40 border-border-strong text-muted-foreground"
-                    }`}
-                  >
-                    {c}
+            <div className="space-y-1.5 pt-3 border-t border-border-muted">
+              <div className="font-label text-xs font-bold text-muted-foreground">Known Courses</div>
+              <p className="font-mono text-xs leading-relaxed text-text-muted">
+                {prof.courses.map((c, i) => (
+                  <span key={c}>
+                    {i > 0 ? " · " : ""}
+                    <span
+                      className={
+                        courseCode && c.toUpperCase().includes(courseCode.toUpperCase())
+                          ? "font-bold text-text-heading"
+                          : undefined
+                      }
+                    >
+                      {c}
+                    </span>
                   </span>
                 ))}
-              </div>
+              </p>
             </div>
           )}
         </>
@@ -362,19 +350,19 @@ export default function FacultyReviewSheet({
           href={profileUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 text-xs font-bold transition-all shadow-xs"
+          className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-success-surface hover:bg-success-surface text-success-foreground border border-border-ink text-xs font-bold transition-all shadow-xs"
         >
           <ExternalLink className="w-3.5 h-3.5" />
           <span>Leave a Review for this Faculty on vitfac.pages.dev</span>
         </a>
-        <div className="text-[12px] text-muted-foreground/70 text-center leading-relaxed">
+        <div className="text-xs text-muted-foreground/70 text-center leading-relaxed">
           <p>
             Disclaimer: Ratings and reviews are sourced from a third-party platform (
             <a
               href="https://vitfac.pages.dev"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-emerald-600 dark:text-emerald-400 hover:underline font-semibold"
+              className="text-success-foreground hover:underline font-semibold"
             >
               vitfac.pages.dev
             </a>

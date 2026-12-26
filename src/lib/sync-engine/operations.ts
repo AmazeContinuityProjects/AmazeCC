@@ -349,6 +349,22 @@ function distributeFfcsCache(ctx: OpCtx, ffcs: any, semesterId?: string) {
   void semesterId;
 }
 
+/**
+ * True when a fetched attendance payload has no courses but the saved copy for
+ * the same semester does. A new semester may legitimately start empty, so a
+ * different (or unknown) saved semester never counts.
+ */
+export function isEmptyOverSaved(fresh: any, semesterId?: string): boolean {
+  const list = fresh?.attendance;
+  if (!Array.isArray(list) || list.length > 0) return false;
+  const saved = storage.attendance.get() as any;
+  if (!Array.isArray(saved?.attendance) || saved.attendance.length === 0) return false;
+  const savedSem = saved.semester;
+  const freshSem = fresh?.semester;
+  if (!savedSem) return false;
+  return savedSem === freshSem || savedSem === semesterId;
+}
+
 // attendance + marks (combined, as the original fetchAttendanceAndMarks)
 defineOp({
   name: "attendanceMarks",
@@ -363,9 +379,23 @@ defineOp({
   },
   async run(ctx, args) {
     const semesterId = args?.semesterId as string;
-    const data = await ctx.request("attendance", { semesterId }, { auth: "vtop", retry: { max: 1 } });
+    let data = await ctx.request("attendance", { semesterId }, { auth: "vtop", retry: { max: 1 } });
     if (!data?.attRes || !data.attRes.attendance) {
       throw new Error("Session verification failed. Please try again.");
+    }
+    // A dead-but-"fresh" VTOP session (after an interrupted sync) or a VTOP
+    // failover answers with a well-formed but EMPTY course list. Saving that
+    // blanked the whole app with no error, until local storage was wiped.
+    // When this semester's saved copy has courses, sign in again and retry
+    // once; if VTOP is still empty, keep the saved records and say so.
+    if (isEmptyOverSaved(data.attRes, semesterId)) {
+      await credentialManager.ensureVtopSession({ forceNew: true });
+      data = await ctx.request("attendance", { semesterId }, { auth: "vtop", retry: { max: 1 } });
+      if (!data?.attRes?.attendance || isEmptyOverSaved(data.attRes, semesterId)) {
+        throw new Error(
+          "VTOP sent back no courses this time (it may be busy or failing over). Your saved attendance and marks are kept; try again in a few minutes.",
+        );
+      }
     }
     if (data.marksRes && typeof data.marksRes === "string") {
       throw new Error(`Marks fetch failed: ${data.marksRes}`);

@@ -7,7 +7,7 @@ import BottomSheet from "../../shared/BottomSheet";
 import { isRelativeGrading, type ClassStats } from "@/lib/gradeBoundaries";
 import type { CoursePredictionResult } from "@/lib/marksPredictor";
 import { toneForGrade } from "@/lib/gradeHistory";
-import { TONE_TEXT } from "@/lib/uiTokens";
+import { PRIMARY_BUTTON, TONE_TEXT } from "@/lib/uiTokens";
 import { settingsAtom } from "@/store/settingsAtoms";
 import GradeMeterGauge, { ladderSegments } from "./GradeMeterGauge";
 import type { EnrolledCourseItem } from "./useCoursePredictionScope";
@@ -58,7 +58,7 @@ export default function GradeGaugeSheet({
       title={course.courseTitle}
       subtitle={course.courseCode}
       icon={<Gauge className="w-4 h-4" />}
-      accent="bg-indigo-500/10 text-indigo-500 border-indigo-500/20"
+      accent="bg-secondary border-border-ink text-secondary-foreground"
     >
       {/* A tap anywhere in the sheet clears a band highlight; the bands
           themselves stop propagation. */}
@@ -82,7 +82,7 @@ export default function GradeGaugeSheet({
               </span>
             </p>
           ) : (
-            <p className="text-xs font-medium text-text-muted dark:text-zinc-500">Tap a band for its grade range</p>
+            <p className="font-mono text-xs text-text-muted">Tap a band for its grade range</p>
           )}
         </div>
 
@@ -98,7 +98,7 @@ export default function GradeGaugeSheet({
           </div>
         ) : (
           <div className="flex items-center gap-1.5 text-xs font-bold text-text-secondary dark:text-text-muted">
-            <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-emerald-500" aria-hidden="true" />
+            <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             Absolute grading
           </div>
         )}
@@ -106,13 +106,13 @@ export default function GradeGaugeSheet({
         <button
           type="button"
           onClick={onOpenDetails}
-          className="w-full inline-flex items-center justify-center gap-2 rounded-2xl bg-primary hover:bg-primary/90 active:scale-[0.98] text-primary-foreground font-bold px-5 py-3 text-sm shadow-xs transition-all cursor-pointer"
+          className={`w-full justify-center cursor-pointer ${PRIMARY_BUTTON}`}
         >
           Open full details
           <ChevronRight className="w-4 h-4" />
         </button>
 
-        <p className="text-xs font-medium leading-relaxed text-center text-text-muted dark:text-zinc-500 text-pretty">
+        <p className="text-xs font-medium leading-relaxed text-center text-text-muted text-pretty">
           Bands follow VIT v5.0 curve rules from this page&apos;s engine. A prediction, not an official result.
         </p>
       </div>

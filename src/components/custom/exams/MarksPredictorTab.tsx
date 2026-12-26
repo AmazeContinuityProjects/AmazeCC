@@ -141,7 +141,7 @@ function PredictorLogoLeading() {
   return (
     <Link
       href="/"
-      className="inline-flex items-center transition-transform active:scale-95 py-0.5"
+      className="inline-flex items-center transition-transform py-0.5"
       title="AmazeCC Home"
       aria-label="AmazeCC Home"
     >
@@ -188,6 +188,9 @@ export default function MarksPredictorTab({
   /** The dual pane below lg: the list is an index only, so it sheds the
    *  columns that cannot fit and lets the subject pane carry the numbers. */
   const isNarrowDualPane = isDualPane && !isLgViewport;
+  /** Desktop two-pane: the default 56rem column squeezed both panes until the
+   *  subject rows and stat tiles truncated (owner), so widen the page. */
+  const isWideDualPane = isDualPane && isLgViewport;
   const [settings, setSettings] = useAtom(settingsAtom);
 
   /**
@@ -439,7 +442,7 @@ export default function MarksPredictorTab({
   // The course's own name leads; the code is the identifier line under it.
   // The list keeps only a short badge under its title - the explanations live
   // at the bottom of the page, out of the first screen's way.
-  const title = viewMode === "course" ? (activeCourse?.courseTitle ?? "Course") : "Marks Predictor";
+  const title = viewMode === "course" ? (activeCourse?.courseTitle ?? "Course") : "Grade predictor";
   const activePrediction = activeCourse ? predictions.get(activeCourse.courseCode) : null;
   // The course page's facts ride the code line itself: one compact line
   // instead of a separate badge row under the header.
@@ -480,7 +483,7 @@ export default function MarksPredictorTab({
       eyebrow="Academics · Simulator"
       title={title}
       subtitle={subtitle}
-      width={fullWidth ? "full" : "default"}
+      width={fullWidth ? "full" : isWideDualPane ? "wide" : "default"}
       leading={logoHeader ? <PredictorLogoLeading /> : undefined}
       onBack={() => {
         if (viewMode === "course") {
@@ -527,11 +530,13 @@ export default function MarksPredictorTab({
       }
     >
       <div
-        className={`w-full ${fullWidth ? "" : "max-w-3xl mx-auto"} space-y-3.5 pb-12 animate-in fade-in duration-200 text-left select-none overflow-hidden`}
+        className={`w-full ${fullWidth || isWideDualPane ? "" : "max-w-3xl mx-auto"} space-y-3.5 pb-12 animate-in fade-in duration-200 text-left select-none overflow-hidden`}
       >
         <div
           className={
-            isDualPane ? "grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:items-start gap-5" : ""
+            isDualPane
+              ? "grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:grid-cols-[22rem_minmax(0,1fr)] xl:grid-cols-[24rem_minmax(0,1fr)] md:items-start gap-5 lg:gap-6"
+              : ""
           }
         >
           <div className={`min-w-0 space-y-3.5 ${viewMode === "course" && !isWideViewport ? "hidden" : ""}`}>
@@ -539,7 +544,7 @@ export default function MarksPredictorTab({
             {/* In the narrow dual pane the subject on the right already shows
                 this pair; the list column is an index and keeps only rows. */}
             {isNarrowDualPane ? null : (
-              <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+              <div className="grid grid-cols-2 items-stretch gap-2.5 sm:gap-3">
                 {/* SGPA leads the pair. CGPA's badge already reads "Projected"
                   (or "VTOP" while the anchor stands untouched), so its label is
                   just "CGPA" — repeating the badge truncated it on a phone.
@@ -549,17 +554,21 @@ export default function MarksPredictorTab({
                   type="button"
                   onClick={() => setGpaSheet("sgpa")}
                   aria-label="Open the SGPA breakdown"
-                  className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
+                  className="h-full min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
                 >
+                  {/* Short label and sub so the badge stays on the label's line
+                      and nothing truncates in a narrow column (owner). */}
                   <StatTile
-                    label="SGPA Projected"
+                    label="SGPA"
                     value={gpa.optimalCredits > 0 ? gpa.optimalSgpa.toFixed(2) : "—"}
-                    badge={`${gpa.optimalCredits} cr`}
+                    badge="Projected"
                     tone="indigo"
+                    height="h-full min-h-28"
+                    wrapSub
                     sub={
                       gpa.optimalCredits < gpa.semesterCredits
-                        ? `${gpa.optimalCredits}/${gpa.semesterCredits} graded · max ${gpa.maximisableSgpa.toFixed(2)}`
-                        : `maximisable ${gpa.maximisableSgpa.toFixed(2)}`
+                        ? `${gpa.optimalCredits} of ${gpa.semesterCredits} cr graded`
+                        : `best case ${gpa.maximisableSgpa.toFixed(2)}`
                     }
                   />
                 </button>
@@ -567,18 +576,16 @@ export default function MarksPredictorTab({
                   type="button"
                   onClick={() => setGpaSheet("cgpa")}
                   aria-label="Open the CGPA breakdown"
-                  className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
+                  className="h-full min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
                 >
                   <StatTile
                     label="CGPA"
                     value={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpa.toFixed(2)}
                     badge={gpa.optimalCgpa == null ? "—" : gpa.optimalCgpaIsAnchor ? "VTOP" : "Projected"}
                     tone="cyan"
-                    sub={
-                      gpa.desirableCgpa == null
-                        ? "sync grades for a base figure"
-                        : `most desirable ${gpa.desirableCgpa.toFixed(2)}`
-                    }
+                    height="h-full min-h-28"
+                    wrapSub
+                    sub={gpa.desirableCgpa == null ? "sync grades first" : `best case ${gpa.desirableCgpa.toFixed(2)}`}
                   />
                 </button>
               </div>
@@ -587,9 +594,9 @@ export default function MarksPredictorTab({
             <div className="space-y-3 mt-2">
               <SectionHeader icon={FlaskConical} title="Courses" count={enrolledCourses.length} />
               {enrolledCourses.length === 0 ? (
-                <div className="p-6 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 text-center">
-                  <p className="text-sm font-bold text-zinc-500 dark:text-zinc-400">No courses found</p>
-                  <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-1">
+                <div className="p-6 rounded-2xl border border-dashed border-border-ink text-center">
+                  <p className="text-sm font-bold text-text-muted">No courses found</p>
+                  <p className="text-xs text-text-muted mt-1">
                     Pull your marks from VTOP, or add a custom subject to simulate.
                   </p>
                 </div>
@@ -674,12 +681,12 @@ export default function MarksPredictorTab({
                           />
                           <span className="flex items-center gap-3 shrink-0">
                             {isNarrowDualPane || isIgnored ? null : allPosted ? (
-                              <span className="w-20 text-right text-sm font-black font-outfit tabular-nums text-emerald-600 dark:text-emerald-400">
+                              <span className="w-20 text-right text-sm font-black font-outfit tabular-nums text-success-foreground">
                                 {prediction.currentStandingPct.toFixed(1)}%
                               </span>
                             ) : (
                               <span className="w-20 text-right">
-                                <span className="block text-sm font-black font-outfit text-zinc-900 dark:text-white">
+                                <span className="block text-sm font-bold font-outfit text-text-muted">
                                   {deficit > 0 ? `-${deficit.toFixed(1)}` : "0.0"}
                                 </span>
                                 <span className={`block ${MICRO_LABEL}`}>pts lost</span>
@@ -698,7 +705,7 @@ export default function MarksPredictorTab({
                                 Ignored
                               </ToneBadge>
                             ) : null}
-                            <ChevronRight className="w-4 h-4 text-zinc-400" />
+                            <ChevronRight className="w-4 h-4 text-text-muted" />
                           </span>
                         </button>
                       </div>
@@ -710,7 +717,7 @@ export default function MarksPredictorTab({
 
             {/* The page's explanations, kept at the bottom so the first screen
                 is just the pair and the subjects. */}
-            <div className="space-y-1 px-1 pt-2 text-xs leading-relaxed font-medium text-zinc-400 dark:text-zinc-500">
+            <div className="space-y-1 px-1 pt-2 text-xs leading-relaxed font-medium text-text-muted">
               {semesterNote ? <p>{semesterNote}</p> : null}
               <p>Sorted by where you have the most room to improve. Tap a subject to simulate it.</p>
               <p>A/U shows each subject&apos;s stats source; Auto picks the larger sample.</p>
@@ -746,9 +753,9 @@ export default function MarksPredictorTab({
                 ) : (
                   <div
                     key="empty"
-                    className="p-6 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 text-center"
+                    className="p-6 rounded-2xl border border-dashed border-border-muted dark:border-border-muted text-center"
                   >
-                    <p className="text-sm font-bold text-zinc-500 dark:text-zinc-400">No course selected</p>
+                    <p className="text-sm font-bold text-text-muted dark:text-text-muted">No course selected</p>
                     <button
                       type="button"
                       onClick={() => {
@@ -756,7 +763,7 @@ export default function MarksPredictorTab({
                         onViewChange?.({ mode: "list", courseCode: "" });
                         setRefreshTrigger((r) => r + 1);
                       }}
-                      className="mt-3 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline"
+                      className="mt-3 text-xs font-bold text-text-primary dark:text-text-primary hover:underline"
                     >
                       Back to the list
                     </button>
@@ -788,7 +795,7 @@ export default function MarksPredictorTab({
             title="Settings"
             subtitle="Sources, subjects and account"
             icon={<Settings2 className="w-4 h-4" />}
-            accent="bg-indigo-500/10 text-indigo-500 border-indigo-500/20"
+            accent="icon-tone icon-tone-teal"
           >
             <div className="space-y-4 px-1 pt-1">
               {/* Per-subject statistics source. */}
@@ -822,7 +829,7 @@ export default function MarksPredictorTab({
                       );
                     })}
                 </ListShell>
-                <p className="px-1 text-xs font-medium leading-relaxed text-text-muted dark:text-zinc-500">
+                <p className="px-1 text-xs font-medium leading-relaxed text-text-muted">
                   Auto reads whichever server has the larger sample (A = AmazeCC, U = UniCC). A manual pick is
                   remembered per subject.
                 </p>
@@ -840,11 +847,11 @@ export default function MarksPredictorTab({
                     }}
                     className={`${LIST_ROW} cursor-pointer group`}
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-indigo-500/20 bg-indigo-500/10 text-indigo-500">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl icon-tone icon-tone-teal">
                       <Plus className="w-4 h-4" />
                     </span>
                     <ListRowText title="Add subject" subtitle="A custom subject to simulate" />
-                    <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
+                    <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
                   </button>
                   <button
                     type="button"
@@ -855,11 +862,11 @@ export default function MarksPredictorTab({
                     }}
                     className={`${LIST_ROW} cursor-pointer group disabled:opacity-45 disabled:cursor-not-allowed`}
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-500">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl icon-tone icon-tone-mint">
                       <Sparkles className="w-4 h-4" />
                     </span>
                     <ListRowText title="Auto for all" subtitle="Return every subject to the larger sample" />
-                    <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
+                    <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
                   </button>
                 </ListShell>
               </section>
@@ -886,12 +893,12 @@ export default function MarksPredictorTab({
                       }
                       className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
                         (settings.predictorCompactFBand ?? true)
-                          ? "bg-indigo-500 border-indigo-500"
+                          ? "bg-primary border-border-ink"
                           : "bg-surface-secondary border-border-strong"
                       }`}
                     >
                       <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                        className={`inline-block h-4 w-4 transform rounded-full bg-surface border border-border-ink transition-transform ${
                           (settings.predictorCompactFBand ?? true) ? "translate-x-6" : "translate-x-1"
                         }`}
                       />
@@ -899,11 +906,11 @@ export default function MarksPredictorTab({
                   </div>
                   {onSignOut ? (
                     <button type="button" onClick={onSignOut} className={`${LIST_ROW} cursor-pointer group`}>
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-zinc-500/20 bg-zinc-500/10 text-zinc-500 dark:text-zinc-300">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl icon-tone icon-tone-neutral">
                         <LogOut className="w-4 h-4" />
                       </span>
                       <ListRowText title="Sign out" subtitle="Forget this device's login" />
-                      <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
+                      <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
                     </button>
                   ) : null}
                   <button
@@ -914,11 +921,11 @@ export default function MarksPredictorTab({
                     }}
                     className={`${LIST_ROW} cursor-pointer group`}
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-red-500/20 bg-red-500/10 text-red-500">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl icon-tone icon-tone-coral">
                       <RotateCcw className="w-4 h-4" />
                     </span>
                     <ListRowText title="Reset predictor stats" subtitle="Every subject back to VTOP marks" />
-                    <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
+                    <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
                   </button>
                 </ListShell>
               </section>
@@ -1011,10 +1018,8 @@ function ConfirmSheet({
     <BottomSheet onClose={onClose} overlayId={overlayId} maxWidth="max-w-md">
       <div className="space-y-3.5 pb-2">
         <div className="space-y-1.5">
-          <h3 className="text-base font-black text-red-600 dark:text-red-400 font-outfit tracking-tight">{title}</h3>
-          <p className="text-sm text-pretty font-medium leading-relaxed text-text-secondary dark:text-text-muted">
-            {body}
-          </p>
+          <h3 className="text-base font-bold text-danger-foreground font-outfit tracking-tight">{title}</h3>
+          <p className="text-xs font-medium leading-relaxed text-text-secondary dark:text-text-muted">{body}</p>
         </div>
         <div className="flex gap-2.5">
           <GhostButton onClick={onClose} title="Keep things as they are" className="flex-1 justify-center">
@@ -1023,7 +1028,7 @@ function ConfirmSheet({
           <button
             type="button"
             onClick={onConfirm}
-            className="flex-1 flex items-center justify-center gap-1.5 px-5 py-2.5 min-h-11 rounded-xl bg-red-600 hover:bg-red-700 active:bg-red-800 text-white text-xs font-black shadow-xs cursor-pointer active:scale-95"
+            className="flex-1 flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-[10px] border-2 border-border-ink bg-coral text-highlight-foreground text-xs font-bold shadow-brutal-sm brutal-press cursor-pointer"
           >
             {confirmIcon}
             {confirmLabel}

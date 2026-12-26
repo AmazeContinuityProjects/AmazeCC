@@ -18,8 +18,9 @@ describe("vtopStatus", () => {
     ping.mockImplementation(async () => false);
     const [a, b] = await Promise.all([checkVtopNow(), checkVtopNow()]);
     expect(ping).toHaveBeenCalledTimes(1);
-    expect(a).toBe("down");
-    expect(b).toBe("down");
+    expect(a).toBe(b);
+    // One failed ping can be a network wobble: down needs a second failure.
+    expect(await checkVtopNow()).toBe("down");
     expect(getVtopState()).toBe("down");
   });
 });
@@ -28,21 +29,30 @@ describe("ConnectionBanner", () => {
   it("says VTOP is down, offers a re-check, and clears when it is back", async () => {
     ping.mockImplementation(async () => false);
     render(<ConnectionBanner enabled />);
-    expect(await screen.findByText(/VTOP isn.t responding/)).toBeTruthy();
+    // The banner pings on mount; a second failure confirms VTOP is down.
+    await act(async () => {
+      await checkVtopNow(); // joins the mount ping (single flight)
+      await checkVtopNow(); // the confirming second failure
+    });
+    expect(await screen.findByText(/Can.t reach VTOP/)).toBeTruthy();
 
     ping.mockImplementation(async () => true);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Check now" }));
     });
-    expect(screen.queryByText(/VTOP isn.t responding/)).toBeNull();
+    expect(screen.queryByText(/Can.t reach VTOP/)).toBeNull();
   });
 
   it("can be dismissed", async () => {
     ping.mockImplementation(async () => false);
     render(<ConnectionBanner enabled />);
-    await screen.findByText(/VTOP isn.t responding/);
+    await act(async () => {
+      await checkVtopNow(); // joins the mount ping (single flight)
+      await checkVtopNow(); // the confirming second failure
+    });
+    await screen.findByText(/Can.t reach VTOP/);
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
-    expect(screen.queryByText(/VTOP isn.t responding/)).toBeNull();
+    expect(screen.queryByText(/Can.t reach VTOP/)).toBeNull();
   });
 
   it("renders nothing when disabled (signed out or demo)", () => {

@@ -18,6 +18,12 @@ export interface PredictorAssessment {
   status?: string; // "Present", "Absent", "Pending", "Simulated"
   isSimulated?: boolean;
   component: "theory" | "lab" | "project";
+  /**
+   * The mark VTOP posted, kept when the student revises a published mark
+   * (re-evaluation). `scoredMark` then holds the revised mark; Reset on the
+   * predictor restores VTOP's. Absent when the mark was never revised.
+   */
+  vtopMark?: number | null;
 }
 
 export interface RegimenPreset {
@@ -345,6 +351,7 @@ export const computeComponentStats = (
       percentage: Math.round(percentage * 10) / 10,
       isPending,
       isSimulated,
+      ...(asm.vtopMark != null ? { vtopMark: asm.vtopMark } : {}),
     };
   });
 

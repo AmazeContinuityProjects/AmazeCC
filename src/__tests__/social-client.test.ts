@@ -10,8 +10,8 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
  * object. A caller that treated "did not throw" as "it worked" therefore showed
  * a green "handle found" for a handle nobody has.
  *
- * `fetch` is mocked so the real transport is bypassed and the exact body the
- * server sends is what gets tested.
+ * The API boundary is mocked so the real transport is bypassed and the exact
+ * body the server sends is what gets tested.
  */
 const fetchMock = vi.fn();
 
@@ -35,6 +35,18 @@ vi.mock("@/lib/sync-engine/credential-manager", () => ({
   credentialManager: {
     ensureVtopSession: () => Promise.resolve({ cookies: ["x"], authorizedID: "A", csrf: "c" }),
   },
+}));
+vi.mock("@/lib/sync-engine/credential-manager", () => ({
+  credentialManager: {
+    ensureVtopSession: vi.fn().mockResolvedValue({
+      cookies: "vtop-session",
+      authorizedID: "authorized",
+      csrf: "csrf-token",
+    }),
+  },
+}));
+vi.mock("@/lib/oauth2", () => ({
+  getValidAccessToken: vi.fn().mockResolvedValue("access-token"),
 }));
 
 import { SocialApiError, claimPair, lookupPerson, readPeerTimetable } from "../lib/social/client";

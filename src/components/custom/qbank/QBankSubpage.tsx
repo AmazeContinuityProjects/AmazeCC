@@ -1,8 +1,8 @@
+import { plainErrorMessage } from "@/lib/plainError";
 import { useMemo, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { AlertCircle, BookOpen, ChevronRight, FileText, GraduationCap, RefreshCcw, UploadCloud } from "lucide-react";
 import {
-  ChipTabs,
   EmptyPanel,
   GhostButton,
   ListSkeleton,
@@ -13,7 +13,7 @@ import {
   ToneBadge,
   useSubpageStack,
 } from "../shared/primitives";
-import { SEARCH_FIELD, TILE_CARD, TILE_INTERACTIVE, TEXT_CAPTION, SEARCH_ICON } from "@/lib/uiTokens";
+import { LIST_ROW, LIST_SHELL, SEARCH_FIELD } from "@/lib/uiTokens";
 import UploadPaperModal from "./UploadPaperModal";
 import ExamQuestion from "./ExamQuestion";
 import { getQBankPapers, getQBankQuestions } from "@/lib/qbankApi";
@@ -44,9 +44,9 @@ type DetailTab = "papers" | "questions";
 
 const COURSE_FILTERS: ReadonlyArray<{ value: CourseFilter; label: string }> = [
   { value: "all", label: "All" },
-  { value: "current", label: "Current Semester" },
-  { value: "completed", label: "Completed" },
-  { value: "global", label: "Community" },
+  { value: "current", label: "This term" },
+  { value: "completed", label: "Done" },
+  { value: "global", label: "Shared" },
 ];
 
 export default function QBankSubpage({
@@ -61,7 +61,7 @@ export default function QBankSubpage({
   username?: string;
   setActiveSubTab?: (tab: string) => void;
 }) {
-  const { courses, globalCourses, globalCoursesLoading } = useQBankCourses(allGradesData, marksData);
+  const { courses, globalCourses, globalCoursesLoading, termCodes } = useQBankCourses(allGradesData, marksData);
   const stack = useSubpageStack<Screen>({
     screens: SCREENS,
     onExit: () => setActiveSubTab?.("overview"),
@@ -97,7 +97,7 @@ export default function QBankSubpage({
       setQuestions(questionsJson.success ? questionsJson.data : []);
     } catch (err: unknown) {
       console.error(err);
-      setError(err instanceof Error ? err.message : "Failed to load QBank data");
+      setError(plainErrorMessage(err, "Couldn't load QBank data."));
       setPapers([]);
       setQuestions([]);
     }
@@ -116,12 +116,13 @@ export default function QBankSubpage({
   /** Class code of every course in the current semester, from the marks payload. */
   const currentCodes = useMemo(
     () =>
-      new Set(
-        (marksData?.courses || []).map(
+      new Set<string>([
+        ...termCodes,
+        ...(marksData?.courses || []).map(
           (course: any) => course?.classId?.split("_")[0] ?? course?.courseCode ?? course?.code,
         ),
-      ),
-    [marksData],
+      ]),
+    [marksData, termCodes],
   );
 
   const filteredCourses = useMemo(() => {
@@ -132,7 +133,12 @@ export default function QBankSubpage({
     // An empty search shows only the student's own courses, matching what both
     // pages did. Typing widens it to community, because that is when you are
     // looking for a course you do not have.
-    const base = q ? Array.from(new Map([...mine, ...shared].map((c) => [c.code, c])).values()) : mine;
+    // "Shared" lists every shared course without a search; with no courses
+    // of your own yet, All shows the shared ones too instead of nothing.
+    const base =
+      q || courseFilter === "global" || mine.length === 0
+        ? Array.from(new Map([...mine, ...shared].map((c) => [c.code, c])).values())
+        : mine;
 
     const matches = base.filter((c) => !q || c.code.toLowerCase().includes(q) || c.title.toLowerCase().includes(q));
 
@@ -180,25 +186,29 @@ export default function QBankSubpage({
         onBack={setActiveSubTab ? () => setActiveSubTab("overview") : undefined}
         actions={uploadButton}
       >
-        <ChipTabs
+        {/* Owner (2026-12-20): chips ran off the phone; a short segmented
+            control fits in one row. */}
+        <SegmentedControl
+          grow
           options={COURSE_FILTERS.map((f) => ({ value: f.value, label: f.label }))}
           value={courseFilter}
           onChange={setCourseFilter}
+          className="border border-border-muted bg-surface-secondary md:max-w-lg"
         />
 
         <div className="relative">
-          <GraduationCap className={SEARCH_ICON} />
+          <GraduationCap className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
           <input
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by course code or title..."
+            placeholder="Search course name or code"
             aria-label="Search courses"
             className={`${SEARCH_FIELD} pl-10`}
           />
         </div>
 
-        {globalCoursesLoading && <p className={TEXT_CAPTION}>Loading community courses…</p>}
+        {globalCoursesLoading && <p className="text-xs text-text-muted">Loading community courses…</p>}
 
         <SectionHeader title="Courses" count={filteredCourses.length} />
 
@@ -211,7 +221,10 @@ export default function QBankSubpage({
             action={uploadButton}
           />
         ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          // One framed list instead of a heavy card per course; the name
+          // leads, the code is metadata. "Papers / Questions" tags carried no
+          // information (every course has both tabs) and are gone.
+          <div className={LIST_SHELL}>
             {filteredCourses.map((c) => {
               const isCurrent = currentCodes.has(c.code);
               const hasCommunity = globalCourses.some((g) => g.code === c.code);
@@ -220,23 +233,17 @@ export default function QBankSubpage({
                   key={c.code}
                   type="button"
                   onClick={() => void handleSelectCourse(c)}
-                  className={`${TILE_INTERACTIVE} p-4`}
+                  className={`${LIST_ROW} w-full cursor-pointer text-left`}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-black text-zinc-900 dark:text-white">{c.code}</p>
-                      <p className="mt-1 line-clamp-2 text-sm font-medium text-zinc-500 dark:text-zinc-400">
-                        {c.title}
-                      </p>
-                    </div>
-                    <ChevronRight className="w-4 h-4 shrink-0 text-zinc-400" />
-                  </div>
-                  <div className="mt-4 flex flex-wrap gap-1.5">
-                    <ToneBadge tone="zinc">Papers</ToneBadge>
-                    <ToneBadge tone="zinc">Questions</ToneBadge>
-                    {isCurrent && <ToneBadge tone="indigo">Current</ToneBadge>}
-                    {hasCommunity && <ToneBadge tone="emerald">Community</ToneBadge>}
-                  </div>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-bold text-text-heading line-clamp-2">{c.title || c.code}</span>
+                    <span className="mt-0.5 block font-mono text-xs text-text-muted">
+                      {c.code}
+                      {isCurrent ? " · this term" : ""}
+                    </span>
+                  </span>
+                  {hasCommunity ? <ToneBadge tone="emerald">Shared</ToneBadge> : null}
+                  <ChevronRight className="h-4 w-4 shrink-0 text-text-muted" />
                 </button>
               );
             })}
@@ -270,7 +277,7 @@ export default function QBankSubpage({
       />
 
       {error && (
-        <div className="p-4 rounded-2xl border border-red-500/20 bg-red-500/10 text-red-700 dark:text-red-300 flex items-start gap-3">
+        <div className="p-4 rounded-2xl border border-border-ink bg-danger-surface text-danger-foreground flex items-start gap-3">
           <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
           <div className="min-w-0">
             <h3 className="font-semibold text-sm">Failed to load QBank data</h3>
@@ -299,26 +306,25 @@ export default function QBankSubpage({
               action={uploadButton}
             />
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className={LIST_SHELL}>
               {papers.map((p) => (
                 <a
                   key={p.source_id}
                   href={p.file_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`${TILE_CARD} p-4 hover:border-sky-500/30 transition-colors`}
+                  className={`${LIST_ROW} cursor-pointer`}
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-2xl bg-sky-500/10 border border-sky-500/20 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-                      <FileText className="w-5 h-5" />
-                    </div>
-                    <div className="min-w-0">
-                      <h4 className="font-bold text-sm text-zinc-900 dark:text-white truncate">{p.title}</h4>
-                      <p className={TEXT_CAPTION}>
-                        {p.source_type} • {p.exam_semester} {p.exam_year}
-                      </p>
-                    </div>
-                  </div>
+                  <FileText className="h-5 w-5 shrink-0 text-text-muted" aria-hidden />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-bold text-text-heading">{p.title}</span>
+                    <span className="block font-mono text-xs text-text-muted">
+                      {[p.source_type, `${p.exam_semester ?? ""} ${p.exam_year ?? ""}`.trim()]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-text-muted" />
                 </a>
               ))}
             </div>

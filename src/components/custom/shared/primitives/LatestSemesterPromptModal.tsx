@@ -54,7 +54,7 @@ export default function LatestSemesterPromptModal({
       contentClassName="space-y-5"
     >
       <div className="flex items-start gap-3">
-        <div className="w-10 h-10 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-500 flex items-center justify-center shrink-0 shadow-xs">
+        <div className="w-10 h-10 rounded-[10px] border-2 border-border-ink bg-secondary text-secondary-foreground flex items-center justify-center shrink-0">
           <CalendarCheck className="w-5 h-5" />
         </div>
         <div className="min-w-0 space-y-1.5">
@@ -79,7 +79,7 @@ export default function LatestSemesterPromptModal({
         <button
           type="button"
           onClick={onSwitch}
-          className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-11 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white text-xs font-black shadow-xs cursor-pointer active:scale-95 transition-all"
+          className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-11 rounded-[10px] border-2 border-border-ink bg-primary font-mono text-xs font-bold uppercase tracking-[0.06em] text-primary-foreground shadow-brutal-sm brutal-press cursor-pointer"
         >
           Switch to {latestName}
           <ArrowRight className="w-3.5 h-3.5" />

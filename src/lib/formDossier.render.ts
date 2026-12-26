@@ -29,7 +29,7 @@ import { expandCourseHalves, sameSlotFacultyAlternatives } from "@/lib/ffcsGener
 import { ensureLunchPeriod, type CampusSchema } from "@/lib/slots";
 import { getTimetableSchema } from "@/lib/campusSchema";
 import { courseClashPairCount } from "./ffcsClashPairs";
-import { getFacultyReview, isVitfacIntegrationEnabled } from "@/lib/vitfacService";
+import type { VitfacFaculty } from "@/lib/vitfacService";
 import type { ModernPrintableReportParams } from "./exportTimetable";
 
 const PAGE_W = 210;
@@ -85,6 +85,25 @@ export interface PrintDossierParams extends ModernPrintableReportParams {
   generatedAt?: Date;
   /** Overrides the campus schema used for the clash field; defaults to pinned. */
   schema?: CampusSchema;
+  /** Main-thread Vitfac data snapshot; workers cannot read the browser-backed service. */
+  facultyReviews?: PrintDossierFacultyReview[];
+  vitfacEnabled?: boolean;
+}
+
+export interface PrintDossierFacultyReview extends Pick<VitfacFaculty, "reviews" | "wPct" | "metrics"> {
+  employeeId?: string;
+  name: string;
+}
+
+export function facultyReviewKey(faculty: { employeeId?: string | null; name?: string | null }): string {
+  return `${faculty.name?.trim().toLowerCase() ?? ""}|${faculty.employeeId?.trim() ?? ""}`;
+}
+
+function getPrintDossierFacultyReview(
+  reviews: PrintDossierFacultyReview[],
+  faculty: { employeeId?: string | null; name?: string | null },
+): PrintDossierFacultyReview | undefined {
+  return reviews.find((review) => facultyReviewKey(review) === facultyReviewKey(faculty));
 }
 
 /**
@@ -502,7 +521,7 @@ function drawScheduleGrid(pdf: jsPDF, params: PrintDossierParams, y: number): nu
 }
 
 /** Faculty rows: name, courses, Vitfac win rate, metric averages â€” all text. */
-function buildFacultyRows(courses: AddedCourse[]): string[][] {
+function buildFacultyRows(courses: AddedCourse[], facultyReviews: PrintDossierFacultyReview[]): string[][] {
   interface Entry {
     name: string;
     employeeId?: string;
@@ -529,7 +548,7 @@ function buildFacultyRows(courses: AddedCourse[]): string[][] {
   }
 
   return [...byKey.values()].map((entry) => {
-    const review = getFacultyReview({ employeeId: entry.employeeId, name: entry.name });
+    const review = getPrintDossierFacultyReview(facultyReviews, entry);
     const rated = review && review.reviews > 0;
     const winRate = rated ? `${review.wPct}% (${review.reviews} reviews)` : "Unreviewed";
     const metrics =
@@ -551,7 +570,10 @@ function buildDropInRows(params: PrintDossierParams): string[][] {
       params.masterCourses ?? [],
     );
     const described = alternatives.slice(0, 6).map((alt) => {
-      const review = getFacultyReview({ employeeId: alt.ERP_ID, name: alt.FACULTY });
+      const review = getPrintDossierFacultyReview(params.facultyReviews ?? [], {
+        employeeId: alt.ERP_ID,
+        name: alt.FACULTY,
+      });
       const rate = review && review.reviews > 0 ? `, ${review.wPct}% W` : "";
       return `${alt.FACULTY || "TBA"} (${alt.ROOM || "TBA"}${rate})`;
     });
@@ -574,7 +596,7 @@ export async function renderFormDossierPdf(params: PrintDossierParams): Promise<
   const groups = groupCourses(params.courses);
   const credits = params.totalCredits ?? groups.reduce((sum, item) => sum + (parseFloat(item.credits || "0") || 0), 0);
   const clashPairs = courseClashPairCount(params.courses, schema);
-  const showVitfac = isVitfacIntegrationEnabled();
+  const showVitfac = params.vitfacEnabled ?? false;
 
   const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4", compress: true });
   pdf.setProperties({
@@ -640,7 +662,7 @@ export async function renderFormDossierPdf(params: PrintDossierParams): Promise<
 
   // 3. Faculty assessment â€” only when Vitfac can actually answer for it.
   if (showVitfac) {
-    const facultyRows = buildFacultyRows(params.courses);
+    const facultyRows = buildFacultyRows(params.courses, params.facultyReviews ?? []);
     if (facultyRows.length > 0) {
       if (y + 32 > CONTENT_BOTTOM) newPage();
       y = drawSectionTitle(

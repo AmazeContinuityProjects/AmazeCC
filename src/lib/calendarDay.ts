@@ -152,6 +152,41 @@ export type CalendarDayEvent = {
  */
 export type DayType = "instructional" | "semiholiday" | "nonInstructional" | "holiday" | "other";
 
+/** Shared day fills used by MonthGrid and Home's week strip. */
+// Team review 2026-12-20: class days are yellow (a short day is still a class
+// day, so it looks the same), and the plain cell means no classes.
+export const CALENDAR_DAY_TINT: Record<DayType, string> = {
+  instructional: "bg-warning-surface",
+  semiholiday: "bg-warning-surface",
+  nonInstructional: "bg-surface",
+  holiday: "bg-success-surface",
+  other: "bg-background",
+};
+
+/** Quiet edges keep the dense seven-column grid from looking like buttons in a row. */
+export const CALENDAR_DAY_EDGE: Record<DayType, string> = {
+  instructional: "border-warning-foreground/60",
+  semiholiday: "border-warning-foreground/60",
+  nonInstructional: "border-border-muted",
+  holiday: "border-success-foreground/60",
+  // Outside the published calendar: dashed, so it reads as "no info", not as a day off.
+  other: "border-dashed border-border-strong",
+};
+
+/** Date number colors paired with the calendar's day fills. */
+export const CALENDAR_DAY_INK: Record<DayType, string> = {
+  instructional: "text-warning-foreground",
+  semiholiday: "text-warning-foreground",
+  nonInstructional: "text-text-muted",
+  holiday: "text-success-foreground",
+  other: "text-text-muted",
+};
+
+/** An exam is more urgent than the day type in both Calendar and Home. */
+export const CALENDAR_EXAM_TINT = "bg-danger-surface";
+export const CALENDAR_EXAM_EDGE = "border-danger-foreground/60";
+export const CALENDAR_EXAM_INK = "text-danger-foreground";
+
 export type DayClassRecord = {
   courseCode: string;
   courseTitle: string;
@@ -242,14 +277,16 @@ export function shortNoClassReason(reason: string | undefined): string | undefin
 }
 
 const KIND_TONE: Record<EventKind, string> = {
-  exam: "amber",
+  // Traffic-light order (team review 2026-11-28): exam red, class yellow, holiday green.
+  exam: "red",
   milestone: "indigo",
   assignment: "violet",
   od: "sky",
-  class: "emerald",
-  holiday: "red",
+  class: "amber",
+  holiday: "emerald",
   working: "zinc",
-  event: "zinc",
+  // Orange, not grey: grey and the sage OD dot read as the same green-white.
+  event: "orange",
 };
 
 const KIND_LABEL: Record<EventKind, string> = {
@@ -263,16 +300,17 @@ const KIND_LABEL: Record<EventKind, string> = {
   event: "Event",
 };
 
+/** A missed class: a solid red dot (a thin ring was easy to miss). */
+export const ABSENT_TONE = "absent";
+
 /**
- * What the month grid draws, in legend order.
- *
- * The cell's colour already says class day / exam / holiday, so the dots are
- * only what is worth knowing on top of it: a miss, a deadline, on-duty, an
- * event. Milestones get no dot (their teal read as the class colour in dark
- * mode); they read in words in the day sheet.
+ * What the month grid draws, in legend order. Milestones (LID, "CAT begins")
+ * get no dot: in dark mode their teal turned ochre, the class colour, and a
+ * dot cannot say which milestone. They read in words in the day sheet and in
+ * the laptop cell.
  */
 export const LEGEND_ITEMS = [
-  { tone: "red", label: "Absent" },
+  { tone: ABSENT_TONE, label: "Absent" },
   { tone: KIND_TONE.assignment, label: "Assignment due" },
   { tone: KIND_TONE.od, label: "On duty" },
   { tone: KIND_TONE.event, label: "Event" },
@@ -845,16 +883,16 @@ export function isExamDay(day: CalendarDayModel): boolean {
  * which has to agree with it.
  */
 export function dayMarkers(day: CalendarDayModel, hideAttendance = false): string[] {
-  // The cell's colour already says class day / exam / holiday, so those get no
-  // dot; dots are only the things worth knowing on top: absent, assignment,
-  // OD, an event. (Our design has no separate "absent" tone: a miss is red.)
+  // Owner (2026-12-20): the legend was confusing. The cell's colour already
+  // says class day / exam / holiday, so those get no dot; dots are only the
+  // things worth knowing on top: absent, assignment, OD, an event.
   const tones: string[] = [];
-  if (!hideAttendance && day.attendance.absent > 0) tones.push("red");
+  if (!hideAttendance && day.attendance.absent > 0) tones.push(ABSENT_TONE);
   day.events.forEach((e) => {
     if (e.kind === "class" || e.kind === "working" || e.kind === "milestone") return;
     if (e.kind === "exam" || e.kind === "holiday") return;
     // A holiday has no classes to be on duty from: an OD dot next to the
-    // holiday green reads as a contradiction. The day sheet still lists it.
+    // holiday green read as a contradiction. The day sheet still lists it.
     if (e.kind === "od" && day.dayType === "holiday") return;
     if (!tones.includes(e.tone)) tones.push(e.tone);
   });
@@ -1024,10 +1062,10 @@ export function monthLabel(monthIndex: number, year: number, short = false): str
 /** Monday-first weekday header, matching both the grid and `slotMap`. */
 export const WEEKDAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 
-/** Number of Monday-first blanks before the 1st. */
-export function leadingBlanks(year: number, monthIndex: number): number {
+/** Number of blanks before the 1st, for a Monday-first (or Sunday-first) grid. */
+export function leadingBlanks(year: number, monthIndex: number, startSunday = false): number {
   const jsDay = new Date(year, monthIndex, 1).getDay(); // 0 = Sun
-  return (jsDay + 6) % 7;
+  return startSunday ? jsDay : (jsDay + 6) % 7;
 }
 
 // ---------------------------------------------------------------------------
@@ -1669,7 +1707,7 @@ export function buildEnrichedCalendars(sources: CalendarSources): CalendarMonthM
 
           // A bare "Holiday / General" entry next to a named one ("Winter
           // Vacation"): the holiday takes the name, so the cell says why
-          // instead of "General +1".
+          // instead of "General +1" (team review 2026-12-20).
           const generic = calendarEvents.find((e) => e.kind === "holiday" && GENERIC_DAY_TITLE.test(e.title));
           const named = calendarEvents.find(
             (e) => e !== generic && !GENERIC_DAY_TITLE.test(e.title) && (e.kind === "event" || e.kind === "holiday"),
@@ -1734,7 +1772,7 @@ export function buildEnrichedCalendars(sources: CalendarSources): CalendarMonthM
         };
       })
       // Year first: sorting by month first put Dec 2025 after Apr 2026 in a
-      // Winter semester, so the calendar opened on the wrong month.
+      // Winter semester, so the calendar opened on the wrong month (critique).
       .sort((a, b) => a.year - b.year || a.monthIndex - b.monthIndex),
   );
 }
@@ -1742,7 +1780,7 @@ export function buildEnrichedCalendars(sources: CalendarSources): CalendarMonthM
 /** VTOP's own words when it gives any beyond the bare day type. */
 function vtopReason(day: CalendarDayModel): string | undefined {
   // VTOP wraps the bare day type in brackets, "(No Instructional Day)": that
-  // is the type again, not a reason.
+  // is the type again, not a reason (owner screenshot, 10 Dec).
   const bare = (t?: string) =>
     (t || "")
       .replace(/[()[\]]/g, "")
@@ -1760,8 +1798,9 @@ function vtopReason(day: CalendarDayModel): string | undefined {
 }
 
 /**
- * Fill `noClassReason` on every no-class, college-open day. Needs the whole
- * semester to know where teaching starts and ends.
+ * Fill `noClassReason` on every no-class, college-open day (owner: "can we
+ * say the reason?"). Needs the whole semester to know where teaching starts
+ * and ends.
  */
 export function withNoClassReasons(months: CalendarMonthModel[]): CalendarMonthModel[] {
   const teaching = months

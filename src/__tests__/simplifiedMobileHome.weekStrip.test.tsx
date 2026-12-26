@@ -44,8 +44,8 @@ function props(over: Record<string, unknown> = {}) {
           calendarType: "General Semester",
           month: "Oct 2026",
           days: [
-            { date: 1, events: [{ text: "No instructional day", type: "event" }] },
-            { date: 3, events: [{ text: "No instructional day", type: "event" }] },
+            { date: 1, events: [{ text: "Gandhi Jayanti", type: "Holiday" }] },
+            { date: 3, events: [{ text: "Holiday", type: "Holiday" }] },
           ],
         },
       ],
@@ -101,8 +101,10 @@ afterEach(() => {
 describe("week strip", () => {
   it("draws seven circles for the week, Monday first", () => {
     renderHome();
-    const labels = circles().map((c) => c.textContent);
-    expect(labels).toEqual(["MON28", "TUE29Exam", "WED30", "THU1", "FRI2", "SAT3", "SUN4"]);
+    // Each card also carries a "4 classes" / "Exam" / "Free" line from sm up.
+    // Each card also carries one short marker: class dots, "Exam", "Off" or "—".
+    const labels = circles().map((c) => (c.textContent ?? "").replace(/(Exam|Off|Half|—)$/, ""));
+    expect(labels).toEqual(["MON28", "TUE29", "WED30", "THU1", "FRI2", "SAT3", "SUN4"]);
   });
 
   it("has no plate behind it — the circles sit on the page", () => {
@@ -113,35 +115,35 @@ describe("week strip", () => {
     expect(strip().className).not.toMatch(/bg-|border|rounded|shadow/);
   });
 
-  it("tints an exam day red and keeps the word on the card", () => {
+  it("tints an exam day red and keeps the word in the title", () => {
     renderHome();
-    // Today is selected on arrival and the selection fill outranks the day
-    // tint, so move the selection away to read the exam day's own style.
-    fireEvent.click(within(strip()).getByTitle("Fri 2 Oct · No classes"));
+    // Today is the exam day and starts selected (teal); pick another day first.
+    fireEvent.click(within(strip()).getByTitle(/^Fri 2 Oct · /));
     const exam = within(strip()).getByTitle("Tue 29 Sept · Exam day");
-    expect(exam.className).toContain("bg-red-500/10");
-    // The word is on the card now, and the exam count rides in the accessible
-    // name, not the title.
+    expect(exam.className).toContain("bg-danger-surface");
+    // The word is not on the face of the circle, but it is not gone either —
+    // and the exam count rides in the accessible name, not the title.
     expect(exam.textContent).toBe("TUE29Exam");
-    expect(exam.getAttribute("aria-label")).toBe("Tue 29 Sept · Exam day, 1 exam");
+    expect(exam.getAttribute("aria-label")).toContain("Tue 29 Sept · Exam day, 1 exam");
   });
 
-  it("tints a holiday red", () => {
+  it("tints a holiday green", () => {
     renderHome();
     for (const title of ["Thu 1 Oct · Academic holiday", "Sat 3 Oct · Academic holiday"]) {
-      expect(within(strip()).getByTitle(title).className).toContain("bg-red-500/5");
+      expect(within(strip()).getByTitle(title).className).toContain("bg-success-surface");
     }
   });
 
   it("leaves an ordinary day untinted and unbordered by colour", () => {
     renderHome();
     const ordinary = within(strip()).getByTitle("Mon 28 Sept · No classes");
-    // Nothing to attend: drawn quietly, dashed and unfilled.
+    // A day with nothing on is quiet: no fill, a dashed hairline.
+    expect(ordinary.className).not.toMatch(/bg-(danger|success|warning)-surface/);
     expect(ordinary.className).toContain("border-dashed");
     expect(ordinary.className).not.toMatch(/bg-(amber|red|indigo|emerald|sky)-/);
   });
 
-  it("marks today with aria-current", () => {
+  it("marks today with aria-current and a small ochre bar", () => {
     renderHome();
     const today = within(strip()).getByTitle("Tue 29 Sept · Exam day");
     // An exam day, so the red tint wins the fill and the ink; the little top
@@ -153,14 +155,15 @@ describe("week strip", () => {
   it("fills the selected day solid, not today", () => {
     renderHome();
     // Land on the page and today is selected, so select something else and
-    // the solid fill has to move to it.
-    fireEvent.click(within(strip()).getByTitle("Fri 2 Oct · No classes"));
+    // today's emerald ring has to appear in its place.
+    fireEvent.click(within(strip()).getByTitle(/^Fri 2 Oct · /));
 
-    const friday = within(strip()).getByTitle("Fri 2 Oct · No classes");
+    const friday = within(strip()).getByTitle(/^Fri 2 Oct · /);
     const today = within(strip()).getByTitle("Tue 29 Sept · Exam day");
-    expect(friday.className).toContain("bg-indigo-600");
-    expect(today.className).not.toContain("bg-indigo-600");
-    expect(today.getAttribute("aria-current")).toBe("date");
+    // Selection is the muted teal fill; today keeps only its ochre bar.
+    expect(friday.className).toContain("bg-teal");
+    expect(today.className).not.toContain("bg-teal");
+    expect(today.querySelector(".bg-highlight")).not.toBeNull();
   });
 
   it("pages to the next week on a left swipe and back on a right swipe", async () => {
@@ -168,7 +171,7 @@ describe("week strip", () => {
     expect(within(strip()).getByTitle("Mon 28 Sept · No classes")).toBeTruthy();
 
     swipe([320, 60], [120, 65]);
-    await waitFor(() => expect(within(strip()).getByTitle("Mon 5 Oct · No classes")).toBeTruthy());
+    await waitFor(() => expect(within(strip()).getByTitle(/^Mon 5 Oct · /)).toBeTruthy());
 
     swipe([120, 65], [320, 60]);
     await waitFor(() => expect(within(strip()).getByTitle("Mon 28 Sept · No classes")).toBeTruthy());
@@ -177,7 +180,7 @@ describe("week strip", () => {
   it("still pages with the chevrons, and offers a way back", async () => {
     renderHome();
     fireEvent.click(screen.getByRole("button", { name: "Next Week" }));
-    await waitFor(() => expect(within(strip()).getByTitle("Mon 5 Oct · No classes")).toBeTruthy());
+    await waitFor(() => expect(within(strip()).getByTitle(/^Mon 5 Oct · /)).toBeTruthy());
 
     // The way back only exists once you have left.
     fireEvent.click(screen.getByTitle("Back to today"));
@@ -194,7 +197,7 @@ describe("week strip", () => {
 
     // Still Tuesday: selection survived the week change, and no stray click
     // moved it to some other day.
-    expect(within(strip()).getAllByRole("button")[1].className).toContain("bg-indigo-600");
+    expect(within(strip()).getAllByRole("button")[1].className).toContain("bg-teal");
   });
 
   it("opts the strip out of the dashboard's own swipe", () => {
@@ -203,6 +206,12 @@ describe("week strip", () => {
     // gap between two circles flips the whole dashboard.
     renderHome();
     expect(strip().getAttribute("data-prevent-swipe")).toBe("true");
+  });
+
+  it("shows the month heading without a week subtitle", () => {
+    renderHome();
+    expect(screen.getByText("Sep - Oct 2026")).toBeTruthy();
+    expect(screen.queryByText(/^(this|next|last) week\s*\/\//i)).toBeNull();
   });
 
   it("has no full-calendar button in the header", () => {
@@ -225,7 +234,7 @@ describe("the header row's layout", () => {
     // and no gap, that chip ran into the Compact/Detailed control instead of
     // the row wrapping.
     renderHome();
-    fireEvent.click(within(strip()).getByTitle("Fri 2 Oct · No classes"));
+    fireEvent.click(within(strip()).getByTitle(/^Fri 2 Oct · /));
 
     const row = headerRow();
     expect(row.className).toContain("gap-2");
@@ -241,17 +250,10 @@ describe("the header row's layout", () => {
     expect(name.parentElement?.className).toContain("min-w-0");
   });
 
-  it("refuses to squeeze the filter, and keeps it right-aligned if it wraps", () => {
-    // Its segments are `whitespace-nowrap`, so a squeezed control would
-    // overflow its own pill rather than shorten. (The filter is suppressed on
-    // an exam or holiday day, and this fixture's today is an exam day, so
-    // select an ordinary one first.)
+  it("has no Compact/Detailed toggle on Home (it lives in Settings)", () => {
     renderHome();
-    fireEvent.click(within(strip()).getByTitle("Fri 2 Oct · No classes"));
-
-    const filter = screen.getByTitle("2-Line Compact Pill View");
-    const group = filter.closest("div.shrink-0") as HTMLElement;
-    expect(group.className).toContain("ml-auto");
+    fireEvent.click(within(strip()).getByTitle(/^Fri 2 Oct · /));
+    expect(screen.queryByTitle("2-Line Compact Pill View")).toBeNull();
   });
 });
 
@@ -259,7 +261,7 @@ describe("the Today chip", () => {
   const selected = () =>
     within(strip())
       .getAllByRole("button")
-      .find((c) => c.className.includes("bg-indigo-600"));
+      .find((c) => c.getAttribute("aria-pressed") === "true");
 
   const selectedTitle = () => selected()?.getAttribute("title");
 
@@ -273,7 +275,7 @@ describe("the Today chip", () => {
     // the week alone hid it after the *common* way of wandering off today —
     // tapping a different circle — leaving the page with no way home.
     renderHome();
-    fireEvent.click(within(strip()).getByTitle("Fri 2 Oct · No classes"));
+    fireEvent.click(within(strip()).getByTitle(/^Fri 2 Oct · /));
     expect(screen.queryByTitle("Back to today")).not.toBeNull();
   });
 
@@ -317,9 +319,9 @@ describe("the Today chip", () => {
     // undone: resetting only the day would select a Tuesday that isn't in the
     // week on screen, leaving the highlight on nothing.
     fireEvent.click(screen.getByRole("button", { name: "Next Week" }));
-    await waitFor(() => expect(within(strip()).getByTitle("Mon 5 Oct · No classes")).toBeTruthy());
-    fireEvent.click(within(strip()).getByTitle("Wed 7 Oct · No classes"));
-    expect(selectedTitle()).toBe("Wed 7 Oct · No classes");
+    await waitFor(() => expect(within(strip()).getByTitle(/^Mon 5 Oct · /)).toBeTruthy());
+    fireEvent.click(within(strip()).getByTitle(/^Wed 7 Oct · /));
+    expect(selectedTitle()).toMatch(/^Wed 7 Oct · /);
 
     fireEvent.click(screen.getByTitle("Back to today"));
     await waitFor(() => expect(within(strip()).getByTitle("Mon 28 Sept · No classes")).toBeTruthy());

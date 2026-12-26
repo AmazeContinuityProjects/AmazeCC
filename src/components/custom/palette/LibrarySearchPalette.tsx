@@ -1,5 +1,6 @@
 "use client";
 
+import { isDemoSession } from "@/lib/demoDates";
 import CatalogSearch from "../libraries/CatalogSearch";
 
 /**
@@ -10,5 +11,5 @@ import CatalogSearch from "../libraries/CatalogSearch";
  * its compact (top-docked) variant.
  */
 export default function LibrarySearchPalette() {
-  return <CatalogSearch variant="palette" />;
+  return <CatalogSearch variant="palette" isDemo={isDemoSession()} />;
 }

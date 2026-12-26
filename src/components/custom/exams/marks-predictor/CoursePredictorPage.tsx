@@ -24,9 +24,9 @@ import {
  * saturation, so a page of rows stays calm instead of turning neon.
  */
 const ASSESSMENT_EDGE: Record<string, string> = {
-  blue: "bg-blue-400/40",
-  emerald: "bg-emerald-400/40",
-  violet: "bg-violet-400/40",
+  blue: "bg-secondary",
+  emerald: "bg-mint/60",
+  violet: "bg-grade-s/60",
 };
 import { assessmentStatsKey } from "@/lib/marksSync";
 import { TONE_TEXT } from "@/lib/uiTokens";
@@ -104,6 +104,9 @@ function AssessmentStatRow({
       : { tone: "emerald", text: `${asm.percentage.toFixed(0)}%` };
 
   const parts = [`Max ${asm.maxMark}`, `wt ${asm.weightagePercent}%`];
+  // A re-evaluated mark says so, with what VTOP posted.
+  const vtopMark = (asm as { vtopMark?: number | null }).vtopMark;
+  if (vtopMark != null) parts.unshift(`Revised (VTOP ${vtopMark})`);
   if (cohortStat) {
     parts.push(`μ ${cohortStat.mean.toFixed(1)}`, `σ ${cohortStat.sd.toFixed(1)}`);
   } else if (!asm.isPending) {
@@ -123,7 +126,7 @@ function AssessmentStatRow({
       <span
         aria-hidden="true"
         className={`absolute inset-y-0 left-0 w-1 ${
-          freeze.frozen ? "bg-zinc-400/35" : (ASSESSMENT_EDGE[tone] ?? "bg-zinc-400/30")
+          freeze.frozen ? "bg-border-muted" : (ASSESSMENT_EDGE[tone] ?? "bg-border-muted")
         }`}
       />
       <span className="sr-only">
@@ -139,7 +142,7 @@ function AssessmentStatRow({
         >
           {stateBadge.text}
         </span>
-        <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
+        <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
       </span>
     </button>
   );
@@ -471,12 +474,12 @@ function CoursePredictorPageInner({
         <div className="flex items-center justify-between gap-2 min-w-0 px-1 pb-0.5">
           <div className="flex items-center gap-2 min-w-0">
             <span className={`w-2.5 h-2.5 rounded-full ${dotClass} shrink-0`} />
-            <h4 className="text-xs font-black text-text-heading dark:text-white font-outfit uppercase tracking-wider truncate">
+            <h4 className="text-xs font-bold text-text-heading font-display uppercase tracking-wider truncate">
               {label} ({rows.length})
             </h4>
           </div>
           <div className="text-xs font-bold text-text-secondary shrink-0">
-            <strong className="text-text-heading dark:text-zinc-200">{stats.scoredWeight.toFixed(1)}</strong>
+            <strong className="text-text-heading">{stats.scoredWeight.toFixed(1)}</strong>
             {" / "}
             {stats.totalWeightConfigured} wt
           </div>
@@ -509,14 +512,14 @@ function CoursePredictorPageInner({
               title={`Add an assessment — ${remaining} weightage points still open`}
               className="w-full flex items-center gap-3.5 py-3.5 px-4 text-left cursor-pointer min-w-0 group"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-dashed border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] border-2 border-dashed border-border-ink bg-warning-surface text-warning-foreground">
                 <Plus className="h-4.5 w-4.5" />
               </span>
               <ListRowText
                 title="Add assessment"
                 titleTooltip="Add an assessment"
                 subtitle={
-                  <span className="text-amber-600 dark:text-amber-400 font-semibold">
+                  <span className="text-warning-foreground font-semibold">
                     {remaining} weightage points not yet released on VTOP, so grade prediction is limited
                   </span>
                 }
@@ -525,7 +528,7 @@ function CoursePredictorPageInner({
                 <ToneBadge tone="amber" size="sm">
                   +{remaining} wt
                 </ToneBadge>
-                <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
+                <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
               </span>
             </button>
           ) : null}
@@ -557,7 +560,7 @@ function CoursePredictorPageInner({
           <div className="space-y-3">
             {/* One fixed stat card, one carousel stat card — the list page's
           side-by-side pair. */}
-            <div className="grid grid-cols-2 gap-3 sm:gap-4" data-tour-id="predictor-stats">
+            <div className="grid grid-cols-2 items-stretch gap-3 sm:gap-4" data-tour-id="predictor-stats">
               {/* Both cards open the same breakdown sheet. */}
               {/* The meter below already carries the predicted letter and the
                 mark, so the pair spends its two slots on reads it cannot
@@ -567,7 +570,7 @@ function CoursePredictorPageInner({
                 type="button"
                 onClick={openDetails}
                 aria-label="Open the grade breakdown"
-                className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
+                className="h-full min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
               >
                 <StatTile
                   label="Maximisable"
@@ -575,19 +578,23 @@ function CoursePredictorPageInner({
                   tone={maximisableGrade.tone}
                   sub={`Max ${maxPossibleScaled.toFixed(1)} / 100`}
                   badge="Ceiling"
+                  height="h-full min-h-28"
+                  wrapSub
                 />
               </button>
               <button
                 type="button"
                 onClick={openDetails}
                 aria-label="Open the grade breakdown"
-                className="min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
+                className="h-full min-w-0 text-left cursor-pointer transition-transform active:scale-[0.99]"
               >
                 <StatTile
                   label="Next grade"
                   value={margin?.next ? `+${(margin.toNext ?? 0).toFixed(1)}` : margin ? "Top" : "—"}
                   tone="cyan"
-                  sub={margin?.next ? `points for ${margin.next}` : margin ? "already at S" : "enter a mark to read"}
+                  sub={margin?.next ? `points for ${margin.next}` : margin ? "already at S" : "enter a mark first"}
+                  height="h-full min-h-28"
+                  wrapSub
                 />
               </button>
             </div>
@@ -611,7 +618,7 @@ function CoursePredictorPageInner({
                 <p
                   key={issue.code}
                   className={`flex items-start gap-2 text-sm text-pretty leading-relaxed font-medium ${
-                    issue.certain ? "text-red-700 dark:text-red-400" : "text-amber-700 dark:text-amber-400"
+                    issue.certain ? "text-danger-foreground" : "text-warning-foreground"
                   }`}
                 >
                   <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
@@ -685,17 +692,20 @@ function CoursePredictorPageInner({
               {[
                 {
                   pct: 100,
-                  tone: "text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 border-emerald-500/20",
+                  tone: "text-success-foreground dark:text-success-foreground hover:bg-success-surface border-border-ink",
                 },
-                { pct: 90, tone: "text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 border-indigo-500/20" },
-                { pct: 80, tone: "text-cyan-600 dark:text-cyan-400 hover:bg-cyan-500/10 border-cyan-500/20" },
-                { pct: 50, tone: "text-amber-600 dark:text-amber-400 hover:bg-amber-500/10 border-amber-500/20" },
+                { pct: 90, tone: "text-text-primary dark:text-text-primary hover:bg-secondary border-border-muted" },
+                { pct: 80, tone: "text-text-primary dark:text-text-primary hover:bg-secondary border-border-muted" },
+                {
+                  pct: 50,
+                  tone: "text-warning-foreground dark:text-warning-foreground hover:bg-warning-surface border-border-ink",
+                },
               ].map(({ pct, tone }) => (
                 <button
                   key={pct}
                   type="button"
                   onClick={() => handleBatchSimulate(pct)}
-                  className={`shrink-0 px-2.5 py-1.5 min-h-11 rounded-xl bg-surface dark:bg-surface-secondary ${tone} text-xs font-black border cursor-pointer shadow-3xs whitespace-nowrap transition-colors hover:text-current active:bg-surface-secondary`}
+                  className={`shrink-0 px-2.5 py-1.5 min-h-11 rounded-xl bg-surface dark:bg-surface-secondary ${tone} text-xs font-bold border cursor-pointer shadow-3xs whitespace-nowrap transition-colors hover:text-current active:bg-surface-secondary`}
                 >
                   All {pct}%
                 </button>
@@ -703,8 +713,8 @@ function CoursePredictorPageInner({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-              {renderHalf("blue", "Theory", "theory", theoryStats, "bg-blue-500", theoryRemaining)}
-              {renderHalf("emerald", "Lab", "lab", labStats, "bg-emerald-500", labRemaining)}
+              {renderHalf("blue", "Theory", "theory", theoryStats, "bg-teal", theoryRemaining)}
+              {renderHalf("emerald", "Lab", "lab", labStats, "bg-mint", labRemaining)}
             </div>
           </div>
         </div>
@@ -728,7 +738,7 @@ function CoursePredictorPageInner({
               <div className="space-y-3">
                 {!prediction.isCurved && (
                   <p className="flex items-start gap-2 px-1 text-xs font-medium text-text-secondary dark:text-text-muted">
-                    <ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-px text-emerald-500" aria-hidden="true" />
+                    <ShieldCheck className="w-3.5 h-3.5 shrink-0 mt-px text-success-foreground" aria-hidden="true" />
                     <span>Absolute grading: fixed percentage boundaries, not the class curve.</span>
                   </p>
                 )}
@@ -806,11 +816,11 @@ function CoursePredictorPageInner({
 
       {/* The one generic warning, at the page's end: the specifics above
           (pass conditions, bands) already say what each number is. */}
-      <p className="flex items-start gap-2 px-1 text-xs text-pretty leading-relaxed text-amber-700 dark:text-amber-400 font-medium">
+      <p className="flex items-start gap-2 px-1 text-xs text-pretty leading-relaxed text-warning-foreground dark:text-warning-foreground font-medium">
         <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" aria-hidden="true" />
         <span>
-          <strong className="font-black">Just a prediction.</strong> Based on marks you entered, not an official result
-          — your actual grade may differ.
+          <strong className="font-bold">Just a prediction.</strong> Based on marks you entered, not an official result —
+          your actual grade may differ.
         </span>
       </p>
 

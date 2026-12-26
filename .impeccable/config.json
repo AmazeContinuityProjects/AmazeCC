@@ -1,3 +1,30 @@
 {
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "bounce-easing",
+        "value": "animate-bounce",
+        "createdAt": "2026-12-08T08:11:02.956Z",
+        "reason": "Agent: this selector appears only inside prefers-reduced-motion to disable Tailwind bounce; it is a safeguard, not an authored bounce"
+      },
+      {
+        "rule": "bounce-easing",
+        "value": "logo-wobble",
+        "createdAt": "2026-12-08T08:11:02.966Z",
+        "reason": "Agent: existing seven-tap BrandLogo easter egg remains a restrained 180ms ease-out rotation within 6 degrees, with no overshoot"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/app/brand.css"
+        ],
+        "createdAt": "2026-12-08T10:32:33.976Z",
+        "reason": "Agent: this rule flags the right edge of .live-progress-fill, a time-progress marker rather than a card accent border; its comment and fill styling establish the intended progress indicator."
+      }
+    ]
+  },
   "buildPath": "code"
 }

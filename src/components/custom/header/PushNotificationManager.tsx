@@ -1,69 +1,63 @@
 "use client";
 
+import { getAssetPath } from "@/lib/utils";
+
 import { useState, useEffect } from "react";
-import { useAtom } from "jotai";
+import { useAtom, useAtomValue } from "jotai";
+import { hostelDataAtom } from "@/store/dataAtoms";
 import { settingsAtom } from "@/store";
-import { Switch } from "@amazecontinuityprojects/amazeui";
-import {
-  Bell,
-  Volume2,
-  Moon,
-  AlertTriangle,
-  Calendar,
-  BookOpen,
-  Utensils,
-  FileText,
-  Sparkles,
-  Send,
-  CheckCircle,
-  Key,
-  Plane,
-  Bus,
-  BookMarked,
-  Award,
-  Clock,
-} from "lucide-react";
-import SelectField from "@/components/custom/shared/primitives/SelectField";
+import { AlertTriangle, Bell, CheckCircle, ListChecks, Moon, Send } from "lucide-react";
+import { cleanKey, forgetReminders, PUSH_ON_EVENT, subscribeToPush } from "@/lib/pushSubscription";
+import { REMINDERS_EVENT, REMINDERS_STATE, REMINDERS_UNTIL, sendServerTest } from "@/lib/reminders";
+import { FIELD_INPUT } from "@/lib/uiTokens";
+import { SegmentedControl } from "../shared/primitives";
+import { ACTION_BUTTON, SettingBox, SettingLine, SettingSwitch } from "./settings/SettingBox";
 
-// Cryptographically valid uncompressed NIST P-256 ECDSA VAPID Public Key (65 bytes starting with 0x04)
-const DEFAULT_VAPID_PUBLIC_KEY =
-  "BPWVsRBGW3upzaJFeMS2vd-U8YheUIu7_d1h4zQKqPv7KH-s27CnpGlZHKnjy0aVqTQmQUjCMIk3LITlQsBZuy8";
-
-function urlBase64ToUint8Array(base64String: string) {
-  if (!base64String) return new Uint8Array(0);
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  try {
-    const rawData = window.atob(base64);
-    const outputArray = new Uint8Array(rawData.length);
-    for (let i = 0; i < rawData.length; ++i) {
-      outputArray[i] = rawData.charCodeAt(i);
-    }
-    return outputArray;
-  } catch (e) {
-    console.error("Invalid VAPID Base64 key:", e);
-    return new Uint8Array(0);
+/** What will really happen, from the last upload. */
+function ReminderStatus({ state, until }: { state: string; until: string }) {
+  if (state === "failed") {
+    return (
+      <SettingLine title="Reminders are not up to date" hint="We couldn't reach our server.">
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event(PUSH_ON_EVENT))}
+          className={`${ACTION_BUTTON} bg-surface text-text-primary`}
+        >
+          Try again
+        </button>
+      </SettingLine>
+    );
   }
+  if (state !== "sent") return null;
+  const day = until && new Date(until).toLocaleDateString("en-IN", { day: "numeric", month: "long" });
+  return (
+    <SettingLine
+      title={day ? `Reminders are set until ${day}` : "Nothing to remind you about yet"}
+      hint={day ? "They come even when AmazeCC is closed. Opening it adds more days." : "They are added as you sync."}
+    />
+  );
 }
 
 export default function PushNotificationManager() {
   const [settings, setSettings] = useAtom(settingsAtom);
+  const isHosteller = Boolean((useAtomValue(hostelDataAtom) as any)?.hostelInfo?.isHosteller);
   const [isSupported, setIsSupported] = useState(false);
   const [subscription, setSubscription] = useState<PushSubscription | null>(null);
   const [fetchStatus, setFetchStatus] = useState<string | null>(null);
   const [isTesting, setIsTesting] = useState(false);
-  const [, setUserID] = useState<string | null>(null);
+  const [reminders, setReminders] = useState({ state: "", until: "" });
+  const sentByServer = reminders.state === "sent";
+  const [keyDraft, setKeyDraft] = useState(settings.customVapidKey || "");
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem("IDs");
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        setUserID(parsed?.VtopUsername || "STUDENT");
-      }
-    } catch {
-      setUserID("STUDENT");
-    }
+    const read = () =>
+      setReminders({
+        state: localStorage.getItem(REMINDERS_STATE) || "",
+        until: localStorage.getItem(REMINDERS_UNTIL) || "",
+      });
+    read();
+    window.addEventListener(REMINDERS_EVENT, read);
+    return () => window.removeEventListener(REMINDERS_EVENT, read);
   }, []);
 
   useEffect(() => {
@@ -75,7 +69,7 @@ export default function PushNotificationManager() {
 
   async function registerServiceWorker() {
     try {
-      const registration = await navigator.serviceWorker.register("/sw.js");
+      const registration = await navigator.serviceWorker.register(getAssetPath("/sw.js"));
       await navigator.serviceWorker.ready;
       const sub = await registration.pushManager.getSubscription();
       setSubscription(sub);
@@ -91,49 +85,18 @@ export default function PushNotificationManager() {
     });
   };
 
-  async function subscribeToPush() {
+  async function turnOn() {
     if (typeof window === "undefined" || !("Notification" in window)) return;
     setFetchStatus(null);
 
     try {
       const permission = await Notification.requestPermission();
       if (permission !== "granted") {
-        setFetchStatus("Subscription error: Notification permission was denied by browser.");
+        setFetchStatus("Permission denied. Allow notifications for AmazeCC in your browser settings, then try again.");
         return;
       }
 
-      const rawVapidKey =
-        settings?.customVapidKey?.trim() ||
-        process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() ||
-        DEFAULT_VAPID_PUBLIC_KEY;
-
-      const registration = await navigator.serviceWorker.ready;
-      let sub = await registration.pushManager.getSubscription();
-
-      if (sub) {
-        try {
-          await sub.unsubscribe();
-        } catch {}
-      }
-
-      const keyArray = urlBase64ToUint8Array(rawVapidKey);
-      try {
-        sub = await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: keyArray,
-        });
-      } catch (vapidErr: any) {
-        console.warn("Uint8Array applicationServerKey failed, trying raw string key:", vapidErr);
-        try {
-          sub = await registration.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: rawVapidKey,
-          });
-        } catch (stringErr) {
-          throw vapidErr;
-        }
-      }
-
+      const sub = await subscribeToPush(settings?.customVapidKey);
       setSubscription(sub);
       updateSettingField("pushNotificationsEnabled", true);
 
@@ -141,24 +104,20 @@ export default function PushNotificationManager() {
       const notificationData = { url: window.location.origin };
       if ("serviceWorker" in navigator) {
         const reg = await navigator.serviceWorker.ready;
-        await reg.showNotification("🔔 AmazeCC Push Notifications Active!", {
-          body: "Push alerts & VAPID keys are configured. Click to open AmazeCC.",
+        await reg.showNotification("AmazeCC notifications are on", {
+          body: "Notifications are ready. Tap to open AmazeCC.",
           icon: "/favicon.ico",
           data: notificationData,
         });
       } else {
-        new Notification("🔔 AmazeCC Push Notifications Active!", {
-          body: "Push alerts & VAPID keys are configured. Click to open AmazeCC.",
+        new Notification("AmazeCC notifications are on", {
+          body: "Notifications are ready. Tap to open AmazeCC.",
           icon: "/favicon.ico",
           data: notificationData,
         });
       }
 
-      // Backend subscription registration (/api/notifications/subscribe) was
-      // retired with the API alignment; the browser subscription above is the
-      // single source of truth now.
-
-      setFetchStatus("Push notifications successfully enabled!");
+      setFetchStatus("Notifications are on.");
       setTimeout(() => setFetchStatus(null), 4000);
     } catch (error: any) {
       console.error("Push subscription failed:", error);
@@ -166,19 +125,41 @@ export default function PushNotificationManager() {
     }
   }
 
+  async function saveKey() {
+    const typed = keyDraft.trim();
+    const key = cleanKey(typed);
+    if (typed && !key) {
+      setFetchStatus("Invalid key. Paste the public key of your server, 87 letters and numbers.");
+      return;
+    }
+    try {
+      if (key && subscription) await forgetReminders(subscription).catch(() => {});
+      setSubscription(await subscribeToPush(key ?? undefined));
+      updateSettingField("customVapidKey", key ?? "");
+      setKeyDraft(key ?? "");
+      if (key) {
+        localStorage.removeItem(REMINDERS_STATE);
+        setReminders({ state: "", until: "" });
+      }
+      setFetchStatus(key ? "This device now uses your key." : "This device uses our key again.");
+    } catch (error) {
+      console.error("Changing the push key failed:", error);
+      setFetchStatus("Could not change the key. Try again.");
+    }
+  }
+
   async function unsubscribeFromPush() {
     if (!subscription) return;
     try {
+      await forgetReminders(subscription).catch(() => {});
       await subscription.unsubscribe();
-      // /api/notifications/unsubscribe was retired; unsubscribing the browser
-      // subscription above is all that is needed.
       setSubscription(null);
       updateSettingField("pushNotificationsEnabled", false);
-      setFetchStatus("Unsubscribed from push notifications.");
+      setFetchStatus("Notifications are off.");
       setTimeout(() => setFetchStatus(null), 3000);
     } catch (error: any) {
       console.error("Unsubscribe error:", error);
-      setFetchStatus("Unsubscribe error: Failed to unsubscribe.");
+      setFetchStatus("Could not turn notifications off. Try again.");
     }
   }
 
@@ -196,302 +177,254 @@ export default function PushNotificationManager() {
         if (p !== "granted") throw new Error("Permission denied");
       }
 
+      // The real path first: our server, the push service, then this phone.
+      if (!cleanKey(settings?.customVapidKey)) {
+        if ((await sendServerTest(settings?.pushSoundEnabled === false)) === "sent") {
+          setFetchStatus("Our server sent it. It should appear in a few seconds.");
+          return;
+        }
+      }
+
       const options = {
-        body: "Test Alert: VAPID Key & Service Worker push notifications are functioning! Click to focus AmazeCC.",
+        body: "Your test notification works. Tap to open AmazeCC.",
         icon: "/favicon.ico",
         badge: "/favicon.ico",
         vibrate: settings?.pushVibrationEnabled !== false ? [100, 50, 100] : undefined,
         data: { url: window.location.origin },
+        silent: settings?.pushSoundEnabled === false,
       };
 
       if ("serviceWorker" in navigator) {
         const reg = await navigator.serviceWorker.ready;
-        await reg.showNotification("✨ AmazeCC Push Test Passed!", options);
+        await reg.showNotification("It works", options);
       } else {
-        new Notification("✨ AmazeCC Push Test Passed!", options);
+        new Notification("It works", options);
       }
 
-      setFetchStatus("Test notification sent successfully!");
+      setFetchStatus("Shown by this device itself. Our server does not send reminders to it yet.");
     } catch (err: any) {
       console.error("Push test failed:", err);
       setFetchStatus("The test notification could not be sent.");
     } finally {
       setIsTesting(false);
-      setTimeout(() => setFetchStatus(null), 4000);
+      setTimeout(() => setFetchStatus(null), 8000);
     }
   };
 
+  const isEnabled = !!subscription && settings?.pushNotificationsEnabled !== false;
+  const isErrorStatus = fetchStatus && /error|failed|denied|invalid|could not/i.test(fetchStatus);
+
   if (!isSupported) {
     return (
-      <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 border border-amber-200/50 text-xs font-medium">
-        Push notifications are not supported in this browser. Please use Chrome, Edge, Safari or Firefox.
-      </div>
+      <SettingBox name="Notifications" icon={Bell} tone="amber">
+        {/iphone|ipad|ipod/i.test(navigator.userAgent) ? (
+          <div className="space-y-3 p-4 text-base text-text-primary">
+            <p>iPhones allow notifications only for apps on the home screen:</p>
+            <ol className="list-decimal space-y-1.5 pl-5">
+              <li>Open AmazeCC in Safari and tap the Share button.</li>
+              <li>Choose Add to Home Screen, then Add.</li>
+              <li>Open AmazeCC from your home screen and come back here.</li>
+            </ol>
+            <p className="text-sm text-text-muted">It needs iOS 16.4 or newer.</p>
+          </div>
+        ) : (
+          <p className="p-4 text-base text-text-primary">
+            This browser can&apos;t show notifications. Try Chrome, Edge or Firefox.
+          </p>
+        )}
+      </SettingBox>
     );
   }
 
-  const isEnabled = !!subscription && settings?.pushNotificationsEnabled !== false;
-  const isErrorStatus = fetchStatus && /error|failed|denied|invalid/i.test(fetchStatus);
-
   return (
     <div className="space-y-5">
-      {/* Master Push Switch Header */}
-      <div className="flex items-center justify-between p-4 rounded-2xl bg-white/60 dark:bg-slate-900/60 border border-gray-200/80 dark:border-gray-800 shadow-xs">
-        <div className="flex items-center gap-3">
-          <div
-            className={`w-10 h-10 rounded-xl flex items-center justify-center ${isEnabled ? "bg-info-surface text-info" : "bg-gray-100 dark:bg-slate-800 text-gray-400"}`}
-          >
-            <Bell size={20} />
-          </div>
-          <div>
-            <h4 className="text-sm font-bold text-gray-900 dark:text-white">Push Notifications (VAPID)</h4>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              Receive real-time campus reminders on this device
-            </p>
-          </div>
-        </div>
-
-        <Switch
+      <SettingBox name="Notifications" icon={Bell} tone="amber">
+        <SettingSwitch
+          title="Notifications on this device"
+          hint={
+            isEnabled
+              ? undefined
+              : "Classes, exams, assignments and library books. You choose which after turning it on."
+          }
           checked={isEnabled}
-          onCheckedChange={(checked) => (checked ? subscribeToPush() : unsubscribeFromPush())}
+          onChange={(on) => void (on ? turnOn() : unsubscribeFromPush())}
         />
-      </div>
-
-      {fetchStatus && (
-        <div
-          className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${isErrorStatus ? "bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 border border-red-200/40" : "bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 border border-emerald-200/40"}`}
-        >
-          {isErrorStatus ? <AlertTriangle size={14} /> : <CheckCircle size={14} />}
-          <span>{fetchStatus}</span>
-        </div>
-      )}
-
-      {isEnabled && (
-        <div className="space-y-4 animate-fadeIn">
-          {/* Test Push Button */}
-          <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-bold text-gray-900 dark:text-white flex items-center gap-1.5">
-                <Sparkles size={13} className="text-info" /> Test Notification System
-              </p>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                Send an instant VAPID push notification to verify permissions
-              </p>
-            </div>
+        {isEnabled ? <ReminderStatus state={reminders.state} until={reminders.until} /> : null}
+        {isEnabled ? (
+          <SettingLine title="Try it" hint="Sends one to this device now.">
             <button
+              type="button"
               onClick={sendTestNotification}
               disabled={isTesting}
-              className="px-3.5 py-2 rounded-xl bg-primary hover:bg-primary/90 active:scale-95 text-primary-foreground text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
+              className={`${ACTION_BUTTON} bg-surface text-text-primary`}
             >
-              <Send size={13} />
-              {isTesting ? "Sending..." : "Test Push"}
+              <Send className="h-4 w-4" aria-hidden />
+              {isTesting ? "Sending" : "Send a test"}
             </button>
-          </div>
-
-          {/* Trigger Categories */}
-          <div className="p-4 rounded-2xl bg-white/60 dark:bg-slate-900/60 border border-gray-200/80 dark:border-gray-800 space-y-3">
-            <div className="flex items-center justify-between">
-              <h5 className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 font-outfit">
-                Notification Triggers
-              </h5>
-
-              {/* Class Reminder Lead Time Selector */}
-              <div className="flex items-center gap-1.5 bg-gray-100 dark:bg-black/50 px-2.5 py-1 rounded-xl border border-gray-200/60 dark:border-gray-800">
-                <Clock size={12} className="text-info" />
-                <span className="text-xs font-bold text-gray-500">Class Alert:</span>
-                <SelectField
-                  value={String(settings?.classReminderLeadMinutes || 15)}
-                  onChange={(val) => updateSettingField("classReminderLeadMinutes", Number(val))}
-                  options={[
-                    { value: "10", label: "10m before" },
-                    { value: "15", label: "15m before" },
-                    { value: "30", label: "30m before" },
-                  ]}
-                  searchable={false}
-                  size="xs"
-                  role="group"
-                  aria-label="Class alert lead time"
-                  className="w-auto shrink-0 [&>button:first-child]:border-none [&>button:first-child]:bg-transparent [&>button:first-child]:px-0 [&>button:first-child]:text-xs [&>button:first-child]:text-info"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2.5">
-              {[
-                {
-                  key: "notifyLowAttendance",
-                  label: "Low attendance",
-                  desc: "Notify immediately when course attendance drops below target",
-                  icon: AlertTriangle,
-                  color: "text-info",
-                },
-                {
-                  key: "notifyClassReminders",
-                  label: "Class Timetable Reminders",
-                  desc: "Remind before next scheduled lecture starts",
-                  icon: Calendar,
-                  color: "text-info",
-                },
-                {
-                  key: "notifyExamAlerts",
-                  label: "Exam Schedule & Timetable Alerts",
-                  desc: "Alerts for upcoming CAT/FAT exam dates & venues",
-                  icon: FileText,
-                  color: "text-info",
-                },
-                {
-                  key: "notifyMarksRelease",
-                  label: "Marks & Grade Release Alerts",
-                  desc: "Push notification when new CAT/FAT/Lab marks are published",
-                  icon: Award,
-                  color: "text-info",
-                },
-                {
-                  key: "notifyMessServing",
-                  label: "Hostel Mess Serving Alerts",
-                  desc: "Notifications when Breakfast, Lunch, Snacks or Dinner serving starts",
-                  icon: Utensils,
-                  color: "text-info",
-                },
-                {
-                  key: "notifyHostelLeave",
-                  label: "Hostel Leave & Outpass Approvals",
-                  desc: "Instant alert when warden approves or updates leave status",
-                  icon: Plane,
-                  color: "text-info",
-                },
-                {
-                  key: "notifyBusUpdates",
-                  label: "Day Scholar Bus Schedule Alerts",
-                  desc: "Updates on bus routes, timings and delay alerts",
-                  icon: Bus,
-                  color: "text-info",
-                },
-                {
-                  key: "notifyLibraryBooks",
-                  label: "Library Due Date Reminders",
-                  desc: "Reminders before Koha library book return deadlines",
-                  icon: BookMarked,
-                  color: "text-info",
-                },
-                {
-                  key: "notifyAssignments",
-                  label: "LMS & Assignment Reminders",
-                  desc: "Remind about pending VITOL / Moodle assignment deadlines",
-                  icon: BookOpen,
-                  color: "text-info",
-                },
-                {
-                  key: "notifyCirculars",
-                  label: "Academic Circulars & Notices",
-                  desc: "Instant alert on new university circulars and announcements",
-                  icon: Bell,
-                  color: "text-info",
-                },
-              ].map((item) => {
-                const ItemIcon = item.icon;
-                const active = settings[item.key as keyof typeof settings] !== false;
-                return (
-                  <div
-                    key={item.key}
-                    className="flex items-center justify-between p-2.5 rounded-xl bg-gray-50/70 dark:bg-black/40 border border-gray-100 dark:border-gray-800/60"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <ItemIcon size={15} className={item.color} />
-                      <div>
-                        <p className="text-xs font-semibold text-gray-800 dark:text-gray-200">{item.label}</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">{item.desc}</p>
-                      </div>
-                    </div>
-                    <Switch checked={active} onCheckedChange={(val) => updateSettingField(item.key as any, val)} />
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Sound & Quiet Hours */}
-          <div className="p-4 rounded-2xl bg-white/60 dark:bg-slate-900/60 border border-gray-200/80 dark:border-gray-800 space-y-3">
-            <h5 className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 font-outfit">
-              Sound & Quiet Hours
-            </h5>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="flex items-center justify-between p-3 rounded-xl bg-gray-50/70 dark:bg-black/40 border border-gray-100 dark:border-gray-800/60">
-                <div className="flex items-center gap-2">
-                  <Volume2 size={15} className="text-info" />
-                  <div>
-                    <p className="text-xs font-semibold text-gray-800 dark:text-gray-200">Alert Sound</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">Play notification sound</p>
-                  </div>
-                </div>
-                <Switch
-                  checked={settings?.pushSoundEnabled !== false}
-                  onCheckedChange={(val) => updateSettingField("pushSoundEnabled", val)}
-                />
-              </div>
-
-              <div className="flex items-center justify-between p-3 rounded-xl bg-gray-50/70 dark:bg-black/40 border border-gray-100 dark:border-gray-800/60">
-                <div className="flex items-center gap-2">
-                  <Moon size={15} className="text-info" />
-                  <div>
-                    <p className="text-xs font-semibold text-gray-800 dark:text-gray-200">Quiet Hours Mode</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">Mute alerts during night</p>
-                  </div>
-                </div>
-                <Switch
-                  checked={settings?.pushQuietHoursEnabled === true}
-                  onCheckedChange={(val) => updateSettingField("pushQuietHoursEnabled", val)}
-                />
-              </div>
-            </div>
-
-            {settings?.pushQuietHoursEnabled && (
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-100 dark:bg-black/60 border border-gray-200 dark:border-gray-800">
-                <span className="text-xs font-bold text-gray-700 dark:text-gray-300">Quiet Hours Range:</span>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="time"
-                    value={settings?.pushQuietHoursStart || "22:00"}
-                    onChange={(e) => updateSettingField("pushQuietHoursStart", e.target.value)}
-                    className="px-2 py-1 rounded bg-white dark:bg-slate-800 border border-gray-300 dark:border-gray-700 text-xs font-medium text-gray-900 dark:text-white"
-                  />
-                  <span className="text-xs font-bold text-gray-400">to</span>
-                  <input
-                    type="time"
-                    value={settings?.pushQuietHoursEnd || "07:00"}
-                    onChange={(e) => updateSettingField("pushQuietHoursEnd", e.target.value)}
-                    className="px-2 py-1 rounded bg-white dark:bg-slate-800 border border-gray-300 dark:border-gray-700 text-xs font-medium text-gray-900 dark:text-white"
-                  />
-                </div>
-              </div>
+          </SettingLine>
+        ) : null}
+        {fetchStatus ? (
+          <p
+            role="status"
+            className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold ${
+              isErrorStatus ? "bg-danger-surface text-danger-foreground" : "bg-success-surface text-success-foreground"
+            }`}
+          >
+            {isErrorStatus ? (
+              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
+            ) : (
+              <CheckCircle className="h-4 w-4 shrink-0" aria-hidden />
             )}
-          </div>
+            {fetchStatus}
+          </p>
+        ) : null}
+      </SettingBox>
 
-          {/* Optional VAPID Key Customization */}
-          <div className="p-4 rounded-2xl bg-white/60 dark:bg-slate-900/60 border border-gray-200/80 dark:border-gray-800 space-y-2">
-            <div className="flex items-center justify-between">
-              <h5 className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 font-outfit flex items-center gap-1.5">
-                <Key size={13} className="text-info" /> VAPID Server Public Key
-              </h5>
-              {settings?.customVapidKey && (
-                <button
-                  onClick={() => updateSettingField("customVapidKey", "")}
-                  className="text-xs text-info hover:underline font-semibold cursor-pointer"
-                >
-                  Reset Default
-                </button>
-              )}
-            </div>
-            <input
-              type="text"
-              placeholder="System Default Key active (Paste custom VAPID public key if self-hosting)"
-              value={settings?.customVapidKey || ""}
-              onChange={(e) => updateSettingField("customVapidKey", e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-gray-50 dark:bg-black/50 border border-gray-200 dark:border-gray-800 text-xs font-mono text-gray-900 dark:text-white placeholder-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      {isEnabled ? (
+        <>
+          <SettingBox
+            name="What to tell you about"
+            icon={ListChecks}
+            tone="sky"
+            note={sentByServer ? undefined : "For now, reminders arrive only while AmazeCC is open on this device."}
+          >
+            <SettingSwitch
+              title="Classes"
+              hint="Before each class starts, with the room."
+              checked={settings.notifyClassReminders !== false}
+              onChange={(on) => updateSettingField("notifyClassReminders", on)}
             />
-          </div>
-        </div>
-      )}
+            {settings.notifyClassReminders !== false ? (
+              <SettingLine wide title="How early">
+                <SegmentedControl
+                  grow
+                  value={String(settings.classReminderLeadMinutes || 15)}
+                  onChange={(v) => updateSettingField("classReminderLeadMinutes", Number(v))}
+                  options={["5", "10", "15", "30"].map((m) => ({ value: m, label: `${m} min` }))}
+                />
+              </SettingLine>
+            ) : null}
+            <SettingSwitch
+              title="Exams"
+              hint="Date, time and seat before each exam."
+              checked={settings.notifyExamAlerts !== false}
+              onChange={(on) => updateSettingField("notifyExamAlerts", on)}
+            />
+            <SettingSwitch
+              title="Moodle assignments"
+              hint="The evening before and 2 hours before, once Moodle is connected."
+              checked={settings.notifyAssignments !== false}
+              onChange={(on) => updateSettingField("notifyAssignments", on)}
+            />
+            <SettingSwitch
+              title="Library books"
+              hint="The evening before they are due, and that morning."
+              checked={settings.notifyLibraryBooks !== false}
+              onChange={(on) => updateSettingField("notifyLibraryBooks", on)}
+            />
+            <SettingSwitch
+              title="Morning summary"
+              hint="Your first class, the rest of the day, and what is due."
+              checked={settings.notifyMorningSummary === true}
+              onChange={(on) => updateSettingField("notifyMorningSummary", on)}
+            />
+            {settings.notifyMorningSummary === true ? (
+              <SettingLine wide title="Summary time">
+                <SegmentedControl
+                  grow
+                  value={String(settings.morningSummaryHour || 7)}
+                  onChange={(v) => updateSettingField("morningSummaryHour", Number(v))}
+                  options={["6", "7", "8"].map((h) => ({ value: h, label: `${h} am` }))}
+                />
+              </SettingLine>
+            ) : null}
+            {isHosteller ? (
+              <SettingSwitch
+                title="Mess menu"
+                hint="What is for lunch at 12, and for dinner at 7."
+                checked={settings.notifyMessMenu === true}
+                onChange={(on) => updateSettingField("notifyMessMenu", on)}
+              />
+            ) : null}
+            <SettingSwitch
+              title="New marks and grades"
+              hint="If a sync finds them while you are in another app."
+              checked={settings.notifyMarksRelease !== false}
+              onChange={(on) => updateSettingField("notifyMarksRelease", on)}
+            />
+            <SettingSwitch
+              title="Attendance below your goal"
+              hint={`When a sync shows a course under ${settings.targetAttendance ?? 75}%.`}
+              checked={settings.notifyAttendanceDrop !== false}
+              onChange={(on) => updateSettingField("notifyAttendanceDrop", on)}
+            />
+          </SettingBox>
+
+          <SettingBox name="Sound and quiet hours" icon={Moon} tone="violet">
+            <SettingSwitch
+              title="Sound"
+              hint="Off shows them silently."
+              checked={settings.pushSoundEnabled !== false}
+              onChange={(on) => updateSettingField("pushSoundEnabled", on)}
+            />
+            <SettingSwitch
+              title="Quiet hours"
+              hint="No reminders between these times."
+              checked={settings.pushQuietHoursEnabled === true}
+              onChange={(on) => updateSettingField("pushQuietHoursEnabled", on)}
+            />
+            {settings.pushQuietHoursEnabled ? (
+              <SettingLine wide title="From and to">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="time"
+                    aria-label="Quiet hours start"
+                    value={settings.pushQuietHoursStart || "22:00"}
+                    onChange={(e) => e.target.value && updateSettingField("pushQuietHoursStart", e.target.value)}
+                    className={`${FIELD_INPUT} min-w-0 !px-2.5`}
+                  />
+                  <span className="text-sm text-text-muted">to</span>
+                  <input
+                    type="time"
+                    aria-label="Quiet hours end"
+                    value={settings.pushQuietHoursEnd || "07:00"}
+                    onChange={(e) => e.target.value && updateSettingField("pushQuietHoursEnd", e.target.value)}
+                    className={`${FIELD_INPUT} min-w-0 !px-2.5`}
+                  />
+                </div>
+              </SettingLine>
+            ) : null}
+          </SettingBox>
+
+          <details className="rounded-[14px] border-2 border-border-ink bg-surface px-4">
+            <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold text-text-primary">
+              Custom notification key (only if you run your own server)
+            </summary>
+            <p className="mb-3 text-sm text-text-muted">
+              With your own key, only your server can send to this device. Ours can&apos;t, so our reminders arrive only
+              while AmazeCC is open.
+            </p>
+            <div className="mb-4 flex gap-2.5">
+              <input
+                type="text"
+                aria-label="Custom notification key"
+                placeholder="Leave empty to use ours"
+                value={keyDraft}
+                onChange={(e) => setKeyDraft(e.target.value)}
+                className={`${FIELD_INPUT} min-w-0 flex-1 font-mono`}
+              />
+              <button
+                type="button"
+                disabled={keyDraft.trim() === (settings.customVapidKey || "")}
+                onClick={() => void saveKey()}
+                className={`${ACTION_BUTTON} bg-primary text-primary-foreground`}
+              >
+                Save
+              </button>
+            </div>
+          </details>
+        </>
+      ) : null}
     </div>
   );
 }

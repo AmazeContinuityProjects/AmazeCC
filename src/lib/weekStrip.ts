@@ -16,13 +16,10 @@
  * one encoding. A fill makes all five states the same shape, so the eye
  * compares colours instead of strings.
  *
- * The colours are deliberately *not* the obvious ones. Exam is amber and
- * holiday is red, which reads backwards from "exams are the scary thing" — and
- * that is the point. In this app red is reserved for a genuine loss of a
- * teaching day (`MonthGrid` uses the identical red for `holiday`), and an exam
- * is a normal working day that happens to be graded. Amber is already the
- * shortened-day colour in the same grid, so the two tints mean the same thing
- * on the strip as they do on the month grid it links to.
+ * Traffic-light colours (team review, 2026-11-28: a red holiday read as
+ * danger and made people panic): exam is red (urgent), holiday is green (no
+ * college, good news), classes are the calm default. `MonthGrid` uses the
+ * same colours, so the strip and the month grid it links to agree.
  *
  * Nothing is lost in the swap. The word moves to `title` and `aria-label`, and
  * the sub-header under the strip already narrates the selected day in full
@@ -39,6 +36,8 @@
 export interface WeekStripDay {
   /** `MON` … `SUN`. */
   dayCode: string;
+  /** The same published day kind used by the academic month calendar. */
+  dayType?: "instructional" | "semiholiday" | "nonInstructional" | "holiday" | "other";
   dayNumber: number;
   fullDate: Date;
   isToday: boolean;
@@ -46,6 +45,8 @@ export interface WeekStripDay {
   holidayInfo: string | null;
   /** The day the academic calendar reorders classes onto, e.g. `MON`. */
   detectedDayOrder: string | null;
+  /** The academic calendar explicitly marks this date as instructional. */
+  isInstructional?: boolean;
 }
 
 /**
@@ -56,7 +57,8 @@ export interface WeekStripDay {
  * how much is on it, and a seven-day strip that gives them separate colours
  * would spend a fifth of its palette saying nothing.
  */
-export type WeekStripFlavour = "exam" | "holiday" | "reordered" | "teaching";
+export type WeekStripFlavour =
+  "exam" | "holiday" | "reordered" | "instructional" | "nonInstructional" | "unspecified" | "teaching";
 
 /**
  * Precedence, in one place, because it is the one thing that must not drift.
@@ -68,8 +70,14 @@ export type WeekStripFlavour = "exam" | "holiday" | "reordered" | "teaching";
  */
 export function weekStripFlavour(day: WeekStripDay): WeekStripFlavour {
   if (day.hasExam) return "exam";
+  if (day.dayType === "holiday") return "holiday";
+  if (day.dayType === "nonInstructional") return "nonInstructional";
+  if (day.dayType === "other") return "unspecified";
+  if (day.dayType === "instructional" || day.dayType === "semiholiday") return "instructional";
   if (day.holidayInfo) return "holiday";
   if (day.detectedDayOrder) return "reordered";
+  if (day.dayCode === "SAT" && day.isInstructional) return "instructional";
+  if (day.dayCode === "SAT") return "nonInstructional";
   return "teaching";
 }
 
@@ -82,7 +90,7 @@ export interface WeekStripTint {
    * The hairline around the circle.
    *
    * This exists because the strip has no plate behind it any more. The circles
-   * used to sit on a `bg-zinc-100` card, which gave every one of them an edge
+   * used to sit on a `bg-surface-secondary` card, which gave every one of them an edge
    * for free; on the bare page an untinted circle is a white disc on a near
    * white background and simply is not there. Tinting the edge as well as the
    * fill keeps a circle reading as one object rather than a coloured blob with
@@ -100,28 +108,45 @@ export interface WeekStripTint {
  * for the same reason.
  */
 export const WEEK_STRIP_TINT: Record<WeekStripFlavour, WeekStripTint> = {
+  // Brand: status fills, ink text, and a status-coloured edge so the kind is
+  // readable before the title is (the title still carries the word).
   exam: {
-    fill: "bg-amber-500/10 dark:bg-amber-500/10",
-    ink: "text-amber-600 dark:text-amber-400",
-    edge: "border-amber-200 dark:border-amber-900/60",
+    fill: "bg-danger-surface",
+    ink: "text-danger-foreground",
+    edge: "border-danger",
   },
   holiday: {
-    fill: "bg-red-500/10 dark:bg-red-500/10",
-    ink: "text-red-600 dark:text-red-400",
-    edge: "border-red-200 dark:border-red-900/60",
+    fill: "bg-success-surface",
+    ink: "text-success-foreground",
+    edge: "border-success",
   },
   reordered: {
-    fill: "bg-indigo-500/10 dark:bg-indigo-500/10",
-    ink: "text-indigo-600 dark:text-indigo-300",
-    edge: "border-indigo-200 dark:border-indigo-900/60",
+    fill: "bg-secondary",
+    ink: "text-secondary-foreground",
+    edge: "border-primary",
+  },
+  instructional: {
+    fill: "cal-day-teaching",
+    ink: "text-text-primary",
+    edge: "border-border-ink",
+  },
+  nonInstructional: {
+    fill: "bg-surface-secondary",
+    ink: "text-text-muted",
+    edge: "border-border-muted",
+  },
+  unspecified: {
+    fill: "bg-background",
+    ink: "text-text-muted",
+    edge: "border-border-muted",
   },
   // No hue. A teaching day is the default state and must recede — it is a
   // white disc with a hairline, and it is the one circle in a normal week that
   // you can look straight past.
   teaching: {
-    fill: "bg-white dark:bg-zinc-900",
-    ink: "text-zinc-800 dark:text-zinc-200",
-    edge: "border-zinc-200 dark:border-zinc-800",
+    fill: "bg-surface",
+    ink: "text-text-primary",
+    edge: "border-border-muted",
   },
 };
 
@@ -129,6 +154,9 @@ export const WEEK_STRIP_LABEL: Record<Exclude<WeekStripFlavour, "teaching">, str
   exam: "Exam day",
   holiday: "Academic holiday",
   reordered: "Reordered timetable",
+  instructional: "Instructional day",
+  nonInstructional: "No classes scheduled",
+  unspecified: "Not in the academic calendar",
 };
 
 /**
@@ -138,10 +166,15 @@ export const WEEK_STRIP_LABEL: Record<Exclude<WeekStripFlavour, "teaching">, str
  * and the two are frequently on the same circle — land on the page and today is
  * both.
  */
-export const TODAY_RING = "ring-1 ring-inset ring-emerald-500 dark:ring-emerald-400";
-export const TODAY_INK = "text-emerald-600 dark:text-emerald-400";
-/** Selection outranks today: indigo two rings deep, and the circle grows. */
-export const SELECTED_RING = "ring-2 ring-inset ring-indigo-500 dark:ring-indigo-400";
+export const TODAY_RING = "ring-2 ring-inset ring-primary";
+export const TODAY_INK = "text-hero";
+/**
+ * Selection outranks every tint: a solid ink tile with paper text and a hard
+ * shadow. (Ochre was tried and clashed with the exam-day tint: an exam Monday
+ * and a selected Friday read as the same state.)
+ */
+export const SELECTED_RING =
+  "!bg-text-primary !text-background !border-border-ink shadow-brutal-sm [&_span]:!text-background";
 
 /** `en-GB` because the month grid's tooltips already say "Sept", not "Sep". */
 function formatWhen(date: Date): string {
@@ -161,11 +194,21 @@ export function weekStripTitle(day: WeekStripDay, classCount = 0): string {
   const what =
     flavour === "reordered"
       ? `${WEEK_STRIP_LABEL.reordered} (${day.detectedDayOrder})`
-      : flavour === "teaching"
-        ? classCount > 0
-          ? `${classCount} ${classCount === 1 ? "session" : "sessions"}`
-          : "No classes"
-        : WEEK_STRIP_LABEL[flavour];
+      : flavour === "instructional"
+        ? day.dayType === "semiholiday"
+          ? `Shortened day${classCount > 0 ? ` · ${classCount} ${classCount === 1 ? "class" : "classes"}` : ""}`
+          : classCount > 0
+            ? `${classCount} ${classCount === 1 ? "class" : "classes"}`
+            : "No classes"
+        : flavour === "teaching"
+          ? classCount > 0
+            ? `${classCount} ${classCount === 1 ? "session" : "sessions"}`
+            : "No classes"
+          : flavour === "nonInstructional"
+            ? "No classes scheduled"
+            : flavour === "unspecified"
+              ? "Not listed in the academic calendar"
+              : WEEK_STRIP_LABEL[flavour];
   return `${formatWhen(day.fullDate)} · ${what}`;
 }
 

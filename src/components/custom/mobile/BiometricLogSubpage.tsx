@@ -49,15 +49,15 @@ function readCachedBiometric(): { fetchedAt: number; data: BiometricDay[] } | nu
 function classifyPunch(status: string): { tone: Tone; dot: string; isPosted: boolean } {
   const norm = String(status || "").toLowerCase();
   if (norm === "posted") {
-    return { tone: "emerald", dot: "bg-emerald-500", isPosted: true };
+    return { tone: "emerald", dot: "bg-mint", isPosted: true };
   }
   if (norm.includes("multiple")) {
-    return { tone: "amber", dot: "bg-amber-500", isPosted: false };
+    return { tone: "amber", dot: "bg-ochre", isPosted: false };
   }
   if (norm.includes("before") || norm.includes("outside")) {
-    return { tone: "red", dot: "bg-red-500", isPosted: false };
+    return { tone: "red", dot: "bg-coral", isPosted: false };
   }
-  return { tone: "zinc", dot: "bg-zinc-400", isPosted: false };
+  return { tone: "zinc", dot: "bg-border-muted", isPosted: false };
 }
 
 export default function BiometricLogSubpage({ onBack }: { onBack: () => void }) {
@@ -185,7 +185,7 @@ export default function BiometricLogSubpage({ onBack }: { onBack: () => void }) 
         </div>
 
         {error && (
-          <div className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-xs font-medium text-red-600 dark:text-red-400 flex items-center justify-between gap-3">
+          <div className="rounded-[14px] border-2 border-border-ink bg-danger-surface px-4 py-3 text-xs font-medium text-danger-foreground flex items-center justify-between gap-3">
             <span className="flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
@@ -193,7 +193,7 @@ export default function BiometricLogSubpage({ onBack }: { onBack: () => void }) 
             <button
               type="button"
               onClick={() => void fetchBiometric()}
-              className="px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 font-bold cursor-pointer shrink-0"
+              className="min-h-11 shrink-0 cursor-pointer rounded-[10px] border-2 border-border-ink bg-surface px-3 font-mono text-xs font-bold uppercase tracking-[0.06em] text-text-primary shadow-brutal-sm brutal-press"
             >
               Retry
             </button>
@@ -222,7 +222,7 @@ export default function BiometricLogSubpage({ onBack }: { onBack: () => void }) 
                         <span className={`flex items-center gap-3 ${TEXT_BLOCK}`}>
                           <span className={`w-2 h-2 rounded-full shrink-0 ${dot}`} />
                           <span className="min-w-0">
-                            <span className="block font-bold text-sm text-text-heading truncate font-outfit leading-tight">
+                            <span className="block font-bold text-sm text-text-heading truncate font-display leading-tight">
                               {punch.time}
                             </span>
                             <span className={`block text-xs font-medium mt-0.5 ${TONE_TEXT[tone]}`}>

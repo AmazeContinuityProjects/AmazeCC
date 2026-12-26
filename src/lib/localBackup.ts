@@ -1,5 +1,5 @@
 import { CREDENTIAL_KEYS } from "./forgetDevice";
-import { SENSITIVE_KEYS, SESSION_MARKER_KEY, VAULT_KEY } from "./credentialVault";
+import { APP_LOCK_KEY, SENSITIVE_KEYS, SESSION_MARKER_KEY, VAULT_KEY } from "./credentialVault";
 import { createScanStore, type ScanStore } from "./scanner/store";
 import type { ScanMeta, ScanRecord } from "./scanner/types";
 import { KEYS } from "./storage";
@@ -12,6 +12,7 @@ const EXCLUDED_KEYS = new Set([
   KEYS.VTOP_SESSION,
   VAULT_KEY,
   SESSION_MARKER_KEY,
+  APP_LOCK_KEY,
 ]);
 const EXCLUDED_PREFIXES = ["amaze_oidc_", "social_grants_v1_"];
 const SECRET_KEY_PATTERN = /password|credential|secret|access.?token|refresh.?token|private.?key|dpop/i;

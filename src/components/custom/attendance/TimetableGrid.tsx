@@ -57,21 +57,22 @@ const DAYS = DAY_ORDER as readonly string[];
  * One colour per course code, assigned on first appearance and then memoised in
  * `colorMap` so every row of the same course shares a fill. The other two
  * timetables assign by array position, which reshuffles when a course is
- * removed.
+ * removed. These are colour *keys*; the display colour comes from
+ * `courseColorClass()` (src/lib/courseColors.ts).
  */
 const ATT_COLORS = [
-  "bg-blue-600",
-  "bg-purple-600",
-  "bg-emerald-500",
-  "bg-red-600",
-  "bg-amber-500",
+  "bg-primary",
+  "bg-primary",
+  "bg-mint",
+  "bg-sky-500",
+  "bg-ochre",
   "bg-pink-500",
-  "bg-indigo-600",
+  "bg-primary",
   "bg-teal-500",
   "bg-cyan-600",
   "bg-fuchsia-500",
   "bg-lime-500",
-  "bg-rose-600",
+  "bg-violet-600",
 ];
 
 function convertToAddedCourses(data: (NormalizedCourse | any)[]): AddedCourse[] {
@@ -101,7 +102,14 @@ function convertToAddedCourses(data: (NormalizedCourse | any)[]): AddedCourse[] 
   });
 }
 
-export default function TimetableVtop({ attendance }: { attendance?: (NormalizedCourse | any)[] }) {
+export default function TimetableVtop({
+  attendance,
+  embedded = false,
+}: {
+  attendance?: (NormalizedCourse | any)[];
+  /** Inside a sheet that has its own title and export buttons: hide this header. */
+  embedded?: boolean;
+}) {
   const captureRef = useRef<HTMLDivElement>(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
@@ -189,6 +197,15 @@ export default function TimetableVtop({ attendance }: { attendance?: (Normalized
     }
   }, [addedCourses, theoryPeriods, labPeriods, currentTheme, themeBgColor]);
 
+  // Saturday and Sunday columns only when a course meets then (owner: hide
+  // empty weekend days).
+  const visibleDays = useMemo(() => {
+    const used = new Set(addedCourses.flatMap((c: any) => (c.slots || []).map(String)));
+    return DAYS.filter(
+      (d) => (d !== "SAT" && d !== "SUN") || Object.keys((slotMap as any)?.[d] || {}).some((slot) => used.has(slot)),
+    );
+  }, [addedCourses, slotMap]);
+
   /**
    * One row per course code, for the shared course list.
    *
@@ -230,21 +247,19 @@ export default function TimetableVtop({ attendance }: { attendance?: (Normalized
   return (
     <div className="flex w-full flex-col gap-4">
       {/* Top Header */}
-      <div className="flex flex-col justify-between gap-3 border-b border-gray-100 pb-3 sm:flex-row sm:items-center dark:border-gray-800">
+      <div
+        className={`flex flex-col justify-between gap-3 border-b border-border-muted pb-3 sm:flex-row sm:items-center ${embedded ? "hidden" : ""}`}
+      >
         <div>
-          <h2 className="font-outfit text-xl font-black text-gray-900 dark:text-gray-100 leading-[1.3] text-balance">
-            Class Schedule
-          </h2>
-          <p className="text-sm text-gray-400 dark:text-gray-500">
-            View course slots, venues, and export the full grid.
-          </p>
+          <h2 className="font-outfit text-lg font-bold text-text-heading">Class Schedule</h2>
+          <p className="text-xs text-text-muted">View course slots, venues, and export the full grid.</p>
         </div>
 
         <div className="flex items-center gap-1.5">
           <button
             onClick={handleDownloadImage}
             disabled={isDownloading}
-            className="cursor-pointer relative hit-expand rounded-lg bg-emerald-600 p-2.5 text-white transition-colors hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-50"
+            className="cursor-pointer relative hit-expand rounded-[10px] border-2 border-border-ink bg-mint p-2.5 text-obsidian shadow-brutal-sm brutal-press disabled:opacity-50"
             title="Download JPEG"
           >
             <Download className="h-4 w-4" />
@@ -252,7 +267,7 @@ export default function TimetableVtop({ attendance }: { attendance?: (Normalized
           <button
             onClick={handlePrint}
             disabled={isDownloading}
-            className="cursor-pointer relative hit-expand rounded-lg bg-indigo-600 p-2.5 text-white transition-colors hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-50"
+            className="cursor-pointer relative hit-expand rounded-[10px] border-2 border-border-ink bg-primary p-2.5 text-primary-foreground shadow-brutal-sm brutal-press disabled:opacity-50"
             title="Download PDF"
           >
             <Printer className="h-4 w-4" />
@@ -267,7 +282,7 @@ export default function TimetableVtop({ attendance }: { attendance?: (Normalized
           courses={addedCourses}
           theoryPeriods={theoryPeriods}
           labPeriods={labPeriods}
-          days={DAYS.map((d) => ({ id: d.toLowerCase(), name: d }))}
+          days={visibleDays.map((d) => ({ id: d.toLowerCase(), name: d }))}
           attendanceByCourse={attendanceByCourse}
           className="w-full"
         />
@@ -277,7 +292,7 @@ export default function TimetableVtop({ attendance }: { attendance?: (Normalized
             under it, the table above, so this reads on a phone without the
             sideways scroll the old fixed-width table forced. */}
         {uniqueAddedCourses.length > 0 && (
-          <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800/80 dark:bg-[#03070e]">
+          <div className="overflow-hidden rounded-2xl border border-border-ink bg-surface shadow-sm dark:bg-[#03070e]">
             <div className="p-4">
               <SelectedCoursesList courses={uniqueAddedCourses} title="Course Reference" />
             </div>

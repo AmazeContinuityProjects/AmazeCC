@@ -1,4 +1,8 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+vi.mock("@/lib/screenCapture", async (orig) => ({
+  ...(await orig<typeof import("@/lib/screenCapture")>()),
+  captureViewport: vi.fn().mockResolvedValue(null),
+}));
 import { render, screen, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { Provider } from "jotai";
 import { useHydrateAtoms } from "jotai/utils";
@@ -54,10 +58,11 @@ describe("FeedbackModal", () => {
     expect(screen.queryByText("Share Feedback")).toBeNull();
   });
 
-  it("renders with categories and rating options when open", () => {
+  it("renders with categories and rating options when open", async () => {
     renderFeedbackModal(true);
 
-    expect(screen.getByText("Share Feedback")).toBeDefined();
+    // The sheet waits for its screenshot of the page first.
+    expect(await screen.findByText("Share Feedback")).toBeDefined();
     expect(screen.getByText("Experience")).toBeDefined();
     expect(screen.getByText("Feature Request")).toBeDefined();
     expect(screen.getByText("Report Bug")).toBeDefined();
@@ -68,10 +73,10 @@ describe("FeedbackModal", () => {
   it("submits feedback and displays celebratory confirmation state", async () => {
     renderFeedbackModal(true);
 
-    const textarea = screen.getByPlaceholderText(/Tell us what you love or what could be better/i);
+    const textarea = await screen.findByPlaceholderText(/Tell us what you love or what could be better/i);
     fireEvent.change(textarea, { target: { value: "AmazeCC is lighting fast! Love the UI." } });
 
-    const submitBtn = screen.getByRole("button", { name: /Submit to PostHog/i });
+    const submitBtn = screen.getByRole("button", { name: /Send report/i });
     fireEvent.click(submitBtn);
 
     await waitFor(() => {

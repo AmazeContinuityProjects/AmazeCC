@@ -4,23 +4,9 @@ import { AnimatePresence } from "framer-motion";
 import { Bus, ChevronRight, MapPin, MessageCircle, RefreshCcw, Search } from "lucide-react";
 import BottomSheet from "../shared/BottomSheet";
 import TransportRegistration from "./TransportRegistration";
-import {
-  PlacementZones,
-  RouteContacts,
-  RouteSection,
-  StopsTimeline,
-  routeTone,
-} from "./routeParts";
-import {
-  EmptyPanel,
-  IconButton,
-  ListRowText,
-  ListShell,
-  PageShell,
-  StatTile,
-  ToneBadge,
-} from "../shared/primitives";
-import { ICON_WELL, LIST_ROW, PRIMARY_BUTTON, SEARCH_FIELD, STAT_GRID, TONE_ICON_TILE } from "@/lib/uiTokens";
+import { PlacementZones, RouteContacts, RouteSection, StopsTimeline, routeTone } from "./routeParts";
+import { EmptyPanel, IconButton, ListRowText, ListShell, PageShell, StatTile, ToneBadge } from "../shared/primitives";
+import {  LIST_ROW,  SEARCH_FIELD,  TONE_ICON_TILE } from "@/lib/uiTokens";
 import type { BusRoute, TransportData } from "@/types/transport";
 
 interface BusFinderProps {
@@ -49,14 +35,7 @@ interface BusFinderProps {
  * *mine*" is the question most people arrive with, and the full route list is
  * the fallback.
  */
-const BusFinder = ({
-  buses,
-  transportData,
-  transportLoading,
-  onRefresh,
-  refreshing,
-  onBack,
-}: BusFinderProps) => {
+const BusFinder = ({ buses, transportData, transportLoading, onRefresh, refreshing, onBack }: BusFinderProps) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedBus, setSelectedBus] = useState<BusRoute | null>(null);
 
@@ -81,24 +60,18 @@ const BusFinder = ({
       onBack={onBack}
       actions={
         onRefresh ? (
-          <IconButton
-            onClick={onRefresh}
-            title="Refresh bus data"
-            disabled={refreshing}
-          >
-            <RefreshCcw
-              className={`w-4 h-4 ${refreshing ? "animate-spin text-indigo-500" : ""}`}
-            />
+          <IconButton onClick={onRefresh} title="Refresh bus data" disabled={refreshing}>
+            <RefreshCcw className={`w-4 h-4 ${refreshing ? "animate-spin text-primary" : ""}`} />
           </IconButton>
         ) : null
       }
     >
       <div className="space-y-6">
-        <div className={STAT_GRID}>
+        <div className="summary-row grid grid-cols-2 gap-3 sm:gap-4">
           <StatTile
             label="Routes running"
             value={buses.length}
-            badge="Live"
+            badge={buses.length ? "Live" : "None yet"}
             tone="neutral"
             sub="across the campus"
           />
@@ -113,17 +86,9 @@ const BusFinder = ({
           />
         </div>
 
-        <TransportRegistration
-          data={transportData ?? null}
-          loading={transportLoading ?? false}
-          buses={buses}
-        />
+        <TransportRegistration data={transportData ?? null} loading={transportLoading ?? false} buses={buses} />
 
-        <RouteSection
-          title="All routes"
-          icon={Bus}
-          count={filteredBuses.length}
-        >
+        <RouteSection title="All routes" icon={Bus} count={filteredBuses.length}>
           <div className="space-y-3">
             <div className="relative">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
@@ -152,7 +117,7 @@ const BusFinder = ({
                     <button
                       type="button"
                       onClick={() => setSearchQuery("")}
-                      className={PRIMARY_BUTTON}
+                      className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition-colors hover:brightness-110"
                     >
                       Clear search
                     </button>
@@ -169,7 +134,7 @@ const BusFinder = ({
                     className={`${LIST_ROW} cursor-pointer`}
                   >
                     <span
-                      className={`${ICON_WELL} font-black text-sm font-outfit ${TONE_ICON_TILE[routeTone(bus.type)]}`}
+                      className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border font-bold text-sm font-outfit ${TONE_ICON_TILE[routeTone(bus.type)]}`}
                     >
                       {bus.id}
                     </span>
@@ -179,7 +144,7 @@ const BusFinder = ({
                       subtitle={`${bus.type} · ${bus.stops?.length || bus.boardingPoints.length} stops`}
                     />
                     <ToneBadge tone={routeTone(bus.type)}>{bus.type}</ToneBadge>
-                    <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+                    <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
                   </button>
                 ))}
               </ListShell>
@@ -189,9 +154,7 @@ const BusFinder = ({
       </div>
 
       <AnimatePresence>
-        {selectedBus && (
-          <BusDetailSheet bus={selectedBus} onClose={() => setSelectedBus(null)} />
-        )}
+        {selectedBus && <BusDetailSheet bus={selectedBus} onClose={() => setSelectedBus(null)} />}
       </AnimatePresence>
     </PageShell>
   );
@@ -212,13 +175,16 @@ function BusDetailSheet({ bus, onClose }: { bus: BusRoute; onClose: () => void }
         <span className="inline-flex items-center gap-2 flex-wrap">
           <ToneBadge tone={routeTone(bus.type)}>{bus.type}</ToneBadge>
           {bus.busLocation ? (
-            <span title={bus.busLocation} className="text-xs font-medium text-text-secondary dark:text-text-muted truncate max-w-32">
+            <span
+              title={bus.busLocation}
+              className="text-xs font-medium text-text-secondary dark:text-text-muted truncate max-w-32"
+            >
               {bus.busLocation}
             </span>
           ) : null}
         </span>
       }
-      icon={<span className="text-sm font-black font-outfit">{bus.id}</span>}
+      icon={<span className="text-sm font-bold font-outfit">{bus.id}</span>}
       accent={TONE_ICON_TILE[routeTone(bus.type)]}
       closeLabel="Close route"
     >
@@ -234,7 +200,7 @@ function BusDetailSheet({ bus, onClose }: { bus: BusRoute; onClose: () => void }
             <ListShell>
               {boardingPoints.map((bp, i) => (
                 <div key={`${bp}-${i}`} className="flex items-center gap-2.5 py-2.5 px-4">
-                  <span className="w-1.5 h-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700 shrink-0" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-surface-tertiary shrink-0" />
                   <span className="text-xs font-semibold text-text-heading">{bp}</span>
                 </div>
               ))}
@@ -243,11 +209,7 @@ function BusDetailSheet({ bus, onClose }: { bus: BusRoute; onClose: () => void }
         ) : null}
 
         {bus.placements && bus.placements.length > 0 && (
-          <RouteSection
-            title="Placements"
-            icon={Bus}
-            count={bus.placements.length}
-          >
+          <RouteSection title="Placements" icon={Bus} count={bus.placements.length}>
             <PlacementZones placements={bus.placements} />
           </RouteSection>
         )}
@@ -257,7 +219,7 @@ function BusDetailSheet({ bus, onClose }: { bus: BusRoute; onClose: () => void }
             href={bus.whatsappGroup}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 w-full py-3 text-sm font-black bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-2xl border border-emerald-500/20 transition-colors"
+            className="flex items-center justify-center gap-2 w-full py-3 text-sm font-bold bg-success-surface hover:bg-success-surface text-success-foreground rounded-2xl border border-border-ink transition-colors"
           >
             <MessageCircle className="h-4 w-4" />
             Join WhatsApp Group

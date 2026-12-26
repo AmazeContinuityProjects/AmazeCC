@@ -74,6 +74,20 @@ const viewLink = (courseCode: string, courseTitle: string, entries: [string, str
   viewLink: entries.map(([date, status]) => ({ date, status })),
 });
 
+describe("attendance privacy on calendar markers", () => {
+  it("removes attendance markers while keeping unrelated events", () => {
+    const [august] = buildEnrichedCalendars({
+      calendars: monthCalendar("August 2026"),
+      attendance: [viewLink("BIO101", "Biology", [["2026-08-12", "Absent"]])],
+      tasks: [{ id: "task", title: "Essay", dueDate: "2026-08-12", status: "pending" } as Task],
+    });
+    const day = august.days.find((d) => d.date === 12)!;
+    expect(dayMarkers(day)).toContain("absent");
+    expect(dayMarkers(day, true)).not.toContain("absent");
+    expect(dayMarkers(day, true).length).toBeGreaterThan(0);
+  });
+});
+
 /**
  * A calendar where one date carries a published day order.
  *
@@ -1367,8 +1381,8 @@ describe("dayHeadline", () => {
     // either, or the grid would lose the only signal that something was on.
     const markers = dayMarkers(holidayWithClub());
     // The holiday shows as the cell colour; the club event keeps its dot.
-    expect(markers).toContain("zinc");
-    expect(markers).not.toContain("red");
+    expect(markers).toContain("orange");
+    expect(markers).not.toContain("emerald");
   });
 
   it("leaves a holiday's own day type alone when a task falls on it", () => {
@@ -1882,18 +1896,11 @@ describe("summariseOd", () => {
   });
 });
 
-describe("attendance privacy on calendar markers", () => {
-  it("removes attendance markers while keeping unrelated events", () => {
-    const [august] = buildEnrichedCalendars({
-      calendars: monthCalendar("August 2026"),
-      attendance: [
-        { courseCode: "BIO101", courseTitle: "Biology", viewLink: [{ date: "2026-08-12", status: "Absent" }] },
-      ],
-      tasks: [{ id: "task", title: "Essay", dueDate: "2026-08-12", status: "pending" } as Task],
-    });
-    const day = august.days.find((d) => d.date === 12)!;
-    expect(dayMarkers(day)).toContain("red");
-    expect(dayMarkers(day, true)).not.toContain("red");
-    expect(dayMarkers(day, true).length).toBeGreaterThan(0);
+describe("month order across a year boundary", () => {
+  it("puts Dec 2025 before Jan 2026 (Winter semester), year first", () => {
+    const cal = [...monthCalendar("JANUARY 2026"), ...monthCalendar("DECEMBER 2025"), ...monthCalendar("APRIL 2026")];
+    cal[1].year = 2025;
+    const months = buildEnrichedCalendars({ calendars: cal });
+    expect(months.map((m) => `${m.year}-${m.monthIndex}`)).toEqual(["2025-11", "2026-0", "2026-3"]);
   });
 });

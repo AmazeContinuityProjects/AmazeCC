@@ -1,5 +1,9 @@
 "use client";
 
+import { getAssetPath } from "@/lib/utils";
+import { rebaseDemoDates } from "@/lib/demoDates";
+import { repairSavedData } from "@/lib/storageRepair";
+
 import { useEffect, useLayoutEffect, useState } from "react";
 import { useSetAtom } from "jotai";
 import {
@@ -85,6 +89,11 @@ export function useAppBootstrap() {
       return;
     }
 
+    // Drop half-written synced data before anything reads it (a cut-off sync
+    // left one teammate's app empty until storage was wiped).
+    const repaired = repairSavedData();
+    if (repaired.length) console.warn("[storage] dropped unreadable saved data:", repaired);
+
     const storedAttendance = storage.attendance.get();
     const storedMarks = storage.marks.get();
     const storedMarksStats = storage.marksStats.get();
@@ -98,6 +107,27 @@ export function useAppBootstrap() {
     const storedRegisteredEvents = storage.registeredEvents.get();
 
     if (storedAttendance?.attendance) setAttendanceAndOD(storedAttendance);
+
+    // Demo data is set straight into atoms when the demo starts and is never
+    // written to storage, so a reload used to come back empty ("0 of 0
+    // attended", blank Attendance). Reload it from the demo file instead.
+    if (isDemoStored && !storedAttendance?.attendance) {
+      void fetch(getAssetPath("/data/demoData.json"))
+        .then((res) => (res.ok ? res.json() : null))
+        .then((raw: any) => {
+          if (!raw) return;
+          const demo = rebaseDemoDates(raw);
+          if (demo.attendance) setAttendanceAndOD(demo.attendance);
+          if (demo.marks) setMarksData(demo.marks);
+          if (demo.grades) setGradesData(demo.grades);
+          if (demo.allGrades) setAllGradesData(demo.allGrades);
+          if (demo.schedule) setScheduleData(demo.schedule);
+          if (demo.hostel) setHostelData(demo.hostel);
+          if (demo.calendar) setCalendarData(demo.calendar);
+          if (demo.registeredEvents) setRegisteredEvents(demo.registeredEvents);
+        })
+        .catch(() => {});
+    }
     if (storedMarks) setMarksData(storedMarks as object);
     if (storedMarksStats) setMarksStats(storedMarksStats as Record<string, unknown>);
     if (storedSchedule) setScheduleData(storedSchedule as object);

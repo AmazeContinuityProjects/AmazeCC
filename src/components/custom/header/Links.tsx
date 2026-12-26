@@ -45,7 +45,7 @@ export default function Links() {
               rel="noopener noreferrer"
               title={`Open ${link.url}`}
               aria-label={`Open ${link.label}`}
-              className="relative hit-expand shrink-0 text-zinc-400 hover:text-sky-600 dark:hover:text-sky-400 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 active:scale-95"
+              className="shrink-0 text-text-muted hover:text-primary transition-colors"
             >
               <ExternalLink className="w-4 h-4" />
             </a>
@@ -55,11 +55,7 @@ export default function Links() {
               className={`${GHOST_BUTTON} shrink-0`}
               title={`Copy ${link.url}`}
             >
-              {copied ? (
-                <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-              ) : (
-                <Copy className="w-3.5 h-3.5" />
-              )}
+              {copied ? <Check className="w-3.5 h-3.5 text-success-foreground" /> : <Copy className="w-3.5 h-3.5" />}
               <span className="text-xs">{copied ? "Copied" : "Copy"}</span>
             </button>
           </div>

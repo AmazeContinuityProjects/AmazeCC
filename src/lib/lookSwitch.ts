@@ -74,5 +74,9 @@ export async function switchLook(
     setLookCookie(look === "new" ? "normal" : "new", until);
     throw err;
   }
+  // The browser may still hold the other look's front page: replace that copy too.
+  await fetch("/", { cache: "reload", signal: AbortSignal.timeout(10_000) })
+    .then((res) => res.text())
+    .catch(() => {});
   reload();
 }

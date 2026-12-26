@@ -23,6 +23,14 @@ describe("Latex", () => {
     expect(el.querySelector(".katex")).toBeNull();
   });
 
+  it("shows HTML in a question as text and never runs it", () => {
+    const text = 'If a<b, is $x$ <img src=x onerror="alert(1)"> safe?';
+    const el = renderLatex(text);
+    expect(el.querySelector("img")).toBeNull();
+    expect(el.textContent).toContain("If a<b");
+    expect(el.textContent).toContain('<img src=x onerror="alert(1)"> safe?');
+  });
+
   it("renders $…$ as inline math", () => {
     const el = renderLatex("Energy $E=mc^2$ matters");
     expect(el.querySelector(".katex")).toBeTruthy();

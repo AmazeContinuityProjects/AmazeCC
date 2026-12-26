@@ -12,7 +12,7 @@ export default function PredictorPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-slate-50 dark:bg-background flex items-center justify-center text-sm text-slate-500">
+        <div className="min-h-screen bg-background flex items-center justify-center font-mono text-xs uppercase tracking-[0.06em] text-text-muted">
           Loading Grade Prediction…
         </div>
       }

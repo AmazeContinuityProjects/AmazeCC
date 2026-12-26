@@ -47,12 +47,12 @@ export default function WhatsNewSheet({
     >
       <div className="space-y-5 p-4 sm:p-5">
         {changes?.firstSync ? (
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          <p className="text-sm text-text-muted">
             This was the first sync for this semester, so there is nothing to compare yet. Next time, new marks and
             attendance changes show up here.
           </p>
         ) : items.length === 0 ? (
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">Nothing changed since your last sync.</p>
+          <p className="text-sm text-text-muted">Nothing changed since your last sync.</p>
         ) : (
           GROUPS.map((group) => {
             const rows = items.filter((i) => group.kinds.includes(i.kind));
@@ -60,11 +60,11 @@ export default function WhatsNewSheet({
             const Icon = group.icon;
             return (
               <section key={group.id} className="space-y-2">
-                <h3 className="flex items-center gap-2 font-outfit text-xs font-semibold uppercase tracking-[0.06em] text-zinc-500 dark:text-zinc-400">
+                <h3 className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-muted">
                   <Icon className="h-3.5 w-3.5" aria-hidden />
                   {group.label} ({rows.length})
                 </h3>
-                <ul className="divide-y divide-zinc-100 dark:divide-zinc-800/60 overflow-hidden rounded-[12px] border border-zinc-100 dark:border-zinc-800/60">
+                <ul className="divide-y divide-border-muted overflow-hidden rounded-[12px] border border-border-muted">
                   {rows.map((item, i) => {
                     const { title: t, detail } = describeChange(item);
                     const tone =
@@ -72,10 +72,10 @@ export default function WhatsNewSheet({
                         ? "text-danger-foreground"
                         : item.kind === "markChanged"
                           ? "text-warning-foreground"
-                          : "text-zinc-500 dark:text-zinc-400";
+                          : "text-text-muted";
                     return (
-                      <li key={`${group.id}-${i}`} className="bg-white dark:bg-zinc-900/80 px-3 py-2.5">
-                        <p className="truncate text-sm font-semibold text-zinc-900 dark:text-white">{t}</p>
+                      <li key={`${group.id}-${i}`} className="bg-surface px-3 py-2.5">
+                        <p className="truncate text-sm font-semibold text-text-heading">{t}</p>
                         <p className={`text-xs ${tone}`}>{detail}</p>
                       </li>
                     );

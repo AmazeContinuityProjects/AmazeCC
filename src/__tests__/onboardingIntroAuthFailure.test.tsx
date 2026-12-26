@@ -138,7 +138,8 @@ describe("intro sign-in rejection", () => {
     renderIntro(onChangePassword);
 
     expect(screen.getByText("Sign-in rejected")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /change password on vtop/i })).toBeTruthy();
+    // The portal link reads "Check VTOP" for a lock or rate limit.
+    expect(screen.getByRole("link", { name: /check vtop/i }).getAttribute("href")).toBe("https://vtopcc.vit.ac.in");
 
     // A new password here cannot clear a rate limit, so offering one would be
     // a dead end that also burns another login attempt.

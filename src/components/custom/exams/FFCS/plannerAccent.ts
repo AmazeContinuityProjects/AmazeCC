@@ -8,4 +8,5 @@
  * Colour utilities only: callers keep their own size, radius, shadow and
  * weight classes, so unifying the accent does not change the type scale.
  */
-export const PLANNER_ACTION_ACCENT = "bg-indigo-600 hover:bg-indigo-700 text-white";
+export const PLANNER_ACTION_ACCENT =
+  "bg-primary text-primary-foreground border-2 border-border-ink shadow-brutal-sm brutal-press";

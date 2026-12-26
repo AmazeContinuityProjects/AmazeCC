@@ -1,5 +1,6 @@
 "use client";
 
+import { playChime } from "@/lib/sound";
 import { useState, useEffect, useCallback } from "react";
 import { useAtom } from "jotai";
 import { Play, Pause, RotateCcw, SkipForward } from "lucide-react";
@@ -41,22 +42,8 @@ export default function PomodoroTimer({
   const [startedAt, setStartedAt] = useState<string | null>(null);
 
   // Sound chime
-  const playChime = useCallback(() => {
-    if (!settings?.soundEnabled) return;
-    try {
-      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
-      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.3); // A5
-      gain.gain.setValueAtTime(0.2, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.6);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.6);
-    } catch {}
+  const chime = useCallback(() => {
+    if (settings?.soundEnabled !== false) playChime();
   }, [settings?.soundEnabled]);
 
   const taskId = task?.id || null;
@@ -69,7 +56,7 @@ export default function PomodoroTimer({
         setTimeLeft((prev) => prev - 1);
       }, 1000);
     } else if (isRunning && timeLeft <= 0) {
-      playChime();
+      chime();
       if (phase === "focus") {
         if (currentRound < totalRounds) {
           setPhase("break");
@@ -105,7 +92,7 @@ export default function PomodoroTimer({
     totalRounds,
     focusMinutes,
     breakMinutes,
-    playChime,
+    chime,
     startedAt,
     taskId,
     onSessionComplete,
@@ -128,7 +115,7 @@ export default function PomodoroTimer({
   };
 
   const handleSkip = () => {
-    playChime();
+    chime();
     if (phase === "focus") {
       if (currentRound < totalRounds) {
         setPhase("break");
@@ -163,15 +150,15 @@ export default function PomodoroTimer({
       {/* Phase Label & Round Dots */}
       <div className="flex flex-col items-center gap-1.5">
         <span
-          className={`text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+          className={`text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-[6px] border ${
             phase === "focus"
-              ? "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20"
+              ? "bg-secondary text-secondary-foreground border-border-ink"
               : phase === "break"
-                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                : "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20"
+                ? "bg-success-surface text-success-foreground border-border-ink"
+                : "bg-warning-surface text-warning-foreground border-border-ink"
           }`}
         >
-          {phase === "completed" ? "Session Finished! 🎉" : phase === "focus" ? "Focus Time" : "Short Break"}
+          {phase === "completed" ? "Session finished" : phase === "focus" ? "Focus Time" : "Short Break"}
         </span>
 
         {/* Round indicators */}
@@ -181,10 +168,10 @@ export default function PomodoroTimer({
               key={i}
               className={`rounded-full transition-all ${compact ? "w-1.5 h-1.5" : "w-2.5 h-2.5"} ${
                 i + 1 < currentRound || phase === "completed"
-                  ? "bg-indigo-600 dark:bg-indigo-400"
+                  ? "bg-primary "
                   : i + 1 === currentRound
-                    ? "bg-indigo-500 ring-2 ring-indigo-500/30 animate-pulse"
-                    : "bg-zinc-200 dark:bg-zinc-700"
+                    ? "bg-primary ring-2 ring-border-ink animate-pulse"
+                    : "bg-surface-tertiary "
               }`}
             />
           ))}
@@ -195,24 +182,13 @@ export default function PomodoroTimer({
       <div className="relative flex items-center justify-center">
         {/* SVG Ring */}
         <svg className={`transform -rotate-90 ${compact ? "w-36 h-36" : "w-56 h-56"}`} viewBox="0 0 100 100">
-          <circle
-            cx="50"
-            cy="50"
-            r="44"
-            className="stroke-zinc-100 dark:stroke-zinc-800"
-            strokeWidth="6"
-            fill="transparent"
-          />
+          <circle cx="50" cy="50" r="44" className="stroke-border-muted" strokeWidth="6" fill="transparent" />
           <circle
             cx="50"
             cy="50"
             r="44"
             className={`transition-all duration-500 ${
-              phase === "break"
-                ? "stroke-emerald-500"
-                : phase === "completed"
-                  ? "stroke-amber-500"
-                  : "stroke-indigo-600 dark:stroke-indigo-500"
+              phase === "break" ? "stroke-emerald-500" : phase === "completed" ? "stroke-amber-500" : "stroke-primary"
             }`}
             strokeWidth="6"
             strokeDasharray={276.46}
@@ -225,13 +201,13 @@ export default function PomodoroTimer({
         {/* Time Text Inside Ring */}
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span
-            className={`font-black font-outfit tracking-tighter ${
+            className={`font-bold font-outfit tracking-tighter ${
               compact ? "text-2xl" : "text-4xl sm:text-5xl"
-            } text-zinc-900 dark:text-white`}
+            } text-text-heading`}
           >
             {formatTime(timeLeft)}
           </span>
-          <span className="text-xs font-bold text-zinc-400 mt-0.5">
+          <span className="text-xs font-bold text-text-muted mt-0.5">
             Round {Math.min(currentRound, totalRounds)} of {totalRounds}
           </span>
         </div>
@@ -242,7 +218,7 @@ export default function PomodoroTimer({
         <button
           type="button"
           onClick={handleReset}
-          className="p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all cursor-pointer shadow-2xs"
+          className="p-2.5 rounded-xl border-2 border-border-ink bg-surface text-text-muted hover:bg-surface-hover transition-all cursor-pointer shadow-2xs"
           title="Reset timer"
         >
           <RotateCcw className="w-4 h-4" />
@@ -251,8 +227,8 @@ export default function PomodoroTimer({
         <button
           type="button"
           onClick={toggleRun}
-          className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-black text-white shadow-xs transition-all active:scale-[0.98] cursor-pointer ${
-            isRunning ? "bg-zinc-800 hover:bg-zinc-900 dark:bg-zinc-700" : "bg-indigo-600 hover:bg-indigo-700"
+          className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold text-primary-foreground shadow-xs transition-all cursor-pointer ${
+            isRunning ? "bg-surface-secondary hover:bg-surface-hover " : "bg-primary hover:brightness-110"
           }`}
         >
           {isRunning ? (
@@ -272,7 +248,7 @@ export default function PomodoroTimer({
           type="button"
           onClick={handleSkip}
           disabled={phase === "completed"}
-          className="p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all cursor-pointer shadow-2xs disabled:opacity-40"
+          className="p-2.5 rounded-xl border-2 border-border-ink bg-surface text-text-muted hover:bg-surface-hover transition-all cursor-pointer shadow-2xs disabled:opacity-40"
           title="Skip phase"
         >
           <SkipForward className="w-4 h-4" />

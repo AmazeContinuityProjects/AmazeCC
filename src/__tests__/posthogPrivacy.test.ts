@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const ph = vi.hoisted(() => ({ get_distinct_id: vi.fn(), get_property: vi.fn(), reset: vi.fn(), identify: vi.fn() }));
-vi.mock("posthog-js", () => ({ default: ph }));
+vi.mock("@/lib/posthogClient", () => ({ default: ph, whenPostHogReady: (fn: () => void) => fn() }));
 import {
   cleanAddress,
   forgetPostHogIdentity,

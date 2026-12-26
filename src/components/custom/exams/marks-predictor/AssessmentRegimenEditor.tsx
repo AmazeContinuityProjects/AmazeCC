@@ -136,6 +136,25 @@ export default function AssessmentRegimenEditor({
     );
   };
 
+  /**
+   * Re-evaluation: a published mark is a fact until the student says it
+   * changed. The VTOP mark is kept in `vtopMark` so the row can say what it
+   * was, and typing it back in clears the revision.
+   */
+  const handleReviseMark = (id: string, raw: string) => {
+    setCurrentList((prev) =>
+      prev.map((item) => {
+        if (item.id !== id || !isAssessmentPublished(item)) return item;
+        if (raw.trim() === "") return item;
+        const next = Math.max(0, Math.min(safeNumber(item.maxMark, 100), safeNumber(raw, 0)));
+        const original = item.vtopMark ?? item.scoredMark;
+        return next === original
+          ? { ...item, scoredMark: next, vtopMark: undefined }
+          : { ...item, scoredMark: next, vtopMark: original };
+      }),
+    );
+  };
+
   const handleNormalize = () => {
     // Scale only what the freeze leaves editable: frozen rows keep their share
     // and the rest refills (100 − frozenSum) proportionally.
@@ -164,7 +183,7 @@ export default function AssessmentRegimenEditor({
       overlayId={`predictor-regimen-${courseCode}`}
       maxWidth="max-w-md"
       title="Assessment Regimen Editor"
-      subtitle={`Configure weightages for ${courseCode} · apply to save, swipe down to discard`}
+      subtitle={`Weightages and marks for ${courseCode} · apply to save, swipe down to discard`}
       icon={<Sliders className="w-4 h-4" />}
       accent={TONE_ICON_TILE.indigo}
       closeLabel="Close regimen editor"
@@ -182,26 +201,26 @@ export default function AssessmentRegimenEditor({
         )}
 
         {isEmbedded && (
-          <div className="flex flex-col gap-2 p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200/60 dark:border-zinc-800/60 text-xs min-w-0">
-            <span className="font-bold text-zinc-700 dark:text-zinc-300">Credit Weighting</span>
+          <div className="flex flex-col gap-2 p-3 rounded-2xl bg-surface-secondary border-2 border-border-ink text-xs min-w-0">
+            <span className="font-bold text-text-primary">Credit Weighting</span>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-zinc-500 font-medium text-xs">Theory:</span>
+              <span className="text-text-muted font-medium text-xs">Theory:</span>
               <input
                 type="number"
                 min="1"
                 max="5"
                 value={currTheoryCreds}
                 onChange={(e) => setCurrTheoryCreds(Math.max(1, safeNumber(e.target.value, 3)))}
-                className="w-14 px-2 py-1 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-center text-base font-bold text-zinc-900 dark:text-white"
+                className="w-14 px-2 py-1 rounded-lg bg-surface border-2 border-border-ink text-center text-base font-bold text-text-heading"
               />
-              <span className="text-zinc-500 font-medium text-xs">Lab:</span>
+              <span className="text-text-muted font-medium text-xs">Lab:</span>
               <input
                 type="number"
                 min="1"
                 max="4"
                 value={currLabCreds}
                 onChange={(e) => setCurrLabCreds(Math.max(1, safeNumber(e.target.value, 1)))}
-                className="w-14 px-2 py-1 rounded-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-center text-base font-bold text-zinc-900 dark:text-white"
+                className="w-14 px-2 py-1 rounded-lg bg-surface border-2 border-border-ink text-center text-base font-bold text-text-heading"
               />
             </div>
           </div>
@@ -240,7 +259,7 @@ export default function AssessmentRegimenEditor({
                   className={`${LIST_ROW} cursor-pointer group`}
                 >
                   <ListRowText title={preset.name} subtitle={preset.description} />
-                  <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
                 </button>
               ))}
             </ListShell>
@@ -264,6 +283,12 @@ export default function AssessmentRegimenEditor({
             )}
           </div>
 
+          {anyPublished ? (
+            <p className="text-xs text-text-muted">
+              Got a re-evaluation? Change a published mark below. Reset on the course page brings back VTOP&apos;s
+              marks.
+            </p>
+          ) : null}
           {/* Flat list — no inner scroller; the sheet body scrolls everything. */}
           <div className="space-y-2 min-w-0">
             {currentList.map((item, idx) => {
@@ -271,10 +296,10 @@ export default function AssessmentRegimenEditor({
               return (
                 <div
                   key={item.id}
-                  className="flex flex-col gap-2 p-3 rounded-2xl bg-zinc-50 dark:bg-zinc-800/40 border border-zinc-200/60 dark:border-zinc-800/60 min-w-0 overflow-hidden"
+                  className="flex flex-col gap-2 p-3 rounded-2xl bg-surface-secondary border-2 border-border-ink min-w-0 overflow-hidden"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-xs font-bold text-zinc-400 shrink-0">#{idx + 1}</span>
+                    <span className="text-xs font-bold text-text-muted shrink-0">#{idx + 1}</span>
                     <input
                       type="text"
                       value={item.title}
@@ -298,9 +323,33 @@ export default function AssessmentRegimenEditor({
                       <Trash2 className={freeze.frozen ? "w-4 h-4" : "w-4 h-4"} />
                     </IconButton>
                   </div>
+                  {isAssessmentPublished(item) ? (
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <label className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-xs font-bold text-text-muted shrink-0">Mark:</span>
+                        <input
+                          type="number"
+                          min="0"
+                          max={item.maxMark}
+                          step="0.5"
+                          inputMode="decimal"
+                          value={item.scoredMark ?? ""}
+                          onChange={(e) => handleReviseMark(item.id, e.target.value)}
+                          aria-label={`Mark for ${item.title}, out of ${item.maxMark}`}
+                          className={`${FIELD_INPUT} w-20 text-center`}
+                        />
+                        <span className="text-xs font-bold text-text-muted shrink-0">/ {item.maxMark}</span>
+                      </label>
+                      {item.vtopMark != null ? (
+                        <span className="text-xs font-medium text-warning-foreground">
+                          Revised · VTOP posted {item.vtopMark}
+                        </span>
+                      ) : null}
+                    </div>
+                  ) : null}
                   <div className="flex items-center gap-2">
                     <div className="flex-1 flex items-center gap-1.5 min-w-0">
-                      <span className="text-xs font-bold text-zinc-400 shrink-0">Max:</span>
+                      <span className="text-xs font-bold text-text-muted shrink-0">Max:</span>
                       <input
                         type="number"
                         min="1"
@@ -312,7 +361,7 @@ export default function AssessmentRegimenEditor({
                       />
                     </div>
                     <div className="flex-1 flex items-center gap-1.5 min-w-0">
-                      <span className="text-xs font-bold text-zinc-400 shrink-0">Wt:</span>
+                      <span className="text-xs font-bold text-text-muted shrink-0">Wt:</span>
                       <input
                         type="number"
                         min="1"
@@ -325,9 +374,9 @@ export default function AssessmentRegimenEditor({
                         className={`${FIELD_INPUT} min-w-0 text-center ${freeze.frozen ? "opacity-60 cursor-not-allowed" : ""}`}
                       />
                       {freeze.frozen ? (
-                        <Lock className="w-3.5 h-3.5 text-zinc-400 shrink-0" aria-label="Weightage frozen" />
+                        <Lock className="w-3.5 h-3.5 text-text-muted shrink-0" aria-label="Weightage frozen" />
                       ) : null}
-                      <span className="text-xs font-bold text-zinc-400 shrink-0">%</span>
+                      <span className="text-xs font-bold text-text-muted shrink-0">%</span>
                     </div>
                   </div>
                 </div>
@@ -338,20 +387,20 @@ export default function AssessmentRegimenEditor({
           {remaining > 0 ? (
             <button
               onClick={handleAddItem}
-              className="w-full flex items-center justify-center gap-2 py-2.5 min-h-11 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 hover:border-indigo-500 hover:bg-indigo-500/5 text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 text-xs font-black transition-all cursor-pointer"
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-2xl border border-dashed border-border-ink hover:border-border-ink text-text-muted text-primary text-xs font-bold transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               Add Assessment ({remaining.toFixed(1)} wt open)
             </button>
           ) : (
-            <div className="w-full flex items-center justify-center gap-2 py-2.5 rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-800 text-zinc-400 text-xs font-black">
+            <div className="w-full flex items-center justify-center gap-2 py-2.5 rounded-2xl border border-dashed border-border-ink text-text-muted text-xs font-bold">
               <Lock className="w-3.5 h-3.5" />
               No weightage left — published facts and the reserved FAT hold {frozenWeight.toFixed(1)}%
             </div>
           )}
         </div>
 
-        <div className="flex flex-col gap-3 pt-3 border-t border-zinc-200 dark:border-zinc-800">
+        <div className="flex flex-col gap-3 pt-3 border-t border-border-ink">
           <div className="flex items-center justify-center sm:justify-start min-w-0">
             {isWeightValid ? (
               <ToneBadge tone="emerald" icon={<Check className="w-3.5 h-3.5" />}>
@@ -365,7 +414,7 @@ export default function AssessmentRegimenEditor({
           </div>
           <button
             onClick={handleSave}
-            className="w-full flex items-center justify-center gap-1.5 px-5 py-2.5 min-h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-xs font-black shadow-xs cursor-pointer active:scale-95"
+            className="w-full flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-primary hover:brightness-110 text-primary-foreground text-xs font-bold shadow-xs cursor-pointer"
           >
             <Save className="w-4 h-4" />
             Apply Regimen

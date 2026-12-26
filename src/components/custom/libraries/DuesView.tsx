@@ -1,64 +1,38 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, CheckCircle2, Loader2, Receipt, RefreshCcw, TriangleAlert } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Receipt, RefreshCcw } from "lucide-react";
 import { api } from "@/lib/sync-engine";
 import { runPageSync } from "@/lib/sync-engine/single-sync";
 import { setTypedStorageItem, storage } from "@/lib/storage";
 import { DEMO_DUES } from "@/lib/libraries/demo";
-import { num, type LibraryDueResponse, type PatronTable } from "@/lib/libraries/koha";
-import {
-  BADGE_MD,
-  EMPTY_STATE,
-  LIST_ROW,
-  LIST_SHELL,
-  SECTION_CHIP,
-  SECTION_TITLE,
-  TEXT_BLOCK,
-  TEXT_CAPTION,
-  TONE_BADGE,
-} from "@/lib/libraries/ui";
+import { num, vtopDues, type LibraryDueResponse, type PatronTable } from "@/lib/libraries/koha";
+import { ACTION_BUTTON, SettingBox, SettingLine } from "../header/settings/SettingBox";
 import { ListSkeleton } from "../shared/primitives";
 
 interface DuesViewProps {
   creds: { cookies: string[]; authorizedID: string; csrf: string } | null;
   isDemo?: boolean;
   refreshKey?: number;
-  onTotals?: (outstanding: number, overdue: number) => void;
+  onTotals?: (totals: { owed: number; late: number }) => void;
 }
 
-function renderTable(table: PatronTable, idx: number) {
+/** VTOP's own table, when it does not list books one by one. */
+function DuesTable({ table }: { table: PatronTable }) {
   const headers = table.headers || [];
   return (
-    <div key={idx} className="space-y-2">
-      {table.caption && (
-        <p className="text-xs font-bold uppercase tracking-wider text-zinc-400 px-1">{table.caption}</p>
-      )}
-      <div className={LIST_SHELL}>
-        {(table.rows || []).map((row, ri) => (
-          <div key={ri} className={LIST_ROW}>
-            {(row || []).map((cell, ci) => (
-              <div key={ci} className={`${TEXT_BLOCK} ${ci === 0 ? "shrink-0 basis-1/4" : ""}`}>
-                {ci === 0 ? (
-                  <span className="text-xs font-bold text-zinc-900 dark:text-white font-outfit truncate block">
-                    {String(cell ?? "—")}
-                  </span>
-                ) : (
-                  <>
-                    <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 block">
-                      {headers[ci] || ""}
-                    </span>
-                    <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200 truncate block">
-                      {String(cell ?? "—")}
-                    </span>
-                  </>
-                )}
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
-    </div>
+    <SettingBox name={table.caption || "Library dues"} icon={Receipt} tone="sky">
+      {(table.rows || []).map((row, ri) => (
+        <dl key={ri} className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 px-4 py-3.5 text-sm text-text-primary">
+          {(row || []).map((cell, ci) => (
+            <div key={ci} className="contents">
+              <dt className="text-text-muted">{headers[ci] || ""}</dt>
+              <dd className="min-w-0 break-words font-semibold">{String(cell ?? "")}</dd>
+            </div>
+          ))}
+        </dl>
+      ))}
+    </SettingBox>
   );
 }
 
@@ -165,120 +139,80 @@ export default function DuesView({ creds, isDemo, refreshKey, onTotals }: DuesVi
   // Headline figures for the landing cards
   const books = data?.books || [];
   const tables = data?.tables || [];
-  const outstanding = books.length ? books.reduce((s, b) => s + num(b.dueAmount), 0) : 0;
-  const overdue = books.filter((b) => num(b.daysOverdue) > 0).length;
+  const totals = vtopDues(data);
+  const overdue = totals?.late ?? 0;
   useEffect(() => {
-    onTotals?.(outstanding, overdue);
-  }, [outstanding, overdue, onTotals]);
+    if (data) onTotals?.(vtopDues(data)!);
+  }, [data, onTotals]);
 
   const warning = data?.messages?.warning;
   const errorMsg = data?.messages?.error || data?.error;
 
-  if (loading && !data) {
-    return <ListSkeleton rows={3} />;
-  }
+  if (loading && !data) return <ListSkeleton rows={3} />;
 
-  if (error && !data) {
-    return (
-      <div className={EMPTY_STATE}>
-        <TriangleAlert className="w-7 h-7 text-red-400 mx-auto" />
-        <p className="text-xs font-bold text-zinc-700 dark:text-zinc-300 mt-2">{error}</p>
-        <button
-          type="button"
-          onClick={() => void load()}
-          className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-bold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
-        >
-          <RefreshCcw className="w-3 h-3" />
-          Try again
-        </button>
-      </div>
-    );
-  }
-
-  const hasContent = books.length > 0 || tables.length > 0;
-
-  if (!hasContent) {
-    return (
-      <div className={EMPTY_STATE}>
-        <CheckCircle2 className="w-7 h-7 text-emerald-500 mx-auto" />
-        <p className="text-xs font-bold text-zinc-700 dark:text-zinc-300 mt-2">No dues</p>
-        <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-1">Nothing outstanding on your library account.</p>
-      </div>
-    );
-  }
+  const refresh = (
+    <button
+      type="button"
+      onClick={() => {
+        try {
+          storage.cache.remove("library-due");
+        } catch {}
+        void refreshDues();
+      }}
+      disabled={loading}
+      className={`${ACTION_BUTTON} bg-surface text-text-primary`}
+    >
+      <RefreshCcw className={`h-4 w-4 ${loading ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden />
+      {loading ? "Checking" : "Check again"}
+    </button>
+  );
+  const problem = (!data && error) || errorMsg || warning;
 
   return (
-    <div className="space-y-4">
-      {(warning || errorMsg) && (
-        <div
-          className={`p-3 rounded-2xl border text-xs font-bold flex items-start gap-2 ${
-            errorMsg
-              ? "bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-900/40 text-red-600 dark:text-red-400"
-              : "bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/40 text-amber-700 dark:text-amber-300"
-          }`}
-        >
-          <AlertTriangle className="w-4 h-4 shrink-0 mt-px" />
-          <span>{errorMsg || warning}</span>
-        </div>
-      )}
+    <div className="space-y-5">
+      <SettingBox name="Library dues" icon={Receipt} tone={overdue > 0 ? "red" : "emerald"}>
+        {problem ? (
+          <p
+            role="status"
+            className={`flex items-start gap-2 px-4 py-3 text-sm font-semibold ${
+              problem === warning
+                ? "bg-warning-surface text-warning-foreground"
+                : "bg-danger-surface text-danger-foreground"
+            }`}
+          >
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            {problem}
+          </p>
+        ) : null}
+        {books.map((b, i) => {
+          const days = num(b.daysOverdue);
+          return (
+            <SettingLine key={`${b.isbn || b.title}-${i}`} title={b.title || "Untitled"} hint={b.author || undefined}>
+              <span className="shrink-0 text-right">
+                <span className="block text-base font-bold tabular-nums text-text-primary">
+                  ₹{num(b.dueAmount).toLocaleString("en-IN")}
+                </span>
+                {days > 0 ? (
+                  <span className="block text-sm font-semibold text-danger-foreground">
+                    {days === 1 ? "1 day late" : `${days} days late`}
+                  </span>
+                ) : null}
+              </span>
+            </SettingLine>
+          );
+        })}
+        {data && !books.length && !tables.length && !errorMsg ? (
+          <p className="flex items-center gap-2 p-4 text-base text-text-primary">
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-success-foreground" aria-hidden />
+            No library dues on VTOP.
+          </p>
+        ) : null}
+        <SettingLine title="From VTOP">{refresh}</SettingLine>
+      </SettingBox>
 
-      {/* Preferred shape: per-book dues with days overdue */}
-      {books.length > 0 && (
-        <div className="space-y-2">
-          <div className="flex items-center justify-between px-1">
-            <div className="flex items-center gap-2">
-              <Receipt className="w-4 h-4 text-indigo-500" />
-              <h3 className={SECTION_TITLE}>Overdue books</h3>
-              <span className={SECTION_CHIP}>{books.length}</span>
-            </div>
-            {overdue > 0 && <span className={`${BADGE_MD} ${TONE_BADGE.red}`}>{overdue} overdue</span>}
-          </div>
-
-          <div className={LIST_SHELL}>
-            {books.map((b, i) => {
-              const days = num(b.daysOverdue);
-              return (
-                <div key={`${b.isbn || b.title}-${i}`} className={LIST_ROW}>
-                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${days > 0 ? "bg-red-500" : "bg-emerald-500"}`} />
-                  <div className={TEXT_BLOCK}>
-                    <p className="text-sm font-bold text-zinc-900 dark:text-white truncate font-outfit leading-tight">
-                      {b.title || "Untitled"}
-                    </p>
-                    <p className={`${TEXT_CAPTION} font-medium mt-0.5 truncate`}>
-                      {[b.author, b.isbn].filter(Boolean).join(" · ")}
-                    </p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p className="tabular-nums text-sm font-black font-outfit text-zinc-900 dark:text-white leading-tight">
-                      ₹{num(b.dueAmount).toLocaleString("en-IN")}
-                    </p>
-                    {days > 0 && (
-                      <p className="tabular-nums text-xs font-bold text-red-600 dark:text-red-400">{days}d late</p>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Fallback shape: generic caption/headers/rows tables */}
-      {tables.map((t, i) => renderTable(t, i))}
-
-      <button
-        type="button"
-        onClick={() => {
-          try {
-            storage.cache.remove("library-due");
-          } catch {}
-          void refreshDues();
-        }}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-bold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
-      >
-        {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCcw className="w-3 h-3" />}
-        Refresh dues
-      </button>
+      {tables.map((t, i) => (
+        <DuesTable key={i} table={t} />
+      ))}
     </div>
   );
 }

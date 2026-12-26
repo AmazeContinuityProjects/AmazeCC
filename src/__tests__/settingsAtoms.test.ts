@@ -31,7 +31,6 @@ describe("settingsAtom storage", () => {
     expect(value.privacyMode).toBe(true);
     expect(value.privacyCategories).toEqual(["cgpa"]);
   });
-
   it("reads a legacy blob over the defaults (migration shim)", () => {
     // A blob from before `decimalValues` (etc.) existed: only the fields the
     // user actually changed are present.

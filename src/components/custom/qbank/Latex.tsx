@@ -81,17 +81,27 @@ function splitAtDelimiters(text: string, delimiters: Delimiter[]): Fragment[] {
   return data;
 }
 
+/** Question text comes from uploaded papers, so it is shown as text, never as page code. */
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 /** Renders text + math runs to an HTML string (react-latex-next's path). */
 function renderToHtml(text: string): string {
   return splitAtDelimiters(text, DELIMITERS)
     .map((fragment) => {
-      if (fragment.type === "text") return fragment.data;
+      if (fragment.type === "text") return escapeHtml(fragment.data);
       try {
         return katex.renderToString(fragment.data, { displayMode: fragment.display });
       } catch {
         // strict: false — a TeX error shows the source instead of crashing
         // the question card.
-        return fragment.data;
+        return escapeHtml(fragment.data);
       }
     })
     .join("");

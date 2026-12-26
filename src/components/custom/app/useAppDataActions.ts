@@ -1,5 +1,8 @@
 "use client";
 
+import { getAssetPath } from "@/lib/utils";
+import { rebaseDemoDates } from "@/lib/demoDates";
+
 import { useCallback } from "react";
 import { DEFAULT_SEMESTER_ID } from "@/store";
 import { syncEngine, cancelAllRequests } from "@/lib/sync-engine";
@@ -7,6 +10,7 @@ import { storage, getTypedStorageItem, setTypedStorageItem } from "@/lib/storage
 import { syncPastSemesters } from "@/lib/pastDataSync";
 import { loadActivityTree, saveActivityTree } from "@/lib/activity-tree";
 import { reportError } from "@/lib/error-utils";
+import { AuthError } from "@/lib/sync-engine/errors";
 import { DEMO_OFFICIAL_OD } from "@/lib/officialOd";
 import { pingVtopDirectly } from "@/lib/vtopHealth";
 import { BUILT_IN_MODES, resolveMode, resolveReloadModeId, type SyncMode } from "@/lib/sync-engine/sync-modes";
@@ -79,7 +83,7 @@ export function useAppDataActions({
   const handleLogin = useCallback(
     async (currSemesterID = DEFAULT_SEMESTER_ID, loginIds?: Ids) => {
       if (demoMode || IDs.VtopUsername === "demo") {
-        const demoData = await (await fetch("/data/demoData.json")).json();
+        const demoData = rebaseDemoDates(await (await fetch(getAssetPath("/data/demoData.json"))).json());
         setDemoMode(true);
         storage.demoMode.set(true);
         setIsReloading(true);
@@ -153,6 +157,15 @@ export function useAppDataActions({
         }
 
         const isHosteller = (profileRes as any)?.isHosteller ?? false;
+        // Fill in residency from VTOP when the student has not chosen one, so
+        // hosteller-only (mess) and day-scholar-only (transport) parts show
+        // for the right people without asking.
+        const vtopFlag = (profileRes as any)?.isHosteller;
+        if (typeof vtopFlag === "boolean" && !settings.residentialStatus) {
+          setSettings((prev: any) =>
+            prev.residentialStatus ? prev : { ...prev, residentialStatus: vtopFlag ? "hosteller" : "dayscholar" },
+          );
+        }
 
         const coreData = await syncEngine.sync<any>("core", {
           semesterId: currSemesterID,
@@ -241,6 +254,11 @@ export function useAppDataActions({
         if (isTimeout) {
           reportError(err, { context: "handleLogin", level: "warn" });
           appendSyncLine("Login timed out (server took too long), check your connection and try again", "error");
+        } else if (err instanceof AuthError) {
+          // A rejected captcha or credential is an expected sign-in outcome,
+          // already shown in the sync log and onboarding UI. Do not report it
+          // as an application exception in the browser console or telemetry.
+          appendSyncLine(err.message, "error");
         } else {
           reportError(err, { context: "handleLogin" });
           appendSyncLine(err instanceof Error ? err.message : "Login failed", "error");
@@ -313,7 +331,7 @@ export function useAppDataActions({
         ) ?? BUILT_IN_MODES.find((m) => m.id === "quarterly")!;
 
       if (demoMode) {
-        const demoData = await (await fetch("/data/demoData.json")).json();
+        const demoData = await (await fetch(getAssetPath("/data/demoData.json"))).json();
         setIsReloading(true);
         openSyncSession("Demo environment");
 

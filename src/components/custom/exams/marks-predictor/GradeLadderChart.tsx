@@ -1,8 +1,9 @@
 "use client";
 
+import { GRADE_FILL, GRADE_WASH } from "@/lib/gradeTone";
+
 import { TONE_TEXT } from "@/lib/uiTokens";
-import { GRADE_TINT_CLASS } from "@/lib/gradeColors";
-import { GRADE_BAR, toneForGrade } from "@/lib/gradeHistory";
+import { toneForGrade } from "@/lib/gradeHistory";
 
 /**
  * The single grade-ladder visual.
@@ -14,17 +15,9 @@ import { GRADE_BAR, toneForGrade } from "@/lib/gradeHistory";
  * render the engine's ladder through this, so the two screens cannot disagree
  * about where a band starts again.
  */
-const GRADE_TINT: Record<string, string> = {
-  S: GRADE_TINT_CLASS.S,
-  A: GRADE_TINT_CLASS.A,
-  B: GRADE_TINT_CLASS.B,
-  C: GRADE_TINT_CLASS.C,
-  D: GRADE_TINT_CLASS.D,
-  E: GRADE_TINT_CLASS.E,
-  F: GRADE_TINT_CLASS.F,
-  N: "bg-zinc-500/10",
-  P: "bg-violet-500/15",
-};
+// Shared with every grade badge (lib/gradeTone).
+const GRADE_BAR = GRADE_FILL;
+const GRADE_TINT = GRADE_WASH;
 
 export interface LadderBand {
   grade: string;
@@ -57,10 +50,10 @@ export default function GradeLadderChart({
             title={`Grade ${b.grade} · ${b.range}`}
             style={{ flexGrow: Math.max(b.width, 1.5), flexBasis: 0, flexShrink: 1 }}
             className={`min-w-0 flex items-center justify-center rounded-lg ${
-              GRADE_TINT[b.grade] ?? "bg-zinc-500/10"
-            } ${standingGrade === b.grade && !dimmed ? "ring-2 ring-inset ring-indigo-500" : ""}`}
+              GRADE_TINT[b.grade] ?? "bg-surface-secondary"
+            } ${standingGrade === b.grade && !dimmed ? "ring-2 ring-inset ring-border-ink" : ""}`}
           >
-            <span className={`text-xs font-black font-outfit ${TONE_TEXT[toneForGrade(b.grade)]}`}>{b.grade}</span>
+            <span className={`text-xs font-bold font-outfit ${TONE_TEXT[toneForGrade(b.grade)]}`}>{b.grade}</span>
           </div>
         ))}
       </div>
@@ -68,7 +61,7 @@ export default function GradeLadderChart({
       <div className="mt-2.5 flex flex-wrap gap-x-3.5 gap-y-1">
         {bands.map((b) => (
           <span key={b.grade} className="inline-flex items-center gap-1.5 text-xs font-bold text-text-muted">
-            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${GRADE_BAR[b.grade] ?? "bg-zinc-400"}`} />
+            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${GRADE_BAR[b.grade] ?? "bg-border-muted"}`} />
             {b.grade} {b.range}
           </span>
         ))}

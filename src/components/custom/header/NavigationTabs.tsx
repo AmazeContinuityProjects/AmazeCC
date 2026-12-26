@@ -1,7 +1,25 @@
 "use client";
 
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { useAtomValue } from "jotai";
+import { formatPercent } from "@/lib/percent";
+import { takeResyncRequest } from "@/lib/storageRepair";
+import { totalCreditsEarned } from "@/lib/credits";
+
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import BrandLogo from "../shared/BrandLogo";
+import SidebarThemeSwitch from "../theme/SidebarThemeSwitch";
+import { TOGGLE_SIDEBAR_EVENT, isMacPlatform } from "@/lib/shortcuts";
+import { useAtomValue, useSetAtom } from "jotai";
+import { feedbackModalCategoryAtom, isFeedbackModalOpenAtom } from "@/store/uiAtoms";
 import { unifiedIdentityAtom, unifiedAcademicsAtom, DEFAULT_SEMESTER_ID } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
 import OptionPicker from "../shared/primitives/OptionPicker";
@@ -9,14 +27,18 @@ import AppLibraryPortal from "./AppLibraryPortal";
 
 import { getAssetPath } from "@/lib/utils";
 import { formatSemesterName } from "@/lib/formatSemesterName";
+import { privacyCategories, togglePrivacyCategory } from "@/lib/privacyMode";
 
 import { createTapTracker, getSectionRootTab, hasSectionHome, sectionHomeFor } from "@/lib/sectionHome";
 import { useOverlayBack } from "@/lib/overlayStack";
 import { animateThemeCircularExpansion } from "../ThemeToggle";
 import {
   BookOpen,
+  ExternalLink,
+  PanelLeftClose,
+  PanelLeftOpen,
+  RefreshCcw,
   Building,
-  CalendarCheck,
   ChevronRight,
   Command,
   CreditCard,
@@ -24,12 +46,9 @@ import {
   Home,
   Library,
   LayoutGrid,
-  Menu,
-  RefreshCcw,
   Settings,
   User,
   Wrench,
-  WifiOff,
   Calendar,
   Key,
   ArrowLeft,
@@ -46,8 +65,8 @@ import {
   UsersRound,
   UserSearch,
   ScanLine,
+  Bug,
   type LucideIcon,
-  AlertTriangle,
 } from "lucide-react";
 import { AnimatePresence, m } from "framer-motion";
 import {
@@ -60,8 +79,6 @@ import {
   SidebarGroupLabel,
   SidebarItem,
   SidebarProfile,
-  SidebarThemeControl,
-  SidebarExpandButton,
 } from "@amazecontinuityprojects/amazeui";
 import { useSyncTrigger } from "../shared/useSyncTrigger";
 import config from "../../../../config.json";
@@ -82,6 +99,8 @@ type NavItem = {
   isActive: boolean;
   onSelect: () => void;
   isExpandable?: boolean;
+  /** Opens a separate page in a new tab (e.g. the FFCS planner). */
+  isExternal?: boolean;
 };
 
 type Group = {
@@ -101,53 +120,135 @@ type MobileNavItem = {
   onClick: () => void;
 };
 
+/** Short names for /?tab= deep links (manifest shortcuts use these). */
+const TAB_ALIASES: Record<string, string> = {
+  timetable: "calendar",
+  attendance: "calendar",
+  // The Calendar page's id before Attendance was split into its own pages;
+  // reminders already set on a phone still open it.
+  "attendance-calendar": "calendar",
+  od: "tool-od-hours",
+  circulars: "attendance-circulars",
+  courses: "academics-courses",
+  marks: "academics-courses",
+  grades: "academics-grades",
+  exams: "academics-schedule",
+  tasks: "tools-tasks",
+  // Old or guessable links that have no entry of their own.
+  settings: "profile",
+  credentials: "profile",
+  // "predictor" means grades everywhere since the rename (owner).
+  predictor: "tools-marks-predictor",
+  "grade-predictor": "tools-marks-predictor",
+  "marks-predictor": "tools-marks-predictor",
+  "skip-plan": "tools-attendance-predictor",
+  curriculum: "academics-curriculum",
+  cgpa: "academics-curriculum",
+  faculty: "faculty-schedule",
+  qbank: "tools-qbank",
+  "question-bank": "tools-qbank",
+  classmates: "friend-finder",
+  "free-classrooms": "free-class",
+  focus: "tools-tasks",
+};
+
+/**
+ * The registry entry a link names: `?tab=academics&sub=curriculum`,
+ * `?tab=academics-curriculum` or a friendly alias. Exported for tests.
+ */
+export function resolveDeepLink(tab: string | null, sub: string | null, ids: readonly string[]): string | null {
+  const has = (id: string) => ids.includes(id);
+  const pick = (raw: string) => (has(raw) ? raw : TAB_ALIASES[raw] && has(TAB_ALIASES[raw]) ? TAB_ALIASES[raw] : null);
+  if (tab && sub) {
+    const parent = TAB_ALIASES[tab] && !has(tab) ? TAB_ALIASES[tab].split("-")[0] : tab;
+    const found =
+      pick(`${parent}-${sub}`) ??
+      pick(`${tab}-${sub}`) ??
+      pick(sub) ??
+      (parent === "tools" ? pick(`tool-${sub}`) : null);
+    if (found) return found;
+  }
+  if (sub && !tab) return pick(sub);
+  return tab ? pick(tab) : null;
+}
+
 /** Pins beyond this stay reachable in the App Library, not on the narrow rail. */
 const MAX_VISIBLE_RAIL_PINS = 3;
 
 const MobileBottomNav = memo(function MobileBottomNav({
   items,
   onItemTap,
+  onSwipeUp,
 }: {
   items: MobileNavItem[];
   onItemTap: (item: MobileNavItem) => void;
+  /** Swipe up on the bar opens Modules (owner), like a phone's app drawer. */
+  onSwipeUp?: () => void;
 }) {
+  const start = useRef<{ x: number; y: number } | null>(null);
   return (
-    <div className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[380px] z-40 bg-white/95 dark:bg-zinc-950/95 border border-zinc-200/60 dark:border-zinc-800/80 rounded-[24px] p-1.5 shadow-2xl flex items-center justify-around mobile-bottom-nav-bar">
+    <nav
+      aria-label="Main"
+      onTouchStart={(e) => {
+        const t = e.touches[0];
+        start.current = t ? { x: t.clientX, y: t.clientY } : null;
+      }}
+      onTouchEnd={(e) => {
+        const s0 = start.current;
+        start.current = null;
+        const t = e.changedTouches[0];
+        if (!s0 || !t || !onSwipeUp) return;
+        const dy = t.clientY - s0.y;
+        const dx = t.clientX - s0.x;
+        // Up at least 40px and mostly vertical; a tap or a sideways drag is not a swipe.
+        if (dy < -40 && Math.abs(dx) < Math.abs(dy) * 0.75) onSwipeUp();
+      }}
+      className="brand-sidebar md:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-[359px]:w-[calc(100%-1rem)] max-w-[420px] z-40 border-2 border-border-ink rounded-[14px] p-1 shadow-brutal-sm flex items-stretch justify-around gap-1 max-[359px]:gap-0.5 mobile-bottom-nav-bar"
+    >
       {items.map((item) => (
         <button
           key={item.id}
           type="button"
           onClick={() => onItemTap(item)}
           aria-label={hasSectionHome(item.id) ? `${item.label} — double tap for home` : item.label}
+          aria-current={item.isActive ? "page" : undefined}
           title={item.label}
-          className="flex min-w-0 flex-col items-center justify-center flex-1 gap-0.5 py-1.5 relative select-none cursor-pointer group focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring transition-transform active:scale-95 motion-reduce:transition-none"
+          className={`flex min-w-0 flex-1 min-h-11 flex-col items-center justify-center gap-0.5 rounded-[10px] border-2 px-1 max-[429px]:px-0 py-0.5 select-none cursor-pointer transition-colors motion-reduce:transition-none ${
+            item.isActive
+              ? "bg-highlight text-highlight-foreground border-border-ink shadow-brutal-sm"
+              : "border-transparent text-cream hover:bg-surface-hover"
+          }`}
         >
-          {item.isActive && <div className="absolute inset-1 rounded-2xl bg-info-surface/90 dark:bg-info/10 z-0" />}
-          <div className="relative z-10 flex w-full min-w-0 flex-col items-center justify-center gap-0.5">
-            <div
-              className={`p-1 transition-[color,transform] duration-200 ${
-                item.isActive
-                  ? "scale-[1.1] text-info"
-                  : "text-zinc-400 dark:text-zinc-500 group-hover:text-zinc-600 dark:group-hover:text-zinc-300"
-              }`}
-            >
-              {item.icon}
-            </div>
-            <span
-              className={`w-full truncate text-center text-xs font-bold leading-4 ${
-                item.isActive ? "text-info" : "text-zinc-400 dark:text-zinc-500"
-              }`}
-            >
-              {item.shortLabel}
+          <span
+            className={`flex items-center justify-center [&_svg]:stroke-[2.2] ${
+              item.id === "home" || item.id === "modules" ? "[&_svg]:!h-6 [&_svg]:!w-6" : "[&_svg]:!h-7 [&_svg]:!w-7"
+            }`}
+            aria-hidden
+          >
+            {item.icon}
+          </span>
+          {/* Team review: only Home and More are named; pinned tabs are icons
+              (their names were cut to "Acade…", "Free Cl…"). The aria-label
+              above still names each one. */}
+          {item.id === "home" || item.id === "modules" ? (
+            <span className="font-label text-xs font-bold leading-none truncate max-w-full max-[429px]:tracking-normal">
+              {item.label}
             </span>
-          </div>
+          ) : null}
         </button>
       ))}
-    </div>
+    </nav>
   );
 });
 
-const navButtonBase = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/40";
+const navButtonBase = "";
+
+/** Brand overrides for AmazeUI's SidebarItem / SidebarGroupLabel (twMerge wins). */
+// Shorter rows on laptop-height screens, so more pages show without scrolling.
+const SIDEBAR_ITEM_BRAND =
+  "min-h-11 [@media(max-height:860px)]:min-h-9 [@media(max-height:860px)]:py-1 rounded-[10px] text-text-primary [&>div:first-child]:text-text-muted [&[data-active=true]>div:first-child]:text-highlight-foreground [&>div:first-child:empty]:hidden data-[active=true]:border-2 data-[active=true]:border-border-ink data-[active=true]:bg-highlight data-[active=true]:text-highlight-foreground data-[active=true]:shadow-brutal-sm [&[data-active=true]_svg]:text-highlight-foreground hover:bg-surface-hover";
+const SIDEBAR_GROUP_LABEL_BRAND =
+  "[@media(max-height:860px)]:mt-1 [@media(max-height:860px)]:mb-0 font-mono text-xs font-semibold tracking-[0.06em] text-text-muted";
 
 function NavigationTabs({
   activeTab,
@@ -204,6 +305,7 @@ function NavigationTabs({
   const sidebarRef = useRef<HTMLDivElement>(null);
   const flyoutRef = useRef<HTMLDivElement | null>(null);
   const [isSpinning, setIsSpinning] = useState(false);
+  const [isThemeExpanded, setIsThemeExpanded] = useState(false);
   const [currentIcon, setCurrentIcon] = useState(getAssetPath("/logo.png"));
   const [profileData, setProfileData] = useState<any>(null);
 
@@ -243,23 +345,53 @@ function NavigationTabs({
   // A first-use hint makes the section-home gesture discoverable without
   // changing the gesture itself (and without a permanent label on every rail
   // item). Dismiss once; the preference survives reloads.
+  // Critique: the tip covered content on every screen from first launch.
+  // Now it appears once, right after the first tab switch (when the gesture
+  // means something), and hides itself after 6 seconds.
   const [showDoubleTapHint, setShowDoubleTapHint] = useState(false);
+  const hintPendingRef = useRef(false);
+  const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     try {
-      setShowDoubleTapHint(localStorage.getItem("amaze_double_tap_hint_seen") !== "true");
+      hintPendingRef.current = localStorage.getItem("amaze_double_tap_hint_seen") !== "true";
     } catch {
-      setShowDoubleTapHint(true);
+      hintPendingRef.current = false;
     }
+    return () => {
+      if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
+    };
   }, []);
   const dismissDoubleTapHint = useCallback(() => {
     setShowDoubleTapHint(false);
+    if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
+  }, []);
+  const maybeShowDoubleTapHint = useCallback(() => {
+    if (!hintPendingRef.current) return;
+    hintPendingRef.current = false;
     try {
       localStorage.setItem("amaze_double_tap_hint_seen", "true");
     } catch {}
+    setShowDoubleTapHint(true);
+    hintTimerRef.current = setTimeout(() => setShowDoubleTapHint(false), 6000);
   }, []);
 
-  // Expanded mode depends on settings
-  const isExpandedMode = !settings.isSidebarCollapsed;
+  // Tablets (md up to lg, 768-1023px) get the icon rail by default so the
+  // content keeps its width; opening it there is temporary and overlays the
+  // content instead of being saved. From lg up the saved preference rules.
+  const [isTabletViewport, setIsTabletViewport] = useState(false);
+  const [tabletExpanded, setTabletExpanded] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(min-width: 768px) and (max-width: 1023.98px)");
+    const sync = () => {
+      setIsTabletViewport(mq.matches);
+      if (!mq.matches) setTabletExpanded(false);
+    };
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  const isExpandedMode = isTabletViewport ? tabletExpanded : !settings.isSidebarCollapsed;
   const isOpen = isExpandedMode;
 
   // Command palette logic
@@ -286,8 +418,6 @@ function NavigationTabs({
       window.removeEventListener("app-icon-changed", updateIcon);
     };
   }, []);
-
-  // No swipe-up gesture — App Library is opened only via the Modules button
 
   // Keep the matching drill-in panel open for section-level destinations.
   useEffect(() => {
@@ -339,19 +469,20 @@ function NavigationTabs({
     ODhoursData && ODhoursData.length > 0 && ODhoursData[0].courses
       ? ODhoursData.reduce((sum: number, day: any) => sum + day.total, 0)
       : 0;
-  const credits = marksData?.cgpa
-    ? Number(marksData.cgpa.creditsEarned) + Number(marksData.cgpa.nonGradedRequirement || 0)
-    : unifiedAcademics.cgpa || "-";
+  const credits = marksData?.cgpa ? (totalCreditsEarned(marksData.cgpa) ?? 0) : unifiedAcademics.cgpa || "-";
+  const formatAttendancePercentage = (value: unknown) => {
+    const numeric = Number(value);
+    if (value == null || value === "" || !Number.isFinite(numeric) || numeric < 0) return undefined;
+    return `${formatPercent(numeric, settings.decimalValues)}%`;
+  };
   const normalizedOverallAttendance =
     settings.attendancePercentageOrString === "percentage"
-      ? unifiedAcademics.overallAttendancePercentage > 0
-        ? `${unifiedAcademics.overallAttendancePercentage}%`
-        : undefined
+      ? formatAttendancePercentage(unifiedAcademics.overallAttendancePercentage)
       : unifiedAcademics.overallAttendanceFormatted;
   const attendanceValue =
-    (attendancePercentage?.[settings.attendancePercentageOrString]
-      ? `${attendancePercentage[settings.attendancePercentageOrString]}${settings.attendancePercentageOrString === "percentage" ? "%" : ""}`
-      : normalizedOverallAttendance) || "-";
+    settings.attendancePercentageOrString === "percentage"
+      ? formatAttendancePercentage(attendancePercentage?.percentage) || normalizedOverallAttendance || "-"
+      : attendancePercentage?.str || normalizedOverallAttendance || "-";
 
   const profileName =
     settings.friendlyName ||
@@ -362,6 +493,7 @@ function NavigationTabs({
     "Student";
   const shouldDisplayGpa = shouldShowGpa(settings);
   const shouldDisplayProfilePhoto = shouldShowProfilePhoto(settings);
+  const hideIdentity = privacyCategories(settings).includes("identity");
   const initials = String(profileName)
     .split(" ")
     .map((part) => part[0])
@@ -371,10 +503,25 @@ function NavigationTabs({
 
   const persistSidebarState = useCallback(
     (nextCollapsed: boolean) => {
+      if (isTabletViewport) {
+        setTabletExpanded(!nextCollapsed);
+        return;
+      }
       setSettings((prev) => ({ ...prev, isSidebarCollapsed: nextCollapsed }));
     },
-    [setSettings],
+    [setSettings, isTabletViewport],
   );
+
+  // Alt/Option+S (lib/shortcuts): collapse/expand the sidebar on wide
+  // screens; on phones, where there is no sidebar, open or close Modules.
+  useEffect(() => {
+    const onToggle = () => {
+      if (window.matchMedia("(min-width: 768px)").matches) persistSidebarState(isOpen);
+      else setIsAppLibraryOpen((v) => !v);
+    };
+    window.addEventListener(TOGGLE_SIDEBAR_EVENT, onToggle);
+    return () => window.removeEventListener(TOGGLE_SIDEBAR_EVENT, onToggle);
+  }, [persistSidebarState, isOpen]);
 
   const handleReloadClick = useCallback(async () => {
     setIsSpinning(true);
@@ -383,6 +530,16 @@ function NavigationTabs({
   }, [handleReloadRequest]);
 
   const { isOffline, triggerSync: handleSyncClick } = useSyncTrigger(handleReloadClick);
+  // After "Reload my data from VTOP" in Settings: one full sync on start.
+  useEffect(() => {
+    if (!takeResyncRequest()) return;
+    const id = window.setTimeout(() => handleSyncClick(), 1200);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // "⌘K" only on Apple devices; Windows and Linux press Ctrl+K.
+  const [shortcutHint, setShortcutHint] = useState("Ctrl K");
+  useEffect(() => setShortcutHint(isMacPlatform() ? "⌘K" : "Ctrl K"), []);
 
   const selectTab = useCallback(
     (tab: string) => {
@@ -392,38 +549,49 @@ function NavigationTabs({
     [setActiveTab],
   );
 
-  const toggleRailPopover = useCallback((groupId: string) => {
+  // The rail popover opens level with the button that opened it (it used to
+  // sit at a fixed top-12, far from buttons lower in the rail; user report),
+  // and is pulled up if it would run past the bottom of the window.
+  const [railPopoverTop, setRailPopoverTop] = useState(48);
+  const toggleRailPopover = useCallback((groupId: string, anchor?: HTMLElement | null) => {
+    if (anchor) {
+      const sidebarTop = sidebarRef.current?.getBoundingClientRect().top ?? 0;
+      setRailPopoverTop(Math.max(8, anchor.getBoundingClientRect().top - sidebarTop - 8));
+    }
     setActiveRailGroup((current) => (current === groupId ? null : groupId));
   }, []);
+  useLayoutEffect(() => {
+    const el = flyoutRef.current;
+    if (!activeRailGroup || !el) return;
+    const sidebarTop = sidebarRef.current?.getBoundingClientRect().top ?? 0;
+    const maxTop = window.innerHeight - sidebarTop - el.offsetHeight - 12;
+    if (railPopoverTop > maxTop) setRailPopoverTop(Math.max(8, maxTop));
+  }, [activeRailGroup, railPopoverTop]);
 
   // Removed old layout items as they are now fully isolated inside AppLibraryPortal
 
   const tabIcons = useMemo<Record<string, { icon: React.ReactNode; label: string }>>(
     () => ({
-      attendance:
-        activeAttendanceSubTab === "calendar"
-          ? { icon: <Calendar className="h-5 w-5 stroke-[2]" />, label: getPinLabel("attendance") }
-          : { icon: <CalendarCheck className="h-5 w-5 stroke-[2]" />, label: getPinLabel("attendance") },
-      academics: { icon: <GraduationCap className="h-5 w-5 stroke-[2]" />, label: getPinLabel("academics") },
-      tools: { icon: <Layers className="h-5 w-5 stroke-[2]" />, label: getPinLabel("tools") },
-      payments: { icon: <CreditCard className="h-5 w-5 stroke-[2]" />, label: getPinLabel("payments") },
-      libraries: { icon: <Library className="h-5 w-5 stroke-[2]" />, label: getPinLabel("libraries") },
-      events: { icon: <Calendar className="h-5 w-5 stroke-[2]" />, label: getPinLabel("events") },
-      clubs: { icon: <LayoutGrid className="h-5 w-5 stroke-[2]" />, label: getPinLabel("clubs") },
-      community: { icon: <Rss className="h-5 w-5 stroke-[2]" />, label: getPinLabel("community") },
-      "free-class": { icon: <DoorOpen className="h-5 w-5 stroke-[2]" />, label: getPinLabel("free-class") },
-      "paper-scanner": { icon: <ScanLine className="h-5 w-5 stroke-[2]" />, label: getPinLabel("paper-scanner") },
-      "faculty-schedule": {
-        icon: <UserSearch className="h-5 w-5 stroke-[2]" />,
-        label: getPinLabel("faculty-schedule"),
-      },
-      "friend-finder": { icon: <UsersRound className="h-5 w-5 stroke-[2]" />, label: getPinLabel("friend-finder") },
-      cabshare: { icon: <CarTaxiFront className="h-5 w-5 stroke-[2]" />, label: getPinLabel("cabshare") },
-      transport: { icon: <Bus className="h-5 w-5 stroke-[2]" />, label: getPinLabel("transport") },
-      more: { icon: <MoreHorizontal className="h-5 w-5 stroke-[2]" />, label: getPinLabel("more") },
-      profile: { icon: <User className="h-5 w-5 stroke-[2]" />, label: getPinLabel("profile") },
-      credentials: { icon: <Key className="h-5 w-5 stroke-[2]" />, label: getPinLabel("credentials") },
-      hostel: { icon: <Home className="h-5 w-5 stroke-[2]" />, label: getPinLabel("hostel") },
+      // Fixed label and icon (critique #22): it used to flip between
+      // "Calendar" and "Attendance" with the sub-page.
+      attendance: { icon: <Calendar className="h-5 w-5 stroke-[2]" />, label: "Calendar" },
+      academics: { icon: <GraduationCap className="h-5 w-5 stroke-[2]" />, label: "Academics" },
+      tools: { icon: <Layers className="h-5 w-5 stroke-[2]" />, label: "Tools" },
+      payments: { icon: <CreditCard className="h-5 w-5 stroke-[2]" />, label: "Payments" },
+      libraries: { icon: <Library className="h-5 w-5 stroke-[2]" />, label: "Libraries" },
+      events: { icon: <Calendar className="h-5 w-5 stroke-[2]" />, label: "Event Hub" },
+      clubs: { icon: <LayoutGrid className="h-5 w-5 stroke-[2]" />, label: "Club Hub" },
+      community: { icon: <Rss className="h-5 w-5 stroke-[2]" />, label: "Announcements" },
+      "free-class": { icon: <DoorOpen className="h-5 w-5 stroke-[2]" />, label: "Free Classrooms" },
+      "paper-scanner": { icon: <ScanLine className="h-5 w-5 stroke-[2]" />, label: "Paper Scanner" },
+      "faculty-schedule": { icon: <UserSearch className="h-5 w-5 stroke-[2]" />, label: "Faculty Schedule" },
+      "friend-finder": { icon: <UsersRound className="h-5 w-5 stroke-[2]" />, label: "Find Classmates" },
+      cabshare: { icon: <CarTaxiFront className="h-5 w-5 stroke-[2]" />, label: "Cab Share" },
+      transport: { icon: <Bus className="h-5 w-5 stroke-[2]" />, label: "Transport" },
+      more: { icon: <MoreHorizontal className="h-5 w-5 stroke-[2]" />, label: "More" },
+      profile: { icon: <User className="h-5 w-5 stroke-[2]" />, label: "Profile" },
+      credentials: { icon: <Key className="h-5 w-5 stroke-[2]" />, label: "Credentials" },
+      hostel: { icon: <Home className="h-5 w-5 stroke-[2]" />, label: "Hostel Hub" },
     }),
     [activeAttendanceSubTab],
   );
@@ -522,7 +690,7 @@ function NavigationTabs({
     rawItems.push({
       id: "modules",
       icon: <Blocks className="h-5 w-5 stroke-[2]" />,
-      label: "Modules",
+      label: "More",
       shortLabel: getRailLabel("modules"),
       isActive: isAppLibraryOpen,
       onClick: () => {
@@ -544,8 +712,27 @@ function NavigationTabs({
     setActiveProfileSubTab,
   ]);
 
-  const sidebarActiveStyles = "bg-sidebar-accent border border-sidebar-border text-info font-semibold";
-  const railActiveStyles = "bg-sidebar-accent text-info border border-sidebar-border shadow-sm";
+  const sidebarActiveStyles =
+    "bg-highlight text-highlight-foreground border-2 border-border-ink font-semibold shadow-brutal-sm";
+  // Rail header buttons (collapsed sidebar): one size and look.
+  const RAIL_BTN =
+    "inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-text-muted transition-colors hover:bg-sidebar-accent hover:text-text-primary cursor-pointer";
+  // Rail nav buttons: icon over a short label, like the phone bottom bar, so
+  // the collapsed sidebar is not a column of unlabelled icons.
+  const RAIL_NAV =
+    "flex w-14 min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-[10px] px-0 py-1.5 transition-colors duration-150";
+  const RAIL_LABEL = "max-w-full truncate text-[12px] font-semibold leading-tight tracking-tight";
+  // The rail is 72px (AmazeUI), about 56px of text: long names get the short
+  // form students already use.
+  const railLabel = (label: string) => ({ Academics: "Acads" })[label as "Academics"] ?? label;
+  const railActiveStyles = "bg-highlight text-highlight-foreground border-2 border-border-ink shadow-brutal-sm";
+
+  const setFeedbackOpen = useSetAtom(isFeedbackModalOpenAtom);
+  const setFeedbackCategory = useSetAtom(feedbackModalCategoryAtom);
+  const openReportProblem = () => {
+    setFeedbackCategory("bug");
+    setFeedbackOpen(true);
+  };
 
   const handleThemeChange = (selectedTheme: string, e?: React.MouseEvent<HTMLElement>) => {
     if (theme === selectedTheme) return;
@@ -603,6 +790,41 @@ function NavigationTabs({
   );
   const registry = useMemo(() => getModuleRegistry(navCtx), [navCtx]);
 
+  // Deep link /?tab=<registry id or alias>: the installed app's home-screen
+  // shortcuts (manifest.json) and notifications open a screen this way.
+  // Before this nothing read `tab`, so the shortcuts all opened Home.
+  // Owner (2026-12-20): links like ?tab=academics&sub=curriculum landed on
+  // the wrong page. `sub` is read too, and the link waits until the screen
+  // it names is available (signed in, registry built) instead of giving up
+  // on the first render.
+  const deepLinkDone = useRef(false);
+  useEffect(() => {
+    if (deepLinkDone.current) return;
+    try {
+      const url = new URL(window.location.href);
+      const tab = url.searchParams.get("tab");
+      const sub = url.searchParams.get("sub");
+      if (!tab && !sub) {
+        deepLinkDone.current = true;
+        return;
+      }
+      const id = resolveDeepLink(
+        tab,
+        sub,
+        registry.map((e) => e.id),
+      );
+      const entry = id ? registry.find((e) => e.id === id) : undefined;
+      if (!entry) return; // not available yet: try again when the registry changes
+      deepLinkDone.current = true;
+      url.searchParams.delete("tab");
+      url.searchParams.delete("sub");
+      window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+      activateEntry(entry, navCtx);
+    } catch {
+      deepLinkDone.current = true;
+    }
+  }, [registry, navCtx]);
+
   const toNavItem = (entry: ModuleEntry): NavItem => {
     let isActive = false;
     const t = entry.target;
@@ -620,12 +842,17 @@ function NavigationTabs({
     } else if (t.kind === "external") {
       isActive = false;
     }
+    // On the collapsed rail a page can appear twice (as a pin and in its
+    // group): highlight only the pin. The open sidebar lists it once.
+    const pinKey = entry.pinId ?? entry.id;
+    if (!isOpen && isActive && entry.pinnable && (settings?.pinnedNavTabs ?? []).includes(pinKey)) isActive = false;
     return {
       id: entry.id,
       label: entry.label,
       icon: entry.icon as any,
       isActive,
       isExpandable: entry.isExpandable,
+      isExternal: entry.target.kind === "external",
       onSelect: () => {
         if (entry.id === "academics") {
           selectTab("academics");
@@ -655,24 +882,34 @@ function NavigationTabs({
     };
   };
 
+  // Home is its own item at the top (like the phone bottom bar), not one
+  // entry inside "Study".
+  const homeItem = useMemo<NavItem | null>(() => {
+    const e = registry.find((x) => x.id === "home" && x.surfaces.sidebar === true);
+    return e ? toNavItem(e) : null;
+  }, [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isOpen]);
+
   const studyItems = useMemo<NavItem[]>(
-    () => registry.filter((e) => e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "study").map(toNavItem),
-    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx],
+    () =>
+      registry
+        .filter((e) => e.id !== "home" && e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "study")
+        .map(toNavItem),
+    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isOpen],
   );
 
   const campusItems = useMemo<NavItem[]>(
     () => registry.filter((e) => e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "campus").map(toNavItem),
-    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx],
+    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isOpen],
   );
 
   const toolsItems = useMemo<NavItem[]>(
     () => registry.filter((e) => e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "tools").map(toNavItem),
-    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx],
+    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isOpen],
   );
 
   const accountItems = useMemo<NavItem[]>(
     () => registry.filter((e) => e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "account").map(toNavItem),
-    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx],
+    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isOpen],
   );
 
   const groups = useMemo<Group[]>(
@@ -685,12 +922,31 @@ function NavigationTabs({
     [studyItems, campusItems, toolsItems, accountItems],
   );
 
+  // TRIAL (user, 2026-11-19): a core-only sidebar. Most students use the
+  // timetable, grades and attendance ~99% of the time, so the sidebar keeps
+  // Home, Pinned, Study and Account; Campus and Tools live in the Modules
+  // sheet ("All modules"). Set to false to bring the full sidebar back.
+  const SIDEBAR_CORE_ONLY = false; // user (2026-11-20): reverted, "redundant and weird"
+  const visibleGroups = SIDEBAR_CORE_ONLY
+    ? groups
+        .filter((g) => g.id === "study" || g.id === "account")
+        // A page already under Pinned is not listed again in its group.
+        .map((g) => ({
+          ...g,
+          items: g.items.filter((it) => {
+            const entry = registry.find((e) => e.id === it.id);
+            return !(entry?.pinnable && (settings?.pinnedNavTabs ?? []).includes(entry.pinId ?? entry.id));
+          }),
+        }))
+        .filter((g) => g.items.length > 0)
+    : groups;
+
   const pinnedItems = useMemo(() => {
     const pinnedTabs = pinnedTabIds;
     const tabData: Record<string, { label: string; icon: any; onSelect: () => void; isActive: boolean }> = {
       attendance: {
         label: "Calendar",
-        icon: CalendarCheck,
+        icon: Calendar,
         isActive:
           activeTab === "calendar" || activeTab === "od" || activeTab === "circulars" || activeTab === "predictor",
         onSelect: () => {
@@ -843,6 +1099,19 @@ function NavigationTabs({
       .map((id: string) => ({ ...tabData[id], id, label: getPinLabel(id) }));
   }, [pinnedTabIds, activeTab, activeProfileSubTab, selectTab, setActiveProfileSubTab, setHostelActiveSubTab]);
 
+  // The open sidebar lists every group, so a pin that is already a row in one
+  // of them would show twice ("Academics" under Pinned and under Study).
+  // Pinned there only carries pins that are not listed below.
+  const listedPinIds = new Set(
+    visibleGroups.flatMap((g) =>
+      g.items.map((it) => {
+        const entry = registry.find((e) => e.id === it.id);
+        return entry?.pinId ?? entry?.id ?? it.id;
+      }),
+    ),
+  );
+  const expandedPinnedItems = pinnedItems.filter((item: { id: string }) => !listedPinIds.has(item.id));
+
   const academicsItems = useMemo(
     () =>
       registry
@@ -941,6 +1210,7 @@ function NavigationTabs({
       const outcome = navTaps.tap(item.id, { wasActive: item.isActive });
       if (outcome.kind === "single") {
         item.onClick();
+        if (!item.isActive && item.id !== "modules" && item.id !== "search") maybeShowDoubleTapHint();
         return;
       }
 
@@ -976,6 +1246,7 @@ function NavigationTabs({
     },
     [
       navTaps,
+      maybeShowDoubleTapHint,
       selectTab,
       setIsAppLibraryOpen,
       openCommandPalette,
@@ -990,25 +1261,42 @@ function NavigationTabs({
     ],
   );
 
+  // Keep the current page's row in view: on short screens it could sit below
+  // the fold with nothing selected in sight.
+  useEffect(() => {
+    if (!isOpen) return;
+    const t = window.setTimeout(() => {
+      sidebarRef.current
+        ?.querySelector<HTMLElement>('[data-sidebar-nav="true"][data-active="true"]')
+        ?.scrollIntoView?.({ block: "nearest" });
+    }, 350);
+    return () => window.clearTimeout(t);
+  }, [isOpen, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab]);
+
   const renderMobileNav = () => {
     return (
       <>
-        {/* Floating pill bottom navigation. z-40, deliberately below every
-            overlay surface: the option-picker portal paints at z-50, sheets at
-            z-55/60. At z-55 this pill floated *above* an open picker — staying
-            bright and tappable under the dim, swallowing outside-taps meant to
-            dismiss, and covering popups that extended into its region. A bottom
-            nav must dim with the page, not hover over modals. */}
-        <MobileBottomNav items={rawNavItems} onItemTap={handleNavItemTap} />
+        {/* Sleek Floating Pill Bottom Navigation Bar (Icon-Only on Mobile).
+            z-40, deliberately below every overlay surface: the option-picker
+            portal paints at z-50, sheets at z-55/60. At z-55 this pill floated
+            *above* an open picker — staying bright and tappable under the dim,
+            swallowing outside-taps meant to dismiss, and covering popups that
+            extended into its region. A bottom nav must dim with the page, not
+            hover over modals. */}
+        <MobileBottomNav
+          items={rawNavItems}
+          onItemTap={handleNavItemTap}
+          onSwipeUp={settings.swipeUpModules !== false ? () => setIsAppLibraryOpen(true) : undefined}
+        />
 
         {showDoubleTapHint && (
-          <div className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+86px)] left-1/2 -translate-x-1/2 w-[calc(100%-3rem)] max-w-[360px] z-30 flex items-start gap-2 rounded-2xl border border-zinc-200 bg-white/95 px-3 py-2 text-sm font-medium text-zinc-600 shadow-2xl dark:border-zinc-800 dark:bg-zinc-950/95 dark:text-zinc-300">
+          <div className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+86px)] left-1/2 -translate-x-1/2 w-[calc(100%-3rem)] max-w-[360px] z-30 flex items-start gap-2 rounded-[14px] border-2 border-border-ink bg-surface px-3 py-2 text-sm font-medium text-text-secondary shadow-brutal-sm">
             <span className="flex-1">Tip: tap the active tab again to go to its home.</span>
             <button
               type="button"
               onClick={dismissDoubleTapHint}
               aria-label="Dismiss navigation tip"
-              className="shrink-0 rounded-md p-0.5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 cursor-pointer"
+              className="relative hit-expand shrink-0 rounded-[6px] p-0.5 text-text-muted hover:text-text-primary cursor-pointer"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -1021,7 +1309,7 @@ function NavigationTabs({
           <div
             role="status"
             aria-live="polite"
-            className="fixed top-[calc(env(safe-area-inset-top,0px)+12px)] left-1/2 -translate-x-1/2 z-[70] max-w-[calc(100%-2rem)] rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm font-bold text-white shadow-2xl dark:border-zinc-200 dark:bg-zinc-100 dark:text-zinc-900"
+            className="fixed top-[calc(env(safe-area-inset-top,0px)+12px)] left-1/2 -translate-x-1/2 z-[70] max-w-[calc(100%-2rem)] rounded-[10px] border-2 border-border-ink bg-obsidian px-4 py-2 font-mono text-sm font-bold text-cream shadow-brutal-sm dark:bg-cream dark:text-obsidian"
           >
             {pinToast}
           </div>
@@ -1060,108 +1348,122 @@ function NavigationTabs({
       <Sidebar
         ref={sidebarRef}
         data-sidebar-root="true"
+        data-privacy-zone="sidebar"
         aria-label="Primary navigation"
+        className="brand-sidebar top-0 left-0 h-[100dvh] rounded-none border-0 border-r-2 border-border-ink shadow-none !duration-200 motion-reduce:!duration-0"
         isOpen={isOpen}
         onOpenChange={(val) => persistSidebarState(!val)}
       >
         {/* Sidebar Header */}
-        <SidebarHeader>
+        <SidebarHeader className="border-b-2 border-border-ink [@media(max-height:860px)]:pb-3 [@media(max-height:860px)]:pt-3">
           {/* Logo & Expand Toggle */}
           <div className={`flex items-center ${isOpen ? "justify-between w-full" : "justify-center w-full"}`}>
-            <div className={`flex items-center min-w-0 ${isOpen ? "gap-2.5" : "justify-center"}`}>
-              <img
-                loading="lazy"
-                decoding="async"
-                src={currentIcon}
-                alt="AmazeCC"
-                className="h-7 w-7 rounded-lg object-contain shadow-xs"
+            <div className={`flex items-center min-w-0 overflow-hidden ${isOpen ? "gap-2.5" : "justify-center"}`}>
+              {/* Lockup when open, mark on the rail; honours the alternate app icon.
+                  sm when open: at md the lockup + "Offline"/"Syncing" + collapse
+                  did not fit in 280px and the status pill covered the CC. */}
+              <BrandLogo
+                variant={isOpen ? "lockup" : "mark"}
+                size={isOpen ? "sm" : "md"}
+                markSrc={currentIcon.includes("fire") ? currentIcon : undefined}
+                wordClassName="text-cream"
+                syncing={isSpinning}
               />
-              {isOpen && (
-                <h2 className="truncate text-sm font-semibold tracking-tight text-sidebar-foreground">AmazeCC</h2>
-              )}
             </div>
             {isOpen && (
-              <div className="flex items-center gap-0.5">
+              <div className="flex shrink-0 items-center gap-0.5">
                 <button
-                  onClick={handleSyncClick}
-                  className={`relative hit-expand group rounded-xl px-2.5 py-1.5 transition-all duration-300 hover:scale-105 flex items-center gap-1.5 text-xs font-bold ${navButtonBase} ${
-                    isOffline
-                      ? "bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-400 border border-amber-500/30"
-                      : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                  }`}
-                  title={isOffline ? "You're offline — tap for details" : "Sync Data from VTOP"}
-                  aria-label={isOffline ? "Offline — tap for details" : "Sync Data from VTOP"}
-                  aria-live="polite"
+                  type="button"
+                  onClick={openReportProblem}
+                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary cursor-pointer"
+                  title="Report a problem (with a screenshot)"
+                  aria-label="Report a problem"
                 >
-                  {isOffline ? (
-                    <WifiOff className="h-3.5 w-3.5 shrink-0" />
-                  ) : (
-                    <RefreshCcw
-                      className={`h-3.5 w-3.5 transition-transform ${isSpinning ? "animate-spin text-indigo-500" : "group-hover:rotate-180 duration-500"}`}
-                    />
-                  )}
-                  <span>{isOffline ? "Offline" : "Sync"}</span>
+                  <Bug className="h-4.5 w-4.5" aria-hidden />
                 </button>
                 <button
-                  onClick={() => persistSidebarState(!settings.isSidebarCollapsed)}
-                  className={`relative group rounded-xl p-1.5 text-sidebar-foreground/ transition-all duration-300 hover:bg-sidebar-accent hover:text-sidebar-foreground hover:scale-105 ${navButtonBase}`}
+                  onClick={() => persistSidebarState(isOpen)}
+                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary cursor-pointer"
                   title="Collapse sidebar"
                   aria-label="Collapse sidebar"
                 >
-                  <Menu className="h-4.5 w-4.5 stroke-[1.9] transition-transform group-hover:scale-110" />
+                  <PanelLeftClose className="h-5 w-5" aria-hidden />
                 </button>
               </div>
             )}
           </div>
 
           {/* Profile Section, Semester summary, & Search */}
-          <AnimatePresence initial={false}>
+          <AnimatePresence initial={false} mode="wait">
             {isOpen ? (
               <m.div
                 key="header-expanded"
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.18 }}
+                transition={{ duration: 0.1 }}
                 className="overflow-hidden space-y-3"
               >
-                {/* Left-aligned clean Semester Summary Card */}
-                <div className="mt-3 rounded-lg border border-sidebar-border bg-sidebar-accent/50 p-2.5 text-sm space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <div className="font-semibold text-sidebar-foreground/75 tracking-wide text-xs uppercase">
-                      Current Semester
-                    </div>
-                    <div role="group" aria-label="Current semester" className="flex max-w-[9rem] shrink-0">
+                {/* Semester picker full width (user: "WINTER 2026-..." was cut
+                    off in a 9rem box), then the stat tiles on other pages. */}
+                <div className="mt-3 space-y-2.5">
+                  {/* The semester and its Sync button share a row; the picker
+                      reads as a semester without a caption. */}
+                  <div className="flex items-stretch gap-2">
+                    <div role="group" aria-label="Current semester" className="flex min-w-0 flex-1">
                       <OptionPicker
                         value={settings.currSemesterID || DEFAULT_SEMESTER_ID}
                         onChange={(val) => {
                           handleReloadRequest(val);
                         }}
-                        options={config.semesterIDs.map((semId: string) => ({
+                        options={[...config.semesterIDs].reverse().map((semId: string) => ({
                           value: semId,
                           label: formatSemesterName(semId),
                         }))}
                         searchable={false}
-                        className="w-full [&>button:first-child]:h-auto [&>button:first-child]:p-0 [&>button:first-child]:rounded-none [&>button:first-child]:border-none [&>button:first-child]:shadow-none [&>button:first-child]:justify-end [&>button:first-child]:text-info [&>button:first-child]:hover:underline [&>button:first-child_span]:text-xs [&>button:first-child_span]:font-semibold [&>button:first-child_span]:text-info [&>button:first-child_svg]:h-3 [&>button:first-child_svg]:w-3"
+                        className="w-full [&>button:first-child]:h-10 [&>button:first-child]:w-full [&>button:first-child]:justify-between [&>button:first-child]:px-3 [&>button:first-child]:rounded-[10px] [&>button:first-child]:border-2 [&>button:first-child]:border-border-ink [&>button:first-child]:bg-surface [&>button:first-child]:shadow-brutal-sm [&>button:first-child_span]:text-sm [&>button:first-child_span]:font-semibold"
                       />
                     </div>
+                    <button
+                      type="button"
+                      onClick={handleSyncClick}
+                      className={`inline-flex min-h-10 w-11 shrink-0 items-center justify-center rounded-[10px] border-2 border-border-ink shadow-brutal-sm brutal-press cursor-pointer ${
+                        isOffline ? "bg-highlight text-highlight-foreground" : "bg-surface text-text-primary"
+                      }`}
+                      title={
+                        isOffline ? "You're offline — tap for details" : isSpinning ? "Syncing…" : "Sync data from VTOP"
+                      }
+                      aria-label={
+                        isOffline ? "Offline — tap for details" : isSpinning ? "Syncing" : "Sync data from VTOP"
+                      }
+                      aria-live="polite"
+                    >
+                      <RefreshCcw className={`h-4.5 w-4.5 ${isSpinning ? "animate-spin" : ""}`} aria-hidden />
+                    </button>
                   </div>
-                  <div className="space-y-1">
+                  {/* Three tiles fit one row; with CGPA shown, four ~52px tiles
+                      overflowed ("CREDITS", "79.1%"), so they go 2 x 2.
+                      Hidden on Home, whose own tiles show the same numbers
+                      (critique #29); useful on every other page. */}
+                  <div
+                    className={`grid gap-1.5 ${shouldDisplayGpa ? "grid-cols-2" : "grid-flow-col auto-cols-fr"} ${
+                      activeTab === "home" ? "hidden" : ""
+                    }`}
+                  >
                     {shouldDisplayGpa && (
                       <button
                         onClick={() => {
-                          setSettings((prev: any) => {
-                            const next = { ...prev, CGPAHidden: !prev.CGPAHidden };
-                            return next;
-                          });
+                          setSettings((prev: any) =>
+                            togglePrivacyCategory(prev, "cgpa", !privacyCategories(prev).includes("cgpa")),
+                          );
                         }}
-                        className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/ hover:text-sidebar-foreground"
+                        className="flex min-w-0 flex-col items-start gap-0.5 overflow-hidden rounded-[8px] bg-surface-secondary px-2 py-1.5 text-left cursor-pointer transition-colors hover:bg-surface-hover"
                         title="Click to show/hide CGPA"
                       >
-                        <span className="text-sidebar-foreground/">CGPA</span>
+                        <span className="font-label text-xs font-semibold text-text-muted">CGPA</span>
                         <span
-                          data-private
-                          className={`font-semibold text-sidebar-foreground transition-all duration-300 ${settings.CGPAHidden ? "blur-[4.5px] select-none" : ""}`}
+                          data-private="cgpa"
+                          className="font-display text-base font-bold leading-none text-text-heading transition-all duration-300"
                         >
                           {marksData?.cgpa?.cgpa || "-"}
                         </span>
@@ -1170,19 +1472,12 @@ function NavigationTabs({
 
                     <button
                       onClick={() => {
-                        setSettings((prev: any) => {
-                          const next = {
-                            ...prev,
-                            attendancePercentageOrString:
-                              prev.attendancePercentageOrString === "percentage" ? "str" : "percentage",
-                          };
-                          return next;
-                        });
+                        selectTab("predictor");
                       }}
-                      className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/ hover:text-sidebar-foreground"
-                      title="Click to toggle attendance format"
+                      className="flex min-w-0 flex-col items-start gap-0.5 overflow-hidden rounded-[8px] bg-surface-secondary px-2 py-1.5 text-left cursor-pointer transition-colors hover:bg-surface-hover"
+                      title="Open attendance predictor"
                     >
-                      <span className="text-sidebar-foreground/">Attendance</span>
+                      <span className="font-label text-xs font-semibold text-text-muted">Attend</span>
                       {(() => {
                         // Colour alone does not say "below target" to everyone,
                         // so a warning icon and a spoken label carry it too.
@@ -1190,12 +1485,16 @@ function NavigationTabs({
                         const below = attendancePercentage?.percentage < target;
                         return (
                           <span
-                            data-private
-                            className={`inline-flex items-center gap-1 font-semibold ${below ? "text-rose-400" : "text-emerald-400"}`}
+                            data-private="attendance"
+                            className={`inline-flex max-w-full items-baseline gap-1 font-display font-bold leading-none tabular-nums ${String(attendanceValue).length > 6 ? "text-[13px]" : "text-base"} ${below ? "text-danger-foreground" : "text-text-heading"}`}
                             title={below ? `Below your ${target}% target` : `At or above your ${target}% target`}
                           >
-                            {below ? <AlertTriangle className="w-3 h-3" aria-hidden="true" /> : null}
                             {attendanceValue}
+                            {below ? (
+                              <span aria-hidden="true" className="font-label text-xs font-semibold">
+                                Low
+                              </span>
+                            ) : null}
                             <span className="sr-only">{below ? `, below your ${target}% target` : `, on track`}</span>
                           </span>
                         );
@@ -1204,11 +1503,14 @@ function NavigationTabs({
 
                     <button
                       onClick={() => setGradesDisplayIsOpen(true)}
-                      className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/ hover:text-sidebar-foreground"
+                      className="flex min-w-0 flex-col items-start gap-0.5 overflow-hidden rounded-[8px] bg-surface-secondary px-2 py-1.5 text-left cursor-pointer transition-colors hover:bg-surface-hover"
                       title="Click to view credits & grades details"
                     >
-                      <span className="text-sidebar-foreground/">Credits</span>
-                      <span data-private className="font-semibold text-sidebar-foreground">
+                      <span className="font-label text-xs font-semibold text-text-muted">Credits</span>
+                      <span
+                        data-private="credits"
+                        className="font-display text-base font-bold leading-none text-text-heading"
+                      >
                         {credits}
                       </span>
                     </button>
@@ -1217,31 +1519,36 @@ function NavigationTabs({
                       onClick={() => {
                         selectTab("od");
                       }}
-                      className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/ hover:text-sidebar-foreground"
+                      className="flex min-w-0 flex-col items-start gap-0.5 overflow-hidden rounded-[8px] bg-surface-secondary px-2 py-1.5 text-left cursor-pointer transition-colors hover:bg-surface-hover"
                       title="Click to view OD tracker details"
                     >
-                      <span className="text-sidebar-foreground/">OD Hours</span>
-                      <span className="font-semibold text-sidebar-foreground">{totalODHours}/40</span>
+                      <span className="font-label text-xs font-semibold text-text-muted">OD hrs</span>
+                      <span className="font-display text-base font-bold leading-none text-text-heading">
+                        {totalODHours}
+                        <span className="font-mono text-xs font-semibold text-text-muted">/40</span>
+                      </span>
                     </button>
                   </div>
                 </div>
 
-                {/* Search Bar Input */}
-                <button
-                  data-sidebar-nav="true"
-                  onClick={openCommandPalette}
-                  onKeyDown={(event) => handleNavKeyDown(event, openCommandPalette)}
-                  className={`group flex w-full items-center gap-2 rounded-xl border border-sidebar-border bg-sidebar-accent/50 px-3 py-2 text-left text-sm text-sidebar-foreground/ transition-all duration-300 hover:bg-sidebar-accent hover:border-sidebar-border hover:shadow-sm hover:scale-[1.02] ${navButtonBase}`}
-                  aria-label="Open command palette"
-                >
-                  <Command className="h-4 w-4 shrink-0 text-sidebar-foreground/ transition-colors group-hover:text-sidebar-foreground/" />
-                  <span className="flex-1 truncate transition-colors group-hover:text-sidebar-foreground/">
-                    Search anything...
-                  </span>
-                  <kbd className="rounded-md bg-sidebar-accent border border-sidebar-border px-1.5 py-0.5 text-xs font-bold text-sidebar-foreground/ shadow-sm transition-colors group-hover:bg-sidebar-accent group-hover:text-sidebar-foreground">
-                    ⌘K
-                  </kbd>
-                </button>
+                {/* Not on Home, which has its own search beside the greeting. */}
+                <div className={`flex items-stretch gap-2 ${activeTab === "home" ? "hidden" : ""}`}>
+                  <button
+                    data-sidebar-nav="true"
+                    onClick={openCommandPalette}
+                    onKeyDown={(event) => handleNavKeyDown(event, openCommandPalette)}
+                    className={`group flex min-w-0 flex-1 min-h-10 items-center gap-2 rounded-[10px] border border-border-muted bg-secondary/25 px-3 py-1.5 text-left text-sm text-text-muted transition-colors hover:bg-surface-secondary ${navButtonBase}`}
+                    aria-label="Open command palette"
+                  >
+                    <Command className="h-4 w-4 shrink-0 text-sidebar-foreground transition-colors group-hover:text-sidebar-foreground" />
+                    <span className="flex-1 truncate transition-colors group-hover:text-sidebar-foreground">
+                      Search
+                    </span>
+                    <kbd className="rounded-[6px] border border-border-muted bg-surface-secondary px-1.5 py-0.5 font-mono text-xs font-semibold text-text-primary">
+                      {shortcutHint}
+                    </kbd>
+                  </button>
+                </div>
               </m.div>
             ) : (
               <m.div
@@ -1249,15 +1556,47 @@ function NavigationTabs({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="mt-3.5 flex flex-col items-center gap-3 w-full"
+                transition={{ duration: 0.1 }}
+                className="mt-3 flex flex-col items-center gap-1 w-full"
               >
-                {/* Search Icon Only */}
+                {/* Same order as the open sidebar: toggle at the top (it used to
+                    jump to the very bottom on the rail), then sync, then search.
+                    One button style for all three. */}
                 <button
-                  onClick={openCommandPalette}
-                  className={`flex h-8 w-8 items-center justify-center rounded-lg text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground transition-colors ${navButtonBase}`}
-                  title="Search anything... (Ctrl+K)"
+                  type="button"
+                  onClick={() => persistSidebarState(isOpen)}
+                  className={RAIL_BTN}
+                  title="Expand sidebar"
+                  aria-label="Expand sidebar"
                 >
-                  <Command className="h-4 w-4" />
+                  <PanelLeftOpen className="h-5 w-5" aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSyncClick}
+                  className={`${RAIL_BTN} ${isOffline ? "!bg-highlight !text-highlight-foreground" : ""}`}
+                  title={isOffline ? "You're offline — tap for details" : "Sync data from VTOP"}
+                  aria-label={isOffline ? "Offline — tap for details" : "Sync data from VTOP"}
+                >
+                  <RefreshCcw className={`h-4.5 w-4.5 ${isSpinning ? "animate-spin" : ""}`} aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  onClick={openCommandPalette}
+                  className={RAIL_BTN}
+                  title="Search anything (Ctrl+K)"
+                  aria-label="Search anything"
+                >
+                  <Command className="h-4.5 w-4.5" aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  onClick={openReportProblem}
+                  className={RAIL_BTN}
+                  title="Report a problem (with a screenshot)"
+                  aria-label="Report a problem"
+                >
+                  <Bug className="h-4.5 w-4.5" aria-hidden />
                 </button>
               </m.div>
             )}
@@ -1266,7 +1605,7 @@ function NavigationTabs({
 
         {/* Navigation Content (Expanded Mode vs Compact Rail) */}
         {isOpen ? (
-          <SidebarContent>
+          <SidebarContent className="[@media(max-height:860px)]:py-2">
             <AnimatePresence mode="wait" initial={false}>
               <m.div
                 key={
@@ -1278,20 +1617,32 @@ function NavigationTabs({
                 transition={{ duration: 0.16, ease: "easeOut" }}
               >
                 {!showAcademicsPanel && !showToolsPanel && !showHostelPanel ? (
-                  <div className="space-y-4">
-                    {pinnedItems.length > 0 && (
+                  <div className="space-y-3">
+                    {homeItem && (
+                      <SidebarItem
+                        icon={<homeItem.icon className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
+                        label={homeItem.label}
+                        isActive={homeItem.isActive}
+                        aria-current={homeItem.isActive ? "page" : undefined}
+                        data-sidebar-nav="true"
+                        className={SIDEBAR_ITEM_BRAND}
+                        onClick={homeItem.onSelect}
+                        onKeyDown={(event) => handleNavKeyDown(event, homeItem.onSelect)}
+                      />
+                    )}
+                    {expandedPinnedItems.length > 0 && (
                       <SidebarGroup>
-                        <SidebarGroupLabel>Pinned</SidebarGroupLabel>
+                        <SidebarGroupLabel className={SIDEBAR_GROUP_LABEL_BRAND}>Pinned</SidebarGroupLabel>
                         <div className="space-y-0.5">
-                          {pinnedItems.map((item) => (
+                          {expandedPinnedItems.map((item) => (
                             <SidebarItem
                               key={item.id}
-                              icon={<item.icon className="h-4 w-4 stroke-[1.9]" aria-hidden="true" />}
+                              icon={<item.icon className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
                               label={item.label}
                               isActive={item.isActive}
                               aria-current={item.isActive ? "page" : undefined}
                               data-sidebar-nav="true"
-                              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info"
+                              className={SIDEBAR_ITEM_BRAND}
                               onClick={item.onSelect}
                               onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
                             />
@@ -1300,22 +1651,30 @@ function NavigationTabs({
                       </SidebarGroup>
                     )}
 
-                    {groups.map((group) => (
+                    {visibleGroups.map((group) => (
                       <SidebarGroup key={group.id}>
-                        <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+                        <SidebarGroupLabel className={SIDEBAR_GROUP_LABEL_BRAND}>{group.label}</SidebarGroupLabel>
                         <div className="space-y-0.5">
                           {group.items.map((item) => (
                             <SidebarItem
                               key={item.id}
-                              icon={<item.icon className="h-4 w-4 stroke-[1.9]" aria-hidden="true" />}
+                              icon={<item.icon className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
                               label={item.label}
                               isActive={item.isActive}
                               aria-current={item.isActive ? "page" : undefined}
                               data-sidebar-nav="true"
-                              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info"
+                              className={SIDEBAR_ITEM_BRAND}
                               rightElement={
-                                item.isExpandable ? <ChevronRight className="h-3.5 w-3.5 shrink-0" /> : undefined
+                                item.isExpandable ? (
+                                  <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                                ) : item.isExternal ? (
+                                  <span className="inline-flex items-center gap-1 rounded-[6px] border-2 border-current px-1 font-mono text-[12px] font-semibold uppercase leading-4 opacity-80">
+                                    New tab
+                                    <ExternalLink className="h-3 w-3" aria-hidden />
+                                  </span>
+                                ) : undefined
                               }
+                              aria-label={item.isExternal ? `${item.label} (opens in a new tab)` : undefined}
                               onClick={item.onSelect}
                               onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
                             />
@@ -1323,6 +1682,17 @@ function NavigationTabs({
                         </div>
                       </SidebarGroup>
                     ))}
+                    {SIDEBAR_CORE_ONLY && (
+                      <SidebarItem
+                        icon={<LayoutGrid className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
+                        label="All modules"
+                        isActive={isAppLibraryOpen}
+                        data-sidebar-nav="true"
+                        className={SIDEBAR_ITEM_BRAND}
+                        onClick={() => setIsAppLibraryOpen(true)}
+                        onKeyDown={(event) => handleNavKeyDown(event, () => setIsAppLibraryOpen(true))}
+                      />
+                    )}
                   </div>
                 ) : showAcademicsPanel ? (
                   <div className="space-y-4">
@@ -1335,17 +1705,17 @@ function NavigationTabs({
                     </button>
 
                     <SidebarGroup>
-                      <SidebarGroupLabel>Academics</SidebarGroupLabel>
+                      <SidebarGroupLabel className={SIDEBAR_GROUP_LABEL_BRAND}>Academics</SidebarGroupLabel>
                       <div className="space-y-0.5">
                         {academicsItems.map((item) => (
                           <SidebarItem
                             key={item.id}
-                            icon={<item.icon className="h-4 w-4 stroke-[1.9]" aria-hidden="true" />}
+                            icon={<item.icon className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
                             label={item.label}
                             isActive={item.isActive}
                             aria-current={item.isActive ? "page" : undefined}
                             data-sidebar-nav="true"
-                            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info"
+                            className={SIDEBAR_ITEM_BRAND}
                             onClick={item.onSelect}
                             onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
                           />
@@ -1364,17 +1734,17 @@ function NavigationTabs({
                     </button>
 
                     <SidebarGroup>
-                      <SidebarGroupLabel>Tools & Utilities</SidebarGroupLabel>
+                      <SidebarGroupLabel className={SIDEBAR_GROUP_LABEL_BRAND}>Tools & Utilities</SidebarGroupLabel>
                       <div className="space-y-0.5">
                         {toolsSubItems.map((item) => (
                           <SidebarItem
                             key={item.id}
-                            icon={<item.icon className="h-4 w-4 stroke-[1.9]" aria-hidden="true" />}
+                            icon={<item.icon className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
                             label={item.label}
                             isActive={item.isActive}
                             aria-current={item.isActive ? "page" : undefined}
                             data-sidebar-nav="true"
-                            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info"
+                            className={SIDEBAR_ITEM_BRAND}
                             onClick={item.onSelect}
                             onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
                           />
@@ -1386,24 +1756,24 @@ function NavigationTabs({
                   <div className="space-y-4">
                     <button
                       onClick={() => setShowHostelPanel(false)}
-                      className="flex items-center gap-2 px-2 py-1 text-sm font-bold text-sidebar-foreground/ hover:text-sidebar-foreground transition-colors"
+                      className="flex items-center gap-2 px-2 py-1 text-xs font-bold text-sidebar-foreground hover:text-sidebar-foreground transition-colors"
                     >
                       <ArrowLeft className="h-3.5 w-3.5" />
                       <span>Back</span>
                     </button>
 
                     <SidebarGroup>
-                      <SidebarGroupLabel>Hostel Hub</SidebarGroupLabel>
+                      <SidebarGroupLabel className={SIDEBAR_GROUP_LABEL_BRAND}>Hostel Hub</SidebarGroupLabel>
                       <div className="space-y-0.5">
                         {hostelSubItems.map((item) => (
                           <SidebarItem
                             key={item.id}
-                            icon={<item.icon className="h-4 w-4 stroke-[1.9]" aria-hidden="true" />}
+                            icon={<item.icon className="h-[18px] w-[18px] stroke-[2.2]" aria-hidden="true" />}
                             label={item.label}
                             isActive={item.isActive}
                             aria-current={item.isActive ? "page" : undefined}
                             data-sidebar-nav="true"
-                            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info"
+                            className={SIDEBAR_ITEM_BRAND}
                             onClick={item.onSelect}
                             onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
                           />
@@ -1421,26 +1791,45 @@ function NavigationTabs({
             {/* Divider */}
             <div className="w-8 border-t border-sidebar-border mb-3" />
 
+            {/* Home first, on its own (same as the open sidebar and the bottom bar). */}
+            {homeItem && (
+              <div className="relative flex justify-center group/rail mb-3">
+                <button
+                  onClick={homeItem.onSelect}
+                  aria-current={homeItem.isActive ? "page" : undefined}
+                  className={`${RAIL_NAV} ${
+                    homeItem.isActive
+                      ? railActiveStyles
+                      : "text-cream hover:bg-sidebar-accent border-2 border-transparent"
+                  } ${navButtonBase}`}
+                  title={homeItem.label}
+                  aria-label={`Open ${homeItem.label}`}
+                >
+                  <homeItem.icon className="h-5 w-5 stroke-[2.2]" aria-hidden />
+                  <span className={RAIL_LABEL}>{railLabel(homeItem.label)}</span>
+                </button>
+              </div>
+            )}
+
             {pinnedItems.length > 0 && (
               <>
-                <nav className="flex flex-col items-center gap-2.5 w-full mb-3" aria-label="Pinned rail shortcuts">
+                <nav className="flex flex-col items-center gap-1 w-full mb-3" aria-label="Pinned rail shortcuts">
                   {pinnedItems.map((item) => {
                     const ItemIcon = item.icon;
                     return (
                       <div key={item.id} className="relative flex justify-center group/rail">
                         <button
                           onClick={item.onSelect}
-                          className={`flex h-10 w-10 items-center justify-center rounded-xl transition-[transform,color,background-color,border-color,box-shadow] duration-200 hover:scale-105 ${
+                          className={`${RAIL_NAV} ${
                             item.isActive
                               ? railActiveStyles
-                              : "text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground border border-transparent"
+                              : "text-cream hover:bg-sidebar-accent border-2 border-transparent"
                           } ${navButtonBase}`}
                           title={item.label}
                           aria-label={`Open ${item.label}`}
                         >
-                          <ItemIcon
-                            className={`h-5 w-5 transition-transform duration-300 ${item.isActive ? "scale-110 text-info" : ""}`}
-                          />
+                          <ItemIcon className="h-5 w-5 stroke-[2.2]" aria-hidden />
+                          <span className={RAIL_LABEL}>{railLabel(item.label)}</span>
                         </button>
                       </div>
                     );
@@ -1452,14 +1841,12 @@ function NavigationTabs({
             )}
 
             {/* Navigation Rail Buttons */}
-            <nav className="flex flex-col items-center gap-2.5 w-full" aria-label="Navigation rail">
-              {groups.map((group) => {
+            <nav className="flex flex-col items-center gap-1 w-full" aria-label="Navigation rail">
+              {visibleGroups.map((group) => {
                 const GroupIcon = group.icon;
                 const isActive =
                   group.id === "study"
-                    ? activeTab === "home" ||
-                      ["calendar", "od", "circulars", "predictor"].includes(activeTab) ||
-                      activeTab === "academics"
+                    ? ["calendar", "od", "circulars", "predictor"].includes(activeTab) || activeTab === "academics" // Home has its own rail button
                     : group.id === "campus"
                       ? [
                           "payments",
@@ -1483,41 +1870,47 @@ function NavigationTabs({
                 return (
                   <div key={group.id} className="relative flex justify-center group/rail">
                     <button
-                      onClick={() => toggleRailPopover(group.id)}
-                      className={`flex h-10 w-10 items-center justify-center rounded-xl transition-[transform,color,background-color,border-color,box-shadow] duration-200 hover:scale-105 ${
-                        isActive
-                          ? railActiveStyles
-                          : "text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground border border-transparent"
+                      onClick={(e) => toggleRailPopover(group.id, e.currentTarget)}
+                      className={`${RAIL_NAV} ${
+                        isActive ? railActiveStyles : "text-cream hover:bg-sidebar-accent border-2 border-transparent"
                       } ${navButtonBase}`}
                       title={group.label}
                       aria-label={`Open ${group.label} menu`}
                       aria-expanded={activeRailGroup === group.id}
                     >
-                      <GroupIcon
-                        className={`h-5 w-5 transition-transform duration-300 ${isActive ? "scale-110 text-info" : ""}`}
-                      />
+                      <GroupIcon className="h-5 w-5 stroke-[2.2]" aria-hidden />
+                      <span className={RAIL_LABEL}>{railLabel(group.label)}</span>
                     </button>
                   </div>
                 );
               })}
+              {SIDEBAR_CORE_ONLY && (
+                <div className="relative flex justify-center group/rail">
+                  <button
+                    onClick={() => setIsAppLibraryOpen(true)}
+                    className={`flex h-11 w-11 items-center justify-center rounded-[10px] transition-colors duration-150 ${
+                      isAppLibraryOpen
+                        ? railActiveStyles
+                        : "text-cream hover:bg-sidebar-accent border-2 border-transparent"
+                    } ${navButtonBase}`}
+                    title="All modules"
+                    aria-label="All modules"
+                  >
+                    <LayoutGrid className="h-5 w-5 stroke-[2.2]" />
+                  </button>
+                </div>
+              )}
             </nav>
           </div>
         )}
 
         {/* Profile, Theme, and Logout Footer */}
-        <SidebarFooter>
-          <AnimatePresence initial={false}>
-            {isOpen ? (
-              <m.div
-                key="footer-expanded"
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.18 }}
-                className="shrink-0 space-y-2.5"
-              >
+        <SidebarFooter className="bg-sidebar border-t-2 border-border-ink [@media(max-height:860px)]:py-2.5">
+          {isOpen ? (
+            <div className="shrink-0 space-y-2.5 [@media(max-height:860px)]:space-y-1.5">
+              <div>
                 <SidebarProfile
-                  name={profileName}
+                  name={hideIdentity ? "Private" : profileName}
                   degree={(
                     unifiedIdentity.programme ||
                     profileData?.program ||
@@ -1525,38 +1918,33 @@ function NavigationTabs({
                     profileData?.batch ||
                     ""
                   ).replace("B.Tech ", "")}
-                  avatarUrl={shouldDisplayProfilePhoto ? unifiedIdentity.photo || profileData?.image : undefined}
-                  initials={initials || "ST"}
+                  avatarUrl={
+                    !hideIdentity && shouldDisplayProfilePhoto ? unifiedIdentity.photo || profileData?.image : undefined
+                  }
+                  initials={hideIdentity ? "--" : initials || "ST"}
                   onLogout={handleLogOutRequest}
                 />
+              </div>
 
-                <div className="h-px bg-sidebar-accent" />
+              <div className="h-px bg-sidebar-accent" />
 
-                <SidebarThemeControl theme={theme} onThemeChange={handleThemeChange} />
-              </m.div>
-            ) : (
-              <m.div
-                key="footer-collapsed"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="flex flex-col items-center gap-3 w-full shrink-0"
-              >
-                {/* Expand Toggle Button */}
-                <SidebarExpandButton onClick={() => persistSidebarState(!settings.isSidebarCollapsed)} />
-
-                {/* Theme Toggler (Compact Icon) */}
-                <SidebarThemeControl theme={theme} onThemeChange={handleThemeChange} />
-
-                {/* Profile Avatar */}
+              <SidebarThemeSwitch theme={theme} onThemeChange={handleThemeChange} />
+            </div>
+          ) : (
+            <div className="flex flex-col items-center gap-3 w-full shrink-0">
+              {/* Same order as the open footer: profile, then theme. */}
+              <div>
                 <SidebarProfile
-                  avatarUrl={shouldDisplayProfilePhoto ? unifiedIdentity.photo || profileData?.image : undefined}
-                  initials={initials || "ST"}
+                  avatarUrl={
+                    !hideIdentity && shouldDisplayProfilePhoto ? unifiedIdentity.photo || profileData?.image : undefined
+                  }
+                  initials={hideIdentity ? "--" : initials || "ST"}
                   onProfileClick={() => selectTab("profile")}
                 />
-              </m.div>
-            )}
-          </AnimatePresence>
+              </div>
+              <SidebarThemeSwitch compact theme={theme} onThemeChange={handleThemeChange} />
+            </div>
+          )}
         </SidebarFooter>
 
         {/* Floating popover beside the compact rail */}
@@ -1568,11 +1956,12 @@ function NavigationTabs({
               animate={{ opacity: 1, scale: 1, x: 0 }}
               exit={{ opacity: 0, scale: 0.95, x: -10 }}
               transition={{ duration: 0.15, ease: "easeOut" }}
-              className="absolute left-[76px] top-12 z-50 w-56 rounded-2xl border border-sidebar-border bg-popover p-2 text-popover-foreground shadow-2xl"
+              style={{ top: railPopoverTop }}
+              className="absolute left-[76px] z-50 w-56 rounded-2xl border border-sidebar-border bg-popover p-2 text-popover-foreground shadow-2xl"
             >
               {activeRailGroup === "account" ? (
                 <div>
-                  <div className="px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-sidebar-foreground/ border-b border-sidebar-border pb-1.5 mb-1.5">
+                  <div className="px-2.5 py-1 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-sidebar-foreground border-b border-sidebar-border pb-1.5 mb-1.5">
                     Account
                   </div>
                   <div className="space-y-1">
@@ -1589,19 +1978,58 @@ function NavigationTabs({
                           className={`group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
                             item.isActive
                               ? sidebarActiveStyles
-                              : "text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                              : "border-2 border-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
                           }`}
                         >
                           <item.icon
-                            className={`h-4 w-4 shrink-0 ${item.isActive ? "text-info" : "text-sidebar-foreground/"}`}
+                            className={`h-4 w-4 shrink-0 ${item.isActive ? "text-current" : "text-sidebar-foreground"}`}
                           />
                           <span className="truncate">{item.label}</span>
                         </button>
                       ))}
 
-                    {/* Theme lives in the sidebar footer in both expanded and
-                        compact modes; the old Wrench-icon copy in this popover
-                        was the second, conflicting control. */}
+                    {/* Theme */}
+                    <div className="space-y-0.5">
+                      <button
+                        onClick={() => setIsThemeExpanded(!isThemeExpanded)}
+                        className={`group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-[color,background-color] duration-150 ${navButtonBase} text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground`}
+                      >
+                        <Wrench className="h-4 w-4 shrink-0 text-sidebar-foreground group-hover:text-sidebar-foreground" />
+                        <span className="truncate flex-1 text-left">Theme</span>
+                        <m.div animate={{ rotate: isThemeExpanded ? 90 : 0 }} transition={{ duration: 0.18 }}>
+                          <ChevronRight className="h-3 w-3 text-sidebar-foreground" />
+                        </m.div>
+                      </button>
+                      <m.div
+                        initial={false}
+                        animate={{ height: isThemeExpanded ? "auto" : 0, opacity: isThemeExpanded ? 1 : 0 }}
+                        transition={{ duration: 0.18, ease: "easeInOut" }}
+                        className="overflow-hidden"
+                      >
+                        <div className="pl-6 space-y-1 py-1">
+                          {(
+                            [
+                              ["light", "Light"],
+                              ["dark", "Dark"],
+                            ] as const
+                          ).map(([value, label]) => (
+                            <button
+                              key={value}
+                              onClick={(e) => handleThemeChange(value, e)}
+                              aria-pressed={theme === value}
+                              className="flex items-center gap-2 w-full text-left text-xs text-sidebar-foreground hover:text-sidebar-foreground py-0.5 transition-colors"
+                            >
+                              <span
+                                className={`flex h-3 w-3 items-center justify-center rounded-full border transition-colors ${theme === value ? "border-info text-info bg-info-surface" : "border-sidebar-border"}`}
+                              >
+                                {theme === value && <span className="h-1 w-1 rounded-full bg-info" />}
+                              </span>
+                              <span className={theme === value ? "text-info font-medium" : ""}>{label}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </m.div>
+                    </div>
 
                     {/* Log out */}
                     <button
@@ -1609,9 +2037,9 @@ function NavigationTabs({
                         handleLogOutRequest();
                         setActiveRailGroup(null);
                       }}
-                      className="group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground mt-1.5 border-t border-sidebar-border pt-1.5"
+                      className="group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-[color,background-color] duration-150 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground mt-1.5 border-t border-sidebar-border pt-1.5"
                     >
-                      <LogOut className="h-4 w-4 shrink-0 text-sidebar-foreground/" />
+                      <LogOut className="h-4 w-4 shrink-0 text-sidebar-foreground" />
                       <span className="truncate">Log out</span>
                     </button>
                   </div>
@@ -1620,7 +2048,7 @@ function NavigationTabs({
                 <div>
                   <button
                     onClick={() => setActiveRailGroup("study")}
-                    className="flex items-center gap-1.5 px-2.5 py-1 text-sm font-bold text-sidebar-foreground/ hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
+                    className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-sidebar-foreground hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
                   >
                     <ArrowLeft className="h-3 w-3" />
                     <span>Back to Study</span>
@@ -1636,14 +2064,14 @@ function NavigationTabs({
                               item.onSelect();
                               setActiveRailGroup(null);
                             }}
-                            className={`group relative flex w-full items-center rounded-lg px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
+                            className={`group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
                               item.isActive
                                 ? sidebarActiveStyles
-                                : "text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                                : "border-2 border-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
                             }`}
                           >
                             <item.icon
-                              className={`h-4 w-4 shrink-0 ${item.isActive ? "text-info" : "text-sidebar-foreground/70"}`}
+                              className={`h-4 w-4 shrink-0 ${item.isActive ? "text-current" : "text-sidebar-foreground/70"}`}
                             />
                             <span className="truncate">{item.label}</span>
                           </button>
@@ -1656,7 +2084,7 @@ function NavigationTabs({
                 <div>
                   <button
                     onClick={() => setActiveRailGroup("campus")}
-                    className="flex items-center gap-1.5 px-2.5 py-1 text-sm font-bold text-sidebar-foreground/ hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
+                    className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-sidebar-foreground hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
                   >
                     <ArrowLeft className="h-3 w-3" />
                     <span>Back to Campus</span>
@@ -1669,14 +2097,14 @@ function NavigationTabs({
                           item.onSelect();
                           setActiveRailGroup(null);
                         }}
-                        className={`group relative flex w-full items-center rounded-lg px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
+                        className={`group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
                           item.isActive
                             ? sidebarActiveStyles
-                            : "text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                            : "border-2 border-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
                         }`}
                       >
                         <item.icon
-                          className={`h-4 w-4 shrink-0 ${item.isActive ? "text-info" : "text-sidebar-foreground/70"}`}
+                          className={`h-4 w-4 shrink-0 ${item.isActive ? "text-current" : "text-sidebar-foreground/70"}`}
                         />
                         <span className="truncate">{item.label}</span>
                       </button>
@@ -1687,7 +2115,7 @@ function NavigationTabs({
                 <div>
                   <button
                     onClick={() => setActiveRailGroup("tools")}
-                    className="flex items-center gap-1.5 px-2.5 py-1 text-sm font-bold text-sidebar-foreground/ hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
+                    className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-sidebar-foreground hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
                   >
                     <ArrowLeft className="h-3 w-3" />
                     <span>Back to Tools</span>
@@ -1700,10 +2128,10 @@ function NavigationTabs({
                           item.onSelect();
                           setActiveRailGroup(null);
                         }}
-                        className={`group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${item.isActive ? sidebarActiveStyles : "text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground"}`}
+                        className={`group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${item.isActive ? sidebarActiveStyles : "border-2 border-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"}`}
                       >
                         <item.icon
-                          className={`h-4 w-4 shrink-0 ${item.isActive ? "text-info" : "text-sidebar-foreground/70"}`}
+                          className={`h-4 w-4 shrink-0 ${item.isActive ? "text-current" : "text-sidebar-foreground/70"}`}
                         />
                         <span className="truncate">{item.label}</span>
                       </button>
@@ -1712,7 +2140,7 @@ function NavigationTabs({
                 </div>
               ) : (
                 <div>
-                  <div className="px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-sidebar-foreground/ border-b border-sidebar-border pb-1.5 mb-1.5">
+                  <div className="px-2.5 py-1 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-sidebar-foreground border-b border-sidebar-border pb-1.5 mb-1.5">
                     {activeRailGroup === "study" && "Study"}
                     {activeRailGroup === "campus" && "Campus"}
                     {activeRailGroup === "tools" && "Tools"}
@@ -1723,7 +2151,7 @@ function NavigationTabs({
                       ?.items.map((item) => {
                         const activeStyles = railActiveStyles;
                         const inactiveStyles =
-                          "border-transparent text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground hover:translate-x-1";
+                          "border-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground hover:translate-x-1";
                         return (
                           <button
                             key={item.id}
@@ -1744,11 +2172,13 @@ function NavigationTabs({
                             }`}
                           >
                             <item.icon
-                              className={`h-4.5 w-4.5 shrink-0 transition-all duration-300 ${item.isActive ? "text-info scale-110" : "text-sidebar-foreground/ group-hover:text-sidebar-foreground"}`}
+                              className={`h-4.5 w-4.5 shrink-0 transition-all duration-300 ${item.isActive ? "text-current" : "text-sidebar-foreground group-hover:text-sidebar-foreground"}`}
                             />
                             <span className="truncate transition-transform duration-300">{item.label}</span>
                             {item.isExpandable && (
-                              <ChevronRight className="h-3.5 w-3.5 ml-auto text-sidebar-foreground/" />
+                              <ChevronRight
+                                className={`h-3.5 w-3.5 ml-auto ${item.isActive ? "text-current" : "text-sidebar-foreground"}`}
+                              />
                             )}
                           </button>
                         );

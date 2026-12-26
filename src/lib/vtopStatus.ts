@@ -39,12 +39,21 @@ export function subscribeVtopState(cb: () => void): () => void {
 }
 
 let inFlight: Promise<VtopState> | null = null;
+let consecutivePingFailures = 0;
 
 /** Ping VTOP now (single-flight) and publish the result. */
 export function checkVtopNow(timeoutMs = 5000): Promise<VtopState> {
   inFlight ??= pingVtopDirectly(timeoutMs)
     .then((up) => {
-      setVtopState(up ? "up" : "down");
+      if (up) {
+        consecutivePingFailures = 0;
+        setVtopState("up");
+      } else {
+        // One browser ping can fail because of filtering or a brief network
+        // wobble. Confirm with a second check before announcing downtime.
+        consecutivePingFailures += 1;
+        if (consecutivePingFailures >= 2) setVtopState("down");
+      }
       return state;
     })
     .finally(() => {

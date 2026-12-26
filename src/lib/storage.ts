@@ -9,6 +9,7 @@ import type { UnifiedCampusServices } from "@/types/campus";
 import type { UnifiedEventsAndNotices } from "@/types/events";
 import type { UnifiedAppSettings } from "@/types/appSettings";
 import { PRIVATE_SIGNIN_KEY } from "./privateSignIn/preference";
+import { APP_LOCK_KEY, LOCKED_ONLY_KEYS, SESSION_MARKER_KEY, VAULT_KEY } from "./credentialVault";
 
 export const KEYS = {
   ATTENDANCE: "attendance",
@@ -502,6 +503,9 @@ export function clearAllData(): void {
       KEYS.FRIENDLY_NAME,
       KEYS.APP_ICON,
       PRIVATE_SIGNIN_KEY,
+      APP_LOCK_KEY,
+      VAULT_KEY,
+      SESSION_MARKER_KEY,
     ]);
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const key = localStorage.key(i);
@@ -509,6 +513,8 @@ export function clearAllData(): void {
         localStorage.removeItem(key);
       }
     }
+    // Not listed above while App lock keeps them in the vault.
+    LOCKED_ONLY_KEYS.forEach((key) => localStorage.removeItem(key));
   } catch {
     /* silently fail */
   }

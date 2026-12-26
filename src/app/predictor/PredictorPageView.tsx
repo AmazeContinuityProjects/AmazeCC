@@ -3,11 +3,11 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { LayoutDashboard, LogIn, LogOut } from "lucide-react";
+import { LogIn } from "lucide-react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { credentialsAtom, demoModeAtom, isLoggedInAtom } from "@/store";
 import ThemeToggle from "@/components/custom/ThemeToggle";
-import { getAssetPath } from "@/lib/utils";
+import BrandLogo from "@/components/custom/shared/BrandLogo";
 import { useOverlayBackBoundary } from "@/lib/overlayStack";
 import { trackScreenView } from "@/lib/posthog";
 import AppHousing from "@/components/custom/app/AppHousing";
@@ -19,7 +19,9 @@ const PredictorLanding = dynamic(() => import("@/components/custom/predictor/Pre
   ssr: false,
   loading: () => (
     <div className="flex min-h-[50vh] items-center justify-center" aria-busy="true">
-      <span className="animate-pulse text-sm text-slate-500 dark:text-gray-400">Loading Grade Prediction…</span>
+      <span className="motion-safe:animate-pulse font-mono text-xs uppercase tracking-[0.06em] text-text-muted">
+        Loading grade prediction…
+      </span>
     </div>
   ),
 });
@@ -28,7 +30,9 @@ const PredictorStudio = dynamic(() => import("@/components/custom/predictor/Pred
   ssr: false,
   loading: () => (
     <div className="flex min-h-[50vh] items-center justify-center" aria-busy="true">
-      <span className="animate-pulse text-sm text-slate-500 dark:text-gray-400">Opening your predictor…</span>
+      <span className="motion-safe:animate-pulse font-mono text-xs uppercase tracking-[0.06em] text-text-muted">
+        Opening your predictor…
+      </span>
     </div>
   ),
 });
@@ -69,79 +73,43 @@ export default function PredictorPageView() {
 
   return (
     <AppHousing route="predictor" semester={PREDICTOR_PUBLIC_SEMESTER.vtopId}>
-      <div className="min-h-[100dvh] w-full max-w-full overflow-x-clip bg-slate-50 text-slate-800 dark:bg-background dark:text-gray-100 flex flex-col font-sans transition-colors duration-300">
+      <div className="min-h-[100dvh] w-full max-w-full overflow-x-clip bg-background text-text-primary flex flex-col">
         {/* Signed in, the predictor's own header is the only chrome (Friend
-            Finder's shape). The marketing nav belongs to the guest landing. */}
+            Finder's shape). The brand bar belongs to the guest landing. */}
         {!isLoggedIn ? (
-          <nav
-            className="w-full bg-white/85 dark:bg-background/85 backdrop-blur-md border-b border-slate-200/80 dark:border-white/[0.08] sticky top-0 z-40 transition-colors"
+          <header
+            className="brand-sidebar sticky top-0 z-40 border-b-3 border-border-ink"
             style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
           >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <Link
-                  href="/"
-                  className="flex items-center gap-2.5 group transition-transform active:scale-95"
-                  title="AmazeCC Home"
+            <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6">
+              <Link href="/" className="flex min-w-0 items-center gap-3" title="AmazeCC home" aria-label="AmazeCC home">
+                <span className="sm:hidden">
+                  <BrandLogo size="md" variant="mark" />
+                </span>
+                <span className="hidden sm:inline-flex">
+                  <BrandLogo size="md" wordClassName="text-cream" />
+                </span>
+                <span className="rounded-[6px] border-2 border-obsidian bg-ochre px-1.5 py-0.5 font-mono text-xs font-bold uppercase tracking-[0.06em] text-obsidian">
+                  Grade prediction
+                </span>
+                <span className="hidden md:inline-flex rounded-[6px] border-2 border-obsidian bg-sage px-1.5 py-0.5 font-mono text-xs font-bold uppercase tracking-[0.06em] text-obsidian">
+                  {PREDICTOR_PUBLIC_SEMESTER.shortLabel}
+                </span>
+              </Link>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => openLoginSyncSession()}
+                  aria-label="Sign in with VTOP"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-[10px] border-2 border-obsidian bg-cream px-3 font-mono text-xs font-bold uppercase tracking-[0.06em] text-obsidian shadow-brutal-sm brutal-press cursor-pointer"
                 >
-                  <img
-                    loading="lazy"
-                    decoding="async"
-                    src={getAssetPath("/favicon/favicon.svg")}
-                    alt="AmazeCC"
-                    className="h-8 w-8 object-contain"
-                  />
-                  <div className="flex items-center gap-2">
-                    <span className="text-base sm:text-xl font-black tracking-tight font-outfit text-zinc-900 dark:text-white">
-                      <span className="hidden sm:inline">AmazeCC </span>
-                      <span className="text-info">Grade Prediction</span>
-                    </span>
-                    <span className="hidden md:inline-flex items-center text-xs font-extrabold uppercase px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-500/20">
-                      {PREDICTOR_PUBLIC_SEMESTER.shortLabel}
-                    </span>
-                  </div>
-                </Link>
-              </div>
-
-              <div className="flex items-center gap-2 sm:gap-3">
-                {isLoggedIn ? (
-                  <>
-                    <Link
-                      href="/"
-                      title="Open AmazeCC"
-                      aria-label="Open AmazeCC"
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-zinc-200 hover:text-info transition-colors p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-slate-200/80 dark:border-zinc-800 shadow-2xs active:scale-95"
-                    >
-                      <LayoutDashboard size={14} className="shrink-0" />
-                      <span className="hidden sm:inline">Open AmazeCC</span>
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      title="Sign out"
-                      aria-label="Sign out"
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-zinc-200 hover:text-red-500 transition-colors p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-slate-200/80 dark:border-zinc-800 shadow-2xs active:scale-95 cursor-pointer"
-                    >
-                      <LogOut size={14} className="shrink-0" />
-                      <span className="hidden sm:inline">Sign out</span>
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => openLoginSyncSession()}
-                    title="Login with VTOP"
-                    aria-label="Login with VTOP"
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-zinc-200 hover:text-info transition-colors p-2 sm:px-3 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-slate-200/80 dark:border-zinc-800 shadow-2xs active:scale-95 cursor-pointer"
-                  >
-                    <LogIn size={14} className="shrink-0" />
-                    <span className="hidden sm:inline">Login with VTOP</span>
-                  </button>
-                )}
+                  <LogIn size={14} aria-hidden />
+                  <span className="hidden sm:inline">Sign in</span>
+                </button>
                 <ThemeToggle />
               </div>
             </div>
-          </nav>
+          </header>
         ) : null}
 
         {isLoggedIn ? (
@@ -152,26 +120,22 @@ export default function PredictorPageView() {
           <PredictorLanding />
         )}
 
-        <footer className="border-t border-slate-200/80 dark:border-white/[0.08] py-6 text-center text-xs text-slate-500 dark:text-gray-500">
-          <div className="max-w-7xl mx-auto px-4 flex flex-wrap items-center justify-between gap-4">
-            <p>© {new Date().getFullYear()} Amaze Continuity Projects. Independent Student Grade Tools.</p>
-            <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-              <Link href="/" className="hover:text-info transition-colors">
-                Home
-              </Link>
-              <Link href="/ffcs" className="hover:text-info transition-colors">
-                FFCS Planner
-              </Link>
-              <Link href="/friend-finder" className="hover:text-info transition-colors">
-                Friend Finder
-              </Link>
-              <Link href="/privacy" className="hover:text-info transition-colors">
-                Privacy
-              </Link>
-              <Link href="/terms" className="hover:text-info transition-colors">
-                Terms
-              </Link>
-            </div>
+        <footer className="border-t-3 border-border-ink bg-surface-secondary">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-6 font-mono text-xs sm:px-6">
+            <p className="text-text-muted">{"AmazeCC grade prediction // a prediction, not an official result"}</p>
+            <nav aria-label="Footer" className="flex flex-wrap gap-4 font-semibold uppercase tracking-[0.06em]">
+              {[
+                ["AmazeCC", "/"],
+                ["FFCS planner", "/ffcs"],
+                ["Friend finder", "/friend-finder"],
+                ["Privacy", "/privacy"],
+                ["Terms", "/terms"],
+              ].map(([label, href]) => (
+                <Link key={href} href={href} className="text-text-primary underline-offset-4 hover:underline">
+                  {label}
+                </Link>
+              ))}
+            </nav>
           </div>
         </footer>
       </div>

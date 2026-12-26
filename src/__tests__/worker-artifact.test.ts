@@ -175,6 +175,7 @@ function runWorker(payload: unknown, timeoutMs = 5000, chunkFile: string = worke
   const replies: Reply[] = [];
 
   const self = {
+    location: "http://localhost/_next/static/chunks/worker-entry.js",
     onmessage: null as ((event: { data: unknown }) => void) | null,
     postMessage: (msg: Reply) => replies.push(msg),
   };

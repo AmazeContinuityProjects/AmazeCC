@@ -6,9 +6,9 @@ import { ShieldCheck } from "lucide-react";
 import BottomSheet from "./BottomSheet";
 import { answerUnicc, isUniccQuestionOpen, subscribeUniccPermission } from "@/lib/uniccPermission";
 
-const BUTTON = "w-full rounded-xl px-4 py-3 text-sm font-bold transition-colors";
-const SECONDARY =
-  "border border-zinc-200 text-zinc-800 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800";
+const BUTTON =
+  "w-full min-h-11 cursor-pointer rounded-[10px] border-2 border-border-ink px-4 py-3 text-sm font-bold shadow-brutal-sm brutal-press";
+const SECONDARY = "bg-surface text-text-primary";
 
 /** Asks before a sync falls back to UniCC. Rendered with the sync sheet, above it. */
 export default function UniccPermissionSheet() {
@@ -24,7 +24,7 @@ export default function UniccPermissionSheet() {
           backdropZIndex={310}
           panelZIndex={320}
         >
-          <div className="space-y-4 text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+          <div className="space-y-4 text-sm leading-relaxed text-text-primary">
             <p>
               Our servers are taking a break. We can still load your data through UniCC, a student project we trust.
             </p>
@@ -35,7 +35,7 @@ export default function UniccPermissionSheet() {
             <div className="space-y-2">
               <button
                 type="button"
-                className={`${BUTTON} bg-indigo-600 text-white hover:bg-indigo-500`}
+                className={`${BUTTON} bg-primary text-primary-foreground`}
                 onClick={() => answerUnicc(true)}
               >
                 Continue
@@ -44,7 +44,7 @@ export default function UniccPermissionSheet() {
                 Not now
               </button>
             </div>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs text-text-muted">
               We&apos;ll remember if you continue. You can change this in Profile.
             </p>
           </div>

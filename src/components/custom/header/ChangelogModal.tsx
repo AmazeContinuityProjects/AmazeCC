@@ -40,22 +40,55 @@ interface CommitTypeConfig {
   iconClass: string;
 }
 
-const NEUTRAL_WELL = "bg-zinc-500/10 border-zinc-500/20 text-info";
-
 const TYPE_CONFIG: Record<string, CommitTypeConfig> = {
-  feat: { icon: Sparkles, label: "Feature", containerClass: NEUTRAL_WELL, iconClass: "stroke-[2.2]" },
-  fix: { icon: Bug, label: "Bug Fix", containerClass: NEUTRAL_WELL, iconClass: "stroke-[2.2]" },
-  refactor: { icon: Code2, label: "Refactor", containerClass: NEUTRAL_WELL, iconClass: "stroke-[2.2]" },
-  perf: { icon: Zap, label: "Performance", containerClass: NEUTRAL_WELL, iconClass: "stroke-[2.2]" },
-  docs: { icon: FileText, label: "Docs", containerClass: NEUTRAL_WELL, iconClass: "stroke-[2.2]" },
-  style: { icon: Palette, label: "Design", containerClass: NEUTRAL_WELL, iconClass: "stroke-[2.2]" },
-  chore: { icon: Wrench, label: "Chore", containerClass: NEUTRAL_WELL, iconClass: "stroke-[2.2]" },
+  feat: {
+    icon: Sparkles,
+    label: "Feature",
+    containerClass: "bg-success-surface border-border-ink text-success-foreground",
+    iconClass: "stroke-[2.2]",
+  },
+  fix: {
+    icon: Bug,
+    label: "Bug Fix",
+    containerClass: "bg-danger-surface border-border-ink text-danger-foreground",
+    iconClass: "stroke-[2.2]",
+  },
+  refactor: {
+    icon: Code2,
+    label: "Refactor",
+    containerClass: "bg-secondary dark:bg-secondary border-border-ink text-secondary-foreground",
+    iconClass: "stroke-[2.2]",
+  },
+  perf: {
+    icon: Zap,
+    label: "Performance",
+    containerClass: "bg-warning-surface border-border-ink text-warning-foreground",
+    iconClass: "stroke-[2.2]",
+  },
+  docs: {
+    icon: FileText,
+    label: "Docs",
+    containerClass: "bg-secondary dark:bg-secondary border-border-ink text-secondary-foreground",
+    iconClass: "stroke-[2.2]",
+  },
+  style: {
+    icon: Palette,
+    label: "Design",
+    containerClass: "bg-secondary dark:bg-secondary border-border-muted text-text-primary dark:text-text-primary",
+    iconClass: "stroke-[2.2]",
+  },
+  chore: {
+    icon: Wrench,
+    label: "Chore",
+    containerClass: "bg-surface-secondary border-border-muted text-text-muted",
+    iconClass: "stroke-[2.2]",
+  },
 };
 
 const DEFAULT_TYPE_CONFIG: CommitTypeConfig = {
   icon: GitCommit,
   label: "Update",
-  containerClass: NEUTRAL_WELL,
+  containerClass: "bg-secondary dark:bg-secondary border-border-ink text-secondary-foreground",
   iconClass: "stroke-[2.2]",
 };
 
@@ -136,7 +169,7 @@ export default function ChangelogModal({ handleClose }: { handleClose: () => voi
           <ListShell>
             {buildInfo.changes.map((change, i) => (
               <div key={i} className="flex items-start gap-2.5 py-2.5 px-4">
-                <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-info shrink-0" />
+                <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
                 <span className="text-xs font-medium leading-relaxed text-text-secondary dark:text-text-muted flex-1 min-w-0">
                   {change}
                 </span>
@@ -146,7 +179,7 @@ export default function ChangelogModal({ handleClose }: { handleClose: () => voi
                     target="_blank"
                     rel="noreferrer"
                     title={`Open commit ${buildInfo.commitHash} on GitHub`}
-                    className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-surface-tertiary dark:bg-surface-secondary px-2 py-1 text-xs font-mono font-bold text-info border border-border-muted hover:border-info/40 transition-colors"
+                    className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-surface-tertiary dark:bg-surface-secondary px-2 py-1 text-xs font-mono font-bold text-primary border border-border-muted hover:border-border-ink transition-colors"
                   >
                     <GitCommit className="h-2.5 w-2.5" />
                     {buildInfo.commitHash}
@@ -187,7 +220,7 @@ export default function ChangelogModal({ handleClose }: { handleClose: () => voi
                     >
                       {/* Modern Tactile Icon Well */}
                       <div
-                        className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center border shrink-0 mt-0.5 transition-transform group-hover:scale-105 ${conf.containerClass}`}
+                        className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center border shrink-0 mt-0.5 transition-transform ${conf.containerClass}`}
                         title={conf.label}
                         aria-label={conf.label}
                       >
@@ -218,7 +251,7 @@ export default function ChangelogModal({ handleClose }: { handleClose: () => voi
                         target="_blank"
                         rel="noreferrer"
                         title={`Open commit ${commit.shortSha} on GitHub`}
-                        className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-surface-tertiary dark:bg-surface-secondary px-2 py-1 text-xs font-mono font-bold text-info border border-border-muted hover:border-info/40 active:scale-95 transition-all"
+                        className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-surface-tertiary dark:bg-surface-secondary px-2 py-1 text-xs font-mono font-bold text-primary border border-border-muted hover:border-border-ink transition-all"
                       >
                         <GitCommit className="h-2.5 w-2.5" />
                         {commit.shortSha}
@@ -231,7 +264,7 @@ export default function ChangelogModal({ handleClose }: { handleClose: () => voi
           ))
         ) : (
           <div className="space-y-6">
-            <div className="rounded-2xl border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-center text-xs font-medium text-amber-600 dark:text-amber-400">
+            <div className="rounded-2xl border border-border-ink bg-warning-surface px-4 py-3 text-center text-xs font-medium text-warning-foreground">
               Offline mode: showing saved version releases
             </div>
             {changelogData.map((release) => (
@@ -244,7 +277,7 @@ export default function ChangelogModal({ handleClose }: { handleClose: () => voi
                 <ListShell>
                   {release.changes.map((change, i) => (
                     <div key={i} className="flex items-start gap-2.5 py-2.5 px-4">
-                      <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-info shrink-0" />
+                      <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
                       <span className="text-xs font-medium leading-relaxed text-text-secondary dark:text-text-muted">
                         {change}
                       </span>

@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo } from "react";
 import ToolsHub from "./ToolsHub";
-import FacultyInfoTab from "../exams/FacultyInfoTab";
+import { useEffect, useMemo, useState } from "react";
+import { useAtom, useSetAtom } from "jotai";
+import { activeTabAtom, predictorStartCourseAtom } from "@/store/uiAtoms";
 import FreeClassroomsTab from "../exams/FreeClassroomsTab";
 import FFCSTimetableTab from "../exams/FFCSTimetableTab";
 import SocialTab from "../social/SocialTab";
@@ -13,6 +14,15 @@ import { buildAttendanceDayCardsMap } from "@/lib/attendanceTimetable";
 import { buildMilestoneDates } from "@/lib/milestoneDates";
 import MarksPredictorTab from "../exams/MarksPredictorTab";
 import TasksTab from "../tasks/TasksTab";
+
+/** Old Faculty Explorer links open the merged Faculty page. */
+function FacultyExplorerRedirect() {
+  const setActiveTab = useSetAtom(activeTabAtom);
+  useEffect(() => {
+    setActiveTab("faculty-schedule");
+  }, [setActiveTab]);
+  return null;
+}
 
 interface ToolsTabProps {
   marksData: any;
@@ -57,6 +67,13 @@ export default function ToolsTab({
   isDayscholarWithBus,
   handleReloadRequest,
 }: ToolsTabProps) {
+  // Opened on one course (exam week's "Marks needed"): read once, then cleared
+  // so the predictor's own back button returns to its list.
+  const [predictorStartRaw, setPredictorStart] = useAtom(predictorStartCourseAtom);
+  const [predictorStart] = useState(predictorStartRaw);
+  useEffect(() => {
+    if (predictorStartRaw) setPredictorStart(null);
+  }, [predictorStartRaw, setPredictorStart]);
   // The predictor's milestone dates and day-card map are the expensive part of
   // that screen; memoise them and keep them out of the eager path.
   const predictorBundle = useMemo(() => {
@@ -90,15 +107,14 @@ export default function ToolsTab({
           />
         )}
 
-        {activeToolsSubTab === "faculty-info" && (
-          <div>
-            <FacultyInfoTab loginToVTOP={loginToVTOP} setActiveSubTab={setActiveToolsSubTab} />
-          </div>
-        )}
+        {/* Faculty Explorer merged into the Faculty page (owner); old links land there. */}
+        {activeToolsSubTab === "faculty-info" && <FacultyExplorerRedirect />}
 
         {activeToolsSubTab === "marks-predictor" && (
           <div>
             <MarksPredictorTab
+              key={predictorStart ?? "list"}
+              initialCourseCode={predictorStart ?? undefined}
               marksData={marksData}
               marksStats={marksStats}
               attendance={attendanceData?.attendance}

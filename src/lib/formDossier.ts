@@ -6,7 +6,8 @@
  * circular chunk dependency). Everything else is re-exported for existing
  * consumers.
  */
-import { renderFormDossierPdf, type PrintDossierParams } from "./formDossier.render";
+import { expandCourseHalves, sameSlotFacultyAlternatives } from "@/lib/ffcsGenerate";
+import { facultyReviewKey, renderFormDossierPdf, type PrintDossierParams } from "./formDossier.render";
 
 export * from "./formDossier.render";
 
@@ -15,14 +16,60 @@ export * from "./formDossier.render";
  * Offloads generation to a Web Worker when available, falling back to inline main-thread rendering.
  */
 export async function createPrintDossierPdf(params: PrintDossierParams): Promise<ArrayBuffer> {
+  let preparedParams = params;
   try {
+    if (typeof window !== "undefined") {
+      const vitfac = await import("@/lib/vitfacService");
+      const vitfacEnabled = vitfac.isVitfacIntegrationEnabled();
+      const faculty = new Map<string, { employeeId?: string; name: string }>();
+      const addFaculty = (entry: { employeeId?: string | null; name?: string | null }) => {
+        const name = entry.name?.trim();
+        if (!name) return;
+        const normalized = { employeeId: entry.employeeId?.trim() || undefined, name };
+        faculty.set(facultyReviewKey(normalized), normalized);
+      };
+
+      for (const course of params.courses) {
+        const names = (course.faculty || "").split(/\s*\/\s*/);
+        const ids = (course.employeeId || "").split(/\s*\/\s*/);
+        names.forEach((name, index) => {
+          addFaculty({ name, employeeId: ids[index] || (ids.length === 1 ? ids[0] : undefined) });
+        });
+      }
+
+      for (const half of expandCourseHalves(params.courses)) {
+        const alternatives = sameSlotFacultyAlternatives(
+          half.code,
+          half.slots,
+          { faculty: half.faculty, employeeId: half.employeeId },
+          params.masterCourses ?? [],
+        );
+        for (const alternative of alternatives) {
+          addFaculty({ employeeId: alternative.ERP_ID, name: alternative.FACULTY });
+        }
+      }
+
+      preparedParams = {
+        ...params,
+        vitfacEnabled,
+        facultyReviews: vitfacEnabled
+          ? [...faculty.values()].flatMap((entry) => {
+              const review = vitfac.getFacultyReview(entry);
+              return review ? [{ ...entry, reviews: review.reviews, wPct: review.wPct, metrics: review.metrics }] : [];
+            })
+          : [],
+      };
+    }
+
     const { buildFormDossierPdfInWorker } = await import("./pdfWorkerBridge");
-    const workerBuffer = await buildFormDossierPdfInWorker(params);
+    const workerBuffer = await buildFormDossierPdfInWorker(preparedParams);
     if (workerBuffer) {
       return workerBuffer;
     }
-  } catch {}
-  return renderFormDossierPdf(params);
+  } catch (error) {
+    console.warn("[FormDossier] Worker setup failed; falling back to inline PDF generation:", error);
+  }
+  return renderFormDossierPdf(preparedParams);
 }
 
 /**

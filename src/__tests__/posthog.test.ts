@@ -19,6 +19,13 @@ import {
 } from "../lib/posthog";
 import { noteOpenedFrom } from "../lib/posthogEvents";
 
+// The app loads PostHog after first paint through a stand-in
+// (lib/posthogClient); here it is the mocked library directly.
+vi.mock("../lib/posthogClient", async () => {
+  const mod: any = await import("posthog-js");
+  return { default: mod.default, loadPostHog: async () => mod.default };
+});
+
 vi.mock("posthog-js", () => {
   const ph = {
     identify: vi.fn(),

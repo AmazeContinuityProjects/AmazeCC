@@ -1,25 +1,8 @@
 "use client";
 import { useState } from "react";
-import {
-  Bus,
-  Check,
-  CheckCircle2,
-  Copy,
-  ExternalLink,
-  MapPin,
-  Navigation,
-  QrCode,
-  X,
-  XCircle,
-} from "lucide-react";
+import { Bus, Check, CheckCircle2, Copy, ExternalLink, MapPin, Navigation, QrCode, X, XCircle } from "lucide-react";
 import { RouteContacts, RouteSection, StopsTimeline, routeTone } from "./routeParts";
-import {
-  EmptyPanel,
-  KeyValue,
-  ListRowText,
-  ListSkeleton,
-  ToneBadge,
-} from "../shared/primitives";
+import { EmptyPanel, KeyValue, ListRowText, ListSkeleton, ToneBadge } from "../shared/primitives";
 import { TILE_CARD, TONE_ICON_TILE } from "@/lib/uiTokens";
 import type { BusRoute, TransportData } from "@/types/transport";
 
@@ -43,11 +26,7 @@ interface TransportRegistrationProps {
  * same request as the registration), so tapping "Track my bus" is a plain
  * `window.open` — no extra function invocation.
  */
-export default function TransportRegistration({
-  data,
-  loading,
-  buses,
-}: TransportRegistrationProps) {
+export default function TransportRegistration({ data, loading, buses }: TransportRegistrationProps) {
   const [showHandoff, setShowHandoff] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -93,19 +72,11 @@ export default function TransportRegistration({
             title={data.name || data.registerNumber || "Transport Registration"}
             titleTooltip={data.name || data.registerNumber}
             titleTag="h3"
-            subtitle={[data.registerNumber, data.programme, data.branch]
-              .filter(Boolean)
-              .join(" · ")}
+            subtitle={[data.registerNumber, data.programme, data.branch].filter(Boolean).join(" · ")}
           />
           <ToneBadge
             tone={paid ? "emerald" : "red"}
-            icon={
-              paid ? (
-                <CheckCircle2 className="h-3 w-3" />
-              ) : (
-                <XCircle className="h-3 w-3" />
-              )
-            }
+            icon={paid ? <CheckCircle2 className="h-3 w-3" /> : <XCircle className="h-3 w-3" />}
           >
             {data.paymentStatus || "Unknown"}
           </ToneBadge>
@@ -117,7 +88,7 @@ export default function TransportRegistration({
         {registeredRoute ? (
           <div className="mt-4 flex items-center gap-3 rounded-2xl border border-border-muted bg-surface-secondary dark:bg-background/50 p-3">
             <span
-              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border font-black text-sm font-outfit ${TONE_ICON_TILE[routeTone(registeredRoute.type)]}`}
+              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border font-bold text-sm font-outfit ${TONE_ICON_TILE[routeTone(registeredRoute.type)]}`}
             >
               {registeredRoute.id}
             </span>
@@ -129,25 +100,18 @@ export default function TransportRegistration({
         ) : (
           <div className="mt-4 flex items-center gap-3 rounded-2xl border border-border-muted bg-surface-secondary dark:bg-background/50 p-3">
             <span
-              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border font-black text-sm font-outfit ${TONE_ICON_TILE.zinc}`}
+              className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border font-bold text-sm font-outfit ${TONE_ICON_TILE.zinc}`}
             >
               ?
             </span>
-            <ListRowText
-              title={data.routeSelected || "Unknown route"}
-              subtitle="Not in the published route list yet"
-            />
+            <ListRowText title={data.routeSelected || "Unknown route"} subtitle="Not in the published route list yet" />
           </div>
         )}
 
         {(data.fpReference || data.routeSelected) && (
           <div className="mt-3 grid grid-cols-2 gap-2.5">
-            {data.fpReference && (
-              <KeyValue label="Payment ref" value={data.fpReference} />
-            )}
-            {data.routeSelected && (
-              <KeyValue label="Route" value={data.routeSelected} />
-            )}
+            {data.fpReference && <KeyValue label="Payment ref" value={data.fpReference} />}
+            {data.routeSelected && <KeyValue label="Route" value={data.routeSelected} />}
           </div>
         )}
 
@@ -156,7 +120,7 @@ export default function TransportRegistration({
             <button
               type="button"
               onClick={handleTrackBus}
-              className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-4 py-3 text-sm font-black text-white transition-colors hover:bg-indigo-700 active:scale-[0.98]"
+              className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground transition-colors hover:brightness-110"
             >
               <Navigation className="h-4 w-4" />
               Track my bus
@@ -164,9 +128,12 @@ export default function TransportRegistration({
           )}
           <button
             type="button"
-            onClick={() => { setCopied(false); setShowHandoff((v) => !v); }}
+            onClick={() => {
+              setCopied(false);
+              setShowHandoff((v) => !v);
+            }}
             aria-expanded={showHandoff}
-            className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl border border-border-strong bg-surface px-4 py-3 text-sm font-black text-text-heading transition-colors hover:bg-surface-secondary dark:hover:bg-surface-hover"
+            className="flex-1 inline-flex items-center justify-center gap-2 rounded-2xl border border-border-strong bg-surface px-4 py-3 text-sm font-bold text-text-heading transition-colors hover:bg-surface-secondary dark:hover:bg-surface-hover"
           >
             <ExternalLink className="h-4 w-4" />
             Open in VTOP
@@ -175,7 +142,10 @@ export default function TransportRegistration({
 
         {/* External handoff: explain, carry the identifiers, copy, return here. */}
         {showHandoff && (
-          <div className="mt-4 space-y-3 rounded-2xl border border-border-muted bg-surface-secondary p-4 text-left" role="status">
+          <div
+            className="mt-4 space-y-3 rounded-2xl border border-border-muted bg-surface-secondary p-4 text-left"
+            role="status"
+          >
             <div className="flex items-start justify-between gap-2">
               <p className="text-sm font-black text-text-heading font-outfit tracking-tight">Opens VTOP</p>
               <button
@@ -188,8 +158,8 @@ export default function TransportRegistration({
               </button>
             </div>
             <p className="text-xs font-medium text-text-secondary">
-              This opens VTOP&apos;s transport registration page in a new tab. Registration and payment are
-              managed there — this view stays here when you come back.
+              This opens VTOP&apos;s transport registration page in a new tab. Registration and payment are managed
+              there — this view stays here when you come back.
             </p>
             <div className="space-y-1.5 text-xs">
               {[
@@ -207,7 +177,7 @@ export default function TransportRegistration({
               href="https://vtopcc.vit.ac.in/vtop/transport/transportRegistration"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-black text-white transition-colors hover:bg-indigo-700"
+              className="inline-flex w-full items-center justify-center gap-2 min-h-11 rounded-[10px] px-4 text-sm border-2 border-border-ink bg-primary font-mono font-bold uppercase tracking-[0.06em] text-primary-foreground shadow-brutal-sm brutal-press"
             >
               Open VTOP transport <ExternalLink className="h-3.5 w-3.5" />
             </a>
@@ -249,14 +219,13 @@ export default function TransportRegistration({
       {data.qrCode && (
         <div className={TILE_CARD}>
           <div className="flex items-center gap-2">
-            <QrCode className="h-4 w-4 text-indigo-500" />
-            <h3 className="text-sm font-black text-text-heading font-outfit tracking-tight">
-              Daily attendance QR
-            </h3>
+            <QrCode className="h-4 w-4 text-primary" />
+            <h3 className="text-sm font-bold text-text-heading font-outfit tracking-tight">Daily attendance QR</h3>
           </div>
           <div className="mt-3 flex justify-center">
-            <div className="rounded-2xl bg-white p-3 border border-border-muted">
-              <img loading="lazy"
+            <div className="rounded-2xl bg-surface p-3 border border-border-muted">
+              <img
+                loading="lazy"
                 src={data.qrCode}
                 alt="Daily attendance QR code"
                 decoding="async"

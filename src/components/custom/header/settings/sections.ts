@@ -1,6 +1,6 @@
 /**
  * Settings: the section list, drill-down titles and small helpers, split out
- * of ProfilePage.tsx so the page file holds only the screen.
+ * of ProfilePage.tsx (2026-11-20) so the page file holds only the screen.
  * ProfilePage re-exports SECTIONS / SectionId / SectionConfig for older
  * imports.
  */
@@ -30,17 +30,9 @@ export interface SectionConfig {
 }
 
 /**
- * Category icons identify a destination, never a status. Every row uses the
- * same neutral well and the single accent; green / amber / red stay reserved
- * for attendance and sync state elsewhere on this page.
- */
-const SECTION_ICON_BG = "bg-zinc-500/10 border-zinc-500/20";
-const SECTION_ICON_COLOR = "text-info";
-
-/**
  * The settings screens: the category hub, then one per section.
  *
- * Module scope so the array is referentially stable - `useSubpageStack` keeps
+ * Module scope so the array is referentially stable — `useSubpageStack` keeps
  * `screens` in a `useMemo`, and a list rebuilt on every render would make the
  * stack's identity churn with it.
  */
@@ -48,8 +40,11 @@ export type SettingsScreen = "hub" | SectionId | "storage";
 
 /**
  * Screens that are a drill-down inside a section rather than a section of their
- * own. They are in the back-stack - so `back()` from one lands on the section it
- * was opened from - but not in the hub list.
+ * own. They are in the back-stack — so `back()` from one lands on the section
+ * it was opened from — but they are not in `SECTIONS`, so the hub does not list
+ * them as categories. `storage` is the only one so far; it used to be a
+ * full-screen overlay with its own header and close button, which meant a
+ * second copy of the chrome and a back stack of exactly one entry.
  */
 export const DRILLDOWNS: Record<Exclude<SettingsScreen, "hub" | SectionId>, { label: string; subtitle: string }> = {
   storage: {
@@ -65,8 +60,8 @@ export const SECTIONS: SectionConfig[] = [
     subtitle: "Your details from VTOP: personal info, proctor, records",
     group: "Account",
     icon: User,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
+    iconBg: "bg-secondary",
+    iconColor: "text-secondary-foreground",
   },
   {
     id: "credentials",
@@ -74,8 +69,8 @@ export const SECTIONS: SectionConfig[] = [
     subtitle: "Your VTOP and Moodle logins, change password",
     group: "Account",
     icon: Key,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
+    iconBg: "bg-warning-surface",
+    iconColor: "text-warning-foreground",
   },
   {
     id: "preferences",
@@ -83,8 +78,8 @@ export const SECTIONS: SectionConfig[] = [
     subtitle: "Theme, sounds, number format, timetable look",
     group: "App",
     icon: Palette,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
+    iconBg: "bg-secondary",
+    iconColor: "text-secondary-foreground",
   },
   {
     id: "home-privacy",
@@ -92,8 +87,8 @@ export const SECTIONS: SectionConfig[] = [
     subtitle: "What Home shows, privacy mode, hiding your CGPA, photo",
     group: "App",
     icon: EyeOff,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
+    iconBg: "bg-secondary",
+    iconColor: "text-secondary-foreground",
   },
   {
     id: "academic",
@@ -101,8 +96,8 @@ export const SECTIONS: SectionConfig[] = [
     subtitle: "Semester, attendance goal, hostel or day scholar, focus timer",
     group: "Study",
     icon: GraduationCap,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
+    iconBg: "bg-secondary",
+    iconColor: "text-secondary-foreground",
   },
   {
     id: "sync",
@@ -110,16 +105,16 @@ export const SECTIONS: SectionConfig[] = [
     subtitle: "When and what AmazeCC pulls from VTOP, data saver",
     group: "Data",
     icon: RefreshCcw,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
+    iconBg: "bg-success-surface",
+    iconColor: "text-success-foreground",
   },
   {
     id: "sync-modes",
     label: "Sync Modes",
     subtitle: "Quick, balanced and full sweeps plus your own custom modes",
     icon: Sliders,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
+    iconBg: "bg-secondary",
+    iconColor: "text-secondary-foreground",
   },
   {
     id: "navigation",
@@ -127,17 +122,17 @@ export const SECTIONS: SectionConfig[] = [
     subtitle: "Bottom bar shortcuts, reminders, install the app",
     group: "App",
     icon: Grid,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
+    iconBg: "bg-secondary",
+    iconColor: "text-secondary-foreground",
   },
   {
     id: "advanced",
     label: "Advanced",
-    subtitle: "Server, backup and restore, data on this device",
+    subtitle: "Server, backup and restore, data on this device, app icon",
     group: "Data",
     icon: Shield,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
+    iconBg: "bg-danger-surface",
+    iconColor: "text-danger-foreground",
   },
   {
     id: "about",
@@ -145,16 +140,18 @@ export const SECTIONS: SectionConfig[] = [
     subtitle: "What's new, the team, campus links",
     group: "Data",
     icon: Info,
-    iconBg: SECTION_ICON_BG,
-    iconColor: SECTION_ICON_COLOR,
+    iconBg: "bg-secondary",
+    iconColor: "text-secondary-foreground",
   },
 ];
 
 /**
  * `"ALL0225-26"` -> `"FALLSEM 25-26"`.
  *
- * The semester picker and the Academic row on the hub both need this, and they
- * must not disagree about what "FALLSEM" means.
+ * The semester picker and the Academic row on the settings hub both need
+ * this, and they must not be allowed to disagree about what "FALLSEM" means.
+ * The id carries the term in its last two digits and the year in the middle, so
+ * a raw id is not a label a human can read at a glance.
  */
 export function semesterLabel(id?: string): string {
   if (!id) return "—";

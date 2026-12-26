@@ -49,13 +49,11 @@ export function SocialMatrixModal({
           contentClassName="space-y-6"
           title="Social Score Breakdown"
           icon={<Users className="w-5 h-5" />}
-          accent="bg-pink-500/10 border-pink-500/20 text-pink-500"
+          accent="bg-secondary border-border-muted text-text-primary"
           closeLabel="Close social breakdown"
         >
           <div>
-            <h4 className="text-balance text-sm font-bold text-muted-foreground uppercase tracking-wider mb-2">
-              How it works
-            </h4>
+            <h4 className="font-label text-sm font-bold text-muted-foreground mb-2">How it works</h4>
             <p className="text-sm text-text-heading/80 leading-relaxed max-w-3xl">
               The Social Score is a percentage indicating how well your timetable aligns with your friends' timetables.
               It awards points for <strong className="text-text-heading">Shared Classes</strong> (+3 per slot),
@@ -114,7 +112,7 @@ export function SocialMatrixModal({
                       <td className="py-3 px-4 text-left font-medium border-r border-border-strong whitespace-nowrap sticky left-0 bg-surface/95 z-10 shadow-[2px_0_5px_-2px_rgba(0,0,0,0.1)]">
                         {mt.name || (mt.id === activeTimetableId ? "Active Timetable" : `Option ${rIdx + 1}`)}
                         {mt.id === activeTimetableId && (
-                          <span className="ml-2 text-[12px] bg-primary/10 text-primary px-1.5 py-0.5 rounded uppercase font-bold tracking-wider">
+                          <span className="ml-2 text-xs bg-primary/10 text-primary px-1.5 py-0.5 rounded uppercase font-bold tracking-wider">
                             Active
                           </span>
                         )}
@@ -129,17 +127,17 @@ export function SocialMatrixModal({
                           let colorClass = "text-muted-foreground";
                           let bgClass = "";
                           if (pct >= 80) {
-                            colorClass = "text-emerald-700 dark:text-emerald-400 font-bold";
-                            bgClass = "bg-emerald-500/10";
+                            colorClass = "text-success-foreground font-bold";
+                            bgClass = "bg-success-surface";
                           } else if (pct >= 60) {
-                            colorClass = "text-yellow-700 dark:text-yellow-400 font-bold";
-                            bgClass = "bg-yellow-500/10";
+                            colorClass = "text-warning-foreground font-bold";
+                            bgClass = "bg-warning-surface";
                           } else if (pct >= 40) {
-                            colorClass = "text-orange-700 dark:text-orange-400 font-medium";
-                            bgClass = "bg-orange-500/10";
+                            colorClass = "text-warning-foreground font-medium";
+                            bgClass = "bg-warning-surface";
                           } else if (pct > 0) {
-                            colorClass = "text-red-700 dark:text-red-400";
-                            bgClass = "bg-red-500/10";
+                            colorClass = "text-danger-foreground";
+                            bgClass = "bg-danger-surface";
                           }
 
                           return (
@@ -151,9 +149,9 @@ export function SocialMatrixModal({
                               className={`py-3 px-4 transition-colors group relative border-r border-border-strong/50 last:border-r-0 ${FOCUS_RING_INSET} ${bgClass}`}
                             >
                               <span className={colorClass}>{pct}%</span>
-                              {/* Tooltip for breakdown — hover on desktop, focus/tap on touch */}
-                              <div className="opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 bg-foreground text-background text-xs p-3 rounded-lg shadow-xl pointer-events-none z-50">
-                                <div className="font-bold border-b border-background/20 pb-2 mb-2 text-center uppercase tracking-wider text-[12px] tabular-nums">
+                              {/* Tooltip for breakdown */}
+                              <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 bg-foreground text-background text-xs p-3 rounded-lg shadow-xl pointer-events-none z-50">
+                                <div className="font-bold border-b border-background/20 pb-2 mb-2 text-center uppercase tracking-wider text-xs">
                                   Score Breakdown
                                 </div>
                                 <div className="flex justify-between items-center mb-1">

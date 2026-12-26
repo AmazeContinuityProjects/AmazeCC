@@ -1,15 +1,13 @@
 "use client";
 
+import WeekView from "@/components/custom/timetable/WeekView";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence } from "framer-motion";
 import { ArrowLeft, CalendarDays, ChevronRight, Search, Users, X, ExternalLink } from "lucide-react";
 
-import { VerticalTimetableGrid } from "../../../../timetable";
 import BottomSheet from "../../../../shared/BottomSheet";
-import { DAYS } from "@/lib/ffcsConstants";
 import {
   facultyGroupToAddedCourses,
-  facultySchedulePeriods,
   findFirstMatchingGroup,
   type FacultyNameGroup,
   type FacultyOffering,
@@ -17,7 +15,6 @@ import {
 import { sameSlotFacultyAlternatives, splitSlots } from "@/lib/ffcsGenerate";
 import type { ParsedCourse } from "@/lib/ffcsTypes";
 import { EmptyPanel, IconButton, ListSkeleton } from "../../../../shared/primitives";
-import { PRIMARY_BUTTON } from "@/lib/uiTokens";
 import { VitfacReviewPill, FacultyAvatar } from "../FacultyAvatar";
 import FacultyReviewSheetHost from "../FacultyReviewSheetHost";
 import { ENABLE_VITFAC_INTEGRATION, useVitfacDirectoryProfile } from "@/lib/vitfacService";
@@ -114,11 +111,23 @@ export function FacultyScheduleModal({
     }
   }, [open, initialFaculty, initialErpId, groups, selectedKey]);
 
-  const periods = useMemo(() => facultySchedulePeriods(), []);
   const selected = groups.find((group) => group.key === selectedKey) ?? null;
+  const openedOnFaculty = Boolean(initialFaculty || initialErpId);
   const selectedEmpId = selected?.erpId || selected?.offerings.find((o) => o.ERP_ID)?.ERP_ID;
   const { profile: directoryProfile } = useVitfacDirectoryProfile(selectedEmpId);
   const courses = useMemo(() => (selected ? facultyGroupToAddedCourses(selected) : []), [selected]);
+  // The week view reads attendance-shaped rows (code, title, "+"-joined slots).
+  const weekCourses = useMemo(
+    () =>
+      courses.map((c) => ({
+        courseCode: c.code,
+        courseTitle: c.title,
+        courseType: c.type,
+        slotName: c.slots.join("+"),
+        slotVenue: c.venue,
+      })),
+    [courses],
+  );
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -154,7 +163,7 @@ export function FacultyScheduleModal({
             sits at z-100 and a z-60 sheet would land behind it.
           */}
           <div className="space-y-4">
-            <div className="p-4 sm:p-5 border border-border-strong rounded-2xl flex items-center justify-between gap-3 bg-surface-secondary/40">
+            <div className="p-3.5 sm:p-5 border border-border-muted rounded-[14px] flex items-center justify-between gap-3 bg-surface-secondary">
               <div className="flex items-center gap-3 min-w-0">
                 {selected ? (
                   <FacultyAvatar
@@ -169,42 +178,41 @@ export function FacultyScheduleModal({
                     tone="blue"
                   />
                 ) : (
-                  <div className="p-2 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-500 shrink-0">
+                  <div className="p-2 rounded-2xl bg-secondary border border-border-ink text-secondary-foreground shrink-0">
                     <CalendarDays className="w-5 h-5" />
                   </div>
                 )}
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-base font-black text-text-heading truncate">
-                      {selected ? `${selected.canonical}'s Schedule` : "Faculty Schedule"}
-                    </h2>
-                    {selected && selectedEmpId && (
-                      <span className="text-[12px] font-mono font-bold px-1.5 py-0.5 rounded-md bg-surface-secondary border border-border-strong text-text-muted shrink-0">
-                        #{selectedEmpId}
-                      </span>
-                    )}
-                    {selected && (
+                  <h2 className="truncate font-display text-base font-bold text-text-heading sm:text-lg">
+                    {selected ? selected.canonical : "Faculty Schedule"}
+                  </h2>
+                  {/* Owner: ID and review stay here (only the list drops them). */}
+                  {selected ? (
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      {selectedEmpId ? (
+                        <span className="rounded-[6px] bg-surface px-1.5 py-0.5 font-mono text-xs font-bold text-text-muted">
+                          #{selectedEmpId}
+                        </span>
+                      ) : null}
                       <VitfacReviewPill
                         employeeId={selectedEmpId}
                         name={selected.canonical}
+                        showEmpty
                         onClick={(e) => {
                           e.stopPropagation();
-                          openFacultyReview({
-                            name: selected.canonical,
-                            employeeId: selected.offerings.find((o) => o.ERP_ID)?.ERP_ID,
-                          });
+                          openFacultyReview({ name: selected.canonical, employeeId: selectedEmpId });
                         }}
                       />
-                    )}
-                  </div>
+                    </div>
+                  ) : null}
                   <p className="text-xs text-muted-foreground truncate">
                     {selected
-                      ? `${selected.offerings.length} class${selected.offerings.length === 1 ? "" : "es"} · tap a slot for day, time & venue`
+                      ? `${selected.offerings.length} class${selected.offerings.length === 1 ? "" : "es"} a week`
                       : "Search every faculty, or pick one to see their week"}
                   </p>
                   {selected &&
                   (directoryProfile?.designation || directoryProfile?.email || directoryProfile?.intercom) ? (
-                    <p className="text-[12px] text-muted-foreground truncate">
+                    <p className="text-xs text-muted-foreground truncate">
                       {directoryProfile?.designation ? `${directoryProfile.designation} · ` : ""}
                       {directoryProfile?.email
                         ? directoryProfile.email
@@ -217,7 +225,7 @@ export function FacultyScheduleModal({
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="ml-1.5 inline-flex items-center gap-0.5 text-blue-500 hover:underline"
+                          className="ml-1.5 inline-flex items-center gap-0.5 text-primary hover:underline"
                         >
                           directory <ExternalLink className="w-3 h-3" />
                         </a>
@@ -233,10 +241,12 @@ export function FacultyScheduleModal({
 
             {selected ? (
               <div className="space-y-5">
+                {/* Opened on one faculty (the Faculty Schedule page): Back
+                    returns to that page, not to this sheet's own list (owner). */}
                 <button
                   type="button"
-                  onClick={() => setSelectedKey(null)}
-                  className="inline-flex items-center gap-2 text-xs font-bold text-muted-foreground hover:text-text-heading transition-colors cursor-pointer"
+                  onClick={() => (openedOnFaculty ? onClose() : setSelectedKey(null))}
+                  className="inline-flex min-h-9 items-center gap-2 text-xs font-bold text-muted-foreground hover:text-text-heading transition-colors cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   Back to faculty list
@@ -244,13 +254,11 @@ export function FacultyScheduleModal({
 
                 {selected.names.length > 1 && (
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[12px] font-bold uppercase tracking-wider text-muted-foreground">
-                      Also listed as
-                    </span>
+                    <span className="font-label text-xs font-bold text-muted-foreground">Also listed as</span>
                     {selected.names.map((name) => (
                       <span
                         key={name}
-                        className="text-[12px] font-bold px-2 py-0.5 rounded-md bg-surface-secondary text-text-heading border border-border-strong"
+                        className="text-xs font-bold px-2 py-0.5 rounded-md bg-surface-secondary text-text-heading border border-border-strong"
                       >
                         {name}
                       </span>
@@ -258,91 +266,61 @@ export function FacultyScheduleModal({
                   </div>
                 )}
 
-                {/*
-              The vertical grid is deliberate: it is the only renderer whose tap
-              opens the slot detail sheet (day, time, course, venue). The sheet
-              portals to <body> at its own z-55/60, which would sit behind this
-              modal's z-300, so the z-index pair is raised to 400.
-            */}
-                <VerticalTimetableGrid
-                  courses={courses}
-                  theoryPeriods={periods.theory}
-                  labPeriods={periods.lab}
-                  days={DAYS}
-                  blockedSlots={new Set()}
-                  selectedGapDetails={null}
-                  backdropZIndex={400}
-                  panelZIndex={400}
-                />
+                {/* One clickable week: classes at their real times, tap for
+                    details (team review: "spatial recognition works better
+                    than a list of timings"; the Day/Week toggle was too full). */}
+                <WeekView attendance={weekCourses} emptyText="No timetabled classes for this faculty this semester." />
 
-                <div className="overflow-x-auto rounded-xl border border-border-strong custom-scrollbar">
-                  <table className="w-full text-left text-sm min-w-[520px]">
-                    <thead>
-                      <tr className="border-b border-border-strong bg-surface-secondary/40">
-                        <th className="py-2.5 px-3 text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                          Course
-                        </th>
-                        <th className="py-2.5 px-3 text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                          Type
-                        </th>
-                        <th className="py-2.5 px-3 text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                          Slot
-                        </th>
-                        <th className="py-2.5 px-3 text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                          Venue
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {selected.offerings.map((offering, index) => {
-                        const slotTokens = splitSlots(offering.SLOT);
-                        const alts = sameSlotFacultyAlternatives(
-                          offering.CODE,
-                          slotTokens,
-                          { faculty: offering.FACULTY, employeeId: offering.ERP_ID },
-                          allMasterCourses,
-                        );
-                        const count = 1 + alts.length;
-                        const countTitle =
-                          count === 1
-                            ? "1 faculty teaching this slot"
-                            : `${count} faculties teaching this slot · Click to view`;
-
-                        return (
-                          <tr
-                            key={`${offering.CODE}-${offering.SLOT}-${index}`}
-                            className="hover:bg-surface-secondary/20 transition-colors"
-                          >
-                            <td className="py-2.5 px-3">
-                              <span className="font-bold text-xs text-text-heading tabular-nums">{offering.CODE}</span>
-                              <span className="block text-xs text-muted-foreground truncate max-w-[220px] tabular-nums">
-                                {offering.TITLE}
-                              </span>
-                            </td>
-                            <td className="py-2.5 px-3 text-xs text-text-heading/80">{offering.TYPE}</td>
-                            <td className="py-2.5 px-3 font-mono text-xs text-text-heading/80 tabular-nums">
-                              <div className="flex items-center gap-1.5 flex-wrap">
-                                <span>{offering.SLOT}</span>
-                                <button
-                                  type="button"
-                                  onClick={() => setSelectedSwapOffering(offering)}
-                                  title={countTitle}
-                                  className="relative hit-expand inline-flex items-center gap-1 text-[12px] font-semibold px-1.5 py-0.5 rounded-md bg-surface-secondary/70 border border-border-strong/70 text-muted-foreground hover:text-amber-500 hover:border-amber-500/40 transition-colors shrink-0 cursor-pointer"
-                                >
-                                  <Users className="w-3.5 h-3.5 text-muted-foreground/60 hover:text-amber-500 shrink-0" />
-                                  <span>{count}</span>
-                                </button>
-                              </div>
-                            </td>
-                            <td className="py-2.5 px-3 text-xs text-text-heading/80">
-                              {offering.ROOM || offering.VENUE || "TBA"}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                {/* Courses taught: a stacked list instead of a wide table, so
+                    nothing scrolls sideways on a phone (owner). */}
+                <section className="space-y-2">
+                  <h3 className="px-1 font-mono text-xs font-semibold uppercase tracking-[0.06em] text-text-muted">
+                    Courses taught
+                  </h3>
+                  <ul className="divide-y divide-border-muted overflow-hidden rounded-[14px] border border-border-muted bg-surface">
+                    {selected.offerings.map((offering, index) => {
+                      const slotTokens = splitSlots(offering.SLOT);
+                      const alts = sameSlotFacultyAlternatives(
+                        offering.CODE,
+                        slotTokens,
+                        { faculty: offering.FACULTY, employeeId: offering.ERP_ID },
+                        allMasterCourses,
+                      );
+                      const count = 1 + alts.length;
+                      const lab = /LA|LO|LAB|P$/i.test(String(offering.TYPE ?? ""));
+                      return (
+                        <li
+                          key={`${offering.CODE}-${offering.SLOT}-${index}`}
+                          className="flex items-center gap-3 px-3.5 py-2.5"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-bold text-text-heading">
+                              {offering.TITLE || offering.CODE}
+                            </p>
+                            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-text-muted">
+                              <span className="font-mono font-bold text-text-primary">{offering.SLOT}</span>
+                              <span>{lab ? "Lab" : "Theory"}</span>
+                              <span>{offering.ROOM || offering.VENUE || "Room TBA"}</span>
+                              <span className="font-mono">{offering.CODE}</span>
+                            </p>
+                          </div>
+                          {count > 1 ? (
+                            <button
+                              type="button"
+                              onClick={() => setSelectedSwapOffering(offering)}
+                              title={`${count} faculty teach this slot`}
+                              aria-label={`${count} faculty teach ${offering.CODE} in ${offering.SLOT}`}
+                              className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-[8px] border border-border-muted px-2 text-xs font-semibold text-text-muted hover:border-border-ink hover:text-text-heading cursor-pointer"
+                            >
+                              <Users className="h-3.5 w-3.5" />
+                              {count}
+                            </button>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
               </div>
             ) : (
               <div className="space-y-4">
@@ -354,7 +332,7 @@ export function FacultyScheduleModal({
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder="Search faculty by name…"
                     aria-label="Search faculty"
-                    className="w-full bg-surface border border-border-strong rounded-xl pl-11 pr-4 py-2.5 text-sm text-text-heading focus:outline-none focus:border-blue-500/50 transition-colors"
+                    className="w-full rounded-xl border border-border-muted bg-secondary/25 focus:border-border-ink focus:bg-surface pl-11 pr-4 py-2.5 text-sm text-text-heading focus:outline-none focus:border-border-ink transition-colors"
                   />
                 </div>
 
@@ -375,7 +353,7 @@ export function FacultyScheduleModal({
                         <button
                           type="button"
                           onClick={() => setQuery("")}
-                          className={`${PRIMARY_BUTTON} cursor-pointer`}
+                          className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition-colors hover:brightness-110 cursor-pointer"
                         >
                           Clear search
                         </button>
@@ -437,7 +415,7 @@ export function FacultyScheduleModal({
                   </div>
                 )}
 
-                <div className="flex items-center justify-between text-[12px] text-muted-foreground flex-wrap gap-2">
+                <div className="flex items-center justify-between text-xs text-muted-foreground flex-wrap gap-2">
                   <span>
                     Schedules come from the FFCS course report. A faculty member appears here only if they teach a class
                     in it.
@@ -447,7 +425,7 @@ export function FacultyScheduleModal({
                       href="https://vitfac.pages.dev"
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold hover:underline"
+                      className="inline-flex items-center gap-1 text-success-foreground font-semibold hover:underline"
                     >
                       <span>Leave a review on vitfac</span>
                       <ExternalLink className="w-3 h-3" />
@@ -476,7 +454,7 @@ export function FacultyScheduleModal({
                     venue: selectedSwapOffering.ROOM || selectedSwapOffering.VENUE || "TBA",
                     faculty: selectedSwapOffering.FACULTY,
                     employeeId: selectedSwapOffering.ERP_ID,
-                    color: "bg-blue-500",
+                    color: "bg-primary",
                   },
                 ]}
                 masterCourses={allMasterCourses}

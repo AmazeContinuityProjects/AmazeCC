@@ -6,25 +6,46 @@ import { useAtomValue } from "jotai";
 import { unifiedIdentityAtom, unifiedAcademicsAtom } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
 import { DashboardRoute, useDashboardNavigator } from "./DashboardNavigator";
+import { PageSkeleton } from "../shared/primitives/PageSkeleton";
 import type BusFinderComponent from "../dayscholar/BusFinder";
 
 type BusFinderProps = ComponentProps<typeof BusFinderComponent>;
 
-const CabShareTab = dynamic(() => import("../hostel/CabShare/CabShareTab"));
-const BusFinder = dynamic(() => import("../dayscholar/BusFinder"));
-const PaymentsTab = dynamic(() => import("../PaymentsTab"));
-const LibrariesTab = dynamic(() => import("../libraries/LibrariesTab"));
-const EventHubTab = dynamic(() => import("../events/EventHubTab"));
-const ClubHubTab = dynamic(() => import("../clubs/ClubHubTab"));
-const CommunityFeed = dynamic(() => import("../clubs/CommunityFeed"));
-const FreeClassroomsTab = dynamic(() => import("../exams/FreeClassroomsTab"));
-const FacultyScheduleTab = dynamic(() => import("../exams/FacultyScheduleTab"));
-const FriendFinderTab = dynamic(() => import("../friendfinder/FriendFinderTab"));
-const PaperScannerPage = dynamic(() => import("../tools/scanner/PaperScannerPage"));
-const MoreTab = dynamic(() => import("../more/MoreTab"));
-const AboutTab = dynamic(() => import("../AboutTab"));
-const FeedbackReportPage = dynamic(() => import("../feedback/FeedbackReportPage"));
-const StudentReportPage = dynamic(() => import("../reports/StudentReportPage"));
+const routeLoading = (label: string) => {
+  const LoadingRoute = () => <PageSkeleton label={`Loading ${label}`} tiles={0} rows={6} />;
+  LoadingRoute.displayName = `Loading ${label}`;
+  return LoadingRoute;
+};
+
+const CabShareTab = dynamic(() => import("../hostel/CabShare/CabShareTab"), {
+  loading: routeLoading("cab share"),
+});
+const BusFinder = dynamic(() => import("../dayscholar/BusFinder"), { loading: routeLoading("bus schedule") });
+const PaymentsTab = dynamic(() => import("../PaymentsTab"), { loading: routeLoading("payments") });
+const LibrariesTab = dynamic(() => import("../libraries/LibrariesTab"), { loading: routeLoading("libraries") });
+const EventHubTab = dynamic(() => import("../events/EventHubTab"), { loading: routeLoading("events") });
+const ClubHubTab = dynamic(() => import("../clubs/ClubHubTab"), { loading: routeLoading("clubs") });
+const CommunityFeed = dynamic(() => import("../clubs/CommunityFeed"), { loading: routeLoading("community") });
+const FreeClassroomsTab = dynamic(() => import("../exams/FreeClassroomsTab"), {
+  loading: routeLoading("free classrooms"),
+});
+const FacultyScheduleTab = dynamic(() => import("../exams/FacultyScheduleTab"), {
+  loading: routeLoading("faculty schedule"),
+});
+const FriendFinderTab = dynamic(() => import("../friendfinder/FriendFinderTab"), {
+  loading: routeLoading("friend finder"),
+});
+const PaperScannerPage = dynamic(() => import("../tools/scanner/PaperScannerPage"), {
+  loading: routeLoading("paper scanner"),
+});
+const MoreTab = dynamic(() => import("../more/MoreTab"), { loading: routeLoading("more tools") });
+const AboutTab = dynamic(() => import("../AboutTab"), { loading: routeLoading("about") });
+const FeedbackReportPage = dynamic(() => import("../feedback/FeedbackReportPage"), {
+  loading: routeLoading("feedback"),
+});
+const StudentReportPage = dynamic(() => import("../reports/StudentReportPage"), {
+  loading: routeLoading("student report"),
+});
 
 interface DashboardUtilityRoutesProps {
   onSystemBack: () => void;
@@ -112,7 +133,7 @@ export default function DashboardUtilityRoutes({
         />
       </DashboardRoute>
       <DashboardRoute route="clubs">
-        <ClubHubTab IDs={resolvedIDs} loginToVTOP={loginToVTOP} onBack={onSystemBack} />
+        <ClubHubTab IDs={resolvedIDs} onBack={onSystemBack} />
       </DashboardRoute>
       <DashboardRoute route="community">
         <CommunityFeed IDs={resolvedIDs} onBack={onSystemBack} />
