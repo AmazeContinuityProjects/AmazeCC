@@ -59,6 +59,7 @@ import { parentOf } from "@/lib/settingsNav";
 import { RegistrationModalContent, BankDayStatusModal } from "./ProfileModals";
 import config from "../../../../config.json";
 import PushNotificationManager from "./PushNotificationManager";
+import LookSwitchCard from "../shared/LookSwitchCard";
 import PwaInstallCard from "../shared/PwaInstallCard";
 import LocalStorageSubpage from "../footer/LocalStorageSubpage";
 import ChangelogModal from "./ChangelogModal";
@@ -1388,6 +1389,7 @@ export default function ProfilePage({
           <h3 className="font-display text-base font-bold uppercase text-text-heading">Look & feel</h3>
           <p className="text-xs text-text-muted">Theme, sounds and how numbers are shown.</p>
         </div>
+        <LookSwitchCard />
         {/* Theme Mode Switcher */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary border-2 border-border-ink">
           <div>

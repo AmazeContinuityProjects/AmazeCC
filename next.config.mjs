@@ -39,6 +39,9 @@ const nextConfig = {
   },
   output: "export",
   basePath: basePath,
+  // "Try the new look" serves this build beside the usual site, so its files
+  // get their own folder there (workers/look). Unset = as before.
+  assetPrefix: process.env.NEXT_PUBLIC_ASSET_PREFIX || undefined,
   trailingSlash: true,
   // Phones on the same Wi-Fi open the dev server by the laptop's LAN address;
   // Next blocks dev assets for origins not listed here.
