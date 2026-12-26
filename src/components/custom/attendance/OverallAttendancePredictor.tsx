@@ -514,7 +514,7 @@ export default function OverallAttendancePredictor({
       {/* What if: two short actions on one line (owner: "Skip N classes",
           concise; the Fridays preset went, a day tap does the same). */}
       <div className="-mt-1 flex flex-wrap items-center gap-2 px-1">
-        <span className="font-label text-xs font-semibold text-text-muted">What if</span>
+        <span className="font-label text-sm font-semibold text-text-muted">What if</span>
         <button
           type="button"
           onClick={() => {
