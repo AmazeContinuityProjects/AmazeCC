@@ -1,12 +1,12 @@
 ---
 title: "The Credential Vault (Data Layer)"
-description: "AES-256-GCM, IndexedDB-held non-extractable key, localStorage-intercepted values — the at-rest boundary for the 6 sensitive keys. See 11-security/01-credential-vault-details.md for threat-model…"
+description: "AES-256-GCM, IndexedDB-held non-extractable key, localStorage-intercepted values — the at-rest boundary for the sensitive keys. See 11-security/01-credential-vault-details.md for threat-model…"
 ---
 
 # The Credential Vault (Data Layer)
 
 > **In one line:** AES-256-GCM, IndexedDB-held non-extractable key, `localStorage`-intercepted
-> values — the at-rest boundary for the 6 sensitive keys.
+> values — the at-rest boundary for the sensitive keys.
 > See `11-security/01-credential-vault-details.md` for threat-model context.
 
 ## Layout at rest
@@ -23,7 +23,11 @@ IndexedDB `amazecc-vault`: keys → `cred-v1` (CryptoKey, non-extractable, usage
 
 ## What the vault intercepts (via Storage.prototype patch)
 
-`IDs`, `password`, `moodle_password`, `koha_password`, `vitol_password`, `eventHubSession`.
+`IDs`, `password`, `moodle_password`, `koha_password`, `vitol_password`, `eventHubSession`,
+`cache_credentials`, `whoami_logins`.
+
+`cache_whoami` (the saved VTOP profile) is split on every write: its `credentials` list, the student's other
+college logins, goes into the vault as `whoami_logins`; the rest stays in localStorage. Reads join them again.
 
 ## Behavior at boot
 

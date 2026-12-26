@@ -161,7 +161,9 @@ describe("App lock", () => {
     await reopen();
     expect(getAppLockState()).toBe("off");
     expect(localStorage.getItem("IDs")).toBe(IDS);
-    expect(onDisk("cache_whoami")).toBe(WHOAMI);
+    // The profile is ordinary storage again, but its logins stay encrypted.
+    expect(localStorage.getItem("cache_whoami")).toBe(WHOAMI);
+    expect(onDisk("cache_whoami")).toBe("{}");
   });
 
   it("is a lock screen only where the device gives no secret", async () => {

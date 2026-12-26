@@ -7,6 +7,7 @@ function memoryStore(seed: Record<string, string>) {
   return {
     map,
     getItem: (k: string) => (map.has(k) ? map.get(k)! : null),
+    setItem: (k: string, v: string) => void map.set(k, v),
     removeItem: (k: string) => void map.delete(k),
   };
 }
@@ -23,7 +24,14 @@ describe("forgetStoredCredentials", () => {
     });
     const removed = forgetStoredCredentials(store);
     expect(removed.sort()).toEqual(
-      [KEYS.IDS, KEYS.PASSWORD, KEYS.MOODLE_PASSWORD, KEYS.KOHA_PASSWORD, KEYS.VITOL_PASSWORD, KEYS.EVENT_HUB_SESSION].sort(),
+      [
+        KEYS.IDS,
+        KEYS.PASSWORD,
+        KEYS.MOODLE_PASSWORD,
+        KEYS.KOHA_PASSWORD,
+        KEYS.VITOL_PASSWORD,
+        KEYS.EVENT_HUB_SESSION,
+      ].sort(),
     );
     for (const key of CREDENTIAL_KEYS) expect(store.getItem(key)).toBeNull();
   });
@@ -40,6 +48,14 @@ describe("forgetStoredCredentials", () => {
     const store = memoryStore({ ...kept, [KEYS.PASSWORD]: "secret" });
     forgetStoredCredentials(store);
     expect(Object.fromEntries(store.map)).toEqual(kept);
+  });
+
+  it("forgets the other college logins inside the saved profile, but keeps the profile", () => {
+    const store = memoryStore({
+      cache_whoami: JSON.stringify({ name: "Test", credentials: [{ account: "Library", password: "secret" }] }),
+    });
+    forgetStoredCredentials(store);
+    expect(JSON.parse(store.getItem("cache_whoami")!)).toEqual({ name: "Test" });
   });
 
   it("does not list user data as a credential", () => {
