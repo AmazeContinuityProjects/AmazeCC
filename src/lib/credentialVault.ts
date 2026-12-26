@@ -20,6 +20,9 @@
  *   re-encrypt the blob in the background. Every other key is untouched.
  * - Plain-text values found at startup are moved into the vault and deleted.
  *
+ * - The saved VTOP profile (PROFILE_KEY) is split: the other college logins in it
+ *   go into the vault, the rest stays readable, and reads join them again.
+ *
  * LIMITS (be honest about them)
  * - This does not stop XSS. Script running in the page can call getItem and
  *   get the password, exactly as before. The Content-Security-Policy is the
@@ -47,7 +50,37 @@ export const SENSITIVE_KEYS: ReadonlySet<string> = new Set([
   "koha_password",
   "vitol_password",
   "eventHubSession",
+  "cache_credentials",
+  "whoami_logins",
 ]);
+
+/** The saved VTOP profile. It also lists the student's other college logins, passwords included. */
+export const PROFILE_KEY = "cache_whoami";
+/** Where the vault keeps those logins; the rest of the profile stays in ordinary storage. */
+export const PROFILE_LOGINS_KEY = "whoami_logins";
+
+/** Takes the logins out of a saved profile. `logins` is null when there are none. */
+export function splitProfileLogins(profile: string): { rest: string; logins: string | null } {
+  try {
+    const { credentials, ...rest } = JSON.parse(profile);
+    if (Array.isArray(credentials) && credentials.length > 0)
+      return { rest: JSON.stringify(rest), logins: JSON.stringify(credentials) };
+  } catch {
+    /* not a profile: leave it alone */
+  }
+  return { rest: profile, logins: null };
+}
+
+function joinProfileLogins(rest: string | null, logins: string | undefined): string | null {
+  if (!rest || !logins) return rest;
+  try {
+    const profile = JSON.parse(rest);
+    if (!profile || typeof profile !== "object" || Array.isArray(profile)) return rest;
+    return JSON.stringify({ ...profile, credentials: JSON.parse(logins) });
+  } catch {
+    return rest;
+  }
+}
 
 export interface KeyStore {
   get(): Promise<CryptoKey | null>;
@@ -197,6 +230,13 @@ async function openVault(opts: VaultOptions): Promise<VaultHandle | null> {
     }
   }
 
+  const profile = splitProfileLogins(raw.getItem(PROFILE_KEY) ?? "");
+  if (profile.logins) {
+    cache.set(PROFILE_LOGINS_KEY, profile.logins);
+    raw.setItem(PROFILE_KEY, profile.rest);
+    migrated = true;
+  }
+
   let chain: Promise<void> = Promise.resolve();
   const persist = () => {
     const snapshot = Object.fromEntries(cache);
@@ -213,10 +253,17 @@ async function openVault(opts: VaultOptions): Promise<VaultHandle | null> {
 
   const isTarget = (s: Storage) => s === target;
   proto.getItem = function (this: Storage, k: string) {
-    if (isTarget(this) && SENSITIVE_KEYS.has(k)) return cache.has(k) ? cache.get(k)! : null;
-    return orig.getItem.call(this, k);
+    if (!isTarget(this)) return orig.getItem.call(this, k);
+    const value = SENSITIVE_KEYS.has(k) ? (cache.get(k) ?? null) : raw.getItem(k);
+    return k === PROFILE_KEY ? joinProfileLogins(value, cache.get(PROFILE_LOGINS_KEY)) : value;
   };
   proto.setItem = function (this: Storage, k: string, v: string) {
+    if (isTarget(this) && k === PROFILE_KEY) {
+      const { rest, logins } = splitProfileLogins(String(v));
+      v = rest;
+      if (logins) cache.set(PROFILE_LOGINS_KEY, logins);
+      if (logins || cache.delete(PROFILE_LOGINS_KEY)) persist();
+    }
     if (isTarget(this) && SENSITIVE_KEYS.has(k)) {
       cache.set(k, String(v));
       persist();
@@ -225,6 +272,7 @@ async function openVault(opts: VaultOptions): Promise<VaultHandle | null> {
     orig.setItem.call(this, k, v);
   };
   proto.removeItem = function (this: Storage, k: string) {
+    if (isTarget(this) && k === PROFILE_KEY && cache.delete(PROFILE_LOGINS_KEY)) persist();
     if (isTarget(this) && SENSITIVE_KEYS.has(k)) {
       if (cache.delete(k)) persist();
       return;

@@ -1,3 +1,4 @@
+import { PROFILE_KEY, PROFILE_LOGINS_KEY, splitProfileLogins } from "./credentialVault";
 import { KEYS } from "./storage";
 import { ANALYTICS_CODE_KEY } from "./posthogPrivacy";
 import { UNICC_PERMISSION_KEY } from "./uniccPermission";
@@ -29,6 +30,9 @@ export const CREDENTIAL_KEYS: readonly string[] = [
   KEYS.VITOL_USERNAME,
   KEYS.VITOL_PASSWORD,
   KEYS.EVENT_HUB_SESSION,
+  // Other college logins VTOP lists, on their own and inside the saved profile.
+  "cache_credentials",
+  PROFILE_LOGINS_KEY,
   KEYS.CABSHARE_USER,
   KEYS.DEMO_MODE,
   // The next student on this device gets to answer for themselves.
@@ -40,8 +44,19 @@ export const CREDENTIAL_KEYS: readonly string[] = [
  * Remove stored logins and session tokens. Returns the keys that were present,
  * so callers (and tests) can see what was actually forgotten.
  */
-export function forgetStoredCredentials(store: Pick<Storage, "getItem" | "removeItem"> = localStorage): string[] {
+export function forgetStoredCredentials(
+  store: Pick<Storage, "getItem" | "setItem" | "removeItem"> = localStorage,
+): string[] {
   const removed: string[] = [];
+  try {
+    const { rest, logins } = splitProfileLogins(store.getItem(PROFILE_KEY) ?? "");
+    if (logins) {
+      store.setItem(PROFILE_KEY, rest);
+      removed.push(PROFILE_LOGINS_KEY);
+    }
+  } catch {
+    /* storage blocked: nothing to remove */
+  }
   for (const key of CREDENTIAL_KEYS) {
     try {
       if (store.getItem(key) !== null) {
