@@ -14,6 +14,23 @@ declare const self: ServiceWorkerGlobalScope;
 self.addEventListener("activate", () => self.clients.claim());
 
 /*
+ * Fetch the front page anew before taking over. The browser can still hold the
+ * one from the previous version (or, after "Try the new look", from the other
+ * look) and would answer the next load with it without asking the server.
+ */
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      const home = self.registration.scope;
+      const res = await fetch(home, { cache: "reload", signal: AbortSignal.timeout(10_000) });
+      if (res.ok) await (await caches.open(PAGES_CACHE_NAME.html)).put(home, res);
+    })().catch(() => {
+      /* offline or slow: the saved page stays */
+    }),
+  );
+});
+
+/*
  * Large hero artwork is excluded from precache on purpose. It is pure
  * decoration for surfaces that are online anyway, and each multi-MB image
  * would otherwise dominate the install payload on phones — the SW precache
