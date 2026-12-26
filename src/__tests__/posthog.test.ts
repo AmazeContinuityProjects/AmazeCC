@@ -5,8 +5,6 @@ import {
   resetPostHogUser,
   trackScreenView,
   trackModalOpen,
-  trackModalInteraction,
-  trackModalAction,
   trackModalClose,
   submitPostHogFeedback,
   trackCustomEvent,
@@ -19,6 +17,7 @@ import {
   trackMetricGauge,
   trackMetricHistogram,
 } from "../lib/posthog";
+import { noteOpenedFrom } from "../lib/posthogEvents";
 
 vi.mock("posthog-js", () => {
   const ph = {
@@ -83,22 +82,19 @@ describe("posthog integration utilities", () => {
       current_subtab: "calendar",
     });
 
-    expect(posthog.capture).toHaveBeenCalledWith(
-      "screen_view",
-      expect.objectContaining({
-        screen_name: "attendance",
-        sub_tab: "calendar",
-        mode: "preview",
-      }),
-    );
+    // One event for one page: three used up the monthly allowance.
+    expect(vi.mocked(posthog.capture).mock.calls).toEqual([
+      ["$pageview", expect.objectContaining({ screen_name: "attendance", sub_tab: "calendar", mode: "preview" })],
+    ]);
+  });
 
-    expect(posthog.capture).toHaveBeenCalledWith(
-      "$pageview",
-      expect.objectContaining({
-        page_title: "attendance - calendar",
-        screen_name: "attendance",
-      }),
-    );
+  it("says which menu opened a page, once", () => {
+    noteOpenedFrom("more_menu");
+    trackScreenView("libraries");
+    trackScreenView("home");
+    const [first, second] = vi.mocked(posthog.capture).mock.calls.map(([, p]) => p);
+    expect(first).toMatchObject({ opened_from: "more_menu", feature_name: "Libraries", feature_category: "library" });
+    expect(second?.opened_from).toBeUndefined();
   });
 
   it("tracks modal opens and registers active modal super property", () => {
@@ -117,55 +113,12 @@ describe("posthog integration utilities", () => {
     );
   });
 
-  it("tracks modal interactions", () => {
-    trackModalInteraction("ffcs-settings", "tab_switch", { tab: "clashes" });
-
-    expect(posthog.capture).toHaveBeenCalledWith(
-      "modal_interaction",
-      expect.objectContaining({
-        modal_id: "ffcs-settings",
-        action: "tab_switch",
-        tab: "clashes",
-      }),
-    );
-  });
-
-  it("tracks modal actions", () => {
-    trackModalAction("qbank-upload", "submit_paper", { subject: "CSE1001" });
-
-    expect(posthog.capture).toHaveBeenCalledWith(
-      "modal_action",
-      expect.objectContaining({
-        modal_id: "qbank-upload",
-        action_name: "submit_paper",
-        subject: "CSE1001",
-      }),
-    );
-  });
-
-  it("tracks modal closes and restores previous modal or unregisters", () => {
-    trackModalClose("ffcs-settings", {
-      duration_ms: 1500,
-      interacted: true,
-      interaction_count: 3,
-      parentModalId: "dashboard-palette",
-    });
-
-    expect(posthog.capture).toHaveBeenCalledWith(
-      "modal_closed",
-      expect.objectContaining({
-        modal_id: "ffcs-settings",
-        duration_ms: 1500,
-        interacted: true,
-      }),
-    );
-
-    expect(posthog.register).toHaveBeenCalledWith({
-      current_modal: "dashboard-palette",
-    });
-
-    trackModalClose("dashboard-palette", { parentModalId: null });
+  it("goes back to the modal underneath without sending anything", () => {
+    trackModalClose("ffcs-settings", "dashboard-palette");
+    expect(posthog.register).toHaveBeenCalledWith(expect.objectContaining({ current_modal: "dashboard-palette" }));
+    trackModalClose("dashboard-palette", null);
     expect(posthog.unregister).toHaveBeenCalledWith("current_modal");
+    expect(posthog.capture).not.toHaveBeenCalled();
   });
 
   it("submits user feedback into PostHog custom events and native surveys", () => {
@@ -294,14 +247,7 @@ describe("posthog integration utilities", () => {
         feature_category: "free_classrooms",
       }),
     );
-    expect(posthog.capture).toHaveBeenCalledWith(
-      "feature_used",
-      expect.objectContaining({
-        feature_category: "free_classrooms",
-        action: "modal_opened",
-        target: "room-inspector",
-      }),
-    );
+    expect(posthog.capture).toHaveBeenCalledTimes(2);
   });
 
   describe("registration number vs enrollment number resolution", () => {

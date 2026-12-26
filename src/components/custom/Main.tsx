@@ -156,27 +156,21 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
     })();
   }, []);
 
+  // Only the open tab's own sub-page. The others keep theirs in the background,
+  // and used to be counted with this page.
+  const openSubTab = {
+    academics: activeSubTab,
+    attendance: activeAttendanceSubTab,
+    tools: activeToolsSubTab,
+    transport: activeDayscholarSubTab,
+    more: activeMoreSubTab,
+    profile: activeProfileSubTab,
+    hostel: hostelActiveSubTab,
+  }[activeTab as string];
   useEffect(() => {
     if (!appHydrated) return;
-    trackScreenView(activeTab, activeSubTab, {
-      attendanceSubTab: activeAttendanceSubTab,
-      toolsSubTab: activeToolsSubTab,
-      dayscholarSubTab: activeDayscholarSubTab,
-      moreSubTab: activeMoreSubTab,
-      profileSubTab: activeProfileSubTab,
-      hostelSubTab: hostelActiveSubTab,
-    });
-  }, [
-    appHydrated,
-    activeTab,
-    activeSubTab,
-    activeAttendanceSubTab,
-    activeToolsSubTab,
-    activeDayscholarSubTab,
-    activeMoreSubTab,
-    activeProfileSubTab,
-    hostelActiveSubTab,
-  ]);
+    trackScreenView(activeTab, openSubTab);
+  }, [appHydrated, activeTab, openSubTab]);
   // Custom sync modes (built-ins come from the engine). Refreshed whenever the
   // editor reports a change, so the sheet picker and palette stay current.
   const [customModes, setCustomModes] = useState<SyncMode[]>(() => loadCustomModes());

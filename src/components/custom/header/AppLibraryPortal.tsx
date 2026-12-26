@@ -14,7 +14,6 @@ import { formatSemesterName } from "@/lib/formatSemesterName";
 import { ChevronRight, ExternalLink, Home, Lightbulb, Pin, Sun } from "lucide-react";
 import { BrandSheet as AppLibrary } from "../shared/primitives/BrandSheet";
 import { acquireBodyScrollLock } from "@/lib/bodyScrollLock";
-import { useOverlayBack } from "@/lib/overlayStack";
 import config from "../../../../config.json";
 import {
   activateEntry,
@@ -72,8 +71,6 @@ const AppLibraryPortal = memo(
       return acquireBodyScrollLock();
     }, [open]);
 
-    useOverlayBack("app-library", open, onClose);
-
     const shownFeatures = useShownFeatures();
     const ctx = useMemo<NavContext>(
       () => ({
@@ -108,7 +105,7 @@ const AppLibraryPortal = memo(
 
     const runEntry = (entry: ModuleEntry) => {
       if (entry.target.kind === "panel") return;
-      activateEntry(entry, ctx);
+      activateEntry(entry, ctx, "more_menu");
       onClose();
     };
 

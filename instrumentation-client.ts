@@ -1,6 +1,7 @@
 import posthog from "posthog-js";
 import { installCredentialVault } from "@/lib/credentialVault";
-import { forgetPostHogIdentity, setGoogleAnalyticsAddress, stripAddressDetails } from "@/lib/posthogPrivacy";
+import { prepareEvent, routePageView } from "@/lib/posthogEvents";
+import { forgetPostHogIdentity, setGoogleAnalyticsAddress } from "@/lib/posthogPrivacy";
 
 // Decrypt stored credentials as early as possible, before React hydrates.
 // See src/lib/credentialVault.ts.
@@ -22,13 +23,15 @@ if (typeof window !== "undefined") {
       ui_host: posthogUiHost,
       defaults: "2026-05-30",
       persistence: "localStorage+cookie",
-      capture_pageview: true,
+      // Pages report themselves, by name and once each (lib/posthogEvents.ts).
+      capture_pageview: false,
       capture_pageleave: true,
+      // On for repeated angry taps only: prepareEvent drops the ordinary ones.
       autocapture: true,
-      // Clicks are counted without the text on screen, which can be names or marks.
+      // Never the text on screen, which can be names or marks.
       mask_all_text: true,
       mask_all_element_attributes: true,
-      before_send: stripAddressDetails,
+      before_send: prepareEvent,
       capture_exceptions: true,
       capture_performance: {
         web_vitals: true,
@@ -48,6 +51,7 @@ if (typeof window !== "undefined") {
       },
     } as any);
     forgetPostHogIdentity();
+    countRoute(window.location.href);
   } else if (process.env.NODE_ENV !== "production") {
     console.warn(
       "[PostHog] NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN or NEXT_PUBLIC_POSTHOG_HOST is missing. Client analytics are inactive.",
@@ -56,15 +60,16 @@ if (typeof window !== "undefined") {
 }
 
 /**
- * Next.js App Router navigation listener.
- * Captures route changes between top-level pages (/ffcs, /share, /terms, /privacy, /).
+ * Next.js App Router navigation listener: clean addresses for Google, and a
+ * page view for the pages that do not count themselves.
  */
-export function onRouterTransitionStart(url: string, navigationType: "push" | "replace" | "traverse"): void {
-  if (typeof window !== "undefined") setGoogleAnalyticsAddress(url);
-  if (typeof window !== "undefined" && (posthog as unknown as { __loaded?: boolean }).__loaded) {
-    posthog.capture("$pageview", {
-      $current_url: url,
-      navigation_type: navigationType,
-    });
-  }
+export function onRouterTransitionStart(url: string): void {
+  if (typeof window === "undefined") return;
+  setGoogleAnalyticsAddress(url);
+  countRoute(url);
+}
+
+function countRoute(url: string): void {
+  const page = routePageView(url);
+  if (page) posthog.capture("$pageview", page);
 }

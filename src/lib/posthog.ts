@@ -1,7 +1,8 @@
 "use client";
 
 import posthog from "posthog-js";
-import { forgetPostHogIdentity, isRegistrationNumber, stripAddressDetails } from "./posthogPrivacy";
+import { prepareEvent, takeOpenedFrom } from "./posthogEvents";
+import { forgetPostHogIdentity, isRegistrationNumber } from "./posthogPrivacy";
 
 /**
  * Checks whether PostHog project credentials are present and runtime is client-side.
@@ -39,7 +40,7 @@ export function initPostHogClient(): boolean {
       disable_scroll_properties: true,
       autocapture: false,
       persistence: "localStorage+cookie",
-      before_send: stripAddressDetails,
+      before_send: prepareEvent,
     } as any);
     forgetPostHogIdentity();
     return true;
@@ -272,6 +273,42 @@ export function resolveModalInfo(modalId: string): {
   };
 }
 
+const feature = (feature_category: string, feature_name: string) => ({ feature_category, feature_name });
+
+/** Every page by the name students see, in the same categories as its windows. */
+const SCREEN_FEATURE: Record<string, { feature_category: string; feature_name: string }> = {
+  home: feature("home", "Home"),
+  calendar: feature("attendance", "Calendar"),
+  attendance: feature("attendance", "Attendance Tracker"),
+  od: feature("attendance", "OD Hours"),
+  predictor: feature("attendance", "Skip plan"),
+  circulars: feature("circulars", "Circulars"),
+  academics: feature("academics", "Academics & Grades"),
+  grade_prediction: feature("marks_predictor", "Grade predictor"),
+  tasks: feature("tasks", "Task Manager"),
+  social: feature("social", "Social Timetables"),
+  more: feature("social", "Social Timetables"),
+  hostel: feature("hostel", "Hostel & Leaves"),
+  events: feature("events_and_clubs", "Events"),
+  clubs: feature("events_and_clubs", "Club Hub"),
+  community: feature("events_and_clubs", "Announcements"),
+  transport: feature("bus_finder", "Transport"),
+  dayscholar: feature("bus_finder", "Bus Finder"),
+  libraries: feature("library", "Libraries"),
+  payments: feature("payments", "Payments"),
+  cabshare: feature("cab_share", "Cab Share"),
+  "free-class": feature("free_classrooms", "Free Classrooms"),
+  "faculty-schedule": feature("faculty", "Faculty"),
+  "friend-finder": feature("friend_finder", "Find Classmates"),
+  friend_finder: feature("friend_finder", "Find Classmates"),
+  "paper-scanner": feature("paper_scanner", "Paper Scanner"),
+  "student-report": feature("student_report", "Student Report"),
+  profile: feature("profile", "Profile & Settings"),
+  settings: feature("profile", "Profile & Settings"),
+  about: feature("about", "About"),
+  feedback: feature("feedback", "Feedback"),
+};
+
 /**
  * Resolves feature category and readable name for a tab and subtab.
  */
@@ -298,6 +335,9 @@ export function resolveScreenFeature(
     }
     if (normSub.includes("librar")) return { feature_category: "library", feature_name: "Library Catalog" };
     if (normSub.includes("cab")) return { feature_category: "cab_share", feature_name: "Cab Share" };
+    if (normSub === "attendance-predictor") return SCREEN_FEATURE.predictor;
+    if (normSub === "free-class") return SCREEN_FEATURE["free-class"];
+    if (SCREEN_FEATURE[normSub]) return SCREEN_FEATURE[normSub];
     return { feature_category: "tools", feature_name: "Campus Tools" };
   }
 
@@ -308,24 +348,14 @@ export function resolveScreenFeature(
     return { feature_category: "ffcs_planner", feature_name: "FFCS Planner" };
   }
 
-  if (normScreen === "attendance") return { feature_category: "attendance", feature_name: "Attendance Tracker" };
-  if (normScreen === "academics") return { feature_category: "academics", feature_name: "Academics & Grades" };
-  if (normScreen === "tasks") return { feature_category: "tasks", feature_name: "Task Manager" };
-  if (normScreen === "social") return { feature_category: "social", feature_name: "Social Timetables" };
-  if (normScreen === "hostel") return { feature_category: "hostel", feature_name: "Hostel & Leaves" };
-  if (normScreen === "events" || normScreen === "clubs")
-    return { feature_category: "events_and_clubs", feature_name: "Events & Clubs" };
-  if (normScreen === "dayscholar") return { feature_category: "bus_finder", feature_name: "Bus Finder" };
-  if (normScreen === "profile" || normScreen === "settings")
-    return { feature_category: "profile", feature_name: "Profile & Settings" };
-  if (normScreen === "about") return { feature_category: "about", feature_name: "About" };
+  const known = SCREEN_FEATURE[normScreen];
+  if (known) return known;
 
   return { feature_category: normScreen || "general", feature_name: screenName || "General" };
 }
 
 /**
- * Explicitly records feature engagement anywhere in the app.
- * Perfect for building feature popularity leaderboards and breakdowns in PostHog.
+ * Something was done, not just opened: pages and windows count themselves.
  */
 export function trackFeatureUsage(featureCategory: string, action: string, properties?: Record<string, unknown>): void {
   if (!isPostHogConfigured() || !featureCategory) return;
@@ -341,7 +371,8 @@ export function trackFeatureUsage(featureCategory: string, action: string, prope
 }
 
 /**
- * Tracks a screen, tab or subtab transition.
+ * A page was opened. One event, `$pageview`, so PostHog's own web reports and
+ * the feature charts count the same visits.
  * Sets `current_screen`, `current_subtab`, and `current_feature` super properties so subsequent
  * clicks, logs, and errors inherit the active view context.
  */
@@ -356,8 +387,8 @@ export function trackScreenView(screenName: string, subTab?: string, properties?
       sub_tab: subTab || undefined,
       feature_category: featureInfo.feature_category,
       feature_name: featureInfo.feature_name,
-      url: typeof window !== "undefined" ? window.location.href : undefined,
-      pathname: typeof window !== "undefined" ? window.location.pathname : undefined,
+      opened_from: takeOpenedFrom(),
+      page_title: `${screenName}${subTab ? ` - ${subTab}` : ""}`,
       ...properties,
     };
 
@@ -370,20 +401,7 @@ export function trackScreenView(screenName: string, subTab?: string, properties?
       current_feature: featureInfo.feature_category,
     });
 
-    posthog.capture("screen_view", payload);
-    posthog.capture("$pageview", {
-      $current_url: typeof window !== "undefined" ? window.location.href : undefined,
-      page_title: `${screenName}${subTab ? ` - ${subTab}` : ""}`,
-      ...payload,
-    });
-
-    posthog.capture("feature_used", {
-      feature_category: featureInfo.feature_category,
-      feature_name: featureInfo.feature_name,
-      action: "view_screen",
-      target: subTab || screenName,
-      ...properties,
-    });
+    posthog.capture("$pageview", payload);
   } catch (err) {
     console.debug("[PostHog trackScreenView]", err);
   }
@@ -409,15 +427,6 @@ export function trackModalOpen(modalId: string, metadata?: Record<string, unknow
       modal_id: modalId,
       modal_name: info.modal_name,
       feature_category: info.feature_category,
-      timestamp: Date.now(),
-      ...metadata,
-    });
-
-    posthog.capture("feature_used", {
-      feature_category: info.feature_category,
-      feature_name: info.modal_name,
-      action: "modal_opened",
-      target: modalId,
       ...metadata,
     });
   } catch (err) {
@@ -425,80 +434,14 @@ export function trackModalOpen(modalId: string, metadata?: Record<string, unknow
   }
 }
 
-/**
- * Records user interaction (touch, click, typing) inside an active modal.
- */
-export function trackModalInteraction(modalId: string, action: string, metadata?: Record<string, unknown>): void {
+/** A modal closed: later events belong to the window under it, or to the page. Sends nothing. */
+export function trackModalClose(modalId: string, parentModalId?: string | null): void {
   if (!isPostHogConfigured() || !modalId) return;
   try {
-    const info = resolveModalInfo(modalId);
-    posthog.capture("modal_interaction", {
-      modal_id: modalId,
-      modal_name: info.modal_name,
-      feature_category: info.feature_category,
-      action,
-      ...metadata,
-    });
-  } catch (err) {
-    console.debug("[PostHog trackModalInteraction]", err);
-  }
-}
-
-/**
- * Records specific custom action performed within a modal (e.g. submit, export, filter).
- */
-export function trackModalAction(modalId: string, actionName: string, properties?: Record<string, unknown>): void {
-  if (!isPostHogConfigured() || !modalId) return;
-  try {
-    const info = resolveModalInfo(modalId);
-    posthog.capture("modal_action", {
-      modal_id: modalId,
-      modal_name: info.modal_name,
-      feature_category: info.feature_category,
-      action_name: actionName,
-      ...properties,
-    });
-
-    posthog.capture("feature_used", {
-      feature_category: info.feature_category,
-      feature_name: info.modal_name,
-      action: actionName,
-      target: modalId,
-      ...properties,
-    });
-  } catch (err) {
-    console.debug("[PostHog trackModalAction]", err);
-  }
-}
-
-/**
- * Records that a modal was closed, including duration and interaction metrics.
- * Restores the previous modal in stack or unregisters the `current_modal` super property.
- */
-export function trackModalClose(
-  modalId: string,
-  metadata?: {
-    duration_ms?: number;
-    interacted?: boolean;
-    interaction_count?: number;
-    parentModalId?: string | null;
-    [key: string]: unknown;
-  },
-): void {
-  if (!isPostHogConfigured() || !modalId) return;
-  try {
-    const info = resolveModalInfo(modalId);
-    posthog.capture("modal_closed", {
-      modal_id: modalId,
-      modal_name: info.modal_name,
-      feature_category: info.feature_category,
-      ...metadata,
-    });
-
-    if (metadata?.parentModalId) {
-      const parentInfo = resolveModalInfo(metadata.parentModalId);
-      posthog.register({ current_modal: metadata.parentModalId });
+    if (parentModalId) {
+      const parentInfo = resolveModalInfo(parentModalId);
       posthog.register({
+        current_modal: parentModalId,
         current_feature: parentInfo.feature_category,
         current_modal_name: parentInfo.modal_name,
       });
