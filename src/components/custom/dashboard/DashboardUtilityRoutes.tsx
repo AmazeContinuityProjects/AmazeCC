@@ -159,6 +159,16 @@ export function DashboardLibrariesRoute(props: LibrariesTabProps) {
   );
 }
 
+type EventHubTabProps = ComponentProps<typeof EventHubTab>;
+/** Real exported dashboard route component (uses GatedScreen). */
+export function DashboardEventsRoute(props: EventHubTabProps) {
+  return (
+    <GatedScreen screenId="events" featureId="event-list" fallback={null}>
+      <EventHubTab {...props} />
+    </GatedScreen>
+  );
+}
+
 interface DashboardUtilityRoutesProps {
   onSystemBack: () => void;
   /** Reload action for the semester pickers below; forces a full sync on switch. */
@@ -218,10 +228,8 @@ export default function DashboardUtilityRoutes({
   };
 
   const clubsScreen = useResolvedScreen("clubs");
-  const eventsScreen = useResolvedScreen("events");
 
   const clubHubEnabled = clubsScreen?.enabledFeatures.includes("club-hub") ?? true;
-  const eventListEnabled = eventsScreen?.enabledFeatures.includes("event-list") ?? true;
 
   return (
     <>
@@ -242,17 +250,13 @@ export default function DashboardUtilityRoutes({
         <DashboardLibrariesRoute loginToVTOP={loginToVTOP} onBack={onSystemBack} />
       </DashboardRoute>
       <DashboardRoute route="events">
-        <ScreenFrame screenId="events">
-          {eventListEnabled ? (
-            <EventHubTab
-              IDs={resolvedIDs}
-              onBack={onSystemBack}
-              setIsSubpageOpen={setIsSubpageOpen}
-              registeredEvents={registeredEvents}
-              setRegisteredEvents={setRegisteredEvents}
-            />
-          ) : null}
-        </ScreenFrame>
+        <DashboardEventsRoute
+          IDs={resolvedIDs}
+          onBack={onSystemBack}
+          setIsSubpageOpen={setIsSubpageOpen}
+          registeredEvents={registeredEvents}
+          setRegisteredEvents={setRegisteredEvents}
+        />
       </DashboardRoute>
       <DashboardRoute route="clubs">
         <ScreenFrame screenId="clubs">

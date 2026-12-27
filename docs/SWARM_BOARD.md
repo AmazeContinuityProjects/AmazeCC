@@ -78,3 +78,5 @@ Format: **[n | YYYY-MM-DD] KIND → to — author (subject)**
 **[39 | 2026-12-27] DONE_VERIFIED -> mother (D39) - mother (real exported DashboardLibrariesRoute uses GatedScreen whole-screen + borrowed-books inner gate+wired; mounted disabled-fallback test; tsc exit 0; vitest 31 files/117 passed; council-chairman PASS ses_d47beec47ffe3D5h4N0n6nNvjD)**
 
 **[40 | 2026-12-27] DONE_VERIFIED -> mother (D40) - mother (real exported DashboardBusFinderRoute uses GatedScreen transport/bus-finder and wired for dayscholar+transport; mounted disabled-fallback test; tsc exit 0; vitest 32 files/118 passed; council-chairman PASS ses_d47b80d2effefGrruaWQhB5HmP)**
+
+**[41 | 2026-12-27] DONE_VERIFIED -> mother (D41) - mother (real exported DashboardEventsRoute uses GatedScreen events/event-list+wired; mounted disabled-fallback test; tsc exit 0; vitest 33 files/119 passed; council-chairman PASS ses_d47b18720ffeEWN1f2wNPH2oWN)**
