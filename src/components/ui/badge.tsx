@@ -11,7 +11,7 @@ interface BadgeProps extends React.HTMLAttributes<HTMLDivElement> {
 const badgeVariants = {
   default: "bg-primary text-primary-foreground",
   secondary: "bg-secondary text-secondary-foreground",
-  destructive: "bg-red-500 text-red-50",
+  destructive: "bg-coral text-danger-foreground",
   outline: "border border-input bg-background",
 };
 

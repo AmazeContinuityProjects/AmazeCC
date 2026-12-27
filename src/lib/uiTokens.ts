@@ -34,7 +34,7 @@ import { GRADE_BADGE_CLASS, GRADE_ICON_TILE_CLASS, GRADE_TEXT_CLASS } from "@/li
  * `--surface` a `--border-muted` hairline is not readable as an edge at all, and
  * a tile with no edge is a tile with no shape — the card and the page behind it
  * read as one wash. `--border-strong` is the step that survives on white; see
- * the border-step override in `globals.css`.
+ * the border tokens in `src/app/brand.css`.
  */
 const TILE_SURFACE = "rounded-[24px] card-surface border border-border-strong dark:border-border shadow-xs";
 
