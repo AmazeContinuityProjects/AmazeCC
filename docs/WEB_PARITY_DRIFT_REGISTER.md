@@ -99,3 +99,9 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Files: `src/__tests__/designSystemHooks.test.tsx` (new)
   - Expectation: mounted renderHook confirms stable snapshot (no loop regression) and updates on feature decision change; useResolvedScreen reflects decisions.
   - Status: DONE (mother; tsc exit 0; vitest 1 file/2 tests passed).
+
+- **D16 (MED, DONE)** Clubs/events screen refactor onto declarative definitions.
+  - Owner: mother
+  - Files: `src/components/custom/dashboard/DashboardUtilityRoutes.tsx`, `src/__tests__/designSystemClubsEventsScreen.test.ts` (new)
+  - Expectation: events route wrapped in ScreenFrame/useResolvedScreen('events') gated by event-list; clubs route wrapped in ScreenFrame/useResolvedScreen('clubs') gated by club-hub; per-screen decision control covers clubs/events.
+  - Status: DONE (mother; tsc exit 0; vitest 12 files/81 passed). Critic PASS (minor: no mounted component render test; disabled route renders empty frame).

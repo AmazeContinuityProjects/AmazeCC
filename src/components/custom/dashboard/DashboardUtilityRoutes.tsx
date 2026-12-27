@@ -7,6 +7,8 @@ import { unifiedIdentityAtom, unifiedAcademicsAtom } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
 import { DashboardRoute, useDashboardNavigator } from "./DashboardNavigator";
 import type BusFinderComponent from "../dayscholar/BusFinder";
+import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
+import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
 
 type BusFinderProps = ComponentProps<typeof BusFinderComponent>;
 
@@ -84,6 +86,11 @@ export default function DashboardUtilityRoutes({
     onBack: onSystemBack,
   };
 
+  const clubsScreen = useResolvedScreen("clubs");
+  const eventsScreen = useResolvedScreen("events");
+  const clubHubEnabled = clubsScreen?.enabledFeatures.includes("club-hub") ?? true;
+  const eventListEnabled = eventsScreen?.enabledFeatures.includes("event-list") ?? true;
+
   return (
     <>
       <DashboardRoute route="cabshare">
@@ -103,16 +110,22 @@ export default function DashboardUtilityRoutes({
         <LibrariesTab loginToVTOP={loginToVTOP} onBack={onSystemBack} />
       </DashboardRoute>
       <DashboardRoute route="events">
-        <EventHubTab
-          IDs={resolvedIDs}
-          onBack={onSystemBack}
-          setIsSubpageOpen={setIsSubpageOpen}
-          registeredEvents={registeredEvents}
-          setRegisteredEvents={setRegisteredEvents}
-        />
+        <ScreenFrame screenId="events">
+          {eventListEnabled ? (
+            <EventHubTab
+              IDs={resolvedIDs}
+              onBack={onSystemBack}
+              setIsSubpageOpen={setIsSubpageOpen}
+              registeredEvents={registeredEvents}
+              setRegisteredEvents={setRegisteredEvents}
+            />
+          ) : null}
+        </ScreenFrame>
       </DashboardRoute>
       <DashboardRoute route="clubs">
-        <ClubHubTab IDs={resolvedIDs} loginToVTOP={loginToVTOP} onBack={onSystemBack} />
+        <ScreenFrame screenId="clubs">
+          {clubHubEnabled ? <ClubHubTab IDs={resolvedIDs} loginToVTOP={loginToVTOP} onBack={onSystemBack} /> : null}
+        </ScreenFrame>
       </DashboardRoute>
       <DashboardRoute route="community">
         <CommunityFeed IDs={resolvedIDs} loginToVTOP={loginToVTOP} onBack={onSystemBack} />
