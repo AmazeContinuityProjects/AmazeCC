@@ -136,11 +136,12 @@ export function DashboardCommunityRoute(props: CommunityFeedProps) {
   );
 }
 
+type DashboardCabShareRouteProps = { onBack?: () => void; Component?: ComponentType<{ onBack?: () => void }> };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardCabShareRoute({ onBack }: { onBack: () => void }) {
+export function DashboardCabShareRoute({ onBack, Component = CabShareTab }: DashboardCabShareRouteProps) {
   return (
     <GatedScreen screenId="cabshare" featureId="cabshare" fallback={null}>
-      <CabShareTab onBack={onBack} />
+      <Component onBack={onBack} />
     </GatedScreen>
   );
 }
