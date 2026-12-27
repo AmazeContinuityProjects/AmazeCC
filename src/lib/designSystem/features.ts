@@ -91,6 +91,14 @@ export const KNOWN_FEATURES: FeatureDef[] = [
   { id: "event-list", label: "Event list", description: "Event list.", extra: false, defaultEnabled: true },
   { id: "event-detail", label: "Event detail", description: "Event detail view.", extra: false, defaultEnabled: true },
   {
+    id: "catalog-search",
+    label: "Catalog search",
+    description: "Library catalog search.",
+    extra: false,
+    defaultEnabled: true,
+  },
+  { id: "dues", label: "Dues", description: "Library dues view.", extra: false, defaultEnabled: true },
+  {
     id: "app-lock",
     label: "App lock",
     description: "Lock the app (redesign extra, available in both designs).",

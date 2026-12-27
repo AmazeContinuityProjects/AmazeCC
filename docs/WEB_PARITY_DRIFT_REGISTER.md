@@ -117,3 +117,9 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Files: `src/components/custom/status/StatusPanel.tsx` (new), `src/lib/designSystem/screens.ts`, `src/components/custom/header/ProfilePage.tsx`, `src/__tests__/statusPanel.test.tsx` (new)
   - Expectation: real status panel (design system/network/build/features-enabled) rendered on settings screen when status-page feature enabled; semantic tokens; settings screen definition includes status-page.
   - Status: DONE (mother; tsc exit 0; vitest 14 files/85 passed). Critic PASS (minor: corrupted separator fixed).
+
+- **D19 (HIGH, DONE)** Borrowed-books extra as real working module (both design systems) behind feature flag.
+  - Owner: mother
+  - Files: `src/components/custom/libraries/BorrowedBooksPanel.tsx` (new), `src/lib/designSystem/screens.ts`, `src/lib/designSystem/features.ts`, `src/components/custom/dashboard/DashboardUtilityRoutes.tsx`, `src/__tests__/borrowedBooksPanel.test.tsx` (new)
+  - Expectation: real localStorage-backed borrowed-books module rendered on libraries screen when borrowed-books enabled; libraries screen refactored with ScreenFrame/useResolvedScreen; mounted render test.
+  - Status: DONE (mother; tsc exit 0; vitest 15 files/87 passed). Critic PASS (minor: no classic-default gating assertion; toggle/persistence not tested).

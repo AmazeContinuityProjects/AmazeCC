@@ -9,6 +9,7 @@ import { DashboardRoute, useDashboardNavigator } from "./DashboardNavigator";
 import type BusFinderComponent from "../dayscholar/BusFinder";
 import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
 import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
+import BorrowedBooksPanel from "../libraries/BorrowedBooksPanel";
 
 type BusFinderProps = ComponentProps<typeof BusFinderComponent>;
 
@@ -88,8 +89,10 @@ export default function DashboardUtilityRoutes({
 
   const clubsScreen = useResolvedScreen("clubs");
   const eventsScreen = useResolvedScreen("events");
+  const librariesScreen = useResolvedScreen("libraries");
   const clubHubEnabled = clubsScreen?.enabledFeatures.includes("club-hub") ?? true;
   const eventListEnabled = eventsScreen?.enabledFeatures.includes("event-list") ?? true;
+  const borrowedBooksEnabled = librariesScreen?.enabledFeatures.includes("borrowed-books") ?? true;
 
   return (
     <>
@@ -107,7 +110,12 @@ export default function DashboardUtilityRoutes({
         <PaymentsTab loginToVTOP={loginToVTOP} onBack={onSystemBack} />
       </DashboardRoute>
       <DashboardRoute route="libraries">
-        <LibrariesTab loginToVTOP={loginToVTOP} onBack={onSystemBack} />
+        <ScreenFrame screenId="libraries">
+          <div className="space-y-4">
+            {borrowedBooksEnabled ? <BorrowedBooksPanel /> : null}
+            <LibrariesTab loginToVTOP={loginToVTOP} onBack={onSystemBack} />
+          </div>
+        </ScreenFrame>
       </DashboardRoute>
       <DashboardRoute route="events">
         <ScreenFrame screenId="events">

@@ -1,6 +1,6 @@
 import type { DesignSystemId, PrimitiveName } from "./types";
 
-export type ScreenId = "home" | "attendance" | "exams" | "settings" | "hostel" | "clubs" | "events";
+export type ScreenId = "home" | "attendance" | "exams" | "settings" | "hostel" | "clubs" | "events" | "libraries";
 
 export interface ScreenDefinition {
   id: ScreenId;
@@ -55,5 +55,11 @@ export const SCREEN_DEFINITIONS: ScreenDefinition[] = [
     label: "Events",
     primitives: ["card", "button", "badge", "sheet", "skeleton"],
     features: ["event-list", "event-detail"],
+  },
+  {
+    id: "libraries",
+    label: "Libraries",
+    primitives: ["card", "button", "badge", "sheet", "input", "dialog"],
+    features: ["catalog-search", "borrowed-books", "dues"],
   },
 ];

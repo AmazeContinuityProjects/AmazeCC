@@ -34,3 +34,5 @@ Format: **[n | YYYY-MM-DD] KIND → to — author (subject)**
 **[17 | 2026-12-27] DONE_VERIFIED -> mother (D17) - mother (tasks extra module wired to home behind feature flag; hydration fix after critic; tsc exit 0; vitest 13 files/83 passed; Critic PASS remediated)**
 
 **[18 | 2026-12-27] DONE_VERIFIED -> mother (D18) - mother (status-page extra module wired to settings behind feature flag; separator nit fixed; tsc exit 0; vitest 14 files/85 passed; Critic PASS)**
+
+**[19 | 2026-12-27] DONE_VERIFIED -> mother (D19) - mother (borrowed-books extra module wired to libraries ScreenFrame behind feature flag; tsc exit 0; vitest 15 files/87 passed; Critic PASS)**
