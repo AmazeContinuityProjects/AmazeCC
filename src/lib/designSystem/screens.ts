@@ -36,7 +36,7 @@ export const SCREEN_DEFINITIONS: ScreenDefinition[] = [
     id: "settings",
     label: "Settings",
     primitives: ["card", "button", "badge", "input", "separator", "sheet", "dialog", "tabs", "toggle-group"],
-    features: ["appearance", "design-system", "sync", "account", "data-export"],
+    features: ["appearance", "design-system", "sync", "account", "data-export", "status-page"],
   },
   {
     id: "hostel",

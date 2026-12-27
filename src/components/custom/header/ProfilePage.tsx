@@ -49,6 +49,7 @@ import {
   useSetFeatureDecision,
   useResolvedScreen,
 } from "@/lib/designSystem/useDesignSystem";
+import StatusPanel from "../status/StatusPanel";
 import {
   EmptyPanel,
   GhostButton,
@@ -1530,6 +1531,8 @@ export default function ProfilePage({
             </div>
           );
         })()}
+
+        {resolvedSettingsScreen?.enabledFeatures.includes("status-page") ? <StatusPanel /> : null}
 
         {/* Per-feature decisions (backed by screen definitions) */}
         <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800 space-y-3">
