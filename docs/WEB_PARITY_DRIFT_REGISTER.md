@@ -278,3 +278,10 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Expectation: export real DashboardClubsRoute using GatedScreen (clubs/club-hub) and wire into clubs DashboardRoute, replacing the last manual ScreenFrame+ternary in DashboardUtilityRoutes; mounted test proves disabled fallback/data-features.
   - Status: DONE (mother; tsc exit 0; vitest 34 files/120 passed). Council-chairman PASS (ses_d47ab74fbffeqnIfKKOAIib7Vl).
   - Open gaps: unmapped IDs fail-open/coarse; dynamic child mocked (no heavy route-component mount); some in-component sub-surfaces may remain ungated outside this route-wiring pass; app-lock home-only/local-only.
+
+- **D43 (LOW, DONE)** Align nav/command gate mappings for clubs/events with real route feature gates.
+  - Owner: mother
+  - Files: `src/lib/navigation/navGating.ts`, `src/__tests__/navHidingContract.test.ts`
+  - Expectation: map clubs->club-hub and events->event-list so nav/command hiding matches DashboardClubsRoute/DashboardEventsRoute; test proves map+enabled/disabled behavior.
+  - Status: DONE (mother; tsc exit 0; vitest 34 files/120 passed). Council-chairman PASS (ses_d47a24b7cffeNXuuhf7bvqxqgu).
+  - Open gaps: unmapped/indefensible IDs remain fail-open; some nav mappings coarse/whole-screen by design; no heavy route-component mount (dynamic children mocked); declared in-component sub-surfaces may remain ungated (event-detail/registration, home upcoming-classes/attendance-summary/quick-actions inside SimplifiedMobileHome); app-lock home-only/local-only.

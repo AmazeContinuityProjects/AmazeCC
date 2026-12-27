@@ -20,6 +20,8 @@ describe("nav hiding contract (sub-feature/route coverage)", () => {
     expect(map["academics-schedule"]).toEqual({ screenId: "attendance" });
     expect(map["academics-grades"]).toEqual({ screenId: "exams" });
     expect(map["tool-grades-modal"]).toEqual({ screenId: "exams" });
+    expect(map["clubs"]).toEqual({ screenId: "clubs", featureId: "club-hub" });
+    expect(map["events"]).toEqual({ screenId: "events", featureId: "event-list" });
   });
 
   it("normalizes registry command IDs and gates them by feature decisions", () => {
@@ -50,6 +52,10 @@ describe("nav hiding contract (sub-feature/route coverage)", () => {
     expect(isNavEntryEnabled("ds-bus-finder", "neobrutalism", { "bus-finder": { enabled: false } })).toBe(false);
     expect(isNavEntryEnabled("ds-transport-reg", "neobrutalism", { "bus-finder": { enabled: false } })).toBe(false);
     expect(isNavEntryEnabled("tool-feedback-status", "classic", { feedback: { enabled: false } })).toBe(false);
+    expect(isNavEntryEnabled("clubs", "neobrutalism", { "club-hub": { enabled: false } })).toBe(false);
+    expect(isNavEntryEnabled("clubs", "neobrutalism", { "club-hub": { enabled: true } })).toBe(true);
+    expect(isNavEntryEnabled("events", "classic", { "event-list": { enabled: false } })).toBe(false);
+    expect(isNavEntryEnabled("events", "classic", { "event-list": { enabled: true } })).toBe(true);
     // acad-circulars mapped to attendance screen (no featureId) - hidden only when whole screen has no enabled features
     expect(isNavEntryEnabled("acad-circulars", "classic", { "course-list": { enabled: false } })).toBe(true);
     expect(
