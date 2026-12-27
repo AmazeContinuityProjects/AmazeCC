@@ -440,3 +440,10 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Disclosure: test uses minimal `vi.mock("next/navigation")` for `useRouter` only (framework dependency; FriendFinderTab calls useRouter outside app router in vitest/jsdom). Not a dynamic-child stub.
   - Status: DONE (mother; tsc exit 0; vitest 55 files/163 passed). Council-chairman PASS (ses_d471f7acbffemMfJ5OTUM8fI27).
   - Open gaps: heavy real-mount evidence now covers all listed DashboardUtilityRoutes (home/about/more/feedback/free-classrooms/faculty-schedule/payments/cabshare/student-report/community/clubs/bus-finder/events/paper-scanner/libraries/friend-finder). ClubHubTab events/registration not defensibly surfaced. Nav/command IDs fail-open/coarse (`profile->settings` naming mismatch needs explicit confirmation; `credentials` ambiguous; others no defensible DS mapping). App-lock home-only/local-only.
+
+- **D66 (LOW, DONE - closure/no-fake-gate)** Clubs declared `events`/`registration` features: no defensible real surface.
+  - Owner: mother
+  - Evidence: `src/lib/designSystem/screens.ts` declares clubs screen features `club-hub, events, registration` (id "clubs"). Real component `src/components/custom/clubs/ClubHubTab.tsx` contains no `events`/`registration` surface (case-insensitive search finds only an unrelated "Event Hub" comment and no registration/event sub-surface rendered). Prior audit (ses_d478998c3ffeFSW5E0Z1MtfSo1) also concluded no defensible ClubHubTab events/registration surface and warned not to repurpose ClubDetailsModal recruitment/popular-events semantics.
+  - Decision: NO fake gate added. Features remain declared but ungated in ClubHubTab until a real product/UX surface exists. This is an explicit unresolved product-surface gap, not a hidden one.
+  - Status: DONE (closure documented). Council-chairman review requested.
+  - Open gaps: a real clubs events/registration surface must be designed/implemented before gating; nav/command `profile->settings` needs explicit confirmation; credentials/other IDs remain fail-open (no defensible DS mapping); app-lock home-only/local-only.
