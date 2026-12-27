@@ -96,6 +96,16 @@ export function DashboardFreeClassroomsRoute(props: FreeClassroomsTabProps) {
   );
 }
 
+type FacultyScheduleTabProps = ComponentProps<typeof FacultyScheduleTab>;
+/** Real exported dashboard route component (uses GatedScreen). */
+export function DashboardFacultyScheduleRoute(props: FacultyScheduleTabProps) {
+  return (
+    <GatedScreen screenId="faculty-schedule" featureId="faculty-schedule" fallback={null}>
+      <FacultyScheduleTab {...props} />
+    </GatedScreen>
+  );
+}
+
 interface DashboardUtilityRoutesProps {
   onSystemBack: () => void;
   /** Reload action for the semester pickers below; forces a full sync on switch. */
@@ -161,7 +171,6 @@ export default function DashboardUtilityRoutes({
   const paymentsScreen = useResolvedScreen("payments");
   const cabshareScreen = useResolvedScreen("cabshare");
   const communityScreen = useResolvedScreen("community");
-  const facultyScheduleScreen = useResolvedScreen("faculty-schedule");
 
   const clubHubEnabled = clubsScreen?.enabledFeatures.includes("club-hub") ?? true;
   const eventListEnabled = eventsScreen?.enabledFeatures.includes("event-list") ?? true;
@@ -170,7 +179,6 @@ export default function DashboardUtilityRoutes({
   const paymentsEnabled = paymentsScreen?.enabledFeatures.includes("payments") ?? true;
   const cabshareEnabled = cabshareScreen?.enabledFeatures.includes("cabshare") ?? true;
   const communityEnabled = communityScreen?.enabledFeatures.includes("community-feed") ?? true;
-  const facultyScheduleEnabled = facultyScheduleScreen?.enabledFeatures.includes("faculty-schedule") ?? true;
 
   return (
     <>
@@ -230,11 +238,7 @@ export default function DashboardUtilityRoutes({
         <DashboardFreeClassroomsRoute onBack={onSystemBack} handleReloadRequest={handleReloadRequest} />
       </DashboardRoute>
       <DashboardRoute route="faculty-schedule">
-        <ScreenFrame screenId="faculty-schedule">
-          {facultyScheduleEnabled ? (
-            <FacultyScheduleTab onBack={onSystemBack} handleReloadRequest={handleReloadRequest} />
-          ) : null}
-        </ScreenFrame>
+        <DashboardFacultyScheduleRoute onBack={onSystemBack} handleReloadRequest={handleReloadRequest} />
       </DashboardRoute>
       <DashboardRoute route="friend-finder">
         <DashboardFriendFinderRoute onBack={onSystemBack} />
