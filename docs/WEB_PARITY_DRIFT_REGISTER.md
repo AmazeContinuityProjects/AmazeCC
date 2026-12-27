@@ -257,3 +257,10 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Expectation: export real DashboardLibrariesRoute using GatedScreen (whole-screen) with borrowed-books inner gate; mounted test proves disabled fallback/data-features when all library features disabled.
   - Status: DONE (mother; tsc exit 0; vitest 31 files/117 passed). Council-chairman PASS (ses_d47beec47ffe3D5h4N0n6nNvjD).
   - Open gaps: unmapped IDs fail-open; remaining dashboard routes still manual ScreenFrame+ternary (transport/dayscholar/events/clubs etc.); dynamic child mocked (BorrowedBooksPanel real); borrowed-books inner gate not separately asserted in this test; some in-component sub-surfaces may remain ungated; app-lock home-only/local-only.
+
+- **D40 (LOW, DONE)** Wire GatedScreen into transport/dayscholar dashboard routes.
+  - Owner: mother
+  - Files: `src/components/custom/dashboard/DashboardUtilityRoutes.tsx`, `src/__tests__/dashboardBusFinderRoute.gating.test.tsx` (new)
+  - Expectation: export real DashboardBusFinderRoute using GatedScreen (transport/bus-finder) and wire into both dayscholar and transport DashboardRoutes; mounted test proves disabled fallback/data-features.
+  - Status: DONE (mother; tsc exit 0; vitest 32 files/118 passed). Council-chairman PASS (ses_d47b80d2effefGrruaWQhB5HmP).
+  - Open gaps: unmapped IDs fail-open; remaining dashboard routes still manual ScreenFrame+ternary (events/clubs etc.); dynamic child mocked; some in-component sub-surfaces may remain ungated; app-lock home-only/local-only.

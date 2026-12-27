@@ -135,6 +135,15 @@ export function DashboardPaymentsRoute(props: PaymentsTabProps) {
   );
 }
 
+/** Real exported dashboard route component (uses GatedScreen). */
+export function DashboardBusFinderRoute(props: BusFinderProps) {
+  return (
+    <GatedScreen screenId="transport" featureId="bus-finder" fallback={null}>
+      <BusFinder {...props} />
+    </GatedScreen>
+  );
+}
+
 type LibrariesTabProps = ComponentProps<typeof LibrariesTab>;
 /** Real exported dashboard route component (uses GatedScreen). */
 export function DashboardLibrariesRoute(props: LibrariesTabProps) {
@@ -210,11 +219,9 @@ export default function DashboardUtilityRoutes({
 
   const clubsScreen = useResolvedScreen("clubs");
   const eventsScreen = useResolvedScreen("events");
-  const transportScreen = useResolvedScreen("transport");
 
   const clubHubEnabled = clubsScreen?.enabledFeatures.includes("club-hub") ?? true;
   const eventListEnabled = eventsScreen?.enabledFeatures.includes("event-list") ?? true;
-  const busFinderEnabled = transportScreen?.enabledFeatures.includes("bus-finder") ?? true;
 
   return (
     <>
@@ -223,14 +230,10 @@ export default function DashboardUtilityRoutes({
       </DashboardRoute>
       {/* BusFinder owns page chrome; refresh remains in the app shell action slot. */}
       <DashboardRoute route="dayscholar">
-        <ScreenFrame screenId="transport">
-          {busFinderEnabled ? <BusFinder {...busProps} buses={dayscholarBuses} /> : null}
-        </ScreenFrame>
+        <DashboardBusFinderRoute {...busProps} buses={dayscholarBuses} />
       </DashboardRoute>
       <DashboardRoute route="transport">
-        <ScreenFrame screenId="transport">
-          {busFinderEnabled ? <BusFinder {...busProps} buses={transportBuses} /> : null}
-        </ScreenFrame>
+        <DashboardBusFinderRoute {...busProps} buses={transportBuses} />
       </DashboardRoute>
       <DashboardRoute route="payments">
         <DashboardPaymentsRoute loginToVTOP={loginToVTOP} onBack={onSystemBack} />
