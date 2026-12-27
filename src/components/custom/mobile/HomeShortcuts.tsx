@@ -81,7 +81,15 @@ function readChosen(all: HomeShortcut[]): string[] {
  * Replaces the block of big quick-action buttons that used to sit at the
  * bottom of the home page - same destinations, one compact, reorderable row.
  */
-export default function HomeShortcuts({ all, layout = "bar" }: { all: HomeShortcut[]; layout?: "bar" | "panel" }) {
+export default function HomeShortcuts({
+  all,
+  layout = "bar",
+  enabled = true,
+}: {
+  all: HomeShortcut[];
+  layout?: "bar" | "panel";
+  enabled?: boolean;
+}) {
   const [chosen, setChosen] = useState<string[]>(DEFAULT_SHORTCUTS);
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
@@ -99,6 +107,8 @@ export default function HomeShortcuts({ all, layout = "bar" }: { all: HomeShortc
     // `all` is rebuilt every render; the keys are what matter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [all.map((s) => s.key).join(",")]);
+
+  if (!enabled) return null;
 
   const save = (next: string[]) => {
     setChosen(next);

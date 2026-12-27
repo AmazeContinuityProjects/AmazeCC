@@ -84,3 +84,5 @@ Format: **[n | YYYY-MM-DD] KIND → to — author (subject)**
 **[42 | 2026-12-27] DONE_VERIFIED -> mother (D42) - mother (real exported DashboardClubsRoute uses GatedScreen clubs/club-hub+wired; last manual ScreenFrame+ternary removed from DashboardUtilityRoutes; mounted disabled-fallback test; tsc exit 0; vitest 34 files/120 passed; council-chairman PASS ses_d47ab74fbffeqnIfKKOAIib7Vl)**
 
 **[43 | 2026-12-27] DONE_VERIFIED -> mother (D43) - mother (aligned nav gates clubs->club-hub, events->event-list to match real route gates; contract test updated; tsc exit 0; vitest 34 files/120 passed; council-chairman PASS ses_d47a24b7cffeNXuuhf7bvqxqgu)**
+
+**[44 | 2026-12-27] DONE_VERIFIED -> mother (D44) - mother (gated real HomeShortcuts quick-actions surface via home feature decision; mounted real-component test; critic FAIL remediated for hook-order then PASS ses_d47982d6fffezKoyCVryM3Q95n; tsc exit 0; vitest 35 files/122 passed)**

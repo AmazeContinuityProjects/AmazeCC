@@ -30,6 +30,7 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
   const decisions = useFeatureDecisions();
   const tasksEnabled = homeScreen?.enabledFeatures.includes("tasks") ?? true;
   const gamesEnabled = homeScreen?.enabledFeatures.includes("games") ?? true;
+  const quickActionsEnabled = homeScreen?.enabledFeatures.includes("quick-actions") ?? true;
   const appLockEnabled = isFeatureEnabled("app-lock", decisions);
 
   const normalizedProfile = props.profileData || {
@@ -67,7 +68,7 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
         <div className="space-y-4">
           {tasksEnabled ? <TasksPanel /> : null}
           {gamesEnabled ? <GamesPanel /> : null}
-          <SimplifiedHome {...enhancedProps} />
+          <SimplifiedHome {...enhancedProps} quickActionsEnabled={quickActionsEnabled} />
         </div>
       </AppLockGate>
     </ScreenFrame>

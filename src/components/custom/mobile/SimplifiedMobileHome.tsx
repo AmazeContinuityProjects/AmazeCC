@@ -107,6 +107,8 @@ interface SimplifiedMobileHomeProps {
   ODhoursData?: any;
   setGradesDisplayIsOpen?: (open: boolean) => void;
   setODhoursIsOpen?: (open: boolean) => void;
+  /** Home quick-actions/shortcuts surface (design-system feature gate). */
+  quickActionsEnabled?: boolean;
 }
 
 // Helper to extract day order override from academic calendar text
@@ -303,6 +305,7 @@ export default function SimplifiedMobileHome({
   ODhoursData,
   setGradesDisplayIsOpen,
   setODhoursIsOpen,
+  quickActionsEnabled = true,
 }: SimplifiedMobileHomeProps) {
   const [isSpinning, setIsSpinning] = useState(false);
   const [tasks] = useAtom(tasksAtom);
@@ -2258,7 +2261,7 @@ export default function SimplifiedMobileHome({
               </div>
             )}
 
-            <HomeShortcuts all={homeShortcuts} />
+            <HomeShortcuts all={homeShortcuts} enabled={quickActionsEnabled} />
           </div>
         </div>
 

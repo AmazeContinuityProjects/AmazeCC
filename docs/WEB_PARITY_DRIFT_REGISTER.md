@@ -285,3 +285,10 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Expectation: map clubs->club-hub and events->event-list so nav/command hiding matches DashboardClubsRoute/DashboardEventsRoute; test proves map+enabled/disabled behavior.
   - Status: DONE (mother; tsc exit 0; vitest 34 files/120 passed). Council-chairman PASS (ses_d47a24b7cffeNXuuhf7bvqxqgu).
   - Open gaps: unmapped/indefensible IDs remain fail-open; some nav mappings coarse/whole-screen by design; no heavy route-component mount (dynamic children mocked); declared in-component sub-surfaces may remain ungated (event-detail/registration, home upcoming-classes/attendance-summary/quick-actions inside SimplifiedMobileHome); app-lock home-only/local-only.
+
+- **D44 (LOW, DONE)** Gate home quick-actions (HomeShortcuts) surface via declared feature decision.
+  - Owner: mother
+  - Files: `src/components/custom/mobile/HomeShortcuts.tsx`, `src/components/custom/mobile/SimplifiedMobileHome.tsx`, `src/components/custom/dashboard/DashboardHomeFeature.tsx`, `src/__tests__/homeShortcuts.gating.test.tsx` (new)
+  - Expectation: make real HomeShortcuts quick-actions surface gateable and wire enabled state from resolved home `quick-actions` feature through DashboardHomeFeature -> SimplifiedMobileHome -> HomeShortcuts; mounted real-component test proves enabled/default + disabled fallback.
+  - Status: DONE (mother; tsc exit 0; vitest 35 files/122 passed). Council-chairman FAIL then PASS after hook-order remediation (FAIL ses_d479c8320ffe4WQIozN6nKcDxc, PASS ses_d47982d6fffezKoyCVryM3Q95n).
+  - Open gaps: upcoming-classes/attendance-summary still not individually gated inside SimplifiedMobileHome; event-detail/registration not individually gated inside ClubHubTab/EventHubTab; nav/command IDs partially fail-open/coarse for unmapped/indefensible IDs; no heavy route-component mount/redirect coverage (dynamic children mocked); app-lock home-only/local-only.
