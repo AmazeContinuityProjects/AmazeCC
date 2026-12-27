@@ -125,6 +125,16 @@ export function DashboardCabShareRoute({ onBack }: { onBack: () => void }) {
   );
 }
 
+type PaymentsTabProps = ComponentProps<typeof PaymentsTab>;
+/** Real exported dashboard route component (uses GatedScreen). */
+export function DashboardPaymentsRoute(props: PaymentsTabProps) {
+  return (
+    <GatedScreen screenId="payments" featureId="payments" fallback={null}>
+      <PaymentsTab {...props} />
+    </GatedScreen>
+  );
+}
+
 interface DashboardUtilityRoutesProps {
   onSystemBack: () => void;
   /** Reload action for the semester pickers below; forces a full sync on switch. */
@@ -187,13 +197,11 @@ export default function DashboardUtilityRoutes({
   const eventsScreen = useResolvedScreen("events");
   const librariesScreen = useResolvedScreen("libraries");
   const transportScreen = useResolvedScreen("transport");
-  const paymentsScreen = useResolvedScreen("payments");
 
   const clubHubEnabled = clubsScreen?.enabledFeatures.includes("club-hub") ?? true;
   const eventListEnabled = eventsScreen?.enabledFeatures.includes("event-list") ?? true;
   const borrowedBooksEnabled = librariesScreen?.enabledFeatures.includes("borrowed-books") ?? true;
   const busFinderEnabled = transportScreen?.enabledFeatures.includes("bus-finder") ?? true;
-  const paymentsEnabled = paymentsScreen?.enabledFeatures.includes("payments") ?? true;
 
   return (
     <>
@@ -212,9 +220,7 @@ export default function DashboardUtilityRoutes({
         </ScreenFrame>
       </DashboardRoute>
       <DashboardRoute route="payments">
-        <ScreenFrame screenId="payments">
-          {paymentsEnabled ? <PaymentsTab loginToVTOP={loginToVTOP} onBack={onSystemBack} /> : null}
-        </ScreenFrame>
+        <DashboardPaymentsRoute loginToVTOP={loginToVTOP} onBack={onSystemBack} />
       </DashboardRoute>
       <DashboardRoute route="libraries">
         <ScreenFrame screenId="libraries">
