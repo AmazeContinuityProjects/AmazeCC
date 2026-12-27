@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import SimplifiedMobileHome from "../components/custom/mobile/SimplifiedMobileHome";
@@ -33,7 +33,6 @@ function installLocalStorage() {
 }
 
 const TODAY = new Date("2026-03-13T09:00:00");
-const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
 
 function defaultProps() {
   return {

@@ -327,3 +327,10 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Expectation: hide timetable/selected-day classes section when `upcoming-classes` feature disabled (broad section gate), keep Today's Tasks and other home surfaces intact; thread prop from DashboardHomeFeature; mounted real SimplifiedMobileHome test proves enabled/default/false behavior.
   - Status: DONE (mother; tsc exit 0; vitest 39 files/131 passed). Council-chairman PASS (ses_d47740eb1ffesIcuoEcVyPIhCw).
   - Open gaps: ClubHubTab events/registration not defensibly surfaced (no fake gate); nav/command IDs partially fail-open/coarse (`profile->settings` naming mismatch needs confirmation; `credentials` ambiguous; others no defensible DS mapping); no heavy route-component mount/redirect coverage (dynamic children mocked); app-lock home-only/local-only.
+
+- **D50 (LOW, DONE)** Heavy mounted test for real exported dashboard home feature component (no dynamic-child mock).
+  - Owner: mother
+  - Files: `src/__tests__/dashboardHomeFeature.heavyMount.test.tsx` (new), `src/__tests__/simplifiedMobileHome.upcomingClasses.gating.test.tsx` (small TS-unused cleanup)
+  - Expectation: mount real `DashboardHomeFeature` with real `SimplifiedHome` child (no next/dynamic mock), assert `data-screen="home"` and real content, then prove feature-decision gating in the real mounted path.
+  - Status: DONE (mother; tsc exit 0; heavy mount 1 file/2 tests; full targeted 40 files/133 passed). Council-chairman PASS (ses_d476dc0d6ffecAe6gp3Bsd8CYY).
+  - Open gaps: heavy evidence is home-route/component only; other dashboard utility routes still dynamic-child/mocked in tests. ClubHubTab events/registration not defensibly surfaced. Nav/command IDs fail-open/coarse where not defensible (`profile->settings` naming mismatch needs confirmation; `credentials` ambiguous). App-lock home-only/local-only.
