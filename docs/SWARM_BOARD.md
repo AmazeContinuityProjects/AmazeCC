@@ -10,3 +10,7 @@ Format: **[n | YYYY-MM-DD] KIND → to — author (subject)**
 **[5 | 2026-12-27] REQUEST ? workers � mother (batch 1: D1 (brand.css port + globals.css import/font cleanup), D2 (badge destructive variant), D3 (button destructive variant) dispatched; register: docs/WEB_PARITY_DRIFT_REGISTER.md)
 
 **[6 | 2026-12-27] DONE_VERIFIED ? worker-d1, worker-d2, worker-d3 � mother (Batch 1 D1-D3 + remediation: brand.css port, badge/button destructive token renames, border/heading rule cleanup; tsc exit 0, lint 0 errors / 1534 pre-existing warnings, vitest mobileGlobalCss 7 + uiTokens-layout 6 + zinc-palette-binding 39 passed; Critic PASS on re-audit)**
+
+**[7 | 2026-12-27] REQUEST ? workers � mother (batch 2: D4 variant data model, D5 registry+selection, D6 tests dispatched; D7 token-scoping PENDING same-file risk)**
+
+**[8 | 2026-12-27] DONE_VERIFIED ? worker-d4,d5,d6 � mother (Batch 2 D4-D6: design system types+variant maps, registry+selection module, variant-resolution tests; tsc exit 0; lint 0 errors/1534 warnings; vitest 4 files/59 tests passed; Critic PASS)**

@@ -127,3 +127,8 @@ Where a feature or the way a component is built from primitives differs between 
 1. Should the neobrutalism token names (`coral`, `danger-*`) be canonical, or should the classic names be kept with aliases?
 2. Where exactly do per-feature decisions live (settings form, a config file)?
 3. Should the screen definitions be JSON files, TypeScript modules, or a DSL? (JSON is simplest; TS is more expressive.)
+
+## 7. Discovered constraints (Batch 1/2)
+
+- **Token scoping (D7, PENDING):** `src/app/brand.css` is imported globally from `globals.css` (Batch 1). That means the neobrutalism token layer currently applies unconditionally. Runtime switching between `classic` and `neobrutalism` therefore requires scoping brand.css's `:root`/`.dark`/class overrides behind a root attribute (e.g. `data-design-system="neobrutalism"`), while leaving `@theme` tokens that are harmless/global (like `--color-coral`) available. This is same-file-risk with D1 and must be done carefully with a dedicated gate.
+- **Default:** `neobrutalism` is the default design system because the brand token layer is now canonical (D1). Classic remains selectable once D7 lands.

@@ -25,3 +25,29 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Files: `src/components/ui/button.tsx`
   - Expectation: destructive variant class names updated to `bg-coral text-danger-foreground hover:bg-danger-surface focus-visible:ring-coral`; other variants unchanged; no API change.
   - Status: DONE (worker; Critic PASS; gate green)
+
+## Batch 2 (done)
+
+- **D4 (HIGH, DONE)** Primitive variant data model (per plan 3.2).
+  - Owner: worker-d4
+  - Files: `src/lib/designSystem/types.ts` (new), `src/lib/designSystem/variants.ts` (new)
+  - Expectation: define `DesignSystemId = "classic" | "neobrutalism"`; define a `PrimitiveVariantMap` type keyed by primitive name then variant name -> class string; export `CLASSIC_VARIANTS` and `NEOBRUTALISM_VARIANTS` containing at least the badge and button variant class maps (matching the current canonical values in `src/components/ui/badge.tsx` and `src/components/ui/button.tsx`). For `destructive`: classic = `"bg-red-500 text-red-50"` (badge) / `"bg-red-500 text-red-50 hover:bg-red-500/90 focus-visible:ring-red-500/20"` (button); neobrutalism = the current values (`bg-coral text-danger-foreground` and `bg-coral text-danger-foreground hover:bg-danger-surface focus-visible:ring-coral`). No stubs.
+  - Status: DONE (worker; Critic PASS)
+
+- **D5 (HIGH, DONE)** Design system registry + selection module (per plan 3.1/3.4).
+  - Owner: worker-d5
+  - Files: `src/lib/designSystem/registry.ts` (new), `src/lib/designSystem/index.ts` (new)
+  - Expectation: export `DESIGN_SYSTEMS` listing both ids with labels; `getDesignSystem()`/`setDesignSystem(id)` persisted to localStorage key `designSystem` (default `neobrutalism` since the token layer is now neobrutalism); `resolveVariant(designSystemId, primitive, variant)` that returns the class string from the variant maps with fallback to the neobrutalism/default map then to empty string. Pure functions, no React dependency. Re-export from index.
+  - Status: DONE (worker; Critic PASS)
+
+- **D6 (MED, DONE)** Tests for variant resolution.
+  - Owner: worker-d6
+  - Files: `src/__tests__/designSystemVariants.test.ts` (new)
+  - Expectation: tests that `resolveVariant("classic","badge","destructive")` returns the classic red classes, `resolveVariant("neobrutalism","badge","destructive")` returns the neobrutalism classes, same for button, and unknown variant falls back deterministically. No stubs.
+  - Status: DONE (worker; Critic PASS; gate green: tsc exit 0; lint 0 errors/1534 warnings; vitest 4 files passed, 59 tests passed incl. 7 new)
+
+- **D7 (HIGH, open)** Token-layer scoping so design systems can actually switch at runtime.
+  - Owner: worker-d7
+  - Files: `src/app/brand.css`, `src/app/globals.css` (and possibly a small helper)
+  - Expectation: scope the neobrutalism/brand token overrides so they apply when a `data-design-system="neobrutalism"` (or equivalent) attribute is present on the root element, while the classic look remains the default when `data-design-system="classic"`. The selection module (D5) must be able to drive this. No stub; must not break existing styling for the default case. This is required because brand.css is currently imported globally and would override classic unconditionally.
+  - Status: PENDING (blocked on D4/D5; same-file risk as D1; needs scoping design)
