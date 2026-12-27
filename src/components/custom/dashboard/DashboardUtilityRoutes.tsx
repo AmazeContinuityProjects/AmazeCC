@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ComponentType } from "react";
 import { useAtomValue } from "jotai";
 import { unifiedIdentityAtom, unifiedAcademicsAtom } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
@@ -30,10 +30,10 @@ const FeedbackReportPage = dynamic(() => import("../feedback/FeedbackReportPage"
 const StudentReportPage = dynamic(() => import("../reports/StudentReportPage"));
 
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardAboutRoute() {
+export function DashboardAboutRoute({ Component = AboutTab }: { Component?: ComponentType } = {}) {
   return (
     <GatedScreen screenId="about" featureId="about" fallback={null}>
-      <AboutTab />
+      <Component />
     </GatedScreen>
   );
 }

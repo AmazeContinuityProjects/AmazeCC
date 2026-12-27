@@ -334,3 +334,10 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Expectation: mount real `DashboardHomeFeature` with real `SimplifiedHome` child (no next/dynamic mock), assert `data-screen="home"` and real content, then prove feature-decision gating in the real mounted path.
   - Status: DONE (mother; tsc exit 0; heavy mount 1 file/2 tests; full targeted 40 files/133 passed). Council-chairman PASS (ses_d476dc0d6ffecAe6gp3Bsd8CYY).
   - Open gaps: heavy evidence is home-route/component only; other dashboard utility routes still dynamic-child/mocked in tests. ClubHubTab events/registration not defensibly surfaced. Nav/command IDs fail-open/coarse where not defensible (`profile->settings` naming mismatch needs confirmation; `credentials` ambiguous). App-lock home-only/local-only.
+
+- **D51 (LOW, DONE)** Heavy mounted test for real exported DashboardAboutRoute (no dynamic-child stub).
+  - Owner: mother
+  - Files: `src/components/custom/dashboard/DashboardUtilityRoutes.tsx`, `src/__tests__/dashboardAboutRoute.heavyMount.test.tsx` (new)
+  - Expectation: add backward-compatible optional component injection seam to DashboardAboutRoute and mount real route + real AboutTab in test (no next/dynamic mock), asserting enabled content and disabled fallback/data-features.
+  - Status: DONE (mother; tsc exit 0; vitest 41 files/135 passed). Council-chairman PASS (ses_d47675ce4ffeDNLSmPjvDcYWbf).
+  - Open gaps: only home + about have heavy real-mount evidence; other dynamic DashboardUtilityRoutes remain mocked. ClubHubTab events/registration not defensibly surfaced. Nav/command IDs fail-open/coarse (`profile->settings` naming mismatch needs confirmation; `credentials` ambiguous). App-lock home-only/local-only.

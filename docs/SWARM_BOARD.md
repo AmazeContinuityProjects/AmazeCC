@@ -98,3 +98,5 @@ Format: **[n | YYYY-MM-DD] KIND → to — author (subject)**
 **[49 | 2026-12-27] DONE_VERIFIED -> mother (D49) - mother (real SimplifiedMobileHome upcoming-classes timetable section gated; Today's Tasks preserved; mounted real-component test; tsc exit 0; vitest 39 files/131 passed; council-chairman PASS ses_d47740eb1ffesIcuoEcVyPIhCw)**
 
 **[50 | 2026-12-27] DONE_VERIFIED -> mother (D50) - mother (heavy mount of real DashboardHomeFeature without dynamic-child mock + gating assertion; tsc exit 0; 40 files/133 passed; council-chairman PASS ses_d476dc0d6ffecAe6gp3Bsd8CYY)**
+
+**[51 | 2026-12-27] DONE_VERIFIED -> mother (D51) - mother (real DashboardAboutRoute injection seam + heavy mount with real AboutTab, no dynamic-child mock; tsc exit 0; vitest 41 files/135 passed; council-chairman PASS ses_d47675ce4ffeDNLSmPjvDcYWbf)**
