@@ -83,6 +83,32 @@ describe("screen gating (mounted render)", () => {
     }
   });
 
+  it("route-level fallback harness renders via ScreenFrame+useResolvedScreen when feature disabled (mounted)", () => {
+    function RouteLike() {
+      const resolved = useResolvedScreen("payments");
+      const enabled = resolved?.enabledFeatures.includes("payments") ?? true;
+      return (
+        <ScreenFrame screenId="payments">
+          {enabled ? <div>PaymentsRoute</div> : <div data-testid="route-fallback">Route unavailable</div>}
+        </ScreenFrame>
+      );
+    }
+
+    const { rerender, container } = render(<RouteLike />);
+    expect(screen.getByText("PaymentsRoute")).toBeTruthy();
+    const frame = container.querySelector('[data-screen="payments"]') as HTMLElement;
+    expect(frame).toBeTruthy();
+    expect(frame.getAttribute("data-design-system")).toBe("neobrutalism");
+    expect(frame.getAttribute("data-features")).toContain("payments");
+
+    setFeatureDecision("payments", { enabled: false }, "neobrutalism");
+    rerender(<RouteLike />);
+    expect(screen.queryByText("PaymentsRoute")).toBeNull();
+    expect(screen.getByTestId("route-fallback")).toBeTruthy();
+    const frameAfter = container.querySelector('[data-screen="payments"]') as HTMLElement;
+    expect(frameAfter.getAttribute("data-features") || "").not.toContain("payments");
+  });
+
   it("gates libraries catalog-search and dues sub-features (mounted)", () => {
     function LibrariesGated() {
       const screen = useResolvedScreen("libraries");

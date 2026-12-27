@@ -11,7 +11,7 @@ import { useDashboardNavigator } from "../dashboard/DashboardNavigator";
 
 import type { Settings } from "@/store/settingsAtoms";
 import { getRegistryPaletteCommands } from "@/lib/navigation/registry";
-import { isNavEntryEnabled } from "@/lib/navigation/navGating";
+import { isNavEntryEnabled, normalizeCommandNavId } from "@/lib/navigation/navGating";
 import { useDesignSystemId, useFeatureDecisions } from "@/lib/designSystem/useDesignSystem";
 import {
   allGradesDataAtom,
@@ -342,6 +342,7 @@ export function useAppCommands(input: AppCommandInputs) {
 
     // Navigation/page commands generated from unified registry (src/lib/navigation/registry.tsx)
     const navAllowed = (id: string) => isNavEntryEnabled(id, designSystemId, featureDecisions);
+    const navAllowedCommand = (cmdId: string) => navAllowed(normalizeCommandNavId(cmdId));
     result.push(
       ...getRegistryPaletteCommands({
         selectTab: setActiveTab,
@@ -355,21 +356,23 @@ export function useAppCommands(input: AppCommandInputs) {
         handleLogOutRequest,
         setIsFeedbackOpen,
         setGradesDisplayIsOpen,
-      } as any).filter((cmd: any) => navAllowed(cmd.id)),
+      } as any).filter((cmd: any) => navAllowedCommand(cmd.id)),
     );
 
     // ── Tools & Modals ──
-    result.push(
-      {
+    if (navAllowed("tool-od-hours")) {
+      result.push({
         id: "tool-od-hours",
         label: "OD Hours",
         description: "View on-duty hours breakdown",
-        icon: "⏰",
+        icon: "??",
         category: "Tools",
         onSelect: () => {
           setActiveTab("od");
         },
-      },
+      });
+    }
+    result.push(
       {
         id: "tool-grades-modal",
         label: "Grades Details Modal",
@@ -389,14 +392,18 @@ export function useAppCommands(input: AppCommandInputs) {
           setActiveToolsSubTab("marks-predictor");
         },
       },
-      {
-        id: "tool-feedback-status",
-        label: "Feedback Status",
-        description: "Check course feedback submission status",
-        icon: "💬",
-        category: "Tools",
-        onSelect: () => setActiveTab("profile"),
-      },
+      ...(navAllowed("tool-feedback-status")
+        ? [
+            {
+              id: "tool-feedback-status",
+              label: "Feedback Status",
+              description: "Check course feedback submission status",
+              icon: "??",
+              category: "Tools",
+              onSelect: () => setActiveTab("profile"),
+            } as any,
+          ]
+        : []),
       {
         id: "tool-reload",
         label: "Reload Data",

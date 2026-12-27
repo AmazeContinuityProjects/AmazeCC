@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { resolveScreen } from "@/lib/designSystem";
-import { isNavEntryEnabled, getNavGateMap } from "@/lib/navigation/navGating";
+import { isNavEntryEnabled, getNavGateMap, normalizeCommandNavId } from "@/lib/navigation/navGating";
 
 describe("nav hiding contract (sub-feature/route coverage)", () => {
   it("shared gate map covers key sub-feature/route nav ids", () => {
@@ -16,11 +16,44 @@ describe("nav hiding contract (sub-feature/route coverage)", () => {
     expect(map["help-feedback"]).toEqual({ screenId: "feedback", featureId: "feedback" });
   });
 
+  it("normalizes registry command IDs and gates them by feature decisions", () => {
+    expect(normalizeCommandNavId("registry-payments")).toBe("payments");
+    expect(normalizeCommandNavId("registry-tool-od-hours")).toBe("tool-od-hours");
+    expect(normalizeCommandNavId("tool-feedback-status")).toBe("tool-feedback-status");
+
+    const decisions = {
+      payments: { enabled: false },
+      "od-tracker": { enabled: false },
+      feedback: { enabled: false },
+    } as any;
+    expect(isNavEntryEnabled(normalizeCommandNavId("registry-payments"), "neobrutalism", decisions)).toBe(false);
+    expect(isNavEntryEnabled(normalizeCommandNavId("registry-tool-od-hours"), "neobrutalism", decisions)).toBe(false);
+    expect(isNavEntryEnabled(normalizeCommandNavId("registry-help-feedback"), "neobrutalism", decisions)).toBe(false);
+    // enabled case
+    expect(
+      isNavEntryEnabled(normalizeCommandNavId("registry-payments"), "neobrutalism", {
+        payments: { enabled: true },
+      } as any),
+    ).toBe(true);
+  });
+
   it("isNavEntryEnabled hides disabled sub-features per design system", () => {
     expect(isNavEntryEnabled("hostel-mess", "classic", { "mess-menu": { enabled: false } })).toBe(false);
     expect(isNavEntryEnabled("hostel-mess", "classic", { "mess-menu": { enabled: true } })).toBe(true);
     expect(isNavEntryEnabled("tool-od-hours", "neobrutalism", { "od-tracker": { enabled: false } })).toBe(false);
     expect(isNavEntryEnabled("ds-bus-finder", "neobrutalism", { "bus-finder": { enabled: false } })).toBe(false);
+    expect(isNavEntryEnabled("ds-transport-reg", "neobrutalism", { "bus-finder": { enabled: false } })).toBe(false);
+    expect(isNavEntryEnabled("tool-feedback-status", "classic", { feedback: { enabled: false } })).toBe(false);
+    // acad-circulars mapped to attendance screen (no featureId) - hidden only when whole screen has no enabled features
+    expect(isNavEntryEnabled("acad-circulars", "classic", { "course-list": { enabled: false } })).toBe(true);
+    expect(
+      isNavEntryEnabled("acad-circulars", "classic", {
+        "course-list": { enabled: false },
+        "od-tracker": { enabled: false },
+        calendar: { enabled: false },
+        "day-detail": { enabled: false },
+      }),
+    ).toBe(false);
     // unknown ids fail open
     expect(isNavEntryEnabled("unknown-id", "classic", {})).toBe(true);
   });

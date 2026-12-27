@@ -159,3 +159,10 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Files: `src/lib/navigation/navGating.ts` (new), `src/components/custom/header/NavigationTabs.tsx`, `src/components/custom/header/AppLibraryPortal.tsx`, `src/components/custom/app/useAppCommands.tsx`, `src/__tests__/navHidingContract.test.ts` (new)
   - Expectation: nav hiding covers sub-feature/route IDs (hostel-mess/laundry/leave, od/od-tracker, transport routes, cabshare, student-report, feedback help, etc.) via shared helper; drill-in/pinned/app-library/palette command lists filtered; OD hours button gated.
   - Status: DONE (mother; tsc exit 0; vitest 19 files/102 passed). Critic FAIL remediated: extracted shared helper, filtered drill-in items + app library + palette commands, gated OD button, replaced vacuous source-string test with behavioral contract test.
+
+- **D26 (MED, DONE)** Nav/command gating remediation + route fallback harness test.
+  - Owner: mother
+  - Files: `src/lib/navigation/navGating.ts`, `src/components/custom/app/useAppCommands.tsx`, `src/__tests__/screenGatingRender.test.tsx`, `src/__tests__/navHidingContract.test.ts`
+  - Expectation: registry command IDs (`registry-<id>`) normalized before gating; hardcoded OD-hours + feedback-status commands gated; added mappings (ds-transport-reg, tool-feedback-status, acad-circulars, acad-timetable); mountable route-level fallback harness asserts ScreenFrame data attrs.
+  - Status: DONE (mother; tsc exit 0; vitest 19 files/104 passed). Council-chairman PASS (ses_d480bd4ebffeHPFXASXbKcPKyc) after FAIL remediations (prefix normalization, feedback-status gate, harness assertions/test).
+  - Open gaps: unmapped IDs fail-open; no real heavy-component route mount redirect test; some in-component sub-surfaces may remain ungated; app-lock home-only/local-only.

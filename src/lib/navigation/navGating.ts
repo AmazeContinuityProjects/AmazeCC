@@ -26,6 +26,7 @@ const MAP: Record<string, GateEntry> = {
   "ds-bus-finder": { screenId: "transport", featureId: "bus-finder" },
   "tr-bus-routes": { screenId: "transport", featureId: "bus-finder" },
   "tr-placements": { screenId: "transport", featureId: "bus-finder" },
+  "ds-transport-reg": { screenId: "transport", featureId: "bus-finder" },
   payments: { screenId: "payments", featureId: "payments" },
   cabshare: { screenId: "cabshare", featureId: "cabshare" },
   "tools-cabshare": { screenId: "cabshare", featureId: "cabshare" },
@@ -40,6 +41,9 @@ const MAP: Record<string, GateEntry> = {
   feedback: { screenId: "feedback", featureId: "feedback" },
   "help-feedback": { screenId: "feedback", featureId: "feedback" },
   "help-bug": { screenId: "feedback", featureId: "feedback" },
+  "tool-feedback-status": { screenId: "feedback", featureId: "feedback" },
+  "acad-circulars": { screenId: "attendance" },
+  "acad-timetable": { screenId: "attendance" },
 };
 
 /** Returns false when the mapped screen/feature is explicitly disabled for the given design system. */
@@ -58,4 +62,9 @@ export function isNavEntryEnabled(
 
 export function getNavGateMap(): Record<string, GateEntry> {
   return MAP;
+}
+
+/** Normalize command palette IDs (registry emits `registry-<id>`) to nav gate IDs. */
+export function normalizeCommandNavId(commandId: string): string {
+  return commandId.startsWith("registry-") ? commandId.slice("registry-".length) : commandId;
 }
