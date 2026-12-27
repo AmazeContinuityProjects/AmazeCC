@@ -425,3 +425,10 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Expectation: add backward-compatible component injection seam to DashboardPaperScannerRoute and mount real route + real PaperScannerPage in test (no next/dynamic mock), asserting enabled content and disabled fallback/data-features.
   - Status: DONE (mother; tsc exit 0; vitest 53 files/159 passed). Council-chairman PASS (ses_d472a7838ffe4uq7rWCaQS1qzU).
   - Open gaps: heavy real-mount evidence exists for home/about/more/feedback/free-classrooms/faculty-schedule/payments/cabshare/student-report/community/clubs/bus-finder/events/paper-scanner only; other dynamic DashboardUtilityRoutes remain mocked (friend-finder/libraries). ClubHubTab events/registration not defensibly surfaced. Nav/command IDs fail-open/coarse (`profile->settings` naming mismatch needs confirmation; `credentials` ambiguous). App-lock home-only/local-only.
+
+- **D64 (LOW, DONE)** Heavy mounted test for real exported DashboardLibrariesRoute (no dynamic-child stub).
+  - Owner: mother
+  - Files: `src/components/custom/dashboard/DashboardUtilityRoutes.tsx`, `src/__tests__/dashboardLibrariesRoute.heavyMount.test.tsx` (new)
+  - Expectation: add backward-compatible component injection seam to DashboardLibrariesRoute while preserving borrowed-books panel gating, and mount real route + real LibrariesTab in test (no next/dynamic mock), asserting enabled content and disabled fallback/data-features.
+  - Status: DONE (mother; tsc exit 0; vitest 54 files/161 passed). Council-chairman PASS (ses_d47253481ffeviRq1uh3ZDHsdW).
+  - Open gaps: heavy real-mount evidence exists for home/about/more/feedback/free-classrooms/faculty-schedule/payments/cabshare/student-report/community/clubs/bus-finder/events/paper-scanner/libraries only; friend-finder remains mocked. ClubHubTab events/registration not defensibly surfaced. Nav/command IDs fail-open/coarse (`profile->settings` naming mismatch needs confirmation; `credentials` ambiguous). App-lock home-only/local-only.

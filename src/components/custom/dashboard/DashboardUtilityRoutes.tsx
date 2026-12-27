@@ -174,15 +174,17 @@ export function DashboardBusFinderRoute({ Component = BusFinder, ...props }: Das
 }
 
 type LibrariesTabProps = ComponentProps<typeof LibrariesTab>;
+type DashboardLibrariesRouteProps = LibrariesTabProps & { Component?: ComponentType<LibrariesTabProps> };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardLibrariesRoute(props: LibrariesTabProps) {
+export function DashboardLibrariesRoute({ Component = LibrariesTab, ...props }: DashboardLibrariesRouteProps) {
+  const rest = props as LibrariesTabProps;
   const librariesScreen = useResolvedScreen("libraries");
   const borrowedBooksEnabled = librariesScreen?.enabledFeatures.includes("borrowed-books") ?? true;
   return (
     <GatedScreen screenId="libraries" fallback={null}>
       <div className="space-y-4">
         {borrowedBooksEnabled ? <BorrowedBooksPanel /> : null}
-        <LibrariesTab {...props} />
+        <Component {...rest} />
       </div>
     </GatedScreen>
   );
