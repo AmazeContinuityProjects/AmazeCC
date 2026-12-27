@@ -14,9 +14,12 @@ const MAP: Record<string, GateEntry> = {
   "tool-od-hours": { screenId: "attendance", featureId: "od-tracker" },
   "attendance-circulars": { screenId: "attendance" },
   hostel: { screenId: "hostel" },
+  "hostel-panel": { screenId: "hostel" },
+  "hostel-overview": { screenId: "hostel" },
   "hostel-mess": { screenId: "hostel", featureId: "mess-menu" },
   "hostel-laundry": { screenId: "hostel", featureId: "laundry" },
   "hostel-leave": { screenId: "hostel", featureId: "outing" },
+  "hostel-counselling": { screenId: "hostel" },
   clubs: { screenId: "clubs" },
   events: { screenId: "events" },
   libraries: { screenId: "libraries" },
@@ -44,6 +47,7 @@ const MAP: Record<string, GateEntry> = {
   "tool-feedback-status": { screenId: "feedback", featureId: "feedback" },
   "acad-circulars": { screenId: "attendance" },
   "acad-timetable": { screenId: "attendance" },
+  "academics-schedule": { screenId: "attendance" },
 };
 
 /** Returns false when the mapped screen/feature is explicitly disabled for the given design system. */

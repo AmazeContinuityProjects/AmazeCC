@@ -166,3 +166,10 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Expectation: registry command IDs (`registry-<id>`) normalized before gating; hardcoded OD-hours + feedback-status commands gated; added mappings (ds-transport-reg, tool-feedback-status, acad-circulars, acad-timetable); mountable route-level fallback harness asserts ScreenFrame data attrs.
   - Status: DONE (mother; tsc exit 0; vitest 19 files/104 passed). Council-chairman PASS (ses_d480bd4ebffeHPFXASXbKcPKyc) after FAIL remediations (prefix normalization, feedback-status gate, harness assertions/test).
   - Open gaps: unmapped IDs fail-open; no real heavy-component route mount redirect test; some in-component sub-surfaces may remain ungated; app-lock home-only/local-only.
+
+- **D27 (LOW, DONE)** Nav mapping gaps + real exported GatedScreen wrapper/test.
+  - Owner: mother
+  - Files: `src/lib/navigation/navGating.ts`, `src/lib/designSystem/GatedScreen.tsx` (new), `src/__tests__/screenGatingRender.test.tsx`, `src/__tests__/navHidingContract.test.ts`
+  - Expectation: add obvious missing mappings (hostel-panel/overview/counselling, academics-schedule); provide real exported route-gating wrapper and mounted fallback test proving disabled feature hides route content.
+  - Status: DONE (mother; tsc exit 0; vitest 19 files/105 passed). Council-chairman PASS (ses_d4802b2cbffe6HaaNE535WgqeR).
+  - Open gaps: unmapped IDs fail-open; no heavy app route-component mount/redirect test; some in-component sub-surfaces may remain ungated; app-lock home-only/local-only.

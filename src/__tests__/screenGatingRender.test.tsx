@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
 import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
+import { GatedScreen } from "@/lib/designSystem/GatedScreen";
 import { setFeatureDecision } from "@/lib/designSystem/features";
 import { resolveScreen } from "@/lib/designSystem";
 
@@ -81,6 +82,39 @@ describe("screen gating (mounted render)", () => {
       const disabled = resolveScreen(screenId, "classic", { [feature]: { enabled: false } });
       expect(disabled?.enabledFeatures).not.toContain(feature);
     }
+  });
+
+  it("GatedScreen (real exported route wrapper) renders fallback when route feature disabled", () => {
+    const { rerender, container } = render(
+      <GatedScreen
+        screenId="feedback"
+        featureId="feedback"
+        fallback={<div data-testid="fb-fallback">Feedback disabled</div>}
+      >
+        <div>FeedbackRoute</div>
+      </GatedScreen>,
+    );
+
+    expect(screen.getByText("FeedbackRoute")).toBeTruthy();
+    const frame = container.querySelector('[data-screen="feedback"]') as HTMLElement;
+    expect(frame.getAttribute("data-features")).toContain("feedback");
+
+    setFeatureDecision("feedback", { enabled: false }, "neobrutalism");
+    rerender(
+      <GatedScreen
+        screenId="feedback"
+        featureId="feedback"
+        fallback={<div data-testid="fb-fallback">Feedback disabled</div>}
+      >
+        <div>FeedbackRoute</div>
+      </GatedScreen>,
+    );
+
+    expect(screen.queryByText("FeedbackRoute")).toBeNull();
+    expect(screen.getByTestId("fb-fallback")).toBeTruthy();
+    expect(container.querySelector('[data-screen="feedback"]')?.getAttribute("data-features") || "").not.toContain(
+      "feedback",
+    );
   });
 
   it("route-level fallback harness renders via ScreenFrame+useResolvedScreen when feature disabled (mounted)", () => {

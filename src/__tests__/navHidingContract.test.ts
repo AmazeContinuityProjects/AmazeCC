@@ -14,6 +14,10 @@ describe("nav hiding contract (sub-feature/route coverage)", () => {
     expect(map["ds-bus-finder"]).toEqual({ screenId: "transport", featureId: "bus-finder" });
     expect(map["student-report"]).toEqual({ screenId: "more", featureId: "more-hub" });
     expect(map["help-feedback"]).toEqual({ screenId: "feedback", featureId: "feedback" });
+    expect(map["hostel-panel"]).toEqual({ screenId: "hostel" });
+    expect(map["hostel-overview"]).toEqual({ screenId: "hostel" });
+    expect(map["hostel-counselling"]).toEqual({ screenId: "hostel" });
+    expect(map["academics-schedule"]).toEqual({ screenId: "attendance" });
   });
 
   it("normalizes registry command IDs and gates them by feature decisions", () => {
