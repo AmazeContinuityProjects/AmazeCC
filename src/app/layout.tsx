@@ -121,6 +121,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             __html: `(function(){try{var st=JSON.parse(localStorage.getItem("settings")||"{}");if(st&&(st.uiSize==="compact"||st.uiSize==="large"))document.documentElement.setAttribute("data-ui-size",st.uiSize);}catch(e){}})();`,
           }}
         />
+        <script
+          id="amaze-design-system-early"
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var ds=localStorage.getItem("designSystem");if(ds==="classic"||ds==="neobrutalism")document.documentElement.dataset.designSystem=ds;}catch(e){}})();`,
+          }}
+        />
       </head>
       <body suppressHydrationWarning className="antialiased font-sans">
         {/* WCAG 2.4.1 Bypass Blocks: first focusable element, hidden until focused. */}

@@ -10,6 +10,12 @@ function isDesignSystemId(value: unknown): value is DesignSystemId {
   return value === "classic" || value === "neobrutalism";
 }
 
+/** Apply the design system to the document root so scoped tokens (D7) take effect. */
+export function applyDesignSystem(id: DesignSystemId): void {
+  if (typeof document === "undefined") return;
+  document.documentElement.dataset.designSystem = id;
+}
+
 /** Read the persisted design system, falling back to the default on invalid or unavailable storage. */
 export function getDesignSystem(): DesignSystemId {
   try {
@@ -20,13 +26,14 @@ export function getDesignSystem(): DesignSystemId {
   }
 }
 
-/** Persist the selected design system; storage failures are non-fatal. */
+/** Persist the selected design system and apply it to the document root. */
 export function setDesignSystem(id: DesignSystemId): void {
   try {
     localStorage.setItem(DESIGN_SYSTEM_STORAGE_KEY, id);
   } catch {
     // Ignore unavailable or quota-limited storage.
   }
+  applyDesignSystem(id);
 }
 
 /** Own-property lookup so names like "toString" cannot resolve from Object.prototype. */

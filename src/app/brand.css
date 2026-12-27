@@ -179,7 +179,7 @@
 
 /* ── 1. Semantic tokens ─────────────────────────────────────────────── */
 
-:root {
+:root:not([data-design-system="classic"]) {
   --background: #f7f1e6;
   --foreground: #001e1d;
   --surface: #fffdf8;
@@ -253,7 +253,7 @@
   color-scheme: light;
 }
 
-.dark {
+.dark:not([data-design-system="classic"]) {
   /* Dark follows the user's reference mock (2026-11-19): obsidian teal page,
      mid-teal cards, bright teal edges, hard black shadows, and saturated
      fills doing the talking — ochre hero cards and primary buttons, sage
@@ -336,7 +336,7 @@
    card tokens. Near-black page, graphite cards, brighter teal edges, and a
    teal shadow (black shadows vanish on black). Fills (ochre, sage, coral,
    mint) and the teal sidebar panel stay as in dark. */
-.dark.night {
+.dark.night:not([data-design-system="classic"]) {
   --background: #000000;
   --foreground: #f7f1e6;
   --surface: #0f1615;
@@ -378,7 +378,7 @@
    sidebars, it looks barren"). Tokens are redefined inside it, so every
    card, field, chip and item in the sidebar follows without per-element
    classes. Active item = ochre (see NavigationTabs SIDEBAR_ITEM_BRAND). */
-.brand-sidebar {
+:root:not([data-design-system="classic"]) .brand-sidebar {
   --background: #004643;
   --sidebar: #004643;
   --surface: #00534f;
@@ -403,7 +403,7 @@
   background-color: #004643;
   color: #f7f1e6;
 }
-.dark .brand-sidebar {
+.dark:not([data-design-system="classic"]) .brand-sidebar {
   /* Same vibrant teal panel as light (user: dark sidebar looked barren);
      against the obsidian page it is the colour anchor of the layout. Only
      the shadow goes darker so it still reads on the deeper page. */
@@ -518,7 +518,7 @@
    grades bars, primary buttons and selected tabs in ~60 unconverted files).
    In dark they become the primary fill (ochre) with its ink, so they read
    and match converted screens. Opacity tints (bg-blue-500/10) are untouched. */
-.dark
+.dark:not([data-design-system="classic"])
   :is(
     .bg-blue-500,
     .dark\:bg-blue-500,
@@ -548,7 +548,7 @@
   background-color: var(--primary);
   color: var(--primary-foreground);
 }
-.dark
+.dark:not([data-design-system="classic"])
   :is(
     .bg-blue-500,
     .dark\:bg-blue-500,
@@ -823,18 +823,18 @@
 /* Dot grid on the page in every theme (user liked it in dark and asked for
    all three). One token per theme so each reads at the same strength:
    ink on cream, teal on the dark pages. */
-:root {
+:root:not([data-design-system="classic"]) {
   --page-dot: color-mix(in oklab, #001e1d 16%, transparent);
   /* soft glow at the top of the page (user: improve the background) */
   --page-glow: color-mix(in oklab, #f9bc60 22%, transparent);
   --page-glow-2: color-mix(in oklab, #abd1c6 26%, transparent);
 }
-.dark {
+.dark:not([data-design-system="classic"]) {
   --page-dot: color-mix(in oklab, #3f8f84 30%, transparent);
   --page-glow: color-mix(in oklab, #0f6b63 34%, transparent);
   --page-glow-2: color-mix(in oklab, #f9bc60 7%, transparent);
 }
-.dark.night {
+.dark.night:not([data-design-system="classic"]) {
   --page-dot: color-mix(in oklab, #4fb3a5 22%, transparent);
   --page-glow: color-mix(in oklab, #0b4a44 40%, transparent);
   --page-glow-2: color-mix(in oklab, #f9bc60 5%, transparent);
@@ -864,7 +864,7 @@
 .page-dots::before {
   content: none;
 }
-.dark .summary-row > :nth-child(2) {
+.dark:not([data-design-system="classic"]) .summary-row > :nth-child(2) {
   background-color: color-mix(in oklab, var(--secondary) 16%, var(--surface)) !important;
 }
 
@@ -1151,11 +1151,11 @@
   color: color-mix(in oklab, var(--tone) 38%, #001e1d);
   border-color: var(--border-ink);
 }
-.dark .icon-tone {
+.dark:not([data-design-system="classic"]) .icon-tone {
   background-color: color-mix(in oklab, var(--tone) 20%, var(--surface));
   color: var(--tone);
 }
-.dark.night .icon-tone {
+.dark.night:not([data-design-system="classic"]) .icon-tone {
   background-color: color-mix(in oklab, var(--tone) 16%, var(--surface));
 }
 
@@ -1163,8 +1163,8 @@
    full strength with ink text, in every theme, so the row is noticeable.
    Ink on every tone measures >= 4.5:1. */
 .icon-tone.tone-fill,
-.dark .icon-tone.tone-fill,
-.dark.night .icon-tone.tone-fill {
+.dark:not([data-design-system="classic"]) .icon-tone.tone-fill,
+.dark.night:not([data-design-system="classic"]) .icon-tone.tone-fill {
   background-color: var(--tone);
   color: #001e1d;
 }
@@ -1175,7 +1175,7 @@
   background: color-mix(in oklab, #9ed9b5 34%, transparent);
   border-right: 2px solid #4fb3a5;
 }
-.dark .live-progress-fill {
+.dark:not([data-design-system="classic"]) .live-progress-fill {
   background: color-mix(in oklab, #9ed9b5 16%, transparent);
   border-right-color: #9ed9b5;
 }
@@ -1202,7 +1202,7 @@
 .cal-day-teaching {
   background-color: color-mix(in oklab, var(--color-sage) 32%, var(--surface));
 }
-.dark .cal-day-teaching {
+.dark:not([data-design-system="classic"]) .cal-day-teaching {
   background-color: color-mix(in oklab, var(--color-sage) 18%, var(--surface));
 }
 /* Days with no classes or outside the calendar: a quiet neutral cell, so
@@ -1210,7 +1210,7 @@
 .cal-day-quiet {
   background-color: color-mix(in oklab, var(--text-primary) 5%, var(--surface));
 }
-.dark .cal-day-quiet {
+.dark:not([data-design-system="classic"]) .cal-day-quiet {
   background-color: color-mix(in oklab, var(--text-primary) 7%, var(--surface));
 }
 
@@ -1285,7 +1285,7 @@
   mask-image: linear-gradient(to top, #000 35%, transparent);
   -webkit-mask-image: linear-gradient(to top, #000 35%, transparent);
 }
-.dark .onb-backdrop .onb-shape {
+.dark:not([data-design-system="classic"]) .onb-backdrop .onb-shape {
   opacity: 0.55;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1301,10 +1301,10 @@
    box inside it (stat cells, chips, key-value boxes, sub-cards) gets a softer
    edge, so a card reads as one object with quiet contents instead of a grid of
    equally loud boxes. */
-:root {
+:root:not([data-design-system="classic"]) {
   --border-inner: color-mix(in oklab, var(--border-ink) 38%, var(--surface));
 }
-.dark {
+.dark:not([data-design-system="classic"]) {
   --border-inner: color-mix(in oklab, var(--border-ink) 55%, var(--surface));
 }
 .border-border-ink .border-border-ink {
@@ -1319,12 +1319,12 @@
   /* Slightly see-through, so the sheet's colour wash runs behind the panels. */
   background-color: color-mix(in oklab, color-mix(in oklab, var(--g) 14%, var(--surface)) 72%, transparent);
 }
-.dark .modules-group {
+.dark:not([data-design-system="classic"]) .modules-group {
   border-width: 1px;
   border-color: var(--border-muted);
   background-color: color-mix(in oklab, var(--surface) 48%, transparent);
 }
-.dark .modules-group-title {
+.dark:not([data-design-system="classic"]) .modules-group-title {
   color: color-mix(in oklab, var(--g) 65%, var(--text-heading));
 }
 
@@ -1345,14 +1345,14 @@
   background-repeat: no-repeat, no-repeat, no-repeat, repeat;
   background-attachment: local, local, local, local;
 }
-.dark .modules-sheet {
+.dark:not([data-design-system="classic"]) .modules-sheet {
   background-image:
     radial-gradient(70% 45% at 100% 0%, color-mix(in oklab, #f9bc60 16%, transparent), transparent 70%),
     radial-gradient(60% 40% at 0% 35%, color-mix(in oklab, #2f9e8f 22%, transparent), transparent 70%),
     radial-gradient(80% 45% at 100% 100%, color-mix(in oklab, #e16162 10%, transparent), transparent 70%),
     radial-gradient(var(--page-dot) 1.1px, transparent 1.5px);
 }
-.dark.night .modules-sheet {
+.dark.night:not([data-design-system="classic"]) .modules-sheet {
   background-image:
     radial-gradient(70% 45% at 100% 0%, color-mix(in oklab, #f9bc60 17%, transparent), transparent 70%),
     radial-gradient(60% 40% at 0% 35%, color-mix(in oklab, #3a8f84 30%, transparent), transparent 70%),
@@ -1376,17 +1376,17 @@
 .calendar-day-swatch.bg-success-surface {
   background-color: color-mix(in oklab, #3fae74 30%, var(--surface));
 }
-.dark .calendar-day-cell.bg-danger-surface,
-.dark .calendar-day-swatch.bg-danger-surface {
+.dark:not([data-design-system="classic"]) .calendar-day-cell.bg-danger-surface,
+.dark:not([data-design-system="classic"]) .calendar-day-swatch.bg-danger-surface {
   /* Mixed with a neutral dark, not the teal surface: coral over teal went brown. */
   background-color: color-mix(in oklab, #ff8a76 30%, #1c1416);
 }
-.dark .calendar-day-cell.bg-warning-surface,
-.dark .calendar-day-swatch.bg-warning-surface {
+.dark:not([data-design-system="classic"]) .calendar-day-cell.bg-warning-surface,
+.dark:not([data-design-system="classic"]) .calendar-day-swatch.bg-warning-surface {
   background-color: color-mix(in oklab, #f9bc60 26%, var(--surface));
 }
-.dark .calendar-day-cell.bg-success-surface,
-.dark .calendar-day-swatch.bg-success-surface {
+.dark:not([data-design-system="classic"]) .calendar-day-cell.bg-success-surface,
+.dark:not([data-design-system="classic"]) .calendar-day-swatch.bg-success-surface {
   background-color: color-mix(in oklab, #5fd194 28%, var(--surface));
 }
 
