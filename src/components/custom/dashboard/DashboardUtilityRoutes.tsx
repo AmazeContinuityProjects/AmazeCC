@@ -57,6 +57,17 @@ export function DashboardStudentReportRoute() {
   );
 }
 
+type MoreTabProps = ComponentProps<typeof MoreTab>;
+
+/** Real exported dashboard route component (uses GatedScreen). */
+export function DashboardMoreRoute(props: MoreTabProps) {
+  return (
+    <GatedScreen screenId="more" featureId="more-hub" fallback={null}>
+      <MoreTab {...props} />
+    </GatedScreen>
+  );
+}
+
 interface DashboardUtilityRoutesProps {
   onSystemBack: () => void;
   /** Reload action for the semester pickers below; forces a full sync on switch. */
@@ -126,7 +137,6 @@ export default function DashboardUtilityRoutes({
   const facultyScheduleScreen = useResolvedScreen("faculty-schedule");
   const friendFinderScreen = useResolvedScreen("friend-finder");
   const paperScannerScreen = useResolvedScreen("paper-scanner");
-  const moreScreen = useResolvedScreen("more");
 
   const clubHubEnabled = clubsScreen?.enabledFeatures.includes("club-hub") ?? true;
   const eventListEnabled = eventsScreen?.enabledFeatures.includes("event-list") ?? true;
@@ -139,7 +149,6 @@ export default function DashboardUtilityRoutes({
   const facultyScheduleEnabled = facultyScheduleScreen?.enabledFeatures.includes("faculty-schedule") ?? true;
   const friendFinderEnabled = friendFinderScreen?.enabledFeatures.includes("friend-finder") ?? true;
   const paperScannerEnabled = paperScannerScreen?.enabledFeatures.includes("paper-scanner") ?? true;
-  const moreEnabled = moreScreen?.enabledFeatures.includes("more-hub") ?? true;
 
   return (
     <>
@@ -223,19 +232,15 @@ export default function DashboardUtilityRoutes({
         <DashboardStudentReportRoute />
       </DashboardRoute>
       <DashboardRoute route="more">
-        <ScreenFrame screenId="more">
-          {moreEnabled ? (
-            <MoreTab
-              attendanceData={resolvedAttendanceData}
-              activeMoreSubTab={activeMoreSubTab}
-              setActiveMoreSubTab={setActiveMoreSubTab}
-              IDs={resolvedIDs}
-              loginToVTOP={loginToVTOP}
-              isSubpageOpen={isSubpageOpen}
-              setIsSubpageOpen={setIsSubpageOpen}
-            />
-          ) : null}
-        </ScreenFrame>
+        <DashboardMoreRoute
+          attendanceData={resolvedAttendanceData}
+          activeMoreSubTab={activeMoreSubTab}
+          setActiveMoreSubTab={setActiveMoreSubTab}
+          IDs={resolvedIDs}
+          loginToVTOP={loginToVTOP}
+          isSubpageOpen={isSubpageOpen}
+          setIsSubpageOpen={setIsSubpageOpen}
+        />
       </DashboardRoute>
       <DashboardRoute route="about">
         <DashboardAboutRoute />

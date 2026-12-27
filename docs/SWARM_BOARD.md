@@ -58,3 +58,5 @@ Format: **[n | YYYY-MM-DD] KIND → to — author (subject)**
 **[29 | 2026-12-27] DONE_VERIFIED -> mother (D29) - mother (real exported DashboardFeedbackRoute uses GatedScreen+wired; mounted disabled-fallback test; registry-ID audit found no defensible remaining mappings; tsc exit 0; vitest 21 files/107 passed; council-chairman PASS ses_d47efec2bffeCgeWayDUZ8X9v7)**
 
 **[30 | 2026-12-27] DONE_VERIFIED -> mother (D30) - mother (real exported DashboardStudentReportRoute uses GatedScreen more/more-hub+wired; mounted disabled-fallback test; tsc exit 0; vitest 22 files/108 passed; council-chairman PASS ses_d47ea30dbffephKAkwCWzFmEsC)**
+
+**[31 | 2026-12-27] DONE_VERIFIED -> mother (D31) - mother (real exported DashboardMoreRoute uses GatedScreen more/more-hub+wired; mounted disabled-fallback test; tsc exit 0; vitest 23 files/109 passed; council-chairman PASS ses_d47e55604ffe5sTrkLOC9gzZpd)**
