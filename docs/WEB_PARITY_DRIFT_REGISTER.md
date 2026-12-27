@@ -173,3 +173,10 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Expectation: add obvious missing mappings (hostel-panel/overview/counselling, academics-schedule); provide real exported route-gating wrapper and mounted fallback test proving disabled feature hides route content.
   - Status: DONE (mother; tsc exit 0; vitest 19 files/105 passed). Council-chairman PASS (ses_d4802b2cbffe6HaaNE535WgqeR).
   - Open gaps: unmapped IDs fail-open; no heavy app route-component mount/redirect test; some in-component sub-surfaces may remain ungated; app-lock home-only/local-only.
+
+- **D28 (LOW, DONE)** Wire GatedScreen into real dashboard route + defensible exam mappings.
+  - Owner: mother
+  - Files: `src/lib/navigation/navGating.ts`, `src/components/custom/dashboard/DashboardUtilityRoutes.tsx`, `src/__tests__/dashboardAboutRoute.gating.test.tsx` (new), `src/__tests__/navHidingContract.test.ts`
+  - Expectation: add defensible exams mappings (academics-grades, tool-grades-modal); export real DashboardAboutRoute using GatedScreen and wire into about DashboardRoute; mounted test proves disabled fallback/data-features.
+  - Status: DONE (mother; tsc exit 0; vitest 20 files/106 passed). Council-chairman FAIL then PASS after remediation (ses_d47facd79ffefq5CJTK6OyCu4B / ses_d47f631efffeEA7N65xSF6ZRVB).
+  - Open gaps: unmapped IDs fail-open; only about route wired to GatedScreen (others manual); dynamic child mocked; some in-component sub-surfaces may remain ungated; app-lock home-only/local-only.

@@ -24,6 +24,8 @@ const MAP: Record<string, GateEntry> = {
   events: { screenId: "events" },
   libraries: { screenId: "libraries" },
   exams: { screenId: "exams" },
+  "academics-grades": { screenId: "exams" },
+  "tool-grades-modal": { screenId: "exams" },
   transport: { screenId: "transport", featureId: "bus-finder" },
   dayscholar: { screenId: "transport", featureId: "bus-finder" },
   "ds-bus-finder": { screenId: "transport", featureId: "bus-finder" },

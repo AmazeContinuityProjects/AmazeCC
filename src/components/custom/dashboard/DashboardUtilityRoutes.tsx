@@ -9,6 +9,7 @@ import { DashboardRoute, useDashboardNavigator } from "./DashboardNavigator";
 import type BusFinderComponent from "../dayscholar/BusFinder";
 import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
 import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
+import { GatedScreen } from "@/lib/designSystem/GatedScreen";
 import BorrowedBooksPanel from "../libraries/BorrowedBooksPanel";
 
 type BusFinderProps = ComponentProps<typeof BusFinderComponent>;
@@ -28,6 +29,15 @@ const MoreTab = dynamic(() => import("../more/MoreTab"));
 const AboutTab = dynamic(() => import("../AboutTab"));
 const FeedbackReportPage = dynamic(() => import("../feedback/FeedbackReportPage"));
 const StudentReportPage = dynamic(() => import("../reports/StudentReportPage"));
+
+/** Real exported dashboard route component (uses GatedScreen). */
+export function DashboardAboutRoute() {
+  return (
+    <GatedScreen screenId="about" featureId="about" fallback={null}>
+      <AboutTab />
+    </GatedScreen>
+  );
+}
 
 interface DashboardUtilityRoutesProps {
   onSystemBack: () => void;
@@ -99,7 +109,6 @@ export default function DashboardUtilityRoutes({
   const friendFinderScreen = useResolvedScreen("friend-finder");
   const paperScannerScreen = useResolvedScreen("paper-scanner");
   const moreScreen = useResolvedScreen("more");
-  const aboutScreen = useResolvedScreen("about");
   const feedbackScreen = useResolvedScreen("feedback");
 
   const clubHubEnabled = clubsScreen?.enabledFeatures.includes("club-hub") ?? true;
@@ -114,7 +123,6 @@ export default function DashboardUtilityRoutes({
   const friendFinderEnabled = friendFinderScreen?.enabledFeatures.includes("friend-finder") ?? true;
   const paperScannerEnabled = paperScannerScreen?.enabledFeatures.includes("paper-scanner") ?? true;
   const moreEnabled = moreScreen?.enabledFeatures.includes("more-hub") ?? true;
-  const aboutEnabled = aboutScreen?.enabledFeatures.includes("about") ?? true;
   const feedbackEnabled = feedbackScreen?.enabledFeatures.includes("feedback") ?? true;
 
   return (
@@ -214,7 +222,7 @@ export default function DashboardUtilityRoutes({
         </ScreenFrame>
       </DashboardRoute>
       <DashboardRoute route="about">
-        <ScreenFrame screenId="about">{aboutEnabled ? <AboutTab /> : null}</ScreenFrame>
+        <DashboardAboutRoute />
       </DashboardRoute>
       <DashboardRoute route="feedback">
         <ScreenFrame screenId="feedback">

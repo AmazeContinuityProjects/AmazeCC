@@ -52,3 +52,5 @@ Format: **[n | YYYY-MM-DD] KIND → to — author (subject)**
 **[26 | 2026-12-27] DONE_VERIFIED -> mother (D26) - mother (normalize registry command IDs for gating; gate hardcoded OD/feedback-status commands; added ds-transport-reg/tool-feedback-status/acad-circulars/acad-timetable mappings; route fallback harness asserts ScreenFrame attrs; tsc exit 0; vitest 19 files/104 passed; council-chairman PASS ses_d480bd4ebffeHPFXASXbKcPKyc)**
 
 **[27 | 2026-12-27] DONE_VERIFIED -> mother (D27) - mother (hostel-panel/overview/counselling + academics-schedule nav mappings; real exported GatedScreen wrapper; mounted fallback test; tsc exit 0; vitest 19 files/105 passed; council-chairman PASS ses_d4802b2cbffe6HaaNE535WgqeR)**
+
+**[28 | 2026-12-27] DONE_VERIFIED -> mother (D28) - mother (academics-grades/tool-grades-modal -> exams mappings; real exported DashboardAboutRoute uses GatedScreen and wired; mounted disabled-fallback test; tsc exit 0; vitest 20 files/106 passed; critic FAIL remediated then PASS ses_d47f631efffeEA7N65xSF6ZRVB)**
