@@ -320,3 +320,10 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Expectation: map `home` nav/command ID to existing DS `home` screen (screen-level gate) with contract tests.
   - Status: DONE (mother; tsc exit 0; nav contract 1 file/5 tests; focused 4 files/18 tests). Council-chairman PASS (ses_d477afa6affeGNfJhfJQGGkQsy).
   - Open gaps: `profile->settings` naming mismatch needs confirmation; `credentials` ambiguous; other IDs remain fail-open as not defensible; upcoming-classes still ungated in SimplifiedMobileHome; ClubHubTab events/registration not defensibly surfaced; no heavy route-component mount/redirect coverage (dynamic children mocked); app-lock home-only/local-only.
+
+- **D49 (LOW, DONE)** Gate home `upcoming-classes` timetable/selected-day section.
+  - Owner: mother
+  - Files: `src/components/custom/dashboard/DashboardHomeFeature.tsx`, `src/components/custom/mobile/SimplifiedMobileHome.tsx`, `src/__tests__/simplifiedMobileHome.upcomingClasses.gating.test.tsx` (new)
+  - Expectation: hide timetable/selected-day classes section when `upcoming-classes` feature disabled (broad section gate), keep Today's Tasks and other home surfaces intact; thread prop from DashboardHomeFeature; mounted real SimplifiedMobileHome test proves enabled/default/false behavior.
+  - Status: DONE (mother; tsc exit 0; vitest 39 files/131 passed). Council-chairman PASS (ses_d47740eb1ffesIcuoEcVyPIhCw).
+  - Open gaps: ClubHubTab events/registration not defensibly surfaced (no fake gate); nav/command IDs partially fail-open/coarse (`profile->settings` naming mismatch needs confirmation; `credentials` ambiguous; others no defensible DS mapping); no heavy route-component mount/redirect coverage (dynamic children mocked); app-lock home-only/local-only.

@@ -32,6 +32,7 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
   const gamesEnabled = homeScreen?.enabledFeatures.includes("games") ?? true;
   const quickActionsEnabled = homeScreen?.enabledFeatures.includes("quick-actions") ?? true;
   const attendanceSummaryEnabled = homeScreen?.enabledFeatures.includes("attendance-summary") ?? true;
+  const upcomingClassesEnabled = homeScreen?.enabledFeatures.includes("upcoming-classes") ?? true;
   const appLockEnabled = isFeatureEnabled("app-lock", decisions);
 
   const normalizedProfile = props.profileData || {
@@ -73,6 +74,7 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
             {...enhancedProps}
             quickActionsEnabled={quickActionsEnabled}
             attendanceSummaryEnabled={attendanceSummaryEnabled}
+            upcomingClassesEnabled={upcomingClassesEnabled}
           />
         </div>
       </AppLockGate>
