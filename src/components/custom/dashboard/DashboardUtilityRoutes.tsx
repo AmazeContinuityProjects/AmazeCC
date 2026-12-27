@@ -161,9 +161,10 @@ export function DashboardLibrariesRoute(props: LibrariesTabProps) {
 type EventHubTabProps = ComponentProps<typeof EventHubTab>;
 /** Real exported dashboard route component (uses GatedScreen). */
 export function DashboardEventsRoute(props: EventHubTabProps) {
+  const eventDetailEnabled = useResolvedScreen("events")?.enabledFeatures.includes("event-detail") ?? true;
   return (
     <GatedScreen screenId="events" featureId="event-list" fallback={null}>
-      <EventHubTab {...props} />
+      <EventHubTab {...props} eventDetailEnabled={eventDetailEnabled} />
     </GatedScreen>
   );
 }

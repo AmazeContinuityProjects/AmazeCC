@@ -299,3 +299,10 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Expectation: make real DayDetailSheet day-detail surface gateable (hook-order safe) and wire enabled state from resolved attendance `day-detail` feature through DashboardAttendanceFeature -> CalendarSubpage -> DayDetailSheet; mounted real-component test proves enabled/default + disabled fallback.
   - Status: DONE (mother; tsc exit 0; vitest 36 files/124 passed). Council-chairman PASS (ses_d478d3036ffeeUBJ9T6JbMs0Oq).
   - Open gaps: upcoming-classes/attendance-summary still not individually gated inside SimplifiedMobileHome; event-detail/registration not individually gated inside ClubHubTab/EventHubTab; course-list declared but not separately surfaced; nav/command IDs partially fail-open/coarse for unmapped/indefensible IDs; no heavy route-component mount/redirect coverage (dynamic children mocked); app-lock home-only/local-only.
+
+- **D46 (LOW, DONE)** Gate events `event-detail` sub-surface inside real EventHubTab.
+  - Owner: mother (worker impl) + mother gates
+  - Files: `src/components/custom/events/EventHubTab.tsx`, `src/components/custom/dashboard/DashboardUtilityRoutes.tsx`, `src/__tests__/eventHubTab.gating.test.tsx` (new)
+  - Expectation: prevent event detail preview open/render when `event-detail` feature disabled; thread decision from DashboardEventsRoute; mounted real-component test proves enabled/default open and disabled no-open.
+  - Status: DONE (mother; tsc exit 0; vitest 37 files/126 passed). Council-chairman PASS (ses_d478388cbffeBF1b1l30t6AEhw).
+  - Open gaps: ClubHubTab `events`/`registration` not defensibly surfaced (no fake gate); upcoming-classes/attendance-summary still ungated in SimplifiedMobileHome; nav/command IDs partially fail-open/coarse; no heavy route-component mount/redirect coverage (dynamic children mocked); app-lock home-only/local-only.
