@@ -7,7 +7,6 @@ import { unifiedIdentityAtom, unifiedAcademicsAtom } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
 import { DashboardRoute, useDashboardNavigator } from "./DashboardNavigator";
 import type BusFinderComponent from "../dayscholar/BusFinder";
-import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
 import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
 import { GatedScreen } from "@/lib/designSystem/GatedScreen";
 import BorrowedBooksPanel from "../libraries/BorrowedBooksPanel";
@@ -169,6 +168,16 @@ export function DashboardEventsRoute(props: EventHubTabProps) {
   );
 }
 
+type ClubHubTabProps = ComponentProps<typeof ClubHubTab>;
+/** Real exported dashboard route component (uses GatedScreen). */
+export function DashboardClubsRoute(props: ClubHubTabProps) {
+  return (
+    <GatedScreen screenId="clubs" featureId="club-hub" fallback={null}>
+      <ClubHubTab {...props} />
+    </GatedScreen>
+  );
+}
+
 interface DashboardUtilityRoutesProps {
   onSystemBack: () => void;
   /** Reload action for the semester pickers below; forces a full sync on switch. */
@@ -227,10 +236,6 @@ export default function DashboardUtilityRoutes({
     onBack: onSystemBack,
   };
 
-  const clubsScreen = useResolvedScreen("clubs");
-
-  const clubHubEnabled = clubsScreen?.enabledFeatures.includes("club-hub") ?? true;
-
   return (
     <>
       <DashboardRoute route="cabshare">
@@ -259,9 +264,7 @@ export default function DashboardUtilityRoutes({
         />
       </DashboardRoute>
       <DashboardRoute route="clubs">
-        <ScreenFrame screenId="clubs">
-          {clubHubEnabled ? <ClubHubTab IDs={resolvedIDs} loginToVTOP={loginToVTOP} onBack={onSystemBack} /> : null}
-        </ScreenFrame>
+        <DashboardClubsRoute IDs={resolvedIDs} loginToVTOP={loginToVTOP} onBack={onSystemBack} />
       </DashboardRoute>
       <DashboardRoute route="community">
         <DashboardCommunityRoute IDs={resolvedIDs} loginToVTOP={loginToVTOP} onBack={onSystemBack} />
