@@ -7,7 +7,10 @@ import type { UnifiedUserIdentity } from "@/types";
 import SimplifiedHome from "../mobile/SimplifiedMobileHome";
 import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
 import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
+import { isFeatureEnabled } from "@/lib/designSystem/features";
+import { useFeatureDecisions } from "@/lib/designSystem/useDesignSystem";
 import TasksPanel from "../tasks/TasksPanel";
+import AppLockGate from "../security/AppLockGate";
 
 type SimplifiedHomeProps = ComponentProps<typeof SimplifiedHome>;
 
@@ -23,7 +26,9 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
   const unifiedIdentity: UnifiedUserIdentity = useAtomValue(unifiedIdentityAtom);
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
   const homeScreen = useResolvedScreen("home");
+  const decisions = useFeatureDecisions();
   const tasksEnabled = homeScreen?.enabledFeatures.includes("tasks") ?? true;
+  const appLockEnabled = isFeatureEnabled("app-lock", decisions);
 
   const normalizedProfile = props.profileData || {
     name: unifiedIdentity.name,
@@ -56,10 +61,12 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
 
   return (
     <ScreenFrame screenId="home">
-      <div className="space-y-4">
-        {tasksEnabled ? <TasksPanel /> : null}
-        <SimplifiedHome {...enhancedProps} />
-      </div>
+      <AppLockGate enabled={appLockEnabled}>
+        <div className="space-y-4">
+          {tasksEnabled ? <TasksPanel /> : null}
+          <SimplifiedHome {...enhancedProps} />
+        </div>
+      </AppLockGate>
     </ScreenFrame>
   );
 }
