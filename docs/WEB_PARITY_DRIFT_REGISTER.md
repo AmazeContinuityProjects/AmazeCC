@@ -348,3 +348,10 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Expectation: add backward-compatible component injection seam to DashboardMoreRoute and mount real route + real MoreTab in test (no next/dynamic mock), asserting enabled content and disabled fallback/data-features.
   - Status: DONE (mother; tsc exit 0; vitest 42 files/137 passed). Council-chairman PASS (ses_d47625e81ffe9eXulSx5noDrQ7).
   - Open gaps: heavy real-mount evidence exists for home/about/more only; other dynamic DashboardUtilityRoutes remain mocked. ClubHubTab events/registration not defensibly surfaced. Nav/command IDs fail-open/coarse (`profile->settings` naming mismatch needs confirmation; `credentials` ambiguous). App-lock home-only/local-only.
+
+- **D53 (LOW, DONE)** Heavy mounted test for real exported DashboardFeedbackRoute (no dynamic-child stub).
+  - Owner: mother
+  - Files: `src/components/custom/dashboard/DashboardUtilityRoutes.tsx`, `src/__tests__/dashboardFeedbackRoute.heavyMount.test.tsx` (new)
+  - Expectation: add backward-compatible component injection seam to DashboardFeedbackRoute and mount real route + real FeedbackReportPage in test (no next/dynamic mock), asserting enabled content and disabled fallback/data-features.
+  - Status: DONE (mother; tsc exit 0; vitest 43 files/139 passed). Council-chairman PASS (ses_d475c2315ffefy1q9iZsc8PX5A).
+  - Open gaps: heavy real-mount evidence exists for home/about/more/feedback only; other dynamic DashboardUtilityRoutes remain mocked. ClubHubTab events/registration not defensibly surfaced. Nav/command IDs fail-open/coarse (`profile->settings` naming mismatch needs confirmation; `credentials` ambiguous). App-lock home-only/local-only.

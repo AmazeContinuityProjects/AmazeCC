@@ -39,10 +39,15 @@ export function DashboardAboutRoute({ Component = AboutTab }: { Component?: Comp
 }
 
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardFeedbackRoute({ onBack }: { onBack: () => void }) {
+type DashboardFeedbackRouteProps = {
+  onBack?: () => void;
+  Component?: ComponentType<{ onBack?: () => void }>;
+};
+
+export function DashboardFeedbackRoute({ onBack, Component = FeedbackReportPage }: DashboardFeedbackRouteProps) {
   return (
     <GatedScreen screenId="feedback" featureId="feedback" fallback={null}>
-      <FeedbackReportPage onBack={onBack} />
+      <Component onBack={onBack} />
     </GatedScreen>
   );
 }
