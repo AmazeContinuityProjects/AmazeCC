@@ -135,6 +135,21 @@ export function DashboardPaymentsRoute(props: PaymentsTabProps) {
   );
 }
 
+type LibrariesTabProps = ComponentProps<typeof LibrariesTab>;
+/** Real exported dashboard route component (uses GatedScreen). */
+export function DashboardLibrariesRoute(props: LibrariesTabProps) {
+  const librariesScreen = useResolvedScreen("libraries");
+  const borrowedBooksEnabled = librariesScreen?.enabledFeatures.includes("borrowed-books") ?? true;
+  return (
+    <GatedScreen screenId="libraries" fallback={null}>
+      <div className="space-y-4">
+        {borrowedBooksEnabled ? <BorrowedBooksPanel /> : null}
+        <LibrariesTab {...props} />
+      </div>
+    </GatedScreen>
+  );
+}
+
 interface DashboardUtilityRoutesProps {
   onSystemBack: () => void;
   /** Reload action for the semester pickers below; forces a full sync on switch. */
@@ -195,12 +210,10 @@ export default function DashboardUtilityRoutes({
 
   const clubsScreen = useResolvedScreen("clubs");
   const eventsScreen = useResolvedScreen("events");
-  const librariesScreen = useResolvedScreen("libraries");
   const transportScreen = useResolvedScreen("transport");
 
   const clubHubEnabled = clubsScreen?.enabledFeatures.includes("club-hub") ?? true;
   const eventListEnabled = eventsScreen?.enabledFeatures.includes("event-list") ?? true;
-  const borrowedBooksEnabled = librariesScreen?.enabledFeatures.includes("borrowed-books") ?? true;
   const busFinderEnabled = transportScreen?.enabledFeatures.includes("bus-finder") ?? true;
 
   return (
@@ -223,12 +236,7 @@ export default function DashboardUtilityRoutes({
         <DashboardPaymentsRoute loginToVTOP={loginToVTOP} onBack={onSystemBack} />
       </DashboardRoute>
       <DashboardRoute route="libraries">
-        <ScreenFrame screenId="libraries">
-          <div className="space-y-4">
-            {borrowedBooksEnabled ? <BorrowedBooksPanel /> : null}
-            <LibrariesTab loginToVTOP={loginToVTOP} onBack={onSystemBack} />
-          </div>
-        </ScreenFrame>
+        <DashboardLibrariesRoute loginToVTOP={loginToVTOP} onBack={onSystemBack} />
       </DashboardRoute>
       <DashboardRoute route="events">
         <ScreenFrame screenId="events">
