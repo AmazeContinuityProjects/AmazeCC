@@ -110,11 +110,18 @@ export function DashboardFreeClassroomsRoute({
 }
 
 type FacultyScheduleTabProps = ComponentProps<typeof FacultyScheduleTab>;
+type DashboardFacultyScheduleRouteProps = FacultyScheduleTabProps & {
+  Component?: ComponentType<FacultyScheduleTabProps>;
+};
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardFacultyScheduleRoute(props: FacultyScheduleTabProps) {
+export function DashboardFacultyScheduleRoute({
+  Component = FacultyScheduleTab,
+  ...props
+}: DashboardFacultyScheduleRouteProps) {
+  const rest = props as FacultyScheduleTabProps;
   return (
     <GatedScreen screenId="faculty-schedule" featureId="faculty-schedule" fallback={null}>
-      <FacultyScheduleTab {...props} />
+      <Component {...rest} />
     </GatedScreen>
   );
 }
