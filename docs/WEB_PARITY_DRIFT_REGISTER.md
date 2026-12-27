@@ -201,3 +201,10 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Expectation: export real DashboardMoreRoute using GatedScreen (more/more-hub) and wire into more DashboardRoute; mounted test proves disabled fallback/data-features.
   - Status: DONE (mother; tsc exit 0; vitest 23 files/109 passed). Council-chairman PASS (ses_d47e55604ffe5sTrkLOC9gzZpd).
   - Open gaps: unmapped IDs fail-open; only about+feedback+student-report+more routes wired to GatedScreen (others manual); dynamic child mocked; some in-component sub-surfaces may remain ungated; app-lock home-only/local-only.
+
+- **D32 (LOW, DONE)** Wire GatedScreen into paper-scanner dashboard route.
+  - Owner: mother
+  - Files: `src/components/custom/dashboard/DashboardUtilityRoutes.tsx`, `src/__tests__/dashboardPaperScannerRoute.gating.test.tsx` (new)
+  - Expectation: export real DashboardPaperScannerRoute using GatedScreen and wire into paper-scanner DashboardRoute; mounted test proves disabled fallback/data-features.
+  - Status: DONE (mother; tsc exit 0; vitest 24 files/110 passed). Council-chairman PASS (ses_d47e1637affer4837I9oqlHL62).
+  - Open gaps: unmapped IDs fail-open; remaining dashboard routes still manual ScreenFrame+ternary; dynamic child mocked; some in-component sub-surfaces may remain ungated; app-lock home-only/local-only.

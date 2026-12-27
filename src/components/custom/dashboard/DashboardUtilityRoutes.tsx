@@ -68,6 +68,15 @@ export function DashboardMoreRoute(props: MoreTabProps) {
   );
 }
 
+/** Real exported dashboard route component (uses GatedScreen). */
+export function DashboardPaperScannerRoute({ onBack }: { onBack: () => void }) {
+  return (
+    <GatedScreen screenId="paper-scanner" featureId="paper-scanner" fallback={null}>
+      <PaperScannerPage onBack={onBack} />
+    </GatedScreen>
+  );
+}
+
 interface DashboardUtilityRoutesProps {
   onSystemBack: () => void;
   /** Reload action for the semester pickers below; forces a full sync on switch. */
@@ -136,7 +145,6 @@ export default function DashboardUtilityRoutes({
   const freeClassroomsScreen = useResolvedScreen("free-classrooms");
   const facultyScheduleScreen = useResolvedScreen("faculty-schedule");
   const friendFinderScreen = useResolvedScreen("friend-finder");
-  const paperScannerScreen = useResolvedScreen("paper-scanner");
 
   const clubHubEnabled = clubsScreen?.enabledFeatures.includes("club-hub") ?? true;
   const eventListEnabled = eventsScreen?.enabledFeatures.includes("event-list") ?? true;
@@ -148,7 +156,6 @@ export default function DashboardUtilityRoutes({
   const freeClassroomsEnabled = freeClassroomsScreen?.enabledFeatures.includes("free-classrooms") ?? true;
   const facultyScheduleEnabled = facultyScheduleScreen?.enabledFeatures.includes("faculty-schedule") ?? true;
   const friendFinderEnabled = friendFinderScreen?.enabledFeatures.includes("friend-finder") ?? true;
-  const paperScannerEnabled = paperScannerScreen?.enabledFeatures.includes("paper-scanner") ?? true;
 
   return (
     <>
@@ -224,9 +231,7 @@ export default function DashboardUtilityRoutes({
         </ScreenFrame>
       </DashboardRoute>
       <DashboardRoute route="paper-scanner">
-        <ScreenFrame screenId="paper-scanner">
-          {paperScannerEnabled ? <PaperScannerPage onBack={onSystemBack} /> : null}
-        </ScreenFrame>
+        <DashboardPaperScannerRoute onBack={onSystemBack} />
       </DashboardRoute>
       <DashboardRoute route="student-report">
         <DashboardStudentReportRoute />
