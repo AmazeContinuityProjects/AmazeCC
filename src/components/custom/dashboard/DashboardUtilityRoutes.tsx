@@ -57,12 +57,14 @@ export function DashboardStudentReportRoute() {
 }
 
 type MoreTabProps = ComponentProps<typeof MoreTab>;
+type DashboardMoreRouteProps = MoreTabProps & { Component?: ComponentType<MoreTabProps> };
 
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardMoreRoute(props: MoreTabProps) {
+export function DashboardMoreRoute({ Component = MoreTab, ...props }: DashboardMoreRouteProps) {
+  const rest = props as MoreTabProps;
   return (
     <GatedScreen screenId="more" featureId="more-hub" fallback={null}>
-      <MoreTab {...props} />
+      <Component {...rest} />
     </GatedScreen>
   );
 }
