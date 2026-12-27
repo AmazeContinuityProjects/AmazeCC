@@ -197,11 +197,13 @@ export function DashboardEventsRoute(props: EventHubTabProps) {
 }
 
 type ClubHubTabProps = ComponentProps<typeof ClubHubTab>;
+type DashboardClubsRouteProps = ClubHubTabProps & { Component?: ComponentType<ClubHubTabProps> };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardClubsRoute(props: ClubHubTabProps) {
+export function DashboardClubsRoute({ Component = ClubHubTab, ...props }: DashboardClubsRouteProps) {
+  const rest = props as ClubHubTabProps;
   return (
     <GatedScreen screenId="clubs" featureId="club-hub" fallback={null}>
-      <ClubHubTab {...props} />
+      <Component {...rest} />
     </GatedScreen>
   );
 }
