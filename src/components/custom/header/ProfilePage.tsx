@@ -51,6 +51,7 @@ import {
 } from "@/lib/designSystem/useDesignSystem";
 import StatusPanel from "../status/StatusPanel";
 import AppLockPanel from "../security/AppLockPanel";
+import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
 import {
   EmptyPanel,
   GhostButton,
@@ -3000,157 +3001,159 @@ export default function ProfilePage({
         const sec = activeSection ? SECTIONS.find((s) => s.id === activeSection) : null;
         const drill = activeSection && !sec ? DRILLDOWNS[activeSection] : undefined;
         return (
-          <PageShell
-            eyebrow="Settings"
-            title={sec?.label ?? drill?.label ?? "Settings"}
-            subtitle={sec ? sec.subtitle : drill ? drill.subtitle : "Categories, appearance, sync and account"}
-            onBack={screens.canGoBack ? screens.back : undefined}
-          >
-            <SubpageScreen id={screens.screen}>
-              {activeSection === null ? (
-                /* `space-y-6` is load-bearing here, not decoration.
-                 *
-                 * `PageShell`'s own `space-y-6` only separates the header from
-                 * the screen body — `SubpageScreen` itself is a bare animated
-                 * wrapper with no spacing utility, so its children default to
-                 * zero gap. That left the search field flush against the first
-                 * section row and the shortcuts button flush against the last
-                 * one, and because `LIST_SHELL` draws dividers between its rows
-                 * it read as those controls being *part* of the list rather than
-                 * beside it. Same rhythm as the rest of the page. */
-                <div className="space-y-6">
-                  {/* Search lives here, on the hub, and only here. It drives
+          <ScreenFrame screenId="settings">
+            <PageShell
+              eyebrow="Settings"
+              title={sec?.label ?? drill?.label ?? "Settings"}
+              subtitle={sec ? sec.subtitle : drill ? drill.subtitle : "Categories, appearance, sync and account"}
+              onBack={screens.canGoBack ? screens.back : undefined}
+            >
+              <SubpageScreen id={screens.screen}>
+                {activeSection === null ? (
+                  /* `space-y-6` is load-bearing here, not decoration.
+                   *
+                   * `PageShell`'s own `space-y-6` only separates the header from
+                   * the screen body — `SubpageScreen` itself is a bare animated
+                   * wrapper with no spacing utility, so its children default to
+                   * zero gap. That left the search field flush against the first
+                   * section row and the shortcuts button flush against the last
+                   * one, and because `LIST_SHELL` draws dividers between its rows
+                   * it read as those controls being *part* of the list rather than
+                   * beside it. Same rhythm as the rest of the page. */
+                  <div className="space-y-6">
+                    {/* Search lives here, on the hub, and only here. It drives
                       `filteredSections`, which is read exclusively by the hub
                       branch — a section renders `getSectionContent` and never
                       consults it. While this field sat in the page-level header
                       it appeared over every section too, where typing into it
                       appeared to do nothing. */}
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 dark:text-zinc-500" />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search all settings, credentials, profile, themes, semesters..."
-                      className="w-full pl-9 pr-4 py-2 text-xs font-medium border border-zinc-200 dark:border-zinc-800 bg-white/60 dark:bg-zinc-900/60 rounded-xl text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
-                    />
-                    {searchQuery && (
-                      <button
-                        onClick={() => setSearchQuery("")}
-                        aria-label="Clear search"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 hit-expand p-1 text-zinc-400 hover:text-zinc-600 text-xs"
-                      >
-                        <X size={14} />
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Cross-section search results, as the desktop rail used to do */}
-                  {searchQuery.trim() ? (
-                    <div className="space-y-8">
-                      {filteredSections.map((sec) => (
-                        <div key={sec.id} className="space-y-4">
-                          <SectionHeader icon={sec.icon} title={sec.label} />
-                          {getSectionContent(sec.id)}
-                        </div>
-                      ))}
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 dark:text-zinc-500" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search all settings, credentials, profile, themes, semesters..."
+                        className="w-full pl-9 pr-4 py-2 text-xs font-medium border border-zinc-200 dark:border-zinc-800 bg-white/60 dark:bg-zinc-900/60 rounded-xl text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                      />
+                      {searchQuery && (
+                        <button
+                          onClick={() => setSearchQuery("")}
+                          aria-label="Clear search"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 hit-expand p-1 text-zinc-400 hover:text-zinc-600 text-xs"
+                        >
+                          <X size={14} />
+                        </button>
+                      )}
                     </div>
-                  ) : (
-                    <>
-                      {/* Rows, not tiles — the same `ListShell` / row / `ListRowText` /
+
+                    {/* Cross-section search results, as the desktop rail used to do */}
+                    {searchQuery.trim() ? (
+                      <div className="space-y-8">
+                        {filteredSections.map((sec) => (
+                          <div key={sec.id} className="space-y-4">
+                            <SectionHeader icon={sec.icon} title={sec.label} />
+                            {getSectionContent(sec.id)}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <>
+                        {/* Rows, not tiles — the same `ListShell` / row / `ListRowText` /
                   value + chevron shape the course sub-page's overview uses
                   (`CourseDetailSubpage.tsx`). The 2-up tile grid this replaced
                   forced a line-clamped subtitle per card, truncated every
                   category name to three words on a phone, and had nowhere to put
                   the current value. */}
-                      {/* The empty `ListShell` is only rendered when there is something
+                        {/* The empty `ListShell` is only rendered when there is something
                   to put in it — otherwise a search with no hits drew a bare
                   2px-bordered box above the "no match" panel. */}
-                      {filteredSections.filter((sec) => sec.group).length > 0 ? (
-                        GROUP_ORDER.map((group) => {
-                          const rows = filteredSections.filter((sec) => sec.group === group);
-                          if (rows.length === 0) return null;
-                          return (
-                            <div key={group} className="space-y-2">
-                              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 px-1">
-                                {group}
-                              </h3>
-                              <ListShell>
-                                {rows.map((sec) => {
-                                  const Icon = sec.icon;
-                                  const summary = sectionSummary[sec.id];
-                                  return (
-                                    <button
-                                      key={sec.id}
-                                      type="button"
-                                      onClick={() => screens.go(sec.id)}
-                                      className={`${LIST_ROW} cursor-pointer active:bg-zinc-100/70 dark:active:bg-zinc-800/60`}
-                                    >
-                                      <div className={`${ICON_WELL} ${sec.iconBg} ${sec.iconColor}`}>
-                                        <Icon className="w-5 h-5" />
-                                      </div>
-                                      <ListRowText
-                                        title={sec.label}
-                                        subtitle={sec.subtitle}
-                                        titleTag="h3"
-                                        titleTooltip={sec.label}
-                                      />
-                                      <div className="flex items-center gap-2 shrink-0">
-                                        <span
-                                          className={cn(
-                                            "text-sm font-black font-outfit tracking-tight leading-none truncate max-w-24 sm:max-w-32",
-                                            summary.tone === "emerald"
-                                              ? "text-emerald-600 dark:text-emerald-400"
-                                              : summary.tone === "red"
-                                                ? "text-red-600 dark:text-red-400"
-                                                : summary.tone === "amber"
-                                                  ? "text-amber-600 dark:text-amber-400"
-                                                  : "text-zinc-700 dark:text-zinc-200",
-                                          )}
-                                        >
-                                          {summary.value}
-                                        </span>
-                                        <ChevronRight className="w-4 h-4 text-zinc-400" />
-                                      </div>
-                                    </button>
-                                  );
-                                })}
-                              </ListShell>
-                            </div>
-                          );
-                        })
-                      ) : (
-                        <EmptyPanel
-                          icon={<Search className="h-7 w-7" />}
-                          title="No settings match"
-                          description={`Nothing matches "${searchQuery}". Try a different word.`}
-                        />
-                      )}
+                        {filteredSections.filter((sec) => sec.group).length > 0 ? (
+                          GROUP_ORDER.map((group) => {
+                            const rows = filteredSections.filter((sec) => sec.group === group);
+                            if (rows.length === 0) return null;
+                            return (
+                              <div key={group} className="space-y-2">
+                                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 px-1">
+                                  {group}
+                                </h3>
+                                <ListShell>
+                                  {rows.map((sec) => {
+                                    const Icon = sec.icon;
+                                    const summary = sectionSummary[sec.id];
+                                    return (
+                                      <button
+                                        key={sec.id}
+                                        type="button"
+                                        onClick={() => screens.go(sec.id)}
+                                        className={`${LIST_ROW} cursor-pointer active:bg-zinc-100/70 dark:active:bg-zinc-800/60`}
+                                      >
+                                        <div className={`${ICON_WELL} ${sec.iconBg} ${sec.iconColor}`}>
+                                          <Icon className="w-5 h-5" />
+                                        </div>
+                                        <ListRowText
+                                          title={sec.label}
+                                          subtitle={sec.subtitle}
+                                          titleTag="h3"
+                                          titleTooltip={sec.label}
+                                        />
+                                        <div className="flex items-center gap-2 shrink-0">
+                                          <span
+                                            className={cn(
+                                              "text-sm font-black font-outfit tracking-tight leading-none truncate max-w-24 sm:max-w-32",
+                                              summary.tone === "emerald"
+                                                ? "text-emerald-600 dark:text-emerald-400"
+                                                : summary.tone === "red"
+                                                  ? "text-red-600 dark:text-red-400"
+                                                  : summary.tone === "amber"
+                                                    ? "text-amber-600 dark:text-amber-400"
+                                                    : "text-zinc-700 dark:text-zinc-200",
+                                            )}
+                                          >
+                                            {summary.value}
+                                          </span>
+                                          <ChevronRight className="w-4 h-4 text-zinc-400" />
+                                        </div>
+                                      </button>
+                                    );
+                                  })}
+                                </ListShell>
+                              </div>
+                            );
+                          })
+                        ) : (
+                          <EmptyPanel
+                            icon={<Search className="h-7 w-7" />}
+                            title="No settings match"
+                            description={`Nothing matches "${searchQuery}". Try a different word.`}
+                          />
+                        )}
 
-                      {/* Quick actions */}
-                      <div className="space-y-2">
-                        <GhostButton onClick={onOpenShortcutsHelp} className="w-full justify-center py-2.5">
-                          <Keyboard size={14} className="text-indigo-500" />
-                          <span>Keyboard Hotkeys &amp; Shortcuts</span>
-                        </GhostButton>
-                        <button
-                          onClick={handleLogOutRequest}
-                          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200/80 dark:border-red-900/40 text-sm font-bold text-red-600 dark:text-red-400 transition-colors cursor-pointer"
-                        >
-                          <LogOut size={14} />
-                          <span>Sign Out of Account</span>
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              ) : activeSection === "storage" ? (
-                <LocalStorageSubpage />
-              ) : (
-                getSectionContent(activeSection)
-              )}
-            </SubpageScreen>
-          </PageShell>
+                        {/* Quick actions */}
+                        <div className="space-y-2">
+                          <GhostButton onClick={onOpenShortcutsHelp} className="w-full justify-center py-2.5">
+                            <Keyboard size={14} className="text-indigo-500" />
+                            <span>Keyboard Hotkeys &amp; Shortcuts</span>
+                          </GhostButton>
+                          <button
+                            onClick={handleLogOutRequest}
+                            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200/80 dark:border-red-900/40 text-sm font-bold text-red-600 dark:text-red-400 transition-colors cursor-pointer"
+                          >
+                            <LogOut size={14} />
+                            <span>Sign Out of Account</span>
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ) : activeSection === "storage" ? (
+                  <LocalStorageSubpage />
+                ) : (
+                  getSectionContent(activeSection)
+                )}
+              </SubpageScreen>
+            </PageShell>
+          </ScreenFrame>
         );
       })()}
     </div>

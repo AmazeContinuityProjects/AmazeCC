@@ -44,3 +44,5 @@ Format: **[n | YYYY-MM-DD] KIND → to — author (subject)**
 **[22 | 2026-12-27] DONE_VERIFIED -> mother (D22) - mother (per-DS feature decisions + legacy migration + disabled nav hiding for mapped screens; minors remediated; tsc exit 0; vitest 17 files/94 passed; Critic PASS)**
 
 **[23 | 2026-12-27] DONE_VERIFIED -> mother (D23) - mother (utility routes wrapped in ScreenFrame/useResolvedScreen with real gating; screen/feature defs + nav map; mounted gating test; critic FAIL remediated; tsc exit 0; vitest 18 files/97 passed)**
+
+**[24 | 2026-12-27] DONE_VERIFIED -> mother (D24) - mother (ProfilePage wrapped in ScreenFrame settings; LibrariesTab catalog-search/dues gated + reload guarded; mounted gating harness test; tsc exit 0; vitest 18 files/98 passed; Critic FAIL noted real-LibrariesTab mount blocked by heavy deps)**

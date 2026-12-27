@@ -31,6 +31,7 @@ import {
 import CatalogSearch from "./CatalogSearch";
 import DuesView from "./DuesView";
 import { useCarouselAutoplayPolicy } from "../tasks/useCarouselAutoplayPolicy";
+import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
 import { DEMO_PATRON_PAGES } from "@/lib/libraries/demo";
 import {
   computeDuesTotals,
@@ -351,6 +352,9 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
   }, [loginToVTOP]);
 
   const isDemo = creds?.authorizedID === "DEMO123";
+  const librariesScreen = useResolvedScreen("libraries");
+  const catalogEnabled = librariesScreen?.enabledFeatures.includes("catalog-search") ?? true;
+  const duesEnabled = librariesScreen?.enabledFeatures.includes("dues") ?? true;
 
   // Cached patron snapshot so the landing has something to show before login
   useEffect(() => {
@@ -405,10 +409,11 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
 
   const openCatalog = useCallback(
     (reuseLastQuery = false) => {
+      if (!catalogEnabled) return;
       setCatalogSeed(reuseLastQuery ? catalogQuery : "");
       setCatalogOpen(true);
     },
-    [catalogQuery],
+    [catalogQuery, catalogEnabled],
   );
 
   // ── derived headline figures ───────────────────────────────────────
@@ -553,18 +558,20 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
         }
       } catch {}
       try {
-        await runPageSync({
-          title: "Library Dues",
-          steps: [{ op: "bulk", args: { only: ["library-due"] } }],
-          doneLine: "Library dues reloaded successfully",
-        });
+        if (duesEnabled) {
+          await runPageSync({
+            title: "Library Dues",
+            steps: [{ op: "bulk", args: { only: ["library-due"] } }],
+            doneLine: "Library dues reloaded successfully",
+          });
+        }
       } catch {
         /* error already logged in the sheet */
       } finally {
         setRefreshKey((k) => k + 1);
       }
     })();
-  }, [isDemo]);
+  }, [isDemo, duesEnabled]);
 
   const sectionCount = (id: SectionId): number => {
     if (id === "catalog") return catalogTotal;
@@ -581,37 +588,43 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
   // ── chrome ─────────────────────────────────────────────────────────
 
   // ── landing ────────────────────────────────────────────────────────
+  const visibleSections = SECTIONS.filter((s) =>
+    s.id === "catalog" ? catalogEnabled : s.id === "dues" ? duesEnabled : true,
+  );
+
   const landing = (
     <>
       <div className="grid grid-cols-2 gap-3 sm:gap-4 px-1">
         {/* Dues */}
-        <button
-          type="button"
-          onClick={() => setScreen("dues")}
-          className={`${TILE} h-32 sm:h-36 transition-all hover:scale-[1.01] active:scale-[0.98] cursor-pointer`}
-        >
-          <div className="flex items-center justify-between gap-1">
-            <span className={`${MICRO_LABEL} font-outfit truncate`}>Dues</span>
-            <span
-              className={`text-xs font-extrabold uppercase px-2 py-0.5 rounded-md shrink-0 border ${TONE_BADGE[duesTone]}`}
-            >
-              {duesOverdue > 0 ? `${duesOverdue} late` : "Clear"}
-            </span>
-          </div>
-          <div className="my-auto min-w-0">
-            <span
-              className={`tabular-nums text-3xl sm:text-4xl font-black font-outfit tracking-tight leading-none block truncate ${
-                duesOverdue > 0 ? TONE_TEXT.red : TONE_TEXT.emerald
-              }`}
-            >
-              ₹{duesOutstanding.toLocaleString("en-IN")}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <p className={`${TEXT_CAPTION} font-medium truncate`}>outstanding</p>
-            <ChevronRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-          </div>
-        </button>
+        {duesEnabled ? (
+          <button
+            type="button"
+            onClick={() => setScreen("dues")}
+            className={`${TILE} h-32 sm:h-36 transition-all hover:scale-[1.01] active:scale-[0.98] cursor-pointer`}
+          >
+            <div className="flex items-center justify-between gap-1">
+              <span className={`${MICRO_LABEL} font-outfit truncate`}>Dues</span>
+              <span
+                className={`text-xs font-extrabold uppercase px-2 py-0.5 rounded-md shrink-0 border ${TONE_BADGE[duesTone]}`}
+              >
+                {duesOverdue > 0 ? `${duesOverdue} late` : "Clear"}
+              </span>
+            </div>
+            <div className="my-auto min-w-0">
+              <span
+                className={`tabular-nums text-3xl sm:text-4xl font-black font-outfit tracking-tight leading-none block truncate ${
+                  duesOverdue > 0 ? TONE_TEXT.red : TONE_TEXT.emerald
+                }`}
+              >
+                ₹{duesOutstanding.toLocaleString("en-IN")}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <p className={`${TEXT_CAPTION} font-medium truncate`}>outstanding</p>
+              <ChevronRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+            </div>
+          </button>
+        ) : null}
 
         {/* Carousel */}
         <InsightCarousel slides={insightSlides} carousel={carousel} />
@@ -623,11 +636,11 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
           <div className="flex items-center gap-2">
             <Layers className="w-4 h-4 text-indigo-500" />
             <h2 className={SECTION_TITLE}>Sections</h2>
-            <span className={SECTION_CHIP}>{SECTIONS.length}</span>
+            <span className={SECTION_CHIP}>{visibleSections.length}</span>
           </div>
         </div>
         <div className={LIST_SHELL}>
-          {SECTIONS.map((s) => {
+          {visibleSections.map((s) => {
             const Icon = s.icon;
             const count = sectionCount(s.id);
             return (
@@ -788,19 +801,21 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
     </BottomSheet>
   );
 
+  const effectiveScreen = screen === "dues" && !duesEnabled ? "landing" : screen;
+
   return (
     <PageShell
       eyebrow="Campus"
       title="Libraries"
-      onBack={() => (screen === "landing" ? onBack?.() : setScreen("landing"))}
+      onBack={() => (effectiveScreen === "landing" ? onBack?.() : setScreen("landing"))}
       actions={
         <IconButton onClick={reload} title="Reload library data" className={`relative hit-expand ${FOCUS_RING}`}>
           <RefreshCcw className="w-4 h-4" />
         </IconButton>
       }
     >
-      {screen === "landing" ? landing : subpage}
-      <AnimatePresence>{catalogOpen && catalogSheet}</AnimatePresence>
+      {effectiveScreen === "landing" ? landing : subpage}
+      <AnimatePresence>{catalogEnabled && catalogOpen && catalogSheet}</AnimatePresence>
     </PageShell>
   );
 }

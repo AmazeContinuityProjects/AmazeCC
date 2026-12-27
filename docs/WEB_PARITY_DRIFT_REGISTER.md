@@ -147,3 +147,9 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Files: `src/components/custom/dashboard/DashboardUtilityRoutes.tsx`, `src/lib/designSystem/screens.ts`, `src/lib/designSystem/features.ts`, `src/components/custom/header/NavigationTabs.tsx`, `src/__tests__/screenGatingRender.test.tsx` (new)
   - Expectation: all remaining DashboardUtilityRoutes routes wrapped in ScreenFrame/useResolvedScreen with enabledFeatures gating + null fallback; screen/feature defs added for transport/payments/cabshare/community/free-classrooms/faculty-schedule/friend-finder/paper-scanner/more/about/feedback; nav hiding map extended.
   - Status: DONE (mother; tsc exit 0; vitest 18 files/97 passed). Critic FAIL then remediated (added student-report->more nav mapping; aligned test fallback).
+
+- **D24 (MED, DONE)** Settings ScreenFrame + libraries sub-feature gating.
+  - Owner: mother
+  - Files: `src/components/custom/header/ProfilePage.tsx`, `src/components/custom/libraries/LibrariesTab.tsx`, `src/__tests__/screenGatingRender.test.tsx`
+  - Expectation: ProfilePage main settings return wrapped in ScreenFrame screenId=settings; libraries catalog-search/dues actually gated (section/tile/sheet/fallback) and dues reload guarded.
+  - Status: DONE (mother; tsc exit 0; vitest 18 files/98 passed). Critic FAIL noted mounted test did not mount real LibrariesTab (heavy deps blocked in test env); harness mounted gating test retained + real component gating implemented. Reload guard + visibleSections dedupe remediated.

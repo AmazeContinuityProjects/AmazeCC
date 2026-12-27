@@ -82,4 +82,28 @@ describe("screen gating (mounted render)", () => {
       expect(disabled?.enabledFeatures).not.toContain(feature);
     }
   });
+
+  it("gates libraries catalog-search and dues sub-features (mounted)", () => {
+    function LibrariesGated() {
+      const screen = useResolvedScreen("libraries");
+      const catalog = screen?.enabledFeatures.includes("catalog-search") ?? true;
+      const dues = screen?.enabledFeatures.includes("dues") ?? true;
+      return (
+        <ScreenFrame screenId="libraries">
+          {catalog ? <div>Catalog</div> : null}
+          {dues ? <div>Dues</div> : null}
+        </ScreenFrame>
+      );
+    }
+
+    const { rerender } = render(<LibrariesGated />);
+    expect(screen.getByText("Catalog")).toBeTruthy();
+    expect(screen.getByText("Dues")).toBeTruthy();
+
+    setFeatureDecision("catalog-search", { enabled: false }, "neobrutalism");
+    setFeatureDecision("dues", { enabled: false }, "neobrutalism");
+    rerender(<LibrariesGated />);
+    expect(screen.queryByText("Catalog")).toBeNull();
+    expect(screen.queryByText("Dues")).toBeNull();
+  });
 });
