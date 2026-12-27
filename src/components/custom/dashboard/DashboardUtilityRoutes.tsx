@@ -85,11 +85,12 @@ export function DashboardPaperScannerRoute({ onBack, Component = PaperScannerPag
   );
 }
 
+type DashboardFriendFinderRouteProps = { onBack?: () => void; Component?: ComponentType<{ onBack?: () => void }> };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardFriendFinderRoute({ onBack }: { onBack: () => void }) {
+export function DashboardFriendFinderRoute({ onBack, Component = FriendFinderTab }: DashboardFriendFinderRouteProps) {
   return (
     <GatedScreen screenId="friend-finder" featureId="friend-finder" fallback={null}>
-      <FriendFinderTab onBack={onBack} />
+      <Component onBack={onBack} />
     </GatedScreen>
   );
 }

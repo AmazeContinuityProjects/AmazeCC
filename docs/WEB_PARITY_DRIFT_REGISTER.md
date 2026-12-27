@@ -432,3 +432,11 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Expectation: add backward-compatible component injection seam to DashboardLibrariesRoute while preserving borrowed-books panel gating, and mount real route + real LibrariesTab in test (no next/dynamic mock), asserting enabled content and disabled fallback/data-features.
   - Status: DONE (mother; tsc exit 0; vitest 54 files/161 passed). Council-chairman PASS (ses_d47253481ffeviRq1uh3ZDHsdW).
   - Open gaps: heavy real-mount evidence exists for home/about/more/feedback/free-classrooms/faculty-schedule/payments/cabshare/student-report/community/clubs/bus-finder/events/paper-scanner/libraries only; friend-finder remains mocked. ClubHubTab events/registration not defensibly surfaced. Nav/command IDs fail-open/coarse (`profile->settings` naming mismatch needs confirmation; `credentials` ambiguous). App-lock home-only/local-only.
+
+- **D65 (LOW, DONE)** Heavy mounted test for real exported DashboardFriendFinderRoute (no dynamic-child stub).
+  - Owner: mother
+  - Files: `src/components/custom/dashboard/DashboardUtilityRoutes.tsx`, `src/__tests__/dashboardFriendFinderRoute.heavyMount.test.tsx` (new)
+  - Expectation: add backward-compatible component injection seam to DashboardFriendFinderRoute and mount real route + real FriendFinderTab in test (no next/dynamic mock), asserting enabled content and disabled fallback/data-features.
+  - Disclosure: test uses minimal `vi.mock("next/navigation")` for `useRouter` only (framework dependency; FriendFinderTab calls useRouter outside app router in vitest/jsdom). Not a dynamic-child stub.
+  - Status: DONE (mother; tsc exit 0; vitest 55 files/163 passed). Council-chairman PASS (ses_d471f7acbffemMfJ5OTUM8fI27).
+  - Open gaps: heavy real-mount evidence now covers all listed DashboardUtilityRoutes (home/about/more/feedback/free-classrooms/faculty-schedule/payments/cabshare/student-report/community/clubs/bus-finder/events/paper-scanner/libraries/friend-finder). ClubHubTab events/registration not defensibly surfaced. Nav/command IDs fail-open/coarse (`profile->settings` naming mismatch needs explicit confirmation; `credentials` ambiguous; others no defensible DS mapping). App-lock home-only/local-only.
