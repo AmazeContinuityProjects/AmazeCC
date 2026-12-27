@@ -128,11 +128,13 @@ export function DashboardFacultyScheduleRoute({
 }
 
 type CommunityFeedProps = ComponentProps<typeof CommunityFeed>;
+type DashboardCommunityRouteProps = CommunityFeedProps & { Component?: ComponentType<CommunityFeedProps> };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardCommunityRoute(props: CommunityFeedProps) {
+export function DashboardCommunityRoute({ Component = CommunityFeed, ...props }: DashboardCommunityRouteProps) {
+  const rest = props as CommunityFeedProps;
   return (
     <GatedScreen screenId="community" featureId="community-feed" fallback={null}>
-      <CommunityFeed {...props} />
+      <Component {...rest} />
     </GatedScreen>
   );
 }
