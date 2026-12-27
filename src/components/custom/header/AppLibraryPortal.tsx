@@ -25,6 +25,9 @@ import {
   type NavContext,
 } from "@/lib/navigation/registry";
 
+import { useDesignSystemId, useFeatureDecisions } from "@/lib/designSystem/useDesignSystem";
+import { isNavEntryEnabled } from "@/lib/navigation/navGating";
+
 const groupOrder = ["Study", "Campus", "Tools", "Account"] as const;
 
 const AppLibraryPortal = memo(
@@ -101,6 +104,9 @@ const AppLibraryPortal = memo(
     );
 
     const registry = useMemo(() => getModuleRegistry(ctx), [ctx]);
+    const designSystemId = useDesignSystemId();
+    const featureDecisions = useFeatureDecisions();
+    const navEnabled = (id: string) => isNavEntryEnabled(id, designSystemId, featureDecisions);
 
     const runEntry = (entry: ModuleEntry) => {
       if (entry.target.kind === "panel") return;
@@ -112,20 +118,21 @@ const AppLibraryPortal = memo(
       () =>
         registry.filter(
           (e) =>
-            e.surfaces.sidebar === true ||
-            e.surfaces.sidebar === "drill-in" ||
-            e.surfaces.appLibraryPrimary ||
-            e.surfaces.appLibrarySearch,
+            (e.surfaces.sidebar === true ||
+              e.surfaces.sidebar === "drill-in" ||
+              e.surfaces.appLibraryPrimary ||
+              e.surfaces.appLibrarySearch) &&
+            navEnabled(e.id),
         ),
-      [registry],
+      [registry, designSystemId, featureDecisions],
     );
 
     const primaryGroups = useMemo(() => {
-      const items = registry.filter((e) => e.surfaces.appLibraryPrimary);
+      const items = registry.filter((e) => e.surfaces.appLibraryPrimary && navEnabled(e.id));
       return groupOrder
         .map((name) => ({ name, items: items.filter((e) => e.group === name) }))
         .filter((g) => g.items.length > 0);
-    }, [registry]);
+    }, [registry, designSystemId, featureDecisions]);
 
     // App library search shares all common enabled nav entries (sidebar + app library).
     const searchItems = useMemo(() => {

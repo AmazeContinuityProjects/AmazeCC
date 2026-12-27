@@ -74,9 +74,8 @@ import {
   type ModuleEntry,
 } from "@/lib/navigation/registry";
 
-import { resolveScreen } from "@/lib/designSystem/engine";
 import { useDesignSystemId, useFeatureDecisions } from "@/lib/designSystem/useDesignSystem";
-import type { ScreenId } from "@/lib/designSystem/screens";
+import { isNavEntryEnabled } from "@/lib/navigation/navGating";
 
 type NavItem = {
   id: string;
@@ -216,38 +215,7 @@ function NavigationTabs({
   const designSystemId = useDesignSystemId();
   const featureDecisions = useFeatureDecisions();
   const isScreenNavEnabled = useCallback(
-    (tabId: string) => {
-      const map: Record<string, ScreenId> = {
-        attendance: "attendance",
-        calendar: "attendance",
-        od: "attendance",
-        circulars: "attendance",
-        predictor: "attendance",
-        hostel: "hostel",
-        clubs: "clubs",
-        events: "events",
-        libraries: "libraries",
-        exams: "exams",
-        transport: "transport",
-        dayscholar: "transport",
-        payments: "payments",
-        cabshare: "cabshare",
-        community: "community",
-        "free-class": "free-classrooms",
-        "faculty-schedule": "faculty-schedule",
-        "friend-finder": "friend-finder",
-        "paper-scanner": "paper-scanner",
-        more: "more",
-        "student-report": "more",
-        about: "about",
-        feedback: "feedback",
-      };
-      const screenId = map[tabId];
-      if (!screenId) return true;
-      const resolved = resolveScreen(screenId, designSystemId, featureDecisions);
-      if (!resolved) return true;
-      return resolved.enabledFeatures.length > 0;
-    },
+    (tabId: string) => isNavEntryEnabled(tabId, designSystemId, featureDecisions),
     [designSystemId, featureDecisions],
   );
 
@@ -906,6 +874,7 @@ function NavigationTabs({
     () =>
       registry
         .filter((e) => e.surfaces.sidebar === "drill-in" && e.group === "Academics")
+        .filter((e) => isScreenNavEnabled(e.id))
         .map((e) => {
           const item = toNavItem(e);
           const t = e.target as any;
@@ -929,13 +898,14 @@ function NavigationTabs({
             },
           };
         }),
-    [registry, activeTab, activeSubTab, navCtx, selectTab, setActiveSubTab],
+    [registry, activeTab, activeSubTab, navCtx, selectTab, setActiveSubTab, isScreenNavEnabled],
   );
 
   const toolsSubItems = useMemo(
     () =>
       registry
         .filter((e) => e.surfaces.sidebar === "drill-in" && (e.group === "Tools" || e.id.startsWith("tools-")))
+        .filter((e) => isScreenNavEnabled(e.id))
         .map((e) => {
           const item = toNavItem(e);
           const t = e.target as any;
@@ -958,13 +928,14 @@ function NavigationTabs({
             },
           };
         }),
-    [registry, activeTab, activeToolsSubTab, navCtx, selectTab, setActiveToolsSubTab],
+    [registry, activeTab, activeToolsSubTab, navCtx, selectTab, setActiveToolsSubTab, isScreenNavEnabled],
   );
 
   const hostelSubItems = useMemo(
     () =>
       registry
         .filter((e) => e.surfaces.sidebar === "drill-in" && e.group === "Hostel")
+        .filter((e) => isScreenNavEnabled(e.id))
         .map((e) => {
           const item = toNavItem(e);
           const t = e.target as any;
@@ -982,7 +953,7 @@ function NavigationTabs({
             },
           };
         }),
-    [registry, activeTab, HostelActiveSubTab, navCtx, selectTab, setHostelActiveSubTab],
+    [registry, activeTab, HostelActiveSubTab, navCtx, selectTab, setHostelActiveSubTab, isScreenNavEnabled],
   );
 
   /**
@@ -1272,16 +1243,18 @@ function NavigationTabs({
                       </span>
                     </button>
 
-                    <button
-                      onClick={() => {
-                        selectTab("od");
-                      }}
-                      className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/ hover:text-sidebar-foreground"
-                      title="Click to view OD tracker details"
-                    >
-                      <span className="text-sidebar-foreground/">OD Hours</span>
-                      <span className="font-semibold text-sidebar-foreground">{totalODHours}/40</span>
-                    </button>
+                    {isScreenNavEnabled("od") ? (
+                      <button
+                        onClick={() => {
+                          selectTab("od");
+                        }}
+                        className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/ hover:text-sidebar-foreground"
+                        title="Click to view OD tracker details"
+                      >
+                        <span className="text-sidebar-foreground/">OD Hours</span>
+                        <span className="font-semibold text-sidebar-foreground">{totalODHours}/40</span>
+                      </button>
+                    ) : null}
                   </div>
                 </div>
 

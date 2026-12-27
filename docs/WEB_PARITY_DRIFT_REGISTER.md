@@ -153,3 +153,9 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Files: `src/components/custom/header/ProfilePage.tsx`, `src/components/custom/libraries/LibrariesTab.tsx`, `src/__tests__/screenGatingRender.test.tsx`
   - Expectation: ProfilePage main settings return wrapped in ScreenFrame screenId=settings; libraries catalog-search/dues actually gated (section/tile/sheet/fallback) and dues reload guarded.
   - Status: DONE (mother; tsc exit 0; vitest 18 files/98 passed). Critic FAIL noted mounted test did not mount real LibrariesTab (heavy deps blocked in test env); harness mounted gating test retained + real component gating implemented. Reload guard + visibleSections dedupe remediated.
+
+- **D25 (MED, DONE)** Sub-feature/route-level nav hiding + shared gate helper.
+  - Owner: mother
+  - Files: `src/lib/navigation/navGating.ts` (new), `src/components/custom/header/NavigationTabs.tsx`, `src/components/custom/header/AppLibraryPortal.tsx`, `src/components/custom/app/useAppCommands.tsx`, `src/__tests__/navHidingContract.test.ts` (new)
+  - Expectation: nav hiding covers sub-feature/route IDs (hostel-mess/laundry/leave, od/od-tracker, transport routes, cabshare, student-report, feedback help, etc.) via shared helper; drill-in/pinned/app-library/palette command lists filtered; OD hours button gated.
+  - Status: DONE (mother; tsc exit 0; vitest 19 files/102 passed). Critic FAIL remediated: extracted shared helper, filtered drill-in items + app library + palette commands, gated OD button, replaced vacuous source-string test with behavioral contract test.

@@ -11,6 +11,8 @@ import { useDashboardNavigator } from "../dashboard/DashboardNavigator";
 
 import type { Settings } from "@/store/settingsAtoms";
 import { getRegistryPaletteCommands } from "@/lib/navigation/registry";
+import { isNavEntryEnabled } from "@/lib/navigation/navGating";
+import { useDesignSystemId, useFeatureDecisions } from "@/lib/designSystem/useDesignSystem";
 import {
   allGradesDataAtom,
   attendanceDataAtom,
@@ -66,6 +68,8 @@ export function useAppCommands(input: AppCommandInputs) {
   const demoMode = useAtomValue(demoModeAtom);
   const unifiedIdentity = useAtomValue(unifiedIdentityAtom);
   const { theme, setTheme } = useTheme();
+  const designSystemId = useDesignSystemId();
+  const featureDecisions = useFeatureDecisions();
   const {
     setActiveTab,
     setActiveSubTab,
@@ -337,6 +341,7 @@ export function useAppCommands(input: AppCommandInputs) {
     };
 
     // Navigation/page commands generated from unified registry (src/lib/navigation/registry.tsx)
+    const navAllowed = (id: string) => isNavEntryEnabled(id, designSystemId, featureDecisions);
     result.push(
       ...getRegistryPaletteCommands({
         selectTab: setActiveTab,
@@ -350,7 +355,7 @@ export function useAppCommands(input: AppCommandInputs) {
         handleLogOutRequest,
         setIsFeedbackOpen,
         setGradesDisplayIsOpen,
-      } as any),
+      } as any).filter((cmd: any) => navAllowed(cmd.id)),
     );
 
     // ── Tools & Modals ──
