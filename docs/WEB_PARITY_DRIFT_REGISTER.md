@@ -129,3 +129,9 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Files: `src/components/custom/security/appLock.ts` (new), `AppLockPanel.tsx` (new), `AppLockGate.tsx` (new), `src/components/custom/dashboard/DashboardHomeFeature.tsx`, `src/components/custom/header/ProfilePage.tsx`, `src/lib/designSystem/screens.ts`, `src/__tests__/appLock.test.tsx` (new)
   - Expectation: local PIN lock module (set/clear/lock/unlock) behind app-lock feature flag (default off); panel in settings, gate on home screen; semantic tokens for both design systems.
   - Status: DONE (mother; tsc exit 0; vitest 16 files/89 passed incl 3 app-lock tests). Critic PASS with MAJORs noted: gate is home-only (not global) and local-only (not security boundary); flash-of-content mitigated with ready placeholder; clear-PIN recovery safe. Known limitation recorded.
+
+- **D21 (MED, DONE)** Games extra as real feature-flagged module (both design systems) wired to refactored screen.
+  - Owner: mother
+  - Files: `src/components/custom/games/GamesPanel.tsx` (new), `src/lib/designSystem/screens.ts`, `src/components/custom/dashboard/DashboardHomeFeature.tsx`, `src/__tests__/gamesPanel.test.tsx` (new)
+  - Expectation: real tic-tac-toe module behind games feature flag (default off) rendered on home ScreenFrame when enabled; semantic tokens.
+  - Status: DONE (mother; tsc exit 0; vitest 17 files/92 passed). Critic PASS (minor: test strengthened for default-off + explicit enable + reset).

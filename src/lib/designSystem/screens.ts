@@ -18,7 +18,7 @@ export const SCREEN_DEFINITIONS: ScreenDefinition[] = [
     id: "home",
     label: "Home / Dashboard",
     primitives: ["card", "button", "badge", "tabs", "sheet"],
-    features: ["upcoming-classes", "attendance-summary", "tasks", "quick-actions"],
+    features: ["upcoming-classes", "attendance-summary", "tasks", "quick-actions", "games"],
   },
   {
     id: "attendance",

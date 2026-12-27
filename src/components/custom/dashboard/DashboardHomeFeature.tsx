@@ -10,6 +10,7 @@ import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
 import { isFeatureEnabled } from "@/lib/designSystem/features";
 import { useFeatureDecisions } from "@/lib/designSystem/useDesignSystem";
 import TasksPanel from "../tasks/TasksPanel";
+import GamesPanel from "../games/GamesPanel";
 import AppLockGate from "../security/AppLockGate";
 
 type SimplifiedHomeProps = ComponentProps<typeof SimplifiedHome>;
@@ -28,6 +29,7 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
   const homeScreen = useResolvedScreen("home");
   const decisions = useFeatureDecisions();
   const tasksEnabled = homeScreen?.enabledFeatures.includes("tasks") ?? true;
+  const gamesEnabled = homeScreen?.enabledFeatures.includes("games") ?? true;
   const appLockEnabled = isFeatureEnabled("app-lock", decisions);
 
   const normalizedProfile = props.profileData || {
@@ -64,6 +66,7 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
       <AppLockGate enabled={appLockEnabled}>
         <div className="space-y-4">
           {tasksEnabled ? <TasksPanel /> : null}
+          {gamesEnabled ? <GamesPanel /> : null}
           <SimplifiedHome {...enhancedProps} />
         </div>
       </AppLockGate>

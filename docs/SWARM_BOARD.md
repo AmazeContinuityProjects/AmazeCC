@@ -38,3 +38,5 @@ Format: **[n | YYYY-MM-DD] KIND → to — author (subject)**
 **[19 | 2026-12-27] DONE_VERIFIED -> mother (D19) - mother (borrowed-books extra module wired to libraries ScreenFrame behind feature flag; tsc exit 0; vitest 15 files/87 passed; Critic PASS)**
 
 **[20 | 2026-12-27] DONE_VERIFIED -> mother (D20) - mother (app-lock extra module: panel+gate wired to settings/home behind feature flag; flash mitigated; tsc exit 0; vitest 16 files/89 passed; Critic PASS with home-only/local-only limitation noted)**
+
+**[21 | 2026-12-27] DONE_VERIFIED -> mother (D21) - mother (games extra module wired to home ScreenFrame behind feature flag; tsc exit 0; vitest 17 files/92 passed; Critic PASS)**
