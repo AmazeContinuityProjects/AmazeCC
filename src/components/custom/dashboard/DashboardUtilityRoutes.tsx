@@ -146,11 +146,13 @@ export function DashboardCabShareRoute({ onBack }: { onBack: () => void }) {
 }
 
 type PaymentsTabProps = ComponentProps<typeof PaymentsTab>;
+type DashboardPaymentsRouteProps = PaymentsTabProps & { Component?: ComponentType<PaymentsTabProps> };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardPaymentsRoute(props: PaymentsTabProps) {
+export function DashboardPaymentsRoute({ Component = PaymentsTab, ...props }: DashboardPaymentsRouteProps) {
+  const rest = props as PaymentsTabProps;
   return (
     <GatedScreen screenId="payments" featureId="payments" fallback={null}>
-      <PaymentsTab {...props} />
+      <Component {...rest} />
     </GatedScreen>
   );
 }
