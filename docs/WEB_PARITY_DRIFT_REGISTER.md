@@ -75,3 +75,9 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Files: `src/lib/designSystem/useDesignSystem.ts` (new), `src/lib/designSystem/ScreenFrame.tsx` (new), `src/components/custom/header/ProfilePage.tsx`, `src/components/custom/dashboard/DashboardHomeFeature.tsx`
   - Expectation: ProfilePage uses useResolvedScreen(\"settings\") and renders design-system selector / per-feature toggles driven by the resolved definition; DashboardHomeFeature renders inside ScreenFrame(screenId=\"home\") exposing data-screen/data-design-system/data-features.
   - Status: DONE (mother; tsc exit 0; vitest 72 passed). Note: remaining screens still need the same ScreenFrame/resolveScreen refactor (Phase 4 follow-up).
+
+- **D12 (HIGH, DONE)** Attendance screen refactor onto declarative definition + per-screen feature decisions.
+  - Owner: mother
+  - Files: `src/components/custom/dashboard/DashboardAttendanceFeature.tsx`, `src/components/custom/header/ProfilePage.tsx`, `src/__tests__/designSystemAttendanceScreen.test.ts` (new), `src/lib/designSystem/features.ts` (cached snapshot fix), `src/lib/designSystem/useDesignSystem.ts` (stable server snapshot)
+  - Expectation: Attendance screen wrapped in ScreenFrame and uses useResolvedScreen(\"attendance\"); od-tracker/calendar features gated by enabledFeatures with fallback; settings exposes per-screen feature decisions (screen selector + toggles) plus extras (tasks/app-lock/borrowed-books/status-page/games) available in both designs.
+  - Status: DONE (mother; tsc exit 0; vitest 8 files/74 passed incl. 2 new attendance-screen tests). Critic (D10-D12): FAIL -> remediated BLOCKER (cached FeatureDecisionMap snapshot in features.ts/useDesignSystem.ts to prevent useSyncExternalStore loop) and MINOR (removed dead attendance tab branch); tsc exit 0; vitest 5 files/22 passed post-remediation.

@@ -124,29 +124,54 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-export function getFeatureDecisions(): FeatureDecisionMap {
+const EMPTY_DECISIONS: FeatureDecisionMap = Object.freeze({}) as FeatureDecisionMap;
+let cachedRaw: string | null | undefined = undefined;
+let cachedMap: FeatureDecisionMap = EMPTY_DECISIONS;
+
+function readRaw(): string | null {
   try {
-    const raw = localStorage.getItem(FEATURE_DECISIONS_STORAGE_KEY);
-    if (!raw) return {};
+    return localStorage.getItem(FEATURE_DECISIONS_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function parseDecisions(raw: string | null): FeatureDecisionMap {
+  if (!raw) return EMPTY_DECISIONS;
+  try {
     const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed)) return {};
+    if (!isRecord(parsed)) return EMPTY_DECISIONS;
     const out: FeatureDecisionMap = {};
+    let hasAny = false;
     for (const [k, v] of Object.entries(parsed)) {
       if (isRecord(v) && typeof v.enabled === "boolean") {
         out[k] = { enabled: v.enabled };
+        hasAny = true;
       }
     }
-    return out;
+    return hasAny ? out : EMPTY_DECISIONS;
   } catch {
-    return {};
+    return EMPTY_DECISIONS;
   }
+}
+
+/** Cached snapshot for useSyncExternalStore: stable reference unless storage content changes. */
+export function getFeatureDecisions(): FeatureDecisionMap {
+  const raw = readRaw();
+  if (cachedRaw !== undefined && raw === cachedRaw) return cachedMap;
+  cachedRaw = raw;
+  cachedMap = parseDecisions(raw);
+  return cachedMap;
 }
 
 export function setFeatureDecision(featureId: string, decision: FeatureDecision): void {
   try {
-    const current = getFeatureDecisions();
+    const current = { ...getFeatureDecisions() };
     current[featureId] = decision;
-    localStorage.setItem(FEATURE_DECISIONS_STORAGE_KEY, JSON.stringify(current));
+    const raw = JSON.stringify(current);
+    localStorage.setItem(FEATURE_DECISIONS_STORAGE_KEY, raw);
+    cachedRaw = raw;
+    cachedMap = current;
   } catch {
     // ignore
   }

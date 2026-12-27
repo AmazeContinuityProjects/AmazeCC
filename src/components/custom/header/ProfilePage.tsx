@@ -33,7 +33,15 @@ import type { UnifiedUserIdentity } from "@/types";
 import { Button, cn } from "@amazecontinuityprojects/amazeui";
 import { useOverlayBack } from "@/lib/overlayStack";
 import { useForgetCredentialsAction } from "../app/useForgetCredentialsAction";
-import { listDesignSystems, getFeatureDef, type DesignSystemId } from "@/lib/designSystem";
+import {
+  listDesignSystems,
+  listScreens,
+  listKnownFeatures,
+  resolveScreen,
+  getFeatureDef,
+  type DesignSystemId,
+  type ScreenId,
+} from "@/lib/designSystem";
 import {
   useDesignSystemId,
   useFeatureDecisions,
@@ -216,6 +224,7 @@ export default function ProfilePage({
   const setDesignSystemId = useSetDesignSystem();
   const setFeatureDecisionState = useSetFeatureDecision();
   const resolvedSettingsScreen = useResolvedScreen("settings");
+  const [featureScreenId, setFeatureScreenId] = useState<ScreenId>("settings");
 
   /**
    * Which API host the app is pointed at.
@@ -1522,14 +1531,22 @@ export default function ProfilePage({
           );
         })()}
 
-        {/* Per-feature decisions (backed by screen definition) */}
+        {/* Per-feature decisions (backed by screen definitions) */}
         <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800 space-y-3">
-          <div>
-            <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Feature decisions</p>
-            <p className={TEXT_META}>Enable/disable features for this screen (available in both design systems).</p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Feature decisions</p>
+              <p className={TEXT_META}>Enable/disable screen features (available in both design systems).</p>
+            </div>
+            <SelectField
+              value={featureScreenId}
+              onChange={(val) => setFeatureScreenId(val as ScreenId)}
+              options={listScreens().map((s) => ({ value: s.id, label: s.label }))}
+              className="shrink-0"
+            />
           </div>
           <div className="space-y-2">
-            {(resolvedSettingsScreen?.features ?? []).map((featureId) => {
+            {(resolveScreen(featureScreenId, designSystemId, featureDecisions)?.features ?? []).map((featureId) => {
               const def = getFeatureDef(featureId);
               const enabled = (featureDecisions[featureId]?.enabled ?? def?.defaultEnabled ?? true) as boolean;
               return (
@@ -1549,6 +1566,30 @@ export default function ProfilePage({
                 </div>
               );
             })}
+          </div>
+          <div className="pt-2 border-t border-zinc-200/60 dark:border-zinc-800 space-y-2">
+            <p className="text-xs font-bold text-zinc-800 dark:text-zinc-200">
+              Extra features (available in both design systems)
+            </p>
+            {listKnownFeatures()
+              .filter((f) => f.extra)
+              .map((f) => {
+                const enabled = (featureDecisions[f.id]?.enabled ?? f.defaultEnabled) as boolean;
+                return (
+                  <div key={f.id} className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">{f.label}</p>
+                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{f.description}</p>
+                    </div>
+                    <Switch
+                      checked={enabled}
+                      onCheckedChange={(checked) => {
+                        setFeatureDecisionState(f.id, { enabled: checked });
+                      }}
+                    />
+                  </div>
+                );
+              })}
           </div>
         </div>
 

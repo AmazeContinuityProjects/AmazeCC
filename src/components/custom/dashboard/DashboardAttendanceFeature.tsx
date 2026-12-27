@@ -37,12 +37,14 @@ interface DashboardAttendanceFeatureProps {
 }
 
 import CalendarSubpage from "../attendance/CalendarSubpage";
+import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
+import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
 
 const CircularsTab = dynamic(() => import("../exams/CircularsTab"));
 const OverallAttendancePredictor = dynamic(() => import("../attendance/OverallAttendancePredictor"));
 const ODTrackerSubpage = dynamic(() => import("../attendance/ODTrackerSubpage"));
 
-/** Attendance, calendar, predictor, circulars, and OD screens. */
+/** Attendance, calendar, predictor, circulars, and OD screens (screen-definition driven). */
 export default function DashboardAttendanceFeature({
   activeSubTab,
   setActiveSubTab,
@@ -71,11 +73,18 @@ export default function DashboardAttendanceFeature({
     attendanceData?.attendance ??
     (unifiedAcademics.courses.length > 0 ? (unifiedAcademics.courses as NormalizedCourse[]) : []);
 
+  const attendanceScreen = useResolvedScreen("attendance");
+  const odTrackerEnabled = attendanceScreen?.enabledFeatures.includes("od-tracker") ?? true;
+  const calendarEnabled = attendanceScreen?.enabledFeatures.includes("calendar") ?? true;
+
   useEffect(() => {
-    if (activeSubTab === "attendance") {
+    if (!odTrackerEnabled && activeSubTab === "od") {
       setActiveSubTab("calendar");
     }
-  }, [activeSubTab, setActiveSubTab]);
+    if (!calendarEnabled && activeSubTab === "calendar") {
+      setActiveSubTab("predictor");
+    }
+  }, [odTrackerEnabled, calendarEnabled, activeSubTab, setActiveSubTab]);
 
   // The predictor screen is the expensive mount: milestone dates over the whole
   // semester plus a day-card map. Memoise so an unrelated re-render of this
@@ -98,51 +107,53 @@ export default function DashboardAttendanceFeature({
   }, [activeSubTab, calendarData, attendance, unifiedAcademics.saturdayOverride]);
 
   return (
-    <div>
-      {(activeSubTab === "calendar" || activeSubTab === "attendance") && (
-        <CalendarSubpage
-          calendars={calendarData?.calendars}
-          calendarType={settings.calendarType}
-          handleCalendarFetch={handleCalendarFetch}
-          moodleData={moodleData}
-          scheduleData={scheduleData}
-          attendanceData={attendanceData}
-          ODhoursData={ODhoursData}
-          handleFetchMoodle={handleFetchMoodle}
-          IDs={IDs?.VtopUsername ? IDs : { ...IDs, VtopUsername: unifiedIdentity.regNumber }}
-          currSemesterID={settings.currSemesterID}
-          targetAttendance={settings.targetAttendance}
-          onOpenCirculars={() => setActiveSubTab("circulars")}
-          onOpenCourse={onOpenCourse}
-          onBack={onSystemBack}
-        />
-      )}
+    <ScreenFrame screenId="attendance">
+      <div>
+        {calendarEnabled && activeSubTab === "calendar" && (
+          <CalendarSubpage
+            calendars={calendarData?.calendars}
+            calendarType={settings.calendarType}
+            handleCalendarFetch={handleCalendarFetch}
+            moodleData={moodleData}
+            scheduleData={scheduleData}
+            attendanceData={attendanceData}
+            ODhoursData={ODhoursData}
+            handleFetchMoodle={handleFetchMoodle}
+            IDs={IDs?.VtopUsername ? IDs : { ...IDs, VtopUsername: unifiedIdentity.regNumber }}
+            currSemesterID={settings.currSemesterID}
+            targetAttendance={settings.targetAttendance}
+            onOpenCirculars={() => setActiveSubTab("circulars")}
+            onOpenCourse={onOpenCourse}
+            onBack={onSystemBack}
+          />
+        )}
 
-      {activeSubTab === "circulars" && (
-        <CircularsTab loginToVTOP={loginToVTOP} onBack={() => setActiveSubTab("calendar")} />
-      )}
+        {activeSubTab === "circulars" && (
+          <CircularsTab loginToVTOP={loginToVTOP} onBack={() => setActiveSubTab("calendar")} />
+        )}
 
-      {activeSubTab === "predictor" && predictorBundle && (
-        <OverallAttendancePredictor
-          attendanceData={attendance}
-          analyzeCalendars={predictorBundle.results}
-          dayCardsMap={predictorBundle.dayCardsMap}
-          impDates={predictorBundle.impDates}
-          isDayscholarWithBus={settings.isDayscholarWithBus}
-          decimalValues={settings.decimalValues}
-          onBack={onSystemBack}
-        />
-      )}
+        {activeSubTab === "predictor" && predictorBundle && (
+          <OverallAttendancePredictor
+            attendanceData={attendance}
+            analyzeCalendars={predictorBundle.results}
+            dayCardsMap={predictorBundle.dayCardsMap}
+            impDates={predictorBundle.impDates}
+            isDayscholarWithBus={settings.isDayscholarWithBus}
+            decimalValues={settings.decimalValues}
+            onBack={onSystemBack}
+          />
+        )}
 
-      {activeSubTab === "od" && (
-        <ODTrackerSubpage
-          ODhoursData={ODhoursData}
-          attendanceData={attendance}
-          onBack={onSystemBack}
-          currSemesterID={settings.currSemesterID}
-          allGradesData={allGradesData}
-        />
-      )}
-    </div>
+        {odTrackerEnabled && activeSubTab === "od" && (
+          <ODTrackerSubpage
+            ODhoursData={ODhoursData}
+            attendanceData={attendance}
+            onBack={onSystemBack}
+            currSemesterID={settings.currSemesterID}
+            allGradesData={allGradesData}
+          />
+        )}
+      </div>
+    </ScreenFrame>
   );
 }

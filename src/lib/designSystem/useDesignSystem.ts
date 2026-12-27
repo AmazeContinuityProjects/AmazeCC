@@ -9,6 +9,7 @@ import type { ScreenId } from "./screens";
 
 const DS_EVENT = "design-system:change";
 const FD_EVENT = "design-system:features";
+const EMPTY_FEATURE_DECISIONS: FeatureDecisionMap = Object.freeze({}) as FeatureDecisionMap;
 
 function subscribeDesignSystem(cb: () => void) {
   if (typeof window === "undefined") return () => {};
@@ -35,7 +36,7 @@ export function useDesignSystemId(): DesignSystemId {
 }
 
 export function useFeatureDecisions(): FeatureDecisionMap {
-  return useSyncExternalStore(subscribeFeatures, getFeatureDecisions, () => ({}));
+  return useSyncExternalStore(subscribeFeatures, getFeatureDecisions, () => EMPTY_FEATURE_DECISIONS);
 }
 
 export function useSetDesignSystem() {
