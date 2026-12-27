@@ -81,3 +81,9 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Files: `src/components/custom/dashboard/DashboardAttendanceFeature.tsx`, `src/components/custom/header/ProfilePage.tsx`, `src/__tests__/designSystemAttendanceScreen.test.ts` (new), `src/lib/designSystem/features.ts` (cached snapshot fix), `src/lib/designSystem/useDesignSystem.ts` (stable server snapshot)
   - Expectation: Attendance screen wrapped in ScreenFrame and uses useResolvedScreen(\"attendance\"); od-tracker/calendar features gated by enabledFeatures with fallback; settings exposes per-screen feature decisions (screen selector + toggles) plus extras (tasks/app-lock/borrowed-books/status-page/games) available in both designs.
   - Status: DONE (mother; tsc exit 0; vitest 8 files/74 passed incl. 2 new attendance-screen tests). Critic (D10-D12): FAIL -> remediated BLOCKER (cached FeatureDecisionMap snapshot in features.ts/useDesignSystem.ts to prevent useSyncExternalStore loop) and MINOR (removed dead attendance tab branch); tsc exit 0; vitest 5 files/22 passed post-remediation.
+
+- **D13 (HIGH, DONE)** Exams screen refactor onto declarative definition.
+  - Owner: mother
+  - Files: `src/components/custom/dashboard/DashboardAcademicsFeature.tsx`, `src/__tests__/designSystemExamsScreen.test.ts` (new)
+  - Expectation: Exams screen wrapped in ScreenFrame and uses useResolvedScreen(\"exams\"); marks/gpa/exam-schedule/grade-calculator gated by enabledFeatures with fallback to overview; per-screen feature decision control covers exams via existing settings selector.
+  - Status: DONE (mother; tsc exit 0; vitest 9 files/76 passed incl. 2 new exams tests). Critic PASS (minor: no mounted component render test for gates/effect; disabled subtabs still visible in nav but bounce safely).

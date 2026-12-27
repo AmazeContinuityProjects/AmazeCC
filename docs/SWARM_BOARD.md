@@ -22,3 +22,5 @@ Format: **[n | YYYY-MM-DD] KIND → to — author (subject)**
 **[11 | 2026-12-27] DONE_VERIFIED -> mother (D10-D11) - mother (per-feature decision store+engine enabledFeatures+tests; ProfilePage consumes useResolvedScreen/settings feature toggles; DashboardHomeFeature wrapped in ScreenFrame; tsc exit 0; vitest 7 files/72 passed)**
 
 **[12 | 2026-12-27] DONE_VERIFIED -> mother (D12+D10-11 remediation) - mother (attendance ScreenFrame/useResolvedScreen with od-tracker+calendar gating+fallback; per-screen feature decisions + extras toggles in settings; fixed useSyncExternalStore cached snapshot blocker; tsc exit 0; vitest 8 files/74 passed; Critic FAIL remediated)**
+
+**[13 | 2026-12-27] DONE_VERIFIED -> mother (D13) - mother (exams ScreenFrame/useResolvedScreen with marks/gpa/exam-schedule/grade-calculator gating+overview fallback; per-screen decisions already cover exams; tsc exit 0; vitest 9 files/76 passed; Critic PASS)**
