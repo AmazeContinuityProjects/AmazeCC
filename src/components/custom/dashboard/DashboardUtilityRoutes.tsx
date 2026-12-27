@@ -116,6 +116,15 @@ export function DashboardCommunityRoute(props: CommunityFeedProps) {
   );
 }
 
+/** Real exported dashboard route component (uses GatedScreen). */
+export function DashboardCabShareRoute({ onBack }: { onBack: () => void }) {
+  return (
+    <GatedScreen screenId="cabshare" featureId="cabshare" fallback={null}>
+      <CabShareTab onBack={onBack} />
+    </GatedScreen>
+  );
+}
+
 interface DashboardUtilityRoutesProps {
   onSystemBack: () => void;
   /** Reload action for the semester pickers below; forces a full sync on switch. */
@@ -179,19 +188,17 @@ export default function DashboardUtilityRoutes({
   const librariesScreen = useResolvedScreen("libraries");
   const transportScreen = useResolvedScreen("transport");
   const paymentsScreen = useResolvedScreen("payments");
-  const cabshareScreen = useResolvedScreen("cabshare");
 
   const clubHubEnabled = clubsScreen?.enabledFeatures.includes("club-hub") ?? true;
   const eventListEnabled = eventsScreen?.enabledFeatures.includes("event-list") ?? true;
   const borrowedBooksEnabled = librariesScreen?.enabledFeatures.includes("borrowed-books") ?? true;
   const busFinderEnabled = transportScreen?.enabledFeatures.includes("bus-finder") ?? true;
   const paymentsEnabled = paymentsScreen?.enabledFeatures.includes("payments") ?? true;
-  const cabshareEnabled = cabshareScreen?.enabledFeatures.includes("cabshare") ?? true;
 
   return (
     <>
       <DashboardRoute route="cabshare">
-        <ScreenFrame screenId="cabshare">{cabshareEnabled ? <CabShareTab onBack={onSystemBack} /> : null}</ScreenFrame>
+        <DashboardCabShareRoute onBack={onSystemBack} />
       </DashboardRoute>
       {/* BusFinder owns page chrome; refresh remains in the app shell action slot. */}
       <DashboardRoute route="dayscholar">
