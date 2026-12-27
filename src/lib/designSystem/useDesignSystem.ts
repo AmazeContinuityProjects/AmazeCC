@@ -24,9 +24,11 @@ function subscribeDesignSystem(cb: () => void) {
 function subscribeFeatures(cb: () => void) {
   if (typeof window === "undefined") return () => {};
   window.addEventListener(FD_EVENT, cb);
+  window.addEventListener(DS_EVENT, cb);
   window.addEventListener("storage", cb);
   return () => {
     window.removeEventListener(FD_EVENT, cb);
+    window.removeEventListener(DS_EVENT, cb);
     window.removeEventListener("storage", cb);
   };
 }
@@ -36,7 +38,11 @@ export function useDesignSystemId(): DesignSystemId {
 }
 
 export function useFeatureDecisions(): FeatureDecisionMap {
-  return useSyncExternalStore(subscribeFeatures, getFeatureDecisions, () => EMPTY_FEATURE_DECISIONS);
+  return useSyncExternalStore(
+    subscribeFeatures,
+    () => getFeatureDecisions(),
+    () => EMPTY_FEATURE_DECISIONS,
+  );
 }
 
 export function useSetDesignSystem() {
@@ -47,8 +53,8 @@ export function useSetDesignSystem() {
 }
 
 export function useSetFeatureDecision() {
-  return useCallback((featureId: string, decision: FeatureDecision) => {
-    setFeatureDecision(featureId, decision);
+  return useCallback((featureId: string, decision: FeatureDecision, designSystemId?: DesignSystemId) => {
+    setFeatureDecision(featureId, decision, designSystemId);
     if (typeof window !== "undefined") window.dispatchEvent(new Event(FD_EVENT));
   }, []);
 }

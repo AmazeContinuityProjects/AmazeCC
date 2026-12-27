@@ -60,7 +60,22 @@ describe("feature decisions (per-feature settings)", () => {
     expect(ids).toContain("tasks");
     expect(ids).toContain("status-page");
     expect(ids).toContain("games");
-    // all extras are declared (available in both) � no design-system-specific gating here
+    // all extras are declared (available in both) - no design-system-specific gating here
     expect(extras.every((f) => typeof f.label === "string" && f.label.length > 0)).toBe(true);
+  });
+
+  it("stores decisions per design system (independent choices)", () => {
+    setFeatureDecision("tasks", { enabled: false }, "classic");
+    setFeatureDecision("tasks", { enabled: true }, "neobrutalism");
+    expect(getFeatureDecisions("classic")["tasks"]).toEqual({ enabled: false });
+    expect(getFeatureDecisions("neobrutalism")["tasks"]).toEqual({ enabled: true });
+    expect(isFeatureEnabled("tasks", getFeatureDecisions("classic"))).toBe(false);
+    expect(isFeatureEnabled("tasks", getFeatureDecisions("neobrutalism"))).toBe(true);
+  });
+
+  it("migrates legacy flat decisions to both design systems", () => {
+    localStorage.setItem("designSystem.featureDecisions", JSON.stringify({ "od-tracker": { enabled: false } }));
+    expect(getFeatureDecisions("classic")["od-tracker"]).toEqual({ enabled: false });
+    expect(getFeatureDecisions("neobrutalism")["od-tracker"]).toEqual({ enabled: false });
   });
 });

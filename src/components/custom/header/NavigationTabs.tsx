@@ -74,6 +74,10 @@ import {
   type ModuleEntry,
 } from "@/lib/navigation/registry";
 
+import { resolveScreen } from "@/lib/designSystem/engine";
+import { useDesignSystemId, useFeatureDecisions } from "@/lib/designSystem/useDesignSystem";
+import type { ScreenId } from "@/lib/designSystem/screens";
+
 type NavItem = {
   id: string;
   label: string;
@@ -208,6 +212,31 @@ function NavigationTabs({
 
   const unifiedIdentity: UnifiedUserIdentity = useAtomValue(unifiedIdentityAtom);
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
+
+  const designSystemId = useDesignSystemId();
+  const featureDecisions = useFeatureDecisions();
+  const isScreenNavEnabled = useCallback(
+    (tabId: string) => {
+      const map: Record<string, ScreenId> = {
+        attendance: "attendance",
+        calendar: "attendance",
+        od: "attendance",
+        circulars: "attendance",
+        predictor: "attendance",
+        hostel: "hostel",
+        clubs: "clubs",
+        events: "events",
+        libraries: "libraries",
+        exams: "exams",
+      };
+      const screenId = map[tabId];
+      if (!screenId) return true;
+      const resolved = resolveScreen(screenId, designSystemId, featureDecisions);
+      if (!resolved) return true;
+      return resolved.enabledFeatures.length > 0;
+    },
+    [designSystemId, featureDecisions],
+  );
 
   // Progressive disclosure
   const [showAcademicsPanel, setShowAcademicsPanel] = useState(activeTab === "academics");
@@ -487,6 +516,7 @@ function NavigationTabs({
               .slice(0, MAX_VISIBLE_RAIL_PINS)
           : pinnedTabs;
       visiblePinnedTabs.forEach((tabId: string) => {
+        if (!isScreenNavEnabled(tabId)) return;
         const t = tabIcons[tabId];
         if (t) {
           rawItems.push({
@@ -535,6 +565,7 @@ function NavigationTabs({
     setIsAppLibraryOpen,
     setActiveAttendanceSubTab,
     setActiveProfileSubTab,
+    isScreenNavEnabled,
   ]);
 
   const sidebarActiveStyles = "bg-sidebar-accent border border-sidebar-border text-info font-semibold";
@@ -647,23 +678,39 @@ function NavigationTabs({
   };
 
   const studyItems = useMemo<NavItem[]>(
-    () => registry.filter((e) => e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "study").map(toNavItem),
-    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx],
+    () =>
+      registry
+        .filter((e) => e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "study")
+        .filter((e) => isScreenNavEnabled(e.id))
+        .map(toNavItem),
+    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isScreenNavEnabled],
   );
 
   const campusItems = useMemo<NavItem[]>(
-    () => registry.filter((e) => e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "campus").map(toNavItem),
-    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx],
+    () =>
+      registry
+        .filter((e) => e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "campus")
+        .filter((e) => isScreenNavEnabled(e.id))
+        .map(toNavItem),
+    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isScreenNavEnabled],
   );
 
   const toolsItems = useMemo<NavItem[]>(
-    () => registry.filter((e) => e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "tools").map(toNavItem),
-    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx],
+    () =>
+      registry
+        .filter((e) => e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "tools")
+        .filter((e) => isScreenNavEnabled(e.id))
+        .map(toNavItem),
+    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isScreenNavEnabled],
   );
 
   const accountItems = useMemo<NavItem[]>(
-    () => registry.filter((e) => e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "account").map(toNavItem),
-    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx],
+    () =>
+      registry
+        .filter((e) => e.surfaces.sidebar === true && e.surfaces.sidebarGroup === "account")
+        .filter((e) => isScreenNavEnabled(e.id))
+        .map(toNavItem),
+    [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isScreenNavEnabled],
   );
 
   const groups = useMemo<Group[]>(
@@ -830,7 +877,7 @@ function NavigationTabs({
     // One name per destination, read from the registry rather than retyped in
     // each nav surface (sidebar, rail, app library, pin chips).
     return pinnedTabs
-      .filter((id: string) => Boolean(tabData[id]))
+      .filter((id: string) => Boolean(tabData[id]) && isScreenNavEnabled(id))
       .map((id: string) => ({ ...tabData[id], id, label: getPinLabel(id) }));
   }, [
     settings?.pinnedNavTabs,
@@ -839,6 +886,7 @@ function NavigationTabs({
     selectTab,
     setActiveProfileSubTab,
     setHostelActiveSubTab,
+    isScreenNavEnabled,
   ]);
 
   const academicsItems = useMemo(

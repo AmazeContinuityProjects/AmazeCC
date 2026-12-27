@@ -1,8 +1,12 @@
+import type { DesignSystemId } from "./types";
+
 export type FeatureDecision = {
   enabled: boolean;
 };
 
 export type FeatureDecisionMap = Record<string, FeatureDecision>;
+
+export type FeatureDecisionsByDesignSystem = Partial<Record<DesignSystemId, FeatureDecisionMap>>;
 
 export const FEATURE_DECISIONS_STORAGE_KEY = "designSystem.featureDecisions";
 
@@ -128,13 +132,34 @@ export const KNOWN_FEATURES: FeatureDef[] = [
   },
 ];
 
+const DESIGN_SYSTEM_IDS: DesignSystemId[] = ["classic", "neobrutalism"];
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+function readCurrentDesignSystem(): DesignSystemId {
+  try {
+    const v = localStorage.getItem("designSystem");
+    if (v === "classic" || v === "neobrutalism") return v;
+  } catch {
+    // ignore
+  }
+  return "neobrutalism";
+}
+
+function parseFlatDecisionMap(value: unknown): FeatureDecisionMap {
+  if (!isRecord(value)) return {};
+  const out: FeatureDecisionMap = {};
+  for (const [k, v] of Object.entries(value)) {
+    if (isRecord(v) && typeof v.enabled === "boolean") out[k] = { enabled: v.enabled };
+  }
+  return out;
+}
+
 const EMPTY_DECISIONS: FeatureDecisionMap = Object.freeze({}) as FeatureDecisionMap;
 let cachedRaw: string | null | undefined = undefined;
-let cachedMap: FeatureDecisionMap = EMPTY_DECISIONS;
+let cachedByDs: Partial<Record<DesignSystemId, FeatureDecisionMap>> = {};
 
 function readRaw(): string | null {
   try {
@@ -144,42 +169,83 @@ function readRaw(): string | null {
   }
 }
 
-function parseDecisions(raw: string | null): FeatureDecisionMap {
-  if (!raw) return EMPTY_DECISIONS;
+function normalizeAll(raw: string | null): FeatureDecisionsByDesignSystem {
+  if (!raw) return {};
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed)) return EMPTY_DECISIONS;
-    const out: FeatureDecisionMap = {};
-    let hasAny = false;
-    for (const [k, v] of Object.entries(parsed)) {
-      if (isRecord(v) && typeof v.enabled === "boolean") {
-        out[k] = { enabled: v.enabled };
-        hasAny = true;
+    if (!isRecord(parsed)) return {};
+
+    const hasDsKeys = DESIGN_SYSTEM_IDS.some((id) => id in parsed);
+    const looksPerDs = hasDsKeys && DESIGN_SYSTEM_IDS.every((id) => !(id in parsed) || isRecord(parsed[id]));
+
+    if (looksPerDs) {
+      const out: FeatureDecisionsByDesignSystem = {};
+      for (const id of DESIGN_SYSTEM_IDS) {
+        const v = parsed[id];
+        if (v !== undefined) out[id] = parseFlatDecisionMap(v);
       }
+      // legacy migration case: if only one DS present, that's fine
+      return out;
     }
-    return hasAny ? out : EMPTY_DECISIONS;
+
+    // Legacy flat shape: apply same decisions to both design systems (preserves existing behavior).
+    const flat = parseFlatDecisionMap(parsed);
+    if (Object.keys(flat).length === 0) return {};
+    return { classic: { ...flat }, neobrutalism: { ...flat } };
   } catch {
-    return EMPTY_DECISIONS;
+    return {};
   }
 }
 
-/** Cached snapshot for useSyncExternalStore: stable reference unless storage content changes. */
-export function getFeatureDecisions(): FeatureDecisionMap {
+function getAllFeatureDecisions(): FeatureDecisionsByDesignSystem {
   const raw = readRaw();
-  if (cachedRaw !== undefined && raw === cachedRaw) return cachedMap;
-  cachedRaw = raw;
-  cachedMap = parseDecisions(raw);
-  return cachedMap;
+  if (cachedRaw !== raw) {
+    cachedRaw = raw;
+    const all = normalizeAll(raw);
+    cachedByDs = {
+      classic: Object.keys(all.classic ?? {}).length ? (all.classic as FeatureDecisionMap) : EMPTY_DECISIONS,
+      neobrutalism: Object.keys(all.neobrutalism ?? {}).length
+        ? (all.neobrutalism as FeatureDecisionMap)
+        : EMPTY_DECISIONS,
+    };
+  }
+  return {
+    classic: cachedByDs.classic ?? EMPTY_DECISIONS,
+    neobrutalism: cachedByDs.neobrutalism ?? EMPTY_DECISIONS,
+  };
 }
 
-export function setFeatureDecision(featureId: string, decision: FeatureDecision): void {
+/** Cached snapshot for useSyncExternalStore: stable reference unless storage content changes. */
+export function getFeatureDecisions(designSystemId?: DesignSystemId): FeatureDecisionMap {
+  const ds = designSystemId ?? readCurrentDesignSystem();
+  const all = getAllFeatureDecisions();
+  return all[ds] ?? EMPTY_DECISIONS;
+}
+
+export function setFeatureDecision(
+  featureId: string,
+  decision: FeatureDecision,
+  designSystemId?: DesignSystemId,
+): void {
+  const ds = designSystemId ?? readCurrentDesignSystem();
   try {
-    const current = { ...getFeatureDecisions() };
+    const all = getAllFeatureDecisions();
+    const current = { ...(all[ds] ?? {}) };
     current[featureId] = decision;
-    const raw = JSON.stringify(current);
+    const next: FeatureDecisionsByDesignSystem = {
+      classic: { ...(all.classic ?? {}) },
+      neobrutalism: { ...(all.neobrutalism ?? {}) },
+      [ds]: current,
+    };
+    const raw = JSON.stringify(next);
     localStorage.setItem(FEATURE_DECISIONS_STORAGE_KEY, raw);
     cachedRaw = raw;
-    cachedMap = current;
+    cachedByDs = {
+      classic: Object.keys(next.classic ?? {}).length ? (next.classic as FeatureDecisionMap) : EMPTY_DECISIONS,
+      neobrutalism: Object.keys(next.neobrutalism ?? {}).length
+        ? (next.neobrutalism as FeatureDecisionMap)
+        : EMPTY_DECISIONS,
+    };
   } catch {
     // ignore
   }

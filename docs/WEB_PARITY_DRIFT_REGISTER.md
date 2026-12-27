@@ -135,3 +135,9 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Files: `src/components/custom/games/GamesPanel.tsx` (new), `src/lib/designSystem/screens.ts`, `src/components/custom/dashboard/DashboardHomeFeature.tsx`, `src/__tests__/gamesPanel.test.tsx` (new)
   - Expectation: real tic-tac-toe module behind games feature flag (default off) rendered on home ScreenFrame when enabled; semantic tokens.
   - Status: DONE (mother; tsc exit 0; vitest 17 files/92 passed). Critic PASS (minor: test strengthened for default-off + explicit enable + reset).
+
+- **D22 (HIGH, DONE)** Per-design-system feature decisions + disabled nav hiding.
+  - Owner: mother
+  - Files: `src/lib/designSystem/features.ts`, `src/lib/designSystem/useDesignSystem.ts`, `src/components/custom/header/ProfilePage.tsx`, `src/components/custom/header/NavigationTabs.tsx`, `src/__tests__/designSystemFeatures.test.ts`
+  - Expectation: feature decisions stored independently per design system (classic/neobrutalism) with legacy flat-map migration to both; settings edits active DS; disabled screen-mapped nav/pinned/mobile entries hidden when mapped screen has no enabled features.
+  - Status: DONE (mother; tsc exit 0; vitest 17 files/94 passed). Critic PASS (minors remediated: calendar/od/circulars/predictor/exams mapped for nav hiding; dead cache branch removed; unused hook removed). Remaining minor: no mounted NavigationTabs render test for hiding.

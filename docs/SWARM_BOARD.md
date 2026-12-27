@@ -40,3 +40,5 @@ Format: **[n | YYYY-MM-DD] KIND → to — author (subject)**
 **[20 | 2026-12-27] DONE_VERIFIED -> mother (D20) - mother (app-lock extra module: panel+gate wired to settings/home behind feature flag; flash mitigated; tsc exit 0; vitest 16 files/89 passed; Critic PASS with home-only/local-only limitation noted)**
 
 **[21 | 2026-12-27] DONE_VERIFIED -> mother (D21) - mother (games extra module wired to home ScreenFrame behind feature flag; tsc exit 0; vitest 17 files/92 passed; Critic PASS)**
+
+**[22 | 2026-12-27] DONE_VERIFIED -> mother (D22) - mother (per-DS feature decisions + legacy migration + disabled nav hiding for mapped screens; minors remediated; tsc exit 0; vitest 17 files/94 passed; Critic PASS)**

@@ -1541,7 +1541,11 @@ export default function ProfilePage({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Feature decisions</p>
-              <p className={TEXT_META}>Enable/disable screen features (available in both design systems).</p>
+              <p className={TEXT_META}>
+                Enable/disable screen features for the active design system (
+                <span className="font-semibold">{designSystemId}</span>). Switch design system to configure the other
+                one.
+              </p>
             </div>
             <SelectField
               value={featureScreenId}
@@ -1565,7 +1569,7 @@ export default function ProfilePage({
                   <Switch
                     checked={enabled}
                     onCheckedChange={(checked) => {
-                      setFeatureDecisionState(featureId, { enabled: checked });
+                      setFeatureDecisionState(featureId, { enabled: checked }, designSystemId);
                     }}
                   />
                 </div>
@@ -1574,7 +1578,7 @@ export default function ProfilePage({
           </div>
           <div className="pt-2 border-t border-zinc-200/60 dark:border-zinc-800 space-y-2">
             <p className="text-xs font-bold text-zinc-800 dark:text-zinc-200">
-              Extra features (available in both design systems)
+              Extra features (per design system: {designSystemId})
             </p>
             {listKnownFeatures()
               .filter((f) => f.extra)
@@ -1589,7 +1593,7 @@ export default function ProfilePage({
                     <Switch
                       checked={enabled}
                       onCheckedChange={(checked) => {
-                        setFeatureDecisionState(f.id, { enabled: checked });
+                        setFeatureDecisionState(f.id, { enabled: checked }, designSystemId);
                       }}
                     />
                   </div>
