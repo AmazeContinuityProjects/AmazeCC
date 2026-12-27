@@ -76,6 +76,7 @@ export default function DashboardAttendanceFeature({
   const attendanceScreen = useResolvedScreen("attendance");
   const odTrackerEnabled = attendanceScreen?.enabledFeatures.includes("od-tracker") ?? true;
   const calendarEnabled = attendanceScreen?.enabledFeatures.includes("calendar") ?? true;
+  const dayDetailEnabled = attendanceScreen?.enabledFeatures.includes("day-detail") ?? true;
 
   useEffect(() => {
     if (!odTrackerEnabled && activeSubTab === "od") {
@@ -125,6 +126,7 @@ export default function DashboardAttendanceFeature({
             onOpenCirculars={() => setActiveSubTab("circulars")}
             onOpenCourse={onOpenCourse}
             onBack={onSystemBack}
+            dayDetailEnabled={dayDetailEnabled}
           />
         )}
 

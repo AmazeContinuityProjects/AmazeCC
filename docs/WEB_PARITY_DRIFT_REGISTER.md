@@ -292,3 +292,10 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Expectation: make real HomeShortcuts quick-actions surface gateable and wire enabled state from resolved home `quick-actions` feature through DashboardHomeFeature -> SimplifiedMobileHome -> HomeShortcuts; mounted real-component test proves enabled/default + disabled fallback.
   - Status: DONE (mother; tsc exit 0; vitest 35 files/122 passed). Council-chairman FAIL then PASS after hook-order remediation (FAIL ses_d479c8320ffe4WQIozN6nKcDxc, PASS ses_d47982d6fffezKoyCVryM3Q95n).
   - Open gaps: upcoming-classes/attendance-summary still not individually gated inside SimplifiedMobileHome; event-detail/registration not individually gated inside ClubHubTab/EventHubTab; nav/command IDs partially fail-open/coarse for unmapped/indefensible IDs; no heavy route-component mount/redirect coverage (dynamic children mocked); app-lock home-only/local-only.
+
+- **D45 (LOW, DONE)** Gate attendance day-detail (DayDetailSheet) sub-surface via declared feature decision.
+  - Owner: mother
+  - Files: `src/components/custom/attendance/DayDetailSheet.tsx`, `src/components/custom/attendance/CalendarSubpage.tsx`, `src/components/custom/dashboard/DashboardAttendanceFeature.tsx`, `src/__tests__/dayDetailSheet.gating.test.tsx` (new)
+  - Expectation: make real DayDetailSheet day-detail surface gateable (hook-order safe) and wire enabled state from resolved attendance `day-detail` feature through DashboardAttendanceFeature -> CalendarSubpage -> DayDetailSheet; mounted real-component test proves enabled/default + disabled fallback.
+  - Status: DONE (mother; tsc exit 0; vitest 36 files/124 passed). Council-chairman PASS (ses_d478d3036ffeeUBJ9T6JbMs0Oq).
+  - Open gaps: upcoming-classes/attendance-summary still not individually gated inside SimplifiedMobileHome; event-detail/registration not individually gated inside ClubHubTab/EventHubTab; course-list declared but not separately surfaced; nav/command IDs partially fail-open/coarse for unmapped/indefensible IDs; no heavy route-component mount/redirect coverage (dynamic children mocked); app-lock home-only/local-only.

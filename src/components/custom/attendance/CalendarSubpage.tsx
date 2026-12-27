@@ -208,6 +208,7 @@ export default function CalendarSubpage({
   onBack,
   onOpenCirculars,
   onOpenCourse,
+  dayDetailEnabled = true,
 }: {
   calendars?: any;
   calendarType?: CalendarTypeKey;
@@ -229,6 +230,8 @@ export default function CalendarSubpage({
    * nothing.
    */
   onOpenCourse?: (courseCode: string) => void;
+  /** Design-system feature gate for day detail sheet. */
+  dayDetailEnabled?: boolean;
 }) {
   const [tasks, setTasks] = useAtom(tasksAtom);
   const [type, setType] = useState<CalendarTypeKey>(calendarType);
@@ -834,6 +837,7 @@ export default function CalendarSubpage({
           isMoodleConnected={isMoodleConnected}
           onConnectMoodle={() => setMoodleOpen(true)}
           onOpenCourse={onOpenCourse}
+          enabled={dayDetailEnabled}
         />
       ) : null}
 
