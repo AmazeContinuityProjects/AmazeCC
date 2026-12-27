@@ -161,11 +161,13 @@ export function DashboardPaymentsRoute({ Component = PaymentsTab, ...props }: Da
   );
 }
 
+type DashboardBusFinderRouteProps = BusFinderProps & { Component?: ComponentType<BusFinderProps> };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardBusFinderRoute(props: BusFinderProps) {
+export function DashboardBusFinderRoute({ Component = BusFinder, ...props }: DashboardBusFinderRouteProps) {
+  const rest = props as BusFinderProps;
   return (
     <GatedScreen screenId="transport" featureId="bus-finder" fallback={null}>
-      <BusFinder {...props} />
+      <Component {...rest} />
     </GatedScreen>
   );
 }
@@ -186,12 +188,16 @@ export function DashboardLibrariesRoute(props: LibrariesTabProps) {
 }
 
 type EventHubTabProps = ComponentProps<typeof EventHubTab>;
+type DashboardEventsRouteProps = EventHubTabProps & {
+  Component?: ComponentType<EventHubTabProps & { eventDetailEnabled?: boolean }>;
+};
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardEventsRoute(props: EventHubTabProps) {
+export function DashboardEventsRoute({ Component = EventHubTab, ...props }: DashboardEventsRouteProps) {
+  const rest = props as EventHubTabProps;
   const eventDetailEnabled = useResolvedScreen("events")?.enabledFeatures.includes("event-detail") ?? true;
   return (
     <GatedScreen screenId="events" featureId="event-list" fallback={null}>
-      <EventHubTab {...props} eventDetailEnabled={eventDetailEnabled} />
+      <Component {...rest} eventDetailEnabled={eventDetailEnabled} />
     </GatedScreen>
   );
 }

@@ -118,3 +118,5 @@ Format: **[n | YYYY-MM-DD] KIND → to — author (subject)**
 **[59 | 2026-12-27] DONE_VERIFIED -> mother (D59) - mother (real DashboardCommunityRoute injection seam + heavy mount with real CommunityFeed, no dynamic-child mock; tsc exit 0; vitest 49 files/151 passed; council-chairman PASS ses_d473efd11ffezlXuwVVl1U7olm)**
 
 **[60 | 2026-12-28] DONE_VERIFIED -> mother (D60) - mother (real DashboardClubsRoute injection seam + heavy mount with real ClubHubTab, no dynamic-child mock; tsc exit 0; vitest 50 files/153 passed; council-chairman PASS ses_d473aa216ffefNljCscBVITQoJ)**
+
+**[61 | 2026-12-28] DONE_VERIFIED -> mother (D61) - mother (real DashboardBusFinderRoute injection seam + heavy mount with real BusFinder, no dynamic-child mock; tsc exit 0; vitest 51 files/155 passed; council-chairman PASS ses_d47341468ffeUa67h3XVc76ANG)**
