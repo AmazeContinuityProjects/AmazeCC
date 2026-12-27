@@ -106,6 +106,16 @@ export function DashboardFacultyScheduleRoute(props: FacultyScheduleTabProps) {
   );
 }
 
+type CommunityFeedProps = ComponentProps<typeof CommunityFeed>;
+/** Real exported dashboard route component (uses GatedScreen). */
+export function DashboardCommunityRoute(props: CommunityFeedProps) {
+  return (
+    <GatedScreen screenId="community" featureId="community-feed" fallback={null}>
+      <CommunityFeed {...props} />
+    </GatedScreen>
+  );
+}
+
 interface DashboardUtilityRoutesProps {
   onSystemBack: () => void;
   /** Reload action for the semester pickers below; forces a full sync on switch. */
@@ -170,7 +180,6 @@ export default function DashboardUtilityRoutes({
   const transportScreen = useResolvedScreen("transport");
   const paymentsScreen = useResolvedScreen("payments");
   const cabshareScreen = useResolvedScreen("cabshare");
-  const communityScreen = useResolvedScreen("community");
 
   const clubHubEnabled = clubsScreen?.enabledFeatures.includes("club-hub") ?? true;
   const eventListEnabled = eventsScreen?.enabledFeatures.includes("event-list") ?? true;
@@ -178,7 +187,6 @@ export default function DashboardUtilityRoutes({
   const busFinderEnabled = transportScreen?.enabledFeatures.includes("bus-finder") ?? true;
   const paymentsEnabled = paymentsScreen?.enabledFeatures.includes("payments") ?? true;
   const cabshareEnabled = cabshareScreen?.enabledFeatures.includes("cabshare") ?? true;
-  const communityEnabled = communityScreen?.enabledFeatures.includes("community-feed") ?? true;
 
   return (
     <>
@@ -228,11 +236,7 @@ export default function DashboardUtilityRoutes({
         </ScreenFrame>
       </DashboardRoute>
       <DashboardRoute route="community">
-        <ScreenFrame screenId="community">
-          {communityEnabled ? (
-            <CommunityFeed IDs={resolvedIDs} loginToVTOP={loginToVTOP} onBack={onSystemBack} />
-          ) : null}
-        </ScreenFrame>
+        <DashboardCommunityRoute IDs={resolvedIDs} loginToVTOP={loginToVTOP} onBack={onSystemBack} />
       </DashboardRoute>
       <DashboardRoute route="free-class">
         <DashboardFreeClassroomsRoute onBack={onSystemBack} handleReloadRequest={handleReloadRequest} />
