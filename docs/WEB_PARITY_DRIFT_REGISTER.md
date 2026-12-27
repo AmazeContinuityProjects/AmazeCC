@@ -87,3 +87,9 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Files: `src/components/custom/dashboard/DashboardAcademicsFeature.tsx`, `src/__tests__/designSystemExamsScreen.test.ts` (new)
   - Expectation: Exams screen wrapped in ScreenFrame and uses useResolvedScreen(\"exams\"); marks/gpa/exam-schedule/grade-calculator gated by enabledFeatures with fallback to overview; per-screen feature decision control covers exams via existing settings selector.
   - Status: DONE (mother; tsc exit 0; vitest 9 files/76 passed incl. 2 new exams tests). Critic PASS (minor: no mounted component render test for gates/effect; disabled subtabs still visible in nav but bounce safely).
+
+- **D14 (HIGH, DONE)** Hostel screen refactor onto declarative definition.
+  - Owner: mother
+  - Files: `src/components/custom/dashboard/DashboardHostelFeature.tsx`, `src/__tests__/designSystemHostelScreen.test.ts` (new)
+  - Expectation: Hostel screen wrapped in ScreenFrame and uses useResolvedScreen(\"hostel\"); mess-menu/laundry/outing gated by enabledFeatures with fallback to overview; per-screen feature decision control covers hostel.
+  - Status: DONE (mother; tsc exit 0; vitest 10 files/78 passed). Critic PASS (minor: no mounted component render test; disabled nav entries bounce via effect).
