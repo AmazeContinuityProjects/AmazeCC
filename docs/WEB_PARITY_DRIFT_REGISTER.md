@@ -180,3 +180,10 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Expectation: add defensible exams mappings (academics-grades, tool-grades-modal); export real DashboardAboutRoute using GatedScreen and wire into about DashboardRoute; mounted test proves disabled fallback/data-features.
   - Status: DONE (mother; tsc exit 0; vitest 20 files/106 passed). Council-chairman FAIL then PASS after remediation (ses_d47facd79ffefq5CJTK6OyCu4B / ses_d47f631efffeEA7N65xSF6ZRVB).
   - Open gaps: unmapped IDs fail-open; only about route wired to GatedScreen (others manual); dynamic child mocked; some in-component sub-surfaces may remain ungated; app-lock home-only/local-only.
+
+- **D29 (LOW, DONE)** Wire GatedScreen into feedback dashboard route.
+  - Owner: mother
+  - Files: `src/components/custom/dashboard/DashboardUtilityRoutes.tsx`, `src/__tests__/dashboardFeedbackRoute.gating.test.tsx` (new)
+  - Expectation: export real DashboardFeedbackRoute using GatedScreen and wire into feedback DashboardRoute; mounted test proves disabled fallback/data-features. Audit: remaining unmapped IDs have no defensible DS screen/feature mapping without guessing (fail-open).
+  - Status: DONE (mother; tsc exit 0; vitest 21 files/107 passed). Council-chairman PASS (ses_d47efec2bffeCgeWayDUZ8X9v7).
+  - Open gaps: unmapped IDs fail-open; only about+feedback routes wired to GatedScreen (others manual); dynamic child mocked; some in-component sub-surfaces may remain ungated; app-lock home-only/local-only.

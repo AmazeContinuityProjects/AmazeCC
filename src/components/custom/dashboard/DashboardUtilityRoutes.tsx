@@ -39,6 +39,15 @@ export function DashboardAboutRoute() {
   );
 }
 
+/** Real exported dashboard route component (uses GatedScreen). */
+export function DashboardFeedbackRoute({ onBack }: { onBack: () => void }) {
+  return (
+    <GatedScreen screenId="feedback" featureId="feedback" fallback={null}>
+      <FeedbackReportPage onBack={onBack} />
+    </GatedScreen>
+  );
+}
+
 interface DashboardUtilityRoutesProps {
   onSystemBack: () => void;
   /** Reload action for the semester pickers below; forces a full sync on switch. */
@@ -109,7 +118,6 @@ export default function DashboardUtilityRoutes({
   const friendFinderScreen = useResolvedScreen("friend-finder");
   const paperScannerScreen = useResolvedScreen("paper-scanner");
   const moreScreen = useResolvedScreen("more");
-  const feedbackScreen = useResolvedScreen("feedback");
 
   const clubHubEnabled = clubsScreen?.enabledFeatures.includes("club-hub") ?? true;
   const eventListEnabled = eventsScreen?.enabledFeatures.includes("event-list") ?? true;
@@ -123,7 +131,6 @@ export default function DashboardUtilityRoutes({
   const friendFinderEnabled = friendFinderScreen?.enabledFeatures.includes("friend-finder") ?? true;
   const paperScannerEnabled = paperScannerScreen?.enabledFeatures.includes("paper-scanner") ?? true;
   const moreEnabled = moreScreen?.enabledFeatures.includes("more-hub") ?? true;
-  const feedbackEnabled = feedbackScreen?.enabledFeatures.includes("feedback") ?? true;
 
   return (
     <>
@@ -225,9 +232,7 @@ export default function DashboardUtilityRoutes({
         <DashboardAboutRoute />
       </DashboardRoute>
       <DashboardRoute route="feedback">
-        <ScreenFrame screenId="feedback">
-          {feedbackEnabled ? <FeedbackReportPage onBack={onSystemBack} /> : null}
-        </ScreenFrame>
+        <DashboardFeedbackRoute onBack={onSystemBack} />
       </DashboardRoute>
     </>
   );
