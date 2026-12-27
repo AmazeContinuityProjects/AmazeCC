@@ -75,11 +75,12 @@ export function DashboardMoreRoute({ Component = MoreTab, ...props }: DashboardM
   );
 }
 
+type DashboardPaperScannerRouteProps = { onBack?: () => void; Component?: ComponentType<{ onBack?: () => void }> };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardPaperScannerRoute({ onBack }: { onBack: () => void }) {
+export function DashboardPaperScannerRoute({ onBack, Component = PaperScannerPage }: DashboardPaperScannerRouteProps) {
   return (
     <GatedScreen screenId="paper-scanner" featureId="paper-scanner" fallback={null}>
-      <PaperScannerPage onBack={onBack} />
+      <Component onBack={onBack} />
     </GatedScreen>
   );
 }
