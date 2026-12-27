@@ -130,6 +130,35 @@ export const KNOWN_FEATURES: FeatureDef[] = [
     extra: true,
     defaultEnabled: false,
   },
+  { id: "bus-finder", label: "Bus finder", description: "Transport/bus finder.", extra: false, defaultEnabled: true },
+  { id: "payments", label: "Payments", description: "Payments module.", extra: false, defaultEnabled: true },
+  { id: "cabshare", label: "Cab share", description: "Cab share module.", extra: false, defaultEnabled: true },
+  { id: "community-feed", label: "Community feed", description: "Community feed.", extra: false, defaultEnabled: true },
+  {
+    id: "free-classrooms",
+    label: "Free classrooms",
+    description: "Free classrooms finder.",
+    extra: false,
+    defaultEnabled: true,
+  },
+  {
+    id: "faculty-schedule",
+    label: "Faculty schedule",
+    description: "Faculty schedule lookup.",
+    extra: false,
+    defaultEnabled: true,
+  },
+  { id: "friend-finder", label: "Friend finder", description: "Friend finder.", extra: false, defaultEnabled: true },
+  {
+    id: "paper-scanner",
+    label: "Paper scanner",
+    description: "Paper scanner tool.",
+    extra: false,
+    defaultEnabled: true,
+  },
+  { id: "more-hub", label: "More hub", description: "More/utilities hub.", extra: false, defaultEnabled: true },
+  { id: "about", label: "About", description: "About page.", extra: false, defaultEnabled: true },
+  { id: "feedback", label: "Feedback", description: "Feedback/report page.", extra: false, defaultEnabled: true },
 ];
 
 const DESIGN_SYSTEM_IDS: DesignSystemId[] = ["classic", "neobrutalism"];

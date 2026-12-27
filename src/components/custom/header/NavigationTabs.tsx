@@ -228,6 +228,19 @@ function NavigationTabs({
         events: "events",
         libraries: "libraries",
         exams: "exams",
+        transport: "transport",
+        dayscholar: "transport",
+        payments: "payments",
+        cabshare: "cabshare",
+        community: "community",
+        "free-class": "free-classrooms",
+        "faculty-schedule": "faculty-schedule",
+        "friend-finder": "friend-finder",
+        "paper-scanner": "paper-scanner",
+        more: "more",
+        "student-report": "more",
+        about: "about",
+        feedback: "feedback",
       };
       const screenId = map[tabId];
       if (!screenId) return true;

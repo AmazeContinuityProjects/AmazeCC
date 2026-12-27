@@ -1,6 +1,25 @@
 import type { DesignSystemId, PrimitiveName } from "./types";
 
-export type ScreenId = "home" | "attendance" | "exams" | "settings" | "hostel" | "clubs" | "events" | "libraries";
+export type ScreenId =
+  | "home"
+  | "attendance"
+  | "exams"
+  | "settings"
+  | "hostel"
+  | "clubs"
+  | "events"
+  | "libraries"
+  | "transport"
+  | "payments"
+  | "cabshare"
+  | "community"
+  | "free-classrooms"
+  | "faculty-schedule"
+  | "friend-finder"
+  | "paper-scanner"
+  | "more"
+  | "about"
+  | "feedback";
 
 export interface ScreenDefinition {
   id: ScreenId;
@@ -61,5 +80,71 @@ export const SCREEN_DEFINITIONS: ScreenDefinition[] = [
     label: "Libraries",
     primitives: ["card", "button", "badge", "sheet", "input", "dialog"],
     features: ["catalog-search", "borrowed-books", "dues"],
+  },
+  {
+    id: "transport",
+    label: "Transport / Bus",
+    primitives: ["card", "button", "badge", "input", "sheet"],
+    features: ["bus-finder"],
+  },
+  {
+    id: "payments",
+    label: "Payments",
+    primitives: ["card", "button", "badge", "tabs"],
+    features: ["payments"],
+  },
+  {
+    id: "cabshare",
+    label: "Cab Share",
+    primitives: ["card", "button", "badge", "input"],
+    features: ["cabshare"],
+  },
+  {
+    id: "community",
+    label: "Community",
+    primitives: ["card", "button", "badge", "input"],
+    features: ["community-feed"],
+  },
+  {
+    id: "free-classrooms",
+    label: "Free Classrooms",
+    primitives: ["card", "button", "badge", "input"],
+    features: ["free-classrooms"],
+  },
+  {
+    id: "faculty-schedule",
+    label: "Faculty Schedule",
+    primitives: ["card", "button", "badge", "input"],
+    features: ["faculty-schedule"],
+  },
+  {
+    id: "friend-finder",
+    label: "Friend Finder",
+    primitives: ["card", "button", "badge", "input"],
+    features: ["friend-finder"],
+  },
+  {
+    id: "paper-scanner",
+    label: "Paper Scanner",
+    primitives: ["card", "button", "badge", "dialog"],
+    features: ["paper-scanner"],
+  },
+  {
+    id: "more",
+    label: "More / Hub",
+    primitives: ["card", "button", "badge", "tabs"],
+    features: ["more-hub"],
+  },
+  {
+    id: "about",
+    label: "About",
+    primitives: ["card", "button", "badge"],
+    features: ["about"],
+  },
+  {
+    id: "feedback",
+    label: "Feedback",
+    primitives: ["card", "button", "input"],
+    features: ["feedback"],
   },
 ];

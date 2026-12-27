@@ -90,24 +90,53 @@ export default function DashboardUtilityRoutes({
   const clubsScreen = useResolvedScreen("clubs");
   const eventsScreen = useResolvedScreen("events");
   const librariesScreen = useResolvedScreen("libraries");
+  const transportScreen = useResolvedScreen("transport");
+  const paymentsScreen = useResolvedScreen("payments");
+  const cabshareScreen = useResolvedScreen("cabshare");
+  const communityScreen = useResolvedScreen("community");
+  const freeClassroomsScreen = useResolvedScreen("free-classrooms");
+  const facultyScheduleScreen = useResolvedScreen("faculty-schedule");
+  const friendFinderScreen = useResolvedScreen("friend-finder");
+  const paperScannerScreen = useResolvedScreen("paper-scanner");
+  const moreScreen = useResolvedScreen("more");
+  const aboutScreen = useResolvedScreen("about");
+  const feedbackScreen = useResolvedScreen("feedback");
+
   const clubHubEnabled = clubsScreen?.enabledFeatures.includes("club-hub") ?? true;
   const eventListEnabled = eventsScreen?.enabledFeatures.includes("event-list") ?? true;
   const borrowedBooksEnabled = librariesScreen?.enabledFeatures.includes("borrowed-books") ?? true;
+  const busFinderEnabled = transportScreen?.enabledFeatures.includes("bus-finder") ?? true;
+  const paymentsEnabled = paymentsScreen?.enabledFeatures.includes("payments") ?? true;
+  const cabshareEnabled = cabshareScreen?.enabledFeatures.includes("cabshare") ?? true;
+  const communityEnabled = communityScreen?.enabledFeatures.includes("community-feed") ?? true;
+  const freeClassroomsEnabled = freeClassroomsScreen?.enabledFeatures.includes("free-classrooms") ?? true;
+  const facultyScheduleEnabled = facultyScheduleScreen?.enabledFeatures.includes("faculty-schedule") ?? true;
+  const friendFinderEnabled = friendFinderScreen?.enabledFeatures.includes("friend-finder") ?? true;
+  const paperScannerEnabled = paperScannerScreen?.enabledFeatures.includes("paper-scanner") ?? true;
+  const moreEnabled = moreScreen?.enabledFeatures.includes("more-hub") ?? true;
+  const aboutEnabled = aboutScreen?.enabledFeatures.includes("about") ?? true;
+  const feedbackEnabled = feedbackScreen?.enabledFeatures.includes("feedback") ?? true;
 
   return (
     <>
       <DashboardRoute route="cabshare">
-        <CabShareTab onBack={onSystemBack} />
+        <ScreenFrame screenId="cabshare">{cabshareEnabled ? <CabShareTab onBack={onSystemBack} /> : null}</ScreenFrame>
       </DashboardRoute>
       {/* BusFinder owns page chrome; refresh remains in the app shell action slot. */}
       <DashboardRoute route="dayscholar">
-        <BusFinder {...busProps} buses={dayscholarBuses} />
+        <ScreenFrame screenId="transport">
+          {busFinderEnabled ? <BusFinder {...busProps} buses={dayscholarBuses} /> : null}
+        </ScreenFrame>
       </DashboardRoute>
       <DashboardRoute route="transport">
-        <BusFinder {...busProps} buses={transportBuses} />
+        <ScreenFrame screenId="transport">
+          {busFinderEnabled ? <BusFinder {...busProps} buses={transportBuses} /> : null}
+        </ScreenFrame>
       </DashboardRoute>
       <DashboardRoute route="payments">
-        <PaymentsTab loginToVTOP={loginToVTOP} onBack={onSystemBack} />
+        <ScreenFrame screenId="payments">
+          {paymentsEnabled ? <PaymentsTab loginToVTOP={loginToVTOP} onBack={onSystemBack} /> : null}
+        </ScreenFrame>
       </DashboardRoute>
       <DashboardRoute route="libraries">
         <ScreenFrame screenId="libraries">
@@ -136,39 +165,61 @@ export default function DashboardUtilityRoutes({
         </ScreenFrame>
       </DashboardRoute>
       <DashboardRoute route="community">
-        <CommunityFeed IDs={resolvedIDs} loginToVTOP={loginToVTOP} onBack={onSystemBack} />
+        <ScreenFrame screenId="community">
+          {communityEnabled ? (
+            <CommunityFeed IDs={resolvedIDs} loginToVTOP={loginToVTOP} onBack={onSystemBack} />
+          ) : null}
+        </ScreenFrame>
       </DashboardRoute>
       <DashboardRoute route="free-class">
-        <FreeClassroomsTab onBack={onSystemBack} handleReloadRequest={handleReloadRequest} />
+        <ScreenFrame screenId="free-classrooms">
+          {freeClassroomsEnabled ? (
+            <FreeClassroomsTab onBack={onSystemBack} handleReloadRequest={handleReloadRequest} />
+          ) : null}
+        </ScreenFrame>
       </DashboardRoute>
       <DashboardRoute route="faculty-schedule">
-        <FacultyScheduleTab onBack={onSystemBack} handleReloadRequest={handleReloadRequest} />
+        <ScreenFrame screenId="faculty-schedule">
+          {facultyScheduleEnabled ? (
+            <FacultyScheduleTab onBack={onSystemBack} handleReloadRequest={handleReloadRequest} />
+          ) : null}
+        </ScreenFrame>
       </DashboardRoute>
       <DashboardRoute route="friend-finder">
-        <FriendFinderTab onBack={onSystemBack} />
+        <ScreenFrame screenId="friend-finder">
+          {friendFinderEnabled ? <FriendFinderTab onBack={onSystemBack} /> : null}
+        </ScreenFrame>
       </DashboardRoute>
       <DashboardRoute route="paper-scanner">
-        <PaperScannerPage onBack={onSystemBack} />
+        <ScreenFrame screenId="paper-scanner">
+          {paperScannerEnabled ? <PaperScannerPage onBack={onSystemBack} /> : null}
+        </ScreenFrame>
       </DashboardRoute>
       <DashboardRoute route="student-report">
-        <StudentReportPage />
+        <ScreenFrame screenId="more">{moreEnabled ? <StudentReportPage /> : null}</ScreenFrame>
       </DashboardRoute>
       <DashboardRoute route="more">
-        <MoreTab
-          attendanceData={resolvedAttendanceData}
-          activeMoreSubTab={activeMoreSubTab}
-          setActiveMoreSubTab={setActiveMoreSubTab}
-          IDs={resolvedIDs}
-          loginToVTOP={loginToVTOP}
-          isSubpageOpen={isSubpageOpen}
-          setIsSubpageOpen={setIsSubpageOpen}
-        />
+        <ScreenFrame screenId="more">
+          {moreEnabled ? (
+            <MoreTab
+              attendanceData={resolvedAttendanceData}
+              activeMoreSubTab={activeMoreSubTab}
+              setActiveMoreSubTab={setActiveMoreSubTab}
+              IDs={resolvedIDs}
+              loginToVTOP={loginToVTOP}
+              isSubpageOpen={isSubpageOpen}
+              setIsSubpageOpen={setIsSubpageOpen}
+            />
+          ) : null}
+        </ScreenFrame>
       </DashboardRoute>
       <DashboardRoute route="about">
-        <AboutTab />
+        <ScreenFrame screenId="about">{aboutEnabled ? <AboutTab /> : null}</ScreenFrame>
       </DashboardRoute>
       <DashboardRoute route="feedback">
-        <FeedbackReportPage onBack={onSystemBack} />
+        <ScreenFrame screenId="feedback">
+          {feedbackEnabled ? <FeedbackReportPage onBack={onSystemBack} /> : null}
+        </ScreenFrame>
       </DashboardRoute>
     </>
   );

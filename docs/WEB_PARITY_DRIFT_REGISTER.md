@@ -141,3 +141,9 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Files: `src/lib/designSystem/features.ts`, `src/lib/designSystem/useDesignSystem.ts`, `src/components/custom/header/ProfilePage.tsx`, `src/components/custom/header/NavigationTabs.tsx`, `src/__tests__/designSystemFeatures.test.ts`
   - Expectation: feature decisions stored independently per design system (classic/neobrutalism) with legacy flat-map migration to both; settings edits active DS; disabled screen-mapped nav/pinned/mobile entries hidden when mapped screen has no enabled features.
   - Status: DONE (mother; tsc exit 0; vitest 17 files/94 passed). Critic PASS (minors remediated: calendar/od/circulars/predictor/exams mapped for nav hiding; dead cache branch removed; unused hook removed). Remaining minor: no mounted NavigationTabs render test for hiding.
+
+- **D23 (HIGH, DONE)** Utility routes refactored onto declarative screen system with real gating.
+  - Owner: mother
+  - Files: `src/components/custom/dashboard/DashboardUtilityRoutes.tsx`, `src/lib/designSystem/screens.ts`, `src/lib/designSystem/features.ts`, `src/components/custom/header/NavigationTabs.tsx`, `src/__tests__/screenGatingRender.test.tsx` (new)
+  - Expectation: all remaining DashboardUtilityRoutes routes wrapped in ScreenFrame/useResolvedScreen with enabledFeatures gating + null fallback; screen/feature defs added for transport/payments/cabshare/community/free-classrooms/faculty-schedule/friend-finder/paper-scanner/more/about/feedback; nav hiding map extended.
+  - Status: DONE (mother; tsc exit 0; vitest 18 files/97 passed). Critic FAIL then remediated (added student-report->more nav mapping; aligned test fallback).
