@@ -105,3 +105,9 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Files: `src/components/custom/dashboard/DashboardUtilityRoutes.tsx`, `src/__tests__/designSystemClubsEventsScreen.test.ts` (new)
   - Expectation: events route wrapped in ScreenFrame/useResolvedScreen('events') gated by event-list; clubs route wrapped in ScreenFrame/useResolvedScreen('clubs') gated by club-hub; per-screen decision control covers clubs/events.
   - Status: DONE (mother; tsc exit 0; vitest 12 files/81 passed). Critic PASS (minor: no mounted component render test; disabled route renders empty frame).
+
+- **D17 (HIGH, DONE)** Tasks extra as real working module (both design systems) behind feature flag.
+  - Owner: mother
+  - Files: `src/components/custom/tasks/TasksPanel.tsx` (new), `src/components/custom/dashboard/DashboardHomeFeature.tsx`, `src/__tests__/tasksPanel.test.tsx` (new)
+  - Expectation: real localStorage-backed tasks module (add/toggle/delete) rendered on home when tasks feature enabled; uses semantic tokens compatible with both design systems.
+  - Status: DONE (mother; tsc exit 0; vitest 13 files/83 passed). Critic PASS with MAJOR remediated (hydration-safe load via effect; placeholder/color nits fixed).

@@ -6,6 +6,8 @@ import { unifiedIdentityAtom, unifiedAcademicsAtom } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
 import SimplifiedHome from "../mobile/SimplifiedMobileHome";
 import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
+import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
+import TasksPanel from "../tasks/TasksPanel";
 
 type SimplifiedHomeProps = ComponentProps<typeof SimplifiedHome>;
 
@@ -20,6 +22,8 @@ interface DashboardHomeFeatureProps extends SimplifiedHomeProps {
 export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
   const unifiedIdentity: UnifiedUserIdentity = useAtomValue(unifiedIdentityAtom);
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
+  const homeScreen = useResolvedScreen("home");
+  const tasksEnabled = homeScreen?.enabledFeatures.includes("tasks") ?? true;
 
   const normalizedProfile = props.profileData || {
     name: unifiedIdentity.name,
@@ -52,7 +56,10 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
 
   return (
     <ScreenFrame screenId="home">
-      <SimplifiedHome {...enhancedProps} />
+      <div className="space-y-4">
+        {tasksEnabled ? <TasksPanel /> : null}
+        <SimplifiedHome {...enhancedProps} />
+      </div>
     </ScreenFrame>
   );
 }
