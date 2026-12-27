@@ -6,6 +6,7 @@ import type { ScreenId } from "@/lib/designSystem/screens";
 type GateEntry = { screenId: ScreenId; featureId?: string };
 
 const MAP: Record<string, GateEntry> = {
+  home: { screenId: "home" },
   attendance: { screenId: "attendance" },
   calendar: { screenId: "attendance", featureId: "calendar" },
   od: { screenId: "attendance", featureId: "od-tracker" },

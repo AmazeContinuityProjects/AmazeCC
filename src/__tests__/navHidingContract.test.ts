@@ -22,6 +22,7 @@ describe("nav hiding contract (sub-feature/route coverage)", () => {
     expect(map["tool-grades-modal"]).toEqual({ screenId: "exams" });
     expect(map["clubs"]).toEqual({ screenId: "clubs", featureId: "club-hub" });
     expect(map["events"]).toEqual({ screenId: "events", featureId: "event-list" });
+    expect(map["home"]).toEqual({ screenId: "home" });
   });
 
   it("normalizes registry command IDs and gates them by feature decisions", () => {
@@ -56,6 +57,16 @@ describe("nav hiding contract (sub-feature/route coverage)", () => {
     expect(isNavEntryEnabled("clubs", "neobrutalism", { "club-hub": { enabled: true } })).toBe(true);
     expect(isNavEntryEnabled("events", "classic", { "event-list": { enabled: false } })).toBe(false);
     expect(isNavEntryEnabled("events", "classic", { "event-list": { enabled: true } })).toBe(true);
+    expect(
+      isNavEntryEnabled("home", "neobrutalism", {
+        "upcoming-classes": { enabled: false },
+        "attendance-summary": { enabled: false },
+        tasks: { enabled: false },
+        "quick-actions": { enabled: false },
+        games: { enabled: false },
+      } as any),
+    ).toBe(false);
+    expect(isNavEntryEnabled("home", "classic", { "quick-actions": { enabled: false } } as any)).toBe(true);
     // acad-circulars mapped to attendance screen (no featureId) - hidden only when whole screen has no enabled features
     expect(isNavEntryEnabled("acad-circulars", "classic", { "course-list": { enabled: false } })).toBe(true);
     expect(

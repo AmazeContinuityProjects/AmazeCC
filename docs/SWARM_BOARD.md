@@ -92,3 +92,5 @@ Format: **[n | YYYY-MM-DD] KIND → to — author (subject)**
 **[46 | 2026-12-27] DONE_VERIFIED -> mother (D46) - worker impl + mother gates (real EventHubTab event-detail gated; DashboardEventsRoute threads feature; mounted real-component test; tsc exit 0; vitest 37 files/126 passed; council-chairman PASS ses_d478388cbffeBF1b1l30t6AEhw)**
 
 **[47 | 2026-12-27] DONE_VERIFIED -> mother (D47) - worker impl + mother gates (real SimplifiedMobileHome attendance-summary tile gated; other insight tiles preserved; mounted real-component test; tsc exit 0; vitest 38 files/129 passed; council-chairman PASS ses_d477dcc53ffeW1nkOlkIa4r7p4)**
+
+**[48 | 2026-12-27] DONE_VERIFIED -> mother (D48) - mother (defensible home nav gate mapping + contract test; tsc exit 0; focused 4 files/18 tests; council-chairman PASS ses_d477afa6affeGNfJhfJQGGkQsy)**
