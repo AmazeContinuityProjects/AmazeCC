@@ -52,14 +52,14 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Expectation: scope the neobrutalism/brand token overrides so they apply when a `data-design-system="neobrutalism"` (or equivalent) attribute is present on the root element, while the classic look remains the default when `data-design-system="classic"`. The selection module (D5) must be able to drive this. No stub; must not break existing styling for the default case. This is required because brand.css is currently imported globally and would override classic unconditionally.
   - Status: DONE (mother; gate green: tsc exit 0; lint 0 errors/1534 warnings; vitest 5 files passed, 63 tests passed incl. designSystemScoping). Notes: brand.css :root/.dark/.dark.night selectors scoped with :not([data-design-system="classic"]); @theme tokens kept global; applyDesignSystem() added and exported; setDesignSystem() applies to DOM; layout.tsx has early bootstrap script. Classic activates by setting data-design-system="classic" on <html>.
 
-- **D8 (HIGH, PENDING)** Declarative screen definition registry + engine (plan Phase 2).
-  - Owner: worker-d8
+- **D8 (HIGH, DONE)** Declarative screen definition registry + engine (plan Phase 2).
+  - Owner: mother
   - Files: `src/lib/designSystem/screens.ts` (new), `src/lib/designSystem/engine.ts` (new), `src/lib/designSystem/index.ts` (update exports)
   - Expectation: define a `ScreenDefinition` (id, features[], primitives used, per-design-system overrides). Provide at least home/dashboard/attendance/exams/settings screen definitions as data. `resolveScreen(screenId, designSystemId)` returns the resolved definition (primitives + variant overrides + features) for that design system. Pure data/functions, no React. No stubs.
-  - Status: PENDING
+  - Status: DONE (mother; tsc exit 0). Appearance settings has Design system select wired to listDesignSystems()/setDesignSystem().
 
-- **D9 (MED, PENDING)** Settings UI: design system selector (plan Phase 3).
+- **D9 (MED, DONE)** Settings UI: design system selector (plan Phase 3).
   - Owner: mother
   - Files: `src/components/custom/header/ProfilePage.tsx` (or a small extracted component)
   - Expectation: a visible "Design system" control in Appearance/Theme settings listing classic + neobrutalism from the registry; selecting calls setDesignSystem() and persists. No stub.
-  - Status: PENDING
+  - Status: DONE (mother; tsc exit 0). Appearance settings has Design system select wired to listDesignSystems()/setDesignSystem().

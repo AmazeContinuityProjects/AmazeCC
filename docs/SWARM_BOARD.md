@@ -16,3 +16,5 @@ Format: **[n | YYYY-MM-DD] KIND → to — author (subject)**
 **[8 | 2026-12-27] DONE_VERIFIED ? worker-d4,d5,d6 � mother (Batch 2 D4-D6: design system types+variant maps, registry+selection module, variant-resolution tests; tsc exit 0; lint 0 errors/1534 warnings; vitest 4 files/59 tests passed; Critic PASS)**
 
 **[9 | 2026-12-27] DONE_VERIFIED -> mother (D7) - mother (scoped brand.css token blocks behind not-classic selector so classic/neobrutalism can switch at runtime; applyDesignSystem+early bootstrap; 63 tests pass; Critic PASS with nit fixed .brand-sidebar scope)**
+
+**[10 | 2026-12-27] DONE_VERIFIED -> mother (D9) - mother (Appearance settings: Design system selector wired to registry/setDesignSystem; tsc exit 0)**
