@@ -33,7 +33,14 @@ import type { UnifiedUserIdentity } from "@/types";
 import { Button, cn } from "@amazecontinuityprojects/amazeui";
 import { useOverlayBack } from "@/lib/overlayStack";
 import { useForgetCredentialsAction } from "../app/useForgetCredentialsAction";
-import { getDesignSystem, setDesignSystem, listDesignSystems, type DesignSystemId } from "@/lib/designSystem";
+import { listDesignSystems, getFeatureDef, type DesignSystemId } from "@/lib/designSystem";
+import {
+  useDesignSystemId,
+  useFeatureDecisions,
+  useSetDesignSystem,
+  useSetFeatureDecision,
+  useResolvedScreen,
+} from "@/lib/designSystem/useDesignSystem";
 import {
   EmptyPanel,
   GhostButton,
@@ -204,7 +211,11 @@ export default function ProfilePage({
   const [isEditingName, setIsEditingName] = useState<boolean>(false);
   const [tempFriendlyName, setTempFriendlyName] = useState<string>(resolvedFriendlyName || "");
   const [searchQuery, setSearchQuery] = useState("");
-  const [designSystemId, setDesignSystemId] = useState<DesignSystemId>(() => getDesignSystem());
+  const designSystemId = useDesignSystemId();
+  const featureDecisions = useFeatureDecisions();
+  const setDesignSystemId = useSetDesignSystem();
+  const setFeatureDecisionState = useSetFeatureDecision();
+  const resolvedSettingsScreen = useResolvedScreen("settings");
 
   /**
    * Which API host the app is pointed at.
@@ -1485,22 +1496,60 @@ export default function ProfilePage({
           />
         </div>
 
-        {/* Design system */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800">
+        {/* Design system (driven by screen definition + per-feature decision) */}
+        {(() => {
+          const resolved = resolvedSettingsScreen;
+          const enabled = resolved?.enabledFeatures.includes("design-system") ?? true;
+          if (!enabled) return null;
+          return (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800">
+              <div>
+                <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Design system</p>
+                <p className={TEXT_META}>
+                  Switch between Classic and Neobrutalism (screen: {resolved?.label ?? "settings"})
+                </p>
+              </div>
+              <SelectField
+                value={designSystemId}
+                onChange={(val) => {
+                  const next = val as DesignSystemId;
+                  setDesignSystemId(next);
+                }}
+                options={listDesignSystems().map((ds) => ({ value: ds.id, label: ds.label }))}
+                className="shrink-0"
+              />
+            </div>
+          );
+        })()}
+
+        {/* Per-feature decisions (backed by screen definition) */}
+        <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800 space-y-3">
           <div>
-            <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Design system</p>
-            <p className={TEXT_META}>Switch between Classic and Neobrutalism</p>
+            <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Feature decisions</p>
+            <p className={TEXT_META}>Enable/disable features for this screen (available in both design systems).</p>
           </div>
-          <SelectField
-            value={designSystemId}
-            onChange={(val) => {
-              const next = val as DesignSystemId;
-              setDesignSystem(next);
-              setDesignSystemId(next);
-            }}
-            options={listDesignSystems().map((ds) => ({ value: ds.id, label: ds.label }))}
-            className="shrink-0"
-          />
+          <div className="space-y-2">
+            {(resolvedSettingsScreen?.features ?? []).map((featureId) => {
+              const def = getFeatureDef(featureId);
+              const enabled = (featureDecisions[featureId]?.enabled ?? def?.defaultEnabled ?? true) as boolean;
+              return (
+                <div key={featureId} className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">{def?.label ?? featureId}</p>
+                    {def?.description ? (
+                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{def.description}</p>
+                    ) : null}
+                  </div>
+                  <Switch
+                    checked={enabled}
+                    onCheckedChange={(checked) => {
+                      setFeatureDecisionState(featureId, { enabled: checked });
+                    }}
+                  />
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         {/* Timetable Pill Style */}

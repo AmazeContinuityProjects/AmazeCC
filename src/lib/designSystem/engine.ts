@@ -1,6 +1,7 @@
 import type { DesignSystemId, PrimitiveName } from "./types";
 import { resolveVariant } from "./registry";
 import { SCREEN_DEFINITIONS, type ScreenDefinition, type ScreenId } from "./screens";
+import { isFeatureEnabled, type FeatureDecisionMap } from "./features";
 
 export interface ResolvedPrimitive {
   name: PrimitiveName;
@@ -14,6 +15,8 @@ export interface ResolvedScreen {
   designSystem: DesignSystemId;
   primitives: PrimitiveName[];
   features: string[];
+  /** Features enabled after applying per-feature decisions. */
+  enabledFeatures: string[];
   /** Convenience: resolved class strings for common variants of each primitive. */
   resolvedPrimitives: ResolvedPrimitive[];
 }
@@ -24,7 +27,11 @@ const COMMON_VARIANTS: Record<string, string[]> = {
 };
 
 /** Resolve a screen definition for a design system (declarative definition -> concrete primitives). */
-export function resolveScreen(screenId: ScreenId, designSystemId: DesignSystemId): ResolvedScreen | null {
+export function resolveScreen(
+  screenId: ScreenId,
+  designSystemId: DesignSystemId,
+  decisions?: FeatureDecisionMap,
+): ResolvedScreen | null {
   const def = SCREEN_DEFINITIONS.find((s) => s.id === screenId);
   if (!def) return null;
   const override = def.overrides?.[designSystemId];
@@ -41,7 +48,16 @@ export function resolveScreen(screenId: ScreenId, designSystemId: DesignSystemId
     return { name, variants };
   });
 
-  return { id: def.id, label: def.label, designSystem: designSystemId, primitives, features, resolvedPrimitives };
+  const enabledFeatures = features.filter((f) => isFeatureEnabled(f, decisions));
+  return {
+    id: def.id,
+    label: def.label,
+    designSystem: designSystemId,
+    primitives,
+    features,
+    enabledFeatures,
+    resolvedPrimitives,
+  };
 }
 
 export function listScreens(): ScreenDefinition[] {

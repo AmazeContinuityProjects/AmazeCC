@@ -63,3 +63,15 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Files: `src/components/custom/header/ProfilePage.tsx` (or a small extracted component)
   - Expectation: a visible "Design system" control in Appearance/Theme settings listing classic + neobrutalism from the registry; selecting calls setDesignSystem() and persists. No stub.
   - Status: DONE (mother; tsc exit 0). Appearance settings has Design system select wired to listDesignSystems()/setDesignSystem().
+
+- **D10 (HIGH, DONE)** Per-feature decision mechanism backed by the screen definition (plan Phase 3/4).
+  - Owner: mother
+  - Files: `src/lib/designSystem/features.ts` (new), `src/lib/designSystem/engine.ts` (enabledFeatures), `src/lib/designSystem/index.ts`, `src/__tests__/designSystemFeatures.test.ts` (new)
+  - Expectation: known features/extras (including redesign-only extras: tasks, borrowed-books, app-lock, status-page, games) are declared with defaults and available in both design systems; get/set/isFeatureEnabled persisted to localStorage; resolveScreen() returns enabledFeatures filtered by decisions.
+  - Status: DONE (mother; tsc exit 0; vitest 7 files/72 passed including 4 new feature tests).
+
+- **D11 (MED, DONE)** Screen refactor: settings consumes declarative screen definition + per-feature decisions; home wrapped by ScreenFrame.
+  - Owner: mother
+  - Files: `src/lib/designSystem/useDesignSystem.ts` (new), `src/lib/designSystem/ScreenFrame.tsx` (new), `src/components/custom/header/ProfilePage.tsx`, `src/components/custom/dashboard/DashboardHomeFeature.tsx`
+  - Expectation: ProfilePage uses useResolvedScreen(\"settings\") and renders design-system selector / per-feature toggles driven by the resolved definition; DashboardHomeFeature renders inside ScreenFrame(screenId=\"home\") exposing data-screen/data-design-system/data-features.
+  - Status: DONE (mother; tsc exit 0; vitest 72 passed). Note: remaining screens still need the same ScreenFrame/resolveScreen refactor (Phase 4 follow-up).

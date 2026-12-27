@@ -18,3 +18,5 @@ Format: **[n | YYYY-MM-DD] KIND → to — author (subject)**
 **[9 | 2026-12-27] DONE_VERIFIED -> mother (D7) - mother (scoped brand.css token blocks behind not-classic selector so classic/neobrutalism can switch at runtime; applyDesignSystem+early bootstrap; 63 tests pass; Critic PASS with nit fixed .brand-sidebar scope)**
 
 **[10 | 2026-12-27] DONE_VERIFIED -> mother (D9) - mother (Appearance settings: Design system selector wired to registry/setDesignSystem; tsc exit 0)**
+
+**[11 | 2026-12-27] DONE_VERIFIED -> mother (D10-D11) - mother (per-feature decision store+engine enabledFeatures+tests; ProfilePage consumes useResolvedScreen/settings feature toggles; DashboardHomeFeature wrapped in ScreenFrame; tsc exit 0; vitest 7 files/72 passed)**

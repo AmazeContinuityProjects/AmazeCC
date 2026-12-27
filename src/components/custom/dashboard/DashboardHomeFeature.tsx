@@ -5,6 +5,7 @@ import { useAtomValue } from "jotai";
 import { unifiedIdentityAtom, unifiedAcademicsAtom } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
 import SimplifiedHome from "../mobile/SimplifiedMobileHome";
+import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
 
 type SimplifiedHomeProps = ComponentProps<typeof SimplifiedHome>;
 
@@ -15,7 +16,7 @@ interface DashboardHomeFeatureProps extends SimplifiedHomeProps {
   setGradesDisplayIsOpen?: SimplifiedHomeProps["setGradesDisplayIsOpen"];
 }
 
-/** Renders the home dashboard. */
+/** Renders the home dashboard (screen definition driven). */
 export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
   const unifiedIdentity: UnifiedUserIdentity = useAtomValue(unifiedIdentityAtom);
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
@@ -49,5 +50,9 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
         : props.attendanceData),
   };
 
-  return <SimplifiedHome {...enhancedProps} />;
+  return (
+    <ScreenFrame screenId="home">
+      <SimplifiedHome {...enhancedProps} />
+    </ScreenFrame>
+  );
 }
