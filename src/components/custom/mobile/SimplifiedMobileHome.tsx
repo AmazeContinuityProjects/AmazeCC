@@ -109,6 +109,8 @@ interface SimplifiedMobileHomeProps {
   setODhoursIsOpen?: (open: boolean) => void;
   /** Home quick-actions/shortcuts surface (design-system feature gate). */
   quickActionsEnabled?: boolean;
+  /** Home attendance summary tile (design-system feature gate). */
+  attendanceSummaryEnabled?: boolean;
 }
 
 // Helper to extract day order override from academic calendar text
@@ -306,6 +308,7 @@ export default function SimplifiedMobileHome({
   setGradesDisplayIsOpen,
   setODhoursIsOpen,
   quickActionsEnabled = true,
+  attendanceSummaryEnabled = true,
 }: SimplifiedMobileHomeProps) {
   const [isSpinning, setIsSpinning] = useState(false);
   const [tasks] = useAtom(tasksAtom);
@@ -866,7 +869,10 @@ export default function SimplifiedMobileHome({
     [insightSlides, settings?.CGPAHidden, settings?.blurGrades],
   );
 
-  const allStatTiles = useMemo(() => [attendanceTile, ...secondaryTiles], [attendanceTile, secondaryTiles]);
+  const allStatTiles = useMemo(
+    () => (attendanceSummaryEnabled ? [attendanceTile, ...secondaryTiles] : [...secondaryTiles]),
+    [attendanceSummaryEnabled, attendanceTile, secondaryTiles],
+  );
 
   const hasStatOverflow = allStatTiles.length > statTileCount;
   const directTileCount = hasStatOverflow ? Math.max(1, statTileCount - 1) : allStatTiles.length;

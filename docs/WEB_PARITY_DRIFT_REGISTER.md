@@ -306,3 +306,10 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Expectation: prevent event detail preview open/render when `event-detail` feature disabled; thread decision from DashboardEventsRoute; mounted real-component test proves enabled/default open and disabled no-open.
   - Status: DONE (mother; tsc exit 0; vitest 37 files/126 passed). Council-chairman PASS (ses_d478388cbffeBF1b1l30t6AEhw).
   - Open gaps: ClubHubTab `events`/`registration` not defensibly surfaced (no fake gate); upcoming-classes/attendance-summary still ungated in SimplifiedMobileHome; nav/command IDs partially fail-open/coarse; no heavy route-component mount/redirect coverage (dynamic children mocked); app-lock home-only/local-only.
+
+- **D47 (LOW, DONE)** Gate home `attendance-summary` tile sub-surface.
+  - Owner: mother (worker impl) + mother gates
+  - Files: `src/components/custom/dashboard/DashboardHomeFeature.tsx`, `src/components/custom/mobile/SimplifiedMobileHome.tsx`, `src/__tests__/simplifiedMobileHome.attendanceSummary.gating.test.tsx` (new)
+  - Expectation: exclude only the attendance summary tile when `attendance-summary` feature disabled; keep other insight tiles intact; thread prop from DashboardHomeFeature; mounted real SimplifiedMobileHome test proves default/true/false behavior.
+  - Status: DONE (mother; tsc exit 0; vitest 38 files/129 passed). Council-chairman PASS (ses_d477dcc53ffeW1nkOlkIa4r7p4).
+  - Open gaps: upcoming-classes still not individually gated inside SimplifiedMobileHome; ClubHubTab events/registration not defensibly surfaced (no fake gate); nav/command IDs partially fail-open/coarse (`home->home` defensible candidate, profile->settings needs confirmation); no heavy route-component mount/redirect coverage (dynamic children mocked); app-lock home-only/local-only.
