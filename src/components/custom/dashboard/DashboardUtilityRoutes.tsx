@@ -93,11 +93,18 @@ export function DashboardFriendFinderRoute({ onBack }: { onBack: () => void }) {
 }
 
 type FreeClassroomsTabProps = ComponentProps<typeof FreeClassroomsTab>;
+type DashboardFreeClassroomsRouteProps = FreeClassroomsTabProps & {
+  Component?: ComponentType<FreeClassroomsTabProps>;
+};
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardFreeClassroomsRoute(props: FreeClassroomsTabProps) {
+export function DashboardFreeClassroomsRoute({
+  Component = FreeClassroomsTab,
+  ...props
+}: DashboardFreeClassroomsRouteProps) {
+  const rest = props as FreeClassroomsTabProps;
   return (
     <GatedScreen screenId="free-classrooms" featureId="free-classrooms" fallback={null}>
-      <FreeClassroomsTab {...props} />
+      <Component {...rest} />
     </GatedScreen>
   );
 }
