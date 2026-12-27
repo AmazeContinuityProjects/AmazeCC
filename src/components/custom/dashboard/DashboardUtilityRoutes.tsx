@@ -86,6 +86,16 @@ export function DashboardFriendFinderRoute({ onBack }: { onBack: () => void }) {
   );
 }
 
+type FreeClassroomsTabProps = ComponentProps<typeof FreeClassroomsTab>;
+/** Real exported dashboard route component (uses GatedScreen). */
+export function DashboardFreeClassroomsRoute(props: FreeClassroomsTabProps) {
+  return (
+    <GatedScreen screenId="free-classrooms" featureId="free-classrooms" fallback={null}>
+      <FreeClassroomsTab {...props} />
+    </GatedScreen>
+  );
+}
+
 interface DashboardUtilityRoutesProps {
   onSystemBack: () => void;
   /** Reload action for the semester pickers below; forces a full sync on switch. */
@@ -151,7 +161,6 @@ export default function DashboardUtilityRoutes({
   const paymentsScreen = useResolvedScreen("payments");
   const cabshareScreen = useResolvedScreen("cabshare");
   const communityScreen = useResolvedScreen("community");
-  const freeClassroomsScreen = useResolvedScreen("free-classrooms");
   const facultyScheduleScreen = useResolvedScreen("faculty-schedule");
 
   const clubHubEnabled = clubsScreen?.enabledFeatures.includes("club-hub") ?? true;
@@ -161,7 +170,6 @@ export default function DashboardUtilityRoutes({
   const paymentsEnabled = paymentsScreen?.enabledFeatures.includes("payments") ?? true;
   const cabshareEnabled = cabshareScreen?.enabledFeatures.includes("cabshare") ?? true;
   const communityEnabled = communityScreen?.enabledFeatures.includes("community-feed") ?? true;
-  const freeClassroomsEnabled = freeClassroomsScreen?.enabledFeatures.includes("free-classrooms") ?? true;
   const facultyScheduleEnabled = facultyScheduleScreen?.enabledFeatures.includes("faculty-schedule") ?? true;
 
   return (
@@ -219,11 +227,7 @@ export default function DashboardUtilityRoutes({
         </ScreenFrame>
       </DashboardRoute>
       <DashboardRoute route="free-class">
-        <ScreenFrame screenId="free-classrooms">
-          {freeClassroomsEnabled ? (
-            <FreeClassroomsTab onBack={onSystemBack} handleReloadRequest={handleReloadRequest} />
-          ) : null}
-        </ScreenFrame>
+        <DashboardFreeClassroomsRoute onBack={onSystemBack} handleReloadRequest={handleReloadRequest} />
       </DashboardRoute>
       <DashboardRoute route="faculty-schedule">
         <ScreenFrame screenId="faculty-schedule">
