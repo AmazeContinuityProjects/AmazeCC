@@ -48,6 +48,15 @@ export function DashboardFeedbackRoute({ onBack }: { onBack: () => void }) {
   );
 }
 
+/** Real exported dashboard route component (uses GatedScreen). */
+export function DashboardStudentReportRoute() {
+  return (
+    <GatedScreen screenId="more" featureId="more-hub" fallback={null}>
+      <StudentReportPage />
+    </GatedScreen>
+  );
+}
+
 interface DashboardUtilityRoutesProps {
   onSystemBack: () => void;
   /** Reload action for the semester pickers below; forces a full sync on switch. */
@@ -211,7 +220,7 @@ export default function DashboardUtilityRoutes({
         </ScreenFrame>
       </DashboardRoute>
       <DashboardRoute route="student-report">
-        <ScreenFrame screenId="more">{moreEnabled ? <StudentReportPage /> : null}</ScreenFrame>
+        <DashboardStudentReportRoute />
       </DashboardRoute>
       <DashboardRoute route="more">
         <ScreenFrame screenId="more">
