@@ -383,3 +383,10 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Expectation: add backward-compatible component injection seam to DashboardCabShareRoute and mount real route + real CabShareTab in test (no next/dynamic mock), asserting enabled content and disabled fallback/data-features.
   - Status: DONE (mother; tsc exit 0; vitest 47 files/147 passed). Council-chairman PASS (ses_d47495c40ffeAwt1ibQ9MGd1Qn).
   - Open gaps: heavy real-mount evidence exists for home/about/more/feedback/free-classrooms/faculty-schedule/payments/cabshare only; other dynamic DashboardUtilityRoutes remain mocked. ClubHubTab events/registration not defensibly surfaced. Nav/command IDs fail-open/coarse (`profile->settings` naming mismatch needs confirmation; `credentials` ambiguous). App-lock home-only/local-only.
+
+- **D58 (LOW, DONE)** Heavy mounted test for real exported DashboardStudentReportRoute (no dynamic-child stub).
+  - Owner: mother
+  - Files: `src/components/custom/dashboard/DashboardUtilityRoutes.tsx`, `src/__tests__/dashboardStudentReportRoute.heavyMount.test.tsx` (new)
+  - Expectation: add backward-compatible component injection seam to DashboardStudentReportRoute and mount real route + real StudentReportPage in test (no next/dynamic mock), asserting enabled content and disabled fallback/data-features (route remains more/more-hub).
+  - Status: DONE (mother; tsc exit 0; vitest 48 files/149 passed). Council-chairman PASS (ses_d47434007ffe6nyJFStXzK9tbd).
+  - Open gaps: heavy real-mount evidence exists for home/about/more/feedback/free-classrooms/faculty-schedule/payments/cabshare/student-report only; other dynamic DashboardUtilityRoutes remain mocked (paper-scanner/friend-finder/community/libraries/bus-finder/events/clubs). ClubHubTab events/registration not defensibly surfaced. Nav/command IDs fail-open/coarse (`profile->settings` naming mismatch needs confirmation; `credentials` ambiguous). App-lock home-only/local-only.

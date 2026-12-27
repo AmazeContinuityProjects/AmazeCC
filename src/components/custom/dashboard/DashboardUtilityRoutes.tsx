@@ -52,11 +52,12 @@ export function DashboardFeedbackRoute({ onBack, Component = FeedbackReportPage 
   );
 }
 
+type DashboardStudentReportRouteProps = { Component?: ComponentType };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardStudentReportRoute() {
+export function DashboardStudentReportRoute({ Component = StudentReportPage }: DashboardStudentReportRouteProps = {}) {
   return (
     <GatedScreen screenId="more" featureId="more-hub" fallback={null}>
-      <StudentReportPage />
+      <Component />
     </GatedScreen>
   );
 }
