@@ -26,3 +26,5 @@ Format: **[n | YYYY-MM-DD] KIND → to — author (subject)**
 **[13 | 2026-12-27] DONE_VERIFIED -> mother (D13) - mother (exams ScreenFrame/useResolvedScreen with marks/gpa/exam-schedule/grade-calculator gating+overview fallback; per-screen decisions already cover exams; tsc exit 0; vitest 9 files/76 passed; Critic PASS)**
 
 **[14 | 2026-12-27] DONE_VERIFIED -> mother (D14) - mother (hostel ScreenFrame/useResolvedScreen with mess-menu/laundry/outing gating+overview fallback; tsc exit 0; vitest 10 files/78 passed; Critic PASS)**
+
+**[15 | 2026-12-27] DONE_VERIFIED -> mother (D15) - mother (mounted renderHook test for useFeatureDecisions/useResolvedScreen stable snapshot + decision updates; tsc exit 0; vitest 2 passed)**

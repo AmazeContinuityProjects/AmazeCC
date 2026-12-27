@@ -93,3 +93,9 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Files: `src/components/custom/dashboard/DashboardHostelFeature.tsx`, `src/__tests__/designSystemHostelScreen.test.ts` (new)
   - Expectation: Hostel screen wrapped in ScreenFrame and uses useResolvedScreen(\"hostel\"); mess-menu/laundry/outing gated by enabledFeatures with fallback to overview; per-screen feature decision control covers hostel.
   - Status: DONE (mother; tsc exit 0; vitest 10 files/78 passed). Critic PASS (minor: no mounted component render test; disabled nav entries bounce via effect).
+
+- **D15 (MED, DONE)** Mounted hook test for useFeatureDecisions/useSyncExternalStore (critic MAJOR gap).
+  - Owner: mother
+  - Files: `src/__tests__/designSystemHooks.test.tsx` (new)
+  - Expectation: mounted renderHook confirms stable snapshot (no loop regression) and updates on feature decision change; useResolvedScreen reflects decisions.
+  - Status: DONE (mother; tsc exit 0; vitest 1 file/2 tests passed).
