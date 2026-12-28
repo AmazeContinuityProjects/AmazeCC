@@ -1,4 +1,4 @@
-﻿/*
+/*
  * AmazeCC brand layer â€” Friendly Brutalist.
  *
  * Source of truth: the amazecc-brutalist-ui spec (see REDESIGN_HANDOFF.md in
@@ -1782,4 +1782,35 @@ html[data-motion="reduced"] .brutal-press {
 }
 [data-design-system=\"minimalist\"] .border-2.border-border-ink {
   border-width: 1px !important;
+}
+
+/* Sidebar style variants (real switch) */
+[data-sidebar-style=\"modern\"] {
+  --sidebar-item-radius: 10px;
+}
+[data-sidebar-style=\"modern\"] [data-sidebar-root=\"true\"] {
+  --radius: 10px;
+}
+[data-sidebar-style=\"modern\"] [data-sidebar-root=\"true\"] [class*=\"rounded-2xl\"],
+[data-sidebar-style=\"modern\"] [data-sidebar-root=\"true\"] [class*=\"rounded-xl\"] {
+  border-radius: 10px !important;
+}
+[data-sidebar-style=\"modern\"] [data-sidebar-root=\"true\"] [class*=\"rounded-full\"] {
+  border-radius: 10px !important;
+}
+[data-sidebar-style=\"rounded\"] [data-sidebar-root=\"true\"] [class*=\"rounded-xl\"] {
+  border-radius: 16px;
+}
+
+/* Stronger sidebar-style distinction */
+[data-sidebar-style=\"modern\"] [data-sidebar-root=\"true\"] {
+  border-radius: 14px;
+}
+[data-sidebar-style=\"modern\"] [data-sidebar-root=\"true\"] button,
+[data-sidebar-style=\"modern\"] [data-sidebar-root=\"true\"] a {
+  border-radius: 8px !important;
+}
+[data-sidebar-style=\"rounded\"] [data-sidebar-root=\"true\"] button,
+[data-sidebar-style=\"rounded\"] [data-sidebar-root=\"true\"] a {
+  border-radius: 14px;
 }

@@ -41,6 +41,7 @@ const MAP: Record<string, GateEntry> = {
   "faculty-schedule": { screenId: "faculty-schedule", featureId: "faculty-schedule" },
   "friend-finder": { screenId: "friend-finder", featureId: "friend-finder" },
   "paper-scanner": { screenId: "paper-scanner", featureId: "paper-scanner" },
+  profile: { screenId: "settings" },
   more: { screenId: "more", featureId: "more-hub" },
   "student-report": { screenId: "more", featureId: "more-hub" },
   about: { screenId: "about", featureId: "about" },

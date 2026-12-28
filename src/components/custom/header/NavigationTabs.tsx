@@ -1030,7 +1030,9 @@ function NavigationTabs({
             bright and tappable under the dim, swallowing outside-taps meant to
             dismiss, and covering popups that extended into its region. A bottom
             nav must dim with the page, not hover over modals. */}
-        <MobileBottomNav items={rawNavItems} onItemTap={handleNavItemTap} />
+        <div data-sidebar-style={sidebarStyle}>
+          <MobileBottomNav items={rawNavItems} onItemTap={handleNavItemTap} />
+        </div>
 
         {showDoubleTapHint && (
           <div className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+86px)] left-1/2 -translate-x-1/2 w-[calc(100%-3rem)] max-w-[360px] z-30 flex items-start gap-2 rounded-2xl border border-zinc-200 bg-white/95 px-3 py-2 text-sm font-medium text-zinc-600 shadow-2xl dark:border-zinc-800 dark:bg-zinc-950/95 dark:text-zinc-300">
