@@ -629,8 +629,8 @@ export default function CalendarSubpage({
         >
           <Gauge className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
           <span className="min-w-0">
-            <span className="block text-sm font-extrabold leading-tight text-zinc-900 dark:text-white">Skip plan</span>
-            <span className="block text-xs text-zinc-500 dark:text-zinc-400">Classes you can skip</span>
+            <span className="block text-sm font-extrabold leading-tight text-text-heading">Skip plan</span>
+            <span className="block text-xs text-text-muted">Classes you can skip</span>
           </span>
         </button>
         <button
@@ -638,10 +638,10 @@ export default function CalendarSubpage({
           onClick={() => setActiveAttendanceSubTab("od")}
           className="flex min-h-14 cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-200 bg-white px-3 text-left shadow-sm transition-all active:scale-[0.99] dark:border-zinc-800 dark:bg-zinc-950"
         >
-          <BadgeCheck className="h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400" aria-hidden />
+          <BadgeCheck className="h-5 w-5 shrink-0 text-primary" aria-hidden />
           <span className="min-w-0">
-            <span className="block text-sm font-extrabold leading-tight text-zinc-900 dark:text-white">On-duty</span>
-            <span className="block text-xs text-zinc-500 dark:text-zinc-400">Hours and records</span>
+            <span className="block text-sm font-extrabold leading-tight text-text-heading">On-duty</span>
+            <span className="block text-xs text-text-muted">Hours and records</span>
           </span>
         </button>
       </div>
@@ -661,7 +661,7 @@ export default function CalendarSubpage({
             >
               <ChevronLeft className="h-4 w-4" aria-hidden />
             </button>
-            <h2 className="truncate text-base font-black uppercase leading-none text-zinc-900 dark:text-white sm:text-lg">
+            <h2 className="truncate text-base font-black uppercase leading-none text-text-heading sm:text-lg">
               {activeMonth.label}
             </h2>
             <button
@@ -784,9 +784,7 @@ export default function CalendarSubpage({
                       ))}
                     </ul>
                   )}
-                  {item.stats && (
-                    <p className="mt-1 text-sm font-medium text-zinc-400 dark:text-zinc-500">{item.stats}</p>
-                  )}
+                  {item.stats && <p className="mt-1 text-sm font-medium text-text-muted">{item.stats}</p>}
                 </div>
                 <ChevronRight className="w-4 h-4 shrink-0 text-zinc-300 dark:text-zinc-600 mt-0.5" />
               </button>

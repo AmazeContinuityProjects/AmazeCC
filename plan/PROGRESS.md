@@ -159,3 +159,8 @@
 
 - Conservative DS tokenization pass on OverallAttendancePredictor (replaced common hardcoded zinc/indigo pairs with semantic/primary tokens).
 - No logic/hooks changes. Gates: tsc PASS; vitest 3 files/15 PASS.
+
+## 2026-12-28 (D70/P2i - MonthGrid/CalendarSubpage token pass)
+
+- Conservative DS tokenization pass on MonthGrid and CalendarSubpage (common zinc/indigo hardcodes -> semantic/primary tokens).
+- No logic/hooks changes. Gates: tsc PASS; vitest 3 files/15 PASS.
