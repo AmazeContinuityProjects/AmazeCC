@@ -571,7 +571,7 @@ export default function OverallAttendancePredictor({
       </div>
 
       {/* The lock the reader is currently projecting against, spelled out. */}
-      <p className="px-1 -mt-1 flex items-start gap-2 text-sm text-pretty leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
+      <p className="px-1 -mt-1 flex items-start gap-2 text-sm text-pretty leading-relaxed text-text-muted font-medium">
         <Snowflake className="h-3.5 w-3.5 shrink-0 mt-px" />
         <span>
           {mode === "CAT1" || mode === "CAT2" ? (
@@ -828,7 +828,7 @@ export default function OverallAttendancePredictor({
                     <div
                       className={`${ICON_WELL} ${
                         course.locked
-                          ? "bg-zinc-100 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 border-zinc-200/60 dark:border-zinc-700/60"
+                          ? "bg-surface-secondary text-text-muted border-zinc-200/60 dark:border-zinc-700/60"
                           : isSafe
                             ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400"
                             : isClose
@@ -840,8 +840,8 @@ export default function OverallAttendancePredictor({
                     </div>
 
                     <div className={TEXT_BLOCK}>
-                      <h3 className="font-bold text-sm text-zinc-900 dark:text-white truncate font-outfit leading-tight flex items-center gap-1.5">
-                        <span className="font-mono text-xs tabular-nums uppercase text-zinc-500 dark:text-zinc-400">
+                      <h3 className="font-bold text-sm text-text-heading truncate font-outfit leading-tight flex items-center gap-1.5">
+                        <span className="font-mono text-xs tabular-nums uppercase text-text-muted">
                           {course.courseCode}
                         </span>
                         {course.skippedCount > 0 && (
@@ -850,10 +850,7 @@ export default function OverallAttendancePredictor({
                           </span>
                         )}
                         {course.locked && (
-                          <Snowflake
-                            className="h-3 w-3 shrink-0 text-zinc-400 dark:text-zinc-500"
-                            aria-label="Attendance locked"
-                          />
+                          <Snowflake className="h-3 w-3 shrink-0 text-text-muted" aria-label="Attendance locked" />
                         )}
                       </h3>
                       <p className={`${TEXT_CAPTION} font-medium mt-0.5 truncate`}>
@@ -867,7 +864,7 @@ export default function OverallAttendancePredictor({
                       <span
                         className={`text-base font-black font-outfit tracking-tight leading-none ${
                           course.locked
-                            ? "text-zinc-400 dark:text-zinc-500"
+                            ? "text-text-muted"
                             : isSafe
                               ? "text-emerald-600 dark:text-emerald-400"
                               : "text-rose-600 dark:text-rose-400"
@@ -885,7 +882,7 @@ export default function OverallAttendancePredictor({
                   {expanded && (
                     <div className="px-4 pb-4 -mt-1">
                       {course.locked ? (
-                        <p className="flex items-start gap-2 rounded-xl bg-zinc-100/70 dark:bg-zinc-800/50 p-3 text-sm text-pretty leading-relaxed text-zinc-500 dark:text-zinc-400 font-medium">
+                        <p className="flex items-start gap-2 rounded-xl bg-zinc-100/70 dark:bg-zinc-800/50 p-3 text-sm text-pretty leading-relaxed text-text-muted font-medium">
                           <Snowflake className="h-3.5 w-3.5 shrink-0 mt-px" />
                           <span>
                             Attendance is frozen
@@ -901,7 +898,7 @@ export default function OverallAttendancePredictor({
                         />
                       ) : (
                         <>
-                          <p className="px-1 pb-2 text-sm text-pretty leading-relaxed text-zinc-500 dark:text-zinc-400 font-medium">
+                          <p className="px-1 pb-2 text-sm text-pretty leading-relaxed text-text-muted font-medium">
                             {course.isLab
                               ? "A lab session counts as two hours, so skipping one costs two classes."
                               : "Skipped dates count as absent for this subject only — nothing else on the timetable moves."}

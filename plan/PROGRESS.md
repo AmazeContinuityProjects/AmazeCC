@@ -154,3 +154,8 @@
 - Keeps backward compat; enables P4 engine-driven UX pattern selection.
 - Gates: tsc PASS; vitest 3 files/12 PASS.
 - Remaining: full UX pattern module registration/selection UI, per-screen pattern overrides in settings, P2/P3/P5/P6 DoD.
+
+## 2026-12-28 (D70/P2h - OverallAttendancePredictor token pass)
+
+- Conservative DS tokenization pass on OverallAttendancePredictor (replaced common hardcoded zinc/indigo pairs with semantic/primary tokens).
+- No logic/hooks changes. Gates: tsc PASS; vitest 3 files/15 PASS.
