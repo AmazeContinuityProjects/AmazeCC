@@ -256,3 +256,4 @@
 - 2026-12-28 (D71/P5): Added registry-driven global component implementation override controls (button/badge/dialog/tabs/toggle-group) in UiEngineRegistryPanel writing engine global.components. tsc PASS; vitest 4 files/17 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D71/Shell-DS): DS-gated mobile-home greeting/title (neobrutalism uses Anas expressive font-hand/font-title; minimalist/classic keep plain UniCC-like/simple). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D71/P5b): Added global button provider override control (registry-driven, real providers only) in UiEngineRegistryPanel; writes engine.global.providers.button. tsc PASS; vitest 4 files/17 PASS; smoke localhost:3001 HTTP 200.
+- 2026-12-28 (D71/P5c): Added global badge provider override control (registry-driven, real providers only) in UiEngineRegistryPanel; writes engine.global.providers.badge. tsc PASS; vitest 4 files/17 PASS; smoke localhost:3001 HTTP 200.

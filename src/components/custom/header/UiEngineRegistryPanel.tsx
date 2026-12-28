@@ -129,6 +129,31 @@ export function UiEngineRegistryPanel() {
               ))}
           </select>
         </label>
+        <label className="text-xs text-text-muted flex items-center gap-2">
+          <span className="min-w-[96px]">badge provider</span>
+          <select
+            className="rounded-md border border-border-muted bg-surface px-2 py-1 text-xs text-text-primary"
+            value={(engine.global.providers as any)?.badge || "__default__"}
+            onChange={(e) =>
+              setEngine((prev) => {
+                const next = structuredClone(prev);
+                next.global = { ...next.global, providers: { ...(next.global.providers || {}) } } as any;
+                if (e.target.value === "__default__") delete (next.global as any).providers.badge;
+                else (next.global as any).providers.badge = e.target.value;
+                return next;
+              })
+            }
+          >
+            <option value="__default__">Use DS/default resolution</option>
+            {providers
+              .filter((p) => (p.supportedContracts || []).includes("badge"))
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.id}
+                </option>
+              ))}
+          </select>
+        </label>
         {(["button", "badge", "dialog", "tabs", "toggle-group"] as const).map((contract) => {
           const opts = components.filter((c) => c.contract === contract);
           if (!opts.length) return null;
