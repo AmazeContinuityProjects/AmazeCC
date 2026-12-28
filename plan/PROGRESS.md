@@ -226,3 +226,4 @@
 - 2026-12-28 (D70/P2s): ClubHubTab DS token pass (6 hardcoded zinc/gray neutrals -> DS semantic tokens; TONE_* token refs preserved). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2t): CommunityFeed DS token pass (zinc/gray neutrals + link colors -> DS semantic tokens; kept prose-zinc typography plugin class). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2u): ClubDetailsModal DS token pass (zinc/gray neutrals + link colors -> DS semantic tokens; kept prose-zinc typography plugin class). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
+- 2026-12-28 (D70/P2v): MessDisplay DS token pass (zinc/gray neutrals -> DS semantic/primary tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
