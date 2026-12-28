@@ -247,3 +247,4 @@
 - 2026-12-28 (D70/P2am): SlotDetailSheet DS token pass (zinc/gray neutrals -> DS semantic tokens; kept 1 context-sensitive course-color text). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2an): AttendanceCalendarView DS token pass (gray/zinc neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2ao): ResourcesSection + ProfileStatusCards DS token pass (zinc/gray neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200. Resolved prior dirty-worktree as CRLF/LF-only noise (no content diff).
+- 2026-12-28 (D71/P2-UniCC): Added minimalist-scoped UniCC-as-is guardrails in brand.css (neutral radius/shadows/card-surface/scrollbar, reduced brutal rounding) to move minimalist closer to UniCC visual feel; no logic changes. tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.

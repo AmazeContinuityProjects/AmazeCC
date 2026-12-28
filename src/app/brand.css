@@ -1784,6 +1784,36 @@ html[data-motion="reduced"] .brutal-press {
   border-width: 1px !important;
 }
 
+/* UniCC (minimalist) as-is feel: neutral shadcn-like surfaces, no brutal offsets */
+[data-design-system="minimalist"] {
+  --radius: 0.625rem;
+}
+[data-design-system="minimalist"] .card-surface {
+  box-shadow: none !important;
+  border-width: 1px !important;
+}
+[data-design-system="minimalist"] .shadow-brutal,
+[data-design-system="minimalist"] .shadow-brutal-sm,
+[data-design-system="minimalist"] .shadow-brutal-lg {
+  box-shadow: none !important;
+}
+[data-design-system="minimalist"] .rounded-[32px] {
+  border-radius: 1rem !important;
+}
+[data-design-system="minimalist"] .rounded-[28px] {
+  border-radius: 0.875rem !important;
+}
+[data-design-system="minimalist"] .rounded-[24px] {
+  border-radius: 0.75rem !important;
+}
+[data-design-system="minimalist"] * {
+  scrollbar-width: thin;
+  scrollbar-color: oklch(0.708 0 0 / 45%) transparent;
+}
+.dark[data-design-system="minimalist"] * {
+  scrollbar-color: oklch(0.8 0 0 / 25%) transparent;
+}
+
 /* Sidebar style variants (real switch) */
 [data-sidebar-style=\"modern\"] {
   --sidebar-item-radius: 10px;
