@@ -1808,3 +1808,11 @@ html[data-motion="reduced"] .brutal-press {
   border-radius: 0 !important;
   box-shadow: none !important;
 }
+
+/* Mobile bottom nav follows sidebar-style: modern = flatter */
+[data-sidebar-style=""modern""] .mobile-bottom-nav-bar {
+  border-radius: 14px !important;
+  border-width: 2px;
+  border-color: var(--border-ink);
+  box-shadow: var(--shadow-brutal-sm);
+}

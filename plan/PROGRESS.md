@@ -123,3 +123,9 @@
 - Second tokenization pass on remaining now/next+timetable/class-card hardcoded zinc/indigo styles in SimplifiedMobileHome (day picker, nav arrows, badges, cards, metadata, borders, hover states) mapped to DS semantic tokens / primary tokens.
 - No logic/hooks/gating changes. Gates: tsc PASS; vitest 3 files/15 PASS; localhost:3001 200.
 - Remaining: full Anas structural parity (feature blocks/layout differences) still not 1:1; other surfaces and P3/P4/P5/P6 remain.
+
+## 2026-12-28 (D70/P2e - Mobile nav tokenization + modern-flat styling)
+
+- Tokenized mobile bottom nav/hint/toast hardcoded zinc styles in NavigationTabs to DS semantic tokens.
+- Added DS-gated modern-flat styling for .mobile-bottom-nav-bar when [data-sidebar-style="modern"] (flatter radius, border-ink, brutal shadow) while keeping rounded/default behavior.
+- Gates: tsc PASS; vitest navHidingContract+uiEngineResolver+uiEngineRegistry PASS (3 files/15 tests); localhost:3001 200 (earlier).
