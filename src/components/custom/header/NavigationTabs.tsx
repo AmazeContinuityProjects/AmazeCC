@@ -1086,6 +1086,14 @@ function NavigationTabs({
     );
   };
 
+  const isModernSidebar = sidebarStyle === "modern";
+  const sidebarRootClass = isModernSidebar
+    ? "brand-sidebar top-0 left-0 h-[100dvh] rounded-none border-0 border-r-2 border-border-ink shadow-none !duration-200 motion-reduce:!duration-0"
+    : "brand-sidebar top-0 left-0 h-[100dvh]";
+  const sidebarHeaderClass = isModernSidebar
+    ? "border-b-2 border-border-ink [@media(max-height:860px)]:pb-3 [@media(max-height:860px)]:pt-3"
+    : undefined;
+
   return (
     <>
       {renderMobileNav()}
@@ -1095,11 +1103,12 @@ function NavigationTabs({
         data-sidebar-root="true"
         data-sidebar-style={sidebarStyle}
         aria-label="Primary navigation"
+        className={sidebarRootClass}
         isOpen={isOpen}
         onOpenChange={(val) => persistSidebarState(!val)}
       >
         {/* Sidebar Header */}
-        <SidebarHeader>
+        <SidebarHeader className={sidebarHeaderClass}>
           {/* Logo & Expand Toggle */}
           <div className={`flex items-center ${isOpen ? "justify-between w-full" : "justify-center w-full"}`}>
             <div className={`flex items-center min-w-0 ${isOpen ? "gap-2.5" : "justify-center"}`}>
