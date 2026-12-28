@@ -48,3 +48,9 @@
 - Added ui-engine bootstrap registry declaring amazecc implemented + radix/base-ui as adapter-pending (no fake supported contracts).
 - Gates: tsc pass; vitest 4 files/25 tests.
 - Dev server confirmed running on https://localhost:3001 (earlier started).
+
+## 2026-12-28 (D68/P3c)
+
+- Added ui-engine registry bootstrap tests (3 DS, honest provider capabilities, button/badge implementations).
+- Gates: vitest 2 files/10 tests pass (registry+resolver). tsc pass earlier.
+- Note: full DoD still pending (provider adapters/mixed-screen proof, Anas/minimalist per-surface parity, full registry-driven settings, visual smoke/audit, council audits).
