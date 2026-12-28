@@ -54,3 +54,9 @@
 - Added ui-engine registry bootstrap tests (3 DS, honest provider capabilities, button/badge implementations).
 - Gates: vitest 2 files/10 tests pass (registry+resolver). tsc pass earlier.
 - Note: full DoD still pending (provider adapters/mixed-screen proof, Anas/minimalist per-surface parity, full registry-driven settings, visual smoke/audit, council audits).
+
+## 2026-12-28 (P2 safety)
+
+- Added minimalist guardrail CSS to prevent brutalist shadow/border/press effects leaking into Minimalist DS.
+- Gates: tsc pass.
+- Remaining: full per-surface Anas/minimalist parity, provider adapters/mixed-provider proof, full settings matrix, visual smoke/audit.

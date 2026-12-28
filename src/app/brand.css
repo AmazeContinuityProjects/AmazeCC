@@ -1769,3 +1769,17 @@ html[data-motion="reduced"] .brutal-press {
   --theme-accent: oklch(0.922 0 0);
   color-scheme: dark;
 }
+
+/* Minimalist guardrails: keep brutalist utility effects from overpowering minimalist surfaces */
+[data-design-system=\"minimalist\"] .shadow-brutal,
+[data-design-system=\"minimalist\"] .shadow-brutal-sm,
+[data-design-system=\"minimalist\"] .shadow-brutal-lg {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06) !important;
+}
+[data-design-system=\"minimalist\"] .brutal-press:active {
+  transform: none !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06) !important;
+}
+[data-design-system=\"minimalist\"] .border-2.border-border-ink {
+  border-width: 1px !important;
+}
