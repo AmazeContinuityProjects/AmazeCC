@@ -233,3 +233,4 @@
 - 2026-12-28 (D70/P2z): Scanner surfaces (PaperScannerPage/ScannerCamera/ScannerEditor) DS token pass; dark camera/editor overlays mapped to DS semantic tokens conservatively. tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2aa): Dashboard/Main DS token pass (gray/zinc neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2ab): UpcomingClassesList DS token pass (gray neutrals -> DS semantic/primary tokens; preserved red semantic states). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
+- 2026-12-28 (D70/P2ac): OfficialOdSection DS token pass (gray neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
