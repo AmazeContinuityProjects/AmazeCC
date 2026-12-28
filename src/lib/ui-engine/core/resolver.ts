@@ -4,7 +4,6 @@ import type {
   DesignSystemId,
   EngineConfigV1,
   ImplementationId,
-  OverrideConfig,
   ProviderId,
   Resolution,
   ScreenId,

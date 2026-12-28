@@ -17,3 +17,12 @@
 - P2: Anas neobrutalism per-surface merge (primitives/nav/home/dashboard) preserving gating.
 - P3: normalized component contracts + provider adapters.
 - Swarm/council/register updates required for substantive committed D-units.
+
+## 2026-12-28 (D68 continue)
+
+- Wired engine config into runtime/settings persistence (backward-compatible):
+  - src/lib/designSystem/registry.ts syncs DS/font to uiEngine.config.v1.
+  - src/lib/ui-engine/core/config.ts seeds from legacy keys when config missing.
+  - src/lib/designSystem/useDesignSystem.ts adds useEngineConfig/useSetEngineConfig and honors screen-level DS override in useResolvedScreen.
+  - src/lib/ui-engine/core/contracts.ts adds designSystem override field.
+- Tests: uiEngineResolver now 6 tests (legacy seed + screen override shape). Gates: pnpm exec tsc --noEmit pass; vitest 3 files, 20 tests pass.

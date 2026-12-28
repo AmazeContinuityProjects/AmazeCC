@@ -62,6 +62,7 @@ export interface UxPatternModule {
 }
 
 export interface OverrideConfig {
+  designSystem?: DesignSystemId;
   providers?: Partial<Record<ContractId, ProviderId>>;
   components?: Partial<Record<ContractId, ImplementationId>>;
   variants?: Partial<Record<ContractId, string>>;

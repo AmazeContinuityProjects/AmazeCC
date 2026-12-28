@@ -82,4 +82,14 @@ describe("ui-engine core (D68 foundation)", () => {
     saveEngineConfig({ ...cfg, global: { ...cfg.global, designSystem: "classic" } }, storage);
     expect(loadEngineConfig(storage).global.designSystem).toBe("classic");
   });
+
+  it("supports screen-level override config shape (backward compatible)", () => {
+    const cfg = migrateLegacyToEngineConfig({
+      version: 1,
+      global: { designSystem: "neobrutalism" },
+      screens: { home: { designSystem: "minimalist", variants: { button: "soft" } } },
+    });
+    expect(cfg.screens?.home?.designSystem).toBe("minimalist");
+    expect(cfg.screens?.home?.variants?.button).toBe("soft");
+  });
 });

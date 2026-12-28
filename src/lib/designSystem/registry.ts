@@ -1,6 +1,6 @@
 import type { DesignSystemDef, DesignSystemId, PrimitiveName } from "./types";
 import { CLASSIC_VARIANTS, DESIGN_SYSTEMS, NEOBRUTALISM_VARIANTS } from "./variants";
-import { defaultEngineConfig, loadEngineConfig, saveEngineConfig } from "@/lib/ui-engine/core/config";
+import { loadEngineConfig, saveEngineConfig } from "@/lib/ui-engine/core/config";
 
 export const DESIGN_SYSTEM_STORAGE_KEY = "designSystem";
 export const FONT_PRESET_STORAGE_KEY = "designSystem.fontPreset";
