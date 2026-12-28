@@ -90,7 +90,7 @@ export default function TaskListView({ tasks, onEdit, onStatusCycle, onDelete, o
       title: "No Due Date",
       icon: CalendarCheck,
       tasks: noDueDate,
-      color: "text-zinc-400",
+      color: "text-text-muted",
       hideIfEmpty: false,
     },
     {
@@ -114,17 +114,15 @@ export default function TaskListView({ tasks, onEdit, onStatusCycle, onDelete, o
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-2">
                 <Icon className={`w-4 h-4 ${grp.color}`} />
-                <h3 className="text-balance font-outfit font-black text-sm text-zinc-900 dark:text-white">
-                  {grp.title}
-                </h3>
-                <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border border-zinc-200/60 dark:border-zinc-700/60">
+                <h3 className="text-balance font-outfit font-black text-sm text-text-heading">{grp.title}</h3>
+                <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-surface-secondary text-text-muted border border-border-muted">
                   {grp.tasks.length}
                 </span>
               </div>
             </div>
 
             {grp.tasks.length === 0 ? (
-              <div className="py-4 px-4 rounded-2xl bg-zinc-50/60 dark:bg-zinc-900/30 border border-zinc-200/50 dark:border-zinc-800 text-xs font-medium text-zinc-400 text-center">
+              <div className="py-4 px-4 rounded-2xl bg-surface-secondary/50 border border-border-muted text-xs font-medium text-text-muted text-center">
                 No tasks {grp.title.toLowerCase()}
               </div>
             ) : (
