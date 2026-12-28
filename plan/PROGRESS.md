@@ -129,3 +129,10 @@
 - Tokenized mobile bottom nav/hint/toast hardcoded zinc styles in NavigationTabs to DS semantic tokens.
 - Added DS-gated modern-flat styling for .mobile-bottom-nav-bar when [data-sidebar-style="modern"] (flatter radius, border-ink, brutal shadow) while keeping rounded/default behavior.
 - Gates: tsc PASS; vitest navHidingContract+uiEngineResolver+uiEngineRegistry PASS (3 files/15 tests); localhost:3001 200 (earlier).
+
+## 2026-12-28 (D70/P2f - AppLibraryPortal token/modern-flat parity pass)
+
+- Tokenized AppLibraryPortal hardcoded zinc/gray styles to DS semantic tokens and added sidebar-style-aware modern-flat tile treatment (rounded-[10px], border-ink, brutal shadow) while keeping rounded original.
+- Preserved registry/gating/hooks/behavior.
+- Gates: tsc PASS; vitest 3 files/15 PASS.
+- Remaining: AppLibraryPortal still structurally differs from Anas "More" sheet; broader P2/P3/P4/P5/P6 DoD remains.
