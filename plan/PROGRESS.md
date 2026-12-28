@@ -117,3 +117,9 @@
 - Applied to inline nav buttons + SidebarItem className override (rounded-[10px] only in modern). Verified on localhost:3001 via browse CLI: modern Home button has rounded-[10px]; rounded Home button keeps rounded-xl and no forced rounded-[10px].
 - Gates: tsc PASS; vitest 3 files/15 PASS.
 - Remaining: full nav content parity (icons/spacing/typography/section labels) still partial; other P2/P3/P4/P5/P6 DoD items remain.
+
+## 2026-12-28 (D70/P2d - SimplifiedMobileHome remaining zinc/indigo token cleanup)
+
+- Second tokenization pass on remaining now/next+timetable/class-card hardcoded zinc/indigo styles in SimplifiedMobileHome (day picker, nav arrows, badges, cards, metadata, borders, hover states) mapped to DS semantic tokens / primary tokens.
+- No logic/hooks/gating changes. Gates: tsc PASS; vitest 3 files/15 PASS; localhost:3001 200.
+- Remaining: full Anas structural parity (feature blocks/layout differences) still not 1:1; other surfaces and P3/P4/P5/P6 remain.

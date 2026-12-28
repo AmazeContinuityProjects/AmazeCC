@@ -1552,19 +1552,19 @@ export default function SimplifiedMobileHome({
                       {/* One joined control: previous | next. The strip is swipeable
                       too; the chevrons are the affordance a keyboard and screen
                       reader can use without a gesture. */}
-                      <div className="order-2 inline-flex h-9 items-stretch rounded-xl border border-zinc-200 bg-white shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+                      <div className="order-2 inline-flex h-9 items-stretch rounded-[10px] border-2 border-border-ink bg-surface shadow-brutal-sm">
                         <button
                           onClick={() => goToWeek(weekOffset - 1, -1)}
-                          className="relative inline-flex w-9 cursor-pointer items-center justify-center text-zinc-700 transition-colors first:rounded-l-[10px] last:rounded-r-[10px] hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800 after:absolute after:-inset-1 after:content-['']"
+                          className="relative inline-flex w-9 cursor-pointer items-center justify-center text-text-primary transition-colors first:rounded-l-[8px] last:rounded-r-[8px] hover:bg-surface-secondary after:absolute after:-inset-1 after:content-['']"
                           title="Previous Week"
                           aria-label="Previous Week"
                         >
                           <ChevronLeft className="w-4 h-4" aria-hidden />
                         </button>
-                        <span className="w-px bg-zinc-200 dark:bg-zinc-800" aria-hidden />
+                        <span className="w-px bg-border-muted" aria-hidden />
                         <button
                           onClick={() => goToWeek(weekOffset + 1, 1)}
-                          className="relative inline-flex w-9 cursor-pointer items-center justify-center text-zinc-700 transition-colors first:rounded-l-[10px] last:rounded-r-[10px] hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800 after:absolute after:-inset-1 after:content-['']"
+                          className="relative inline-flex w-9 cursor-pointer items-center justify-center text-text-primary transition-colors first:rounded-l-[8px] last:rounded-r-[8px] hover:bg-surface-secondary after:absolute after:-inset-1 after:content-['']"
                           title="Next Week"
                           aria-label="Next Week"
                         >
@@ -1655,8 +1655,8 @@ export default function SimplifiedMobileHome({
                                   : holiday
                                     ? "border-dashed border-red-500/30 bg-red-500/5 text-red-600 hover:border-red-500/50 dark:text-red-400"
                                     : off
-                                      ? "border-dashed border-zinc-300 bg-transparent text-zinc-400 hover:border-border-ink/40 dark:text-zinc-500"
-                                      : "border-zinc-200 bg-white text-zinc-900 hover:-translate-y-0.5 hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white",
+                                      ? "border-dashed border-border-muted bg-transparent text-text-muted hover:border-border-ink/40"
+                                      : "border-border-muted bg-surface text-text-heading hover:-translate-y-0.5 hover:border-border-ink/40",
                             )}
                           >
                             <span
@@ -1725,7 +1725,7 @@ export default function SimplifiedMobileHome({
                       onClick={() => {
                         setActiveTab("calendar");
                       }}
-                      className="sm:hidden text-xs font-bold text-primary bg-indigo-50/70 dark:bg-indigo-950/30 px-2.5 py-1 rounded-xl"
+                      className="sm:hidden text-xs font-bold text-primary bg-primary/10 px-2.5 py-1 rounded-[10px]"
                     >
                       Calendar
                     </button>
@@ -1734,12 +1734,12 @@ export default function SimplifiedMobileHome({
 
                 {/* Day Order Override Banner (Auto-detected from Academic Calendar) */}
                 {selectedDayMeta?.orderInfo && !isExamDay && !isHolidayOrOff && (
-                  <div className="p-3 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-900/40 text-xs font-bold text-indigo-700 dark:text-indigo-300 flex items-center justify-between">
+                  <div className="p-3 rounded-2xl bg-primary/10 border border-border-muted text-xs font-bold text-primary flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Sparkles className="w-4 h-4 text-primary shrink-0" />
                       <span>{selectedDayMeta.orderInfo} (Applied)</span>
                     </div>
-                    <span className="text-xs uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-md bg-indigo-500/15 text-primary">
+                    <span className="text-xs uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-md bg-primary/10 text-primary">
                       Calendar Auto
                     </span>
                   </div>
@@ -1828,7 +1828,7 @@ export default function SimplifiedMobileHome({
                           onClick={() => {
                             setActiveTab("calendar");
                           }}
-                          className="inline-flex items-center gap-1.5 text-xs font-bold text-primary bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/30 px-4 py-2 rounded-xl active:scale-95 transition-all cursor-pointer"
+                          className="inline-flex items-center gap-1.5 text-xs font-bold text-primary bg-primary/10 border border-border-muted px-4 py-2 rounded-[10px] active:scale-95 transition-all cursor-pointer"
                         >
                           <CalendarIcon className="w-3.5 h-3.5" /> View Academic Calendar
                         </button>
@@ -1838,7 +1838,7 @@ export default function SimplifiedMobileHome({
                 ) : dayRows.length === 0 ? (
                   /* ── VIEWPORT STATE 3: FREE DAY (NO CLASSES SCHEDULED) ── */
                   <div className="p-8 rounded-[28px] card-surface border border-border-muted text-center space-y-3 shadow-2xs">
-                    <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/30 flex items-center justify-center mx-auto text-indigo-500">
+                    <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto text-primary">
                       <Coffee className="w-6 h-6" />
                     </div>
                     <div>
@@ -1857,7 +1857,7 @@ export default function SimplifiedMobileHome({
                           setActiveTab("tools");
                           setActiveToolsSubTab?.("free-class");
                         }}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-primary bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/30 px-3.5 py-2 rounded-xl active:scale-95 transition-all cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-primary bg-primary/10 border border-border-muted px-3.5 py-2 rounded-[10px] active:scale-95 transition-all cursor-pointer"
                       >
                         Free Classrooms <ChevronRight className="w-3.5 h-3.5" />
                       </button>
@@ -1936,7 +1936,7 @@ export default function SimplifiedMobileHome({
                             key={`${cls.courseCode}-${cls.slotName}-${index}`}
                             {...clickable(() => handleCourseClick(cls.courseCode))}
                             className={`relative overflow-hidden rounded-2xl transition-all duration-200 cursor-pointer text-left border ${taskBorderClass} ${
-                              isSelectedCourse ? "lg:ring-2 lg:ring-primary/80 lg:border-indigo-500 shadow-sm" : ""
+                              isSelectedCourse ? "lg:ring-2 lg:ring-primary/80 lg:border-primary shadow-sm" : ""
                             } ${
                               isLive
                                 ? "bg-surface border-primary shadow-md ring-1 ring-primary/20"
@@ -1953,7 +1953,7 @@ export default function SimplifiedMobileHome({
                               <div className={TEXT_BLOCK}>
                                 {/* Line 1: Slot + Title + Status */}
                                 <div className="flex items-center gap-2 min-w-0">
-                                  <span className="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/40 text-primary shrink-0 border border-indigo-100 dark:border-indigo-900/30">
+                                  <span className="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-primary/10 text-primary shrink-0 border border-border-muted">
                                     {cls.slotName}
                                   </span>
                                   <h3
@@ -1978,7 +1978,7 @@ export default function SimplifiedMobileHome({
                                   </span>
                                   <span className="text-border-muted">•</span>
                                   <span className="flex items-center gap-1 shrink-0 font-medium text-text-muted">
-                                    <MapPin className="w-3 h-3 text-zinc-400" />
+                                    <MapPin className="w-3 h-3 text-text-muted" />
                                     {cls.slotVenue || "Room Assigned"}
                                   </span>
                                   {cls.faculty && (
@@ -1991,12 +1991,12 @@ export default function SimplifiedMobileHome({
                                           const erp = getFacultyErp(cls);
                                           handleOpenFacultySchedule(erp || cls.faculty);
                                         }}
-                                        className="inline-flex items-center gap-1 font-semibold text-text-muted hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer truncate max-w-[140px]"
+                                        className="inline-flex items-center gap-1 font-semibold text-text-muted hover:text-primary transition-colors cursor-pointer truncate max-w-[140px]"
                                         title="View faculty timetable schedule"
                                       >
                                         <span className="truncate">{cls.faculty}</span>
                                         {getFacultyErp(cls) && (
-                                          <span className="text-xs font-mono px-1 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500">
+                                          <span className="text-xs font-mono px-1 rounded bg-surface-secondary text-text-muted">
                                             #{getFacultyErp(cls)}
                                           </span>
                                         )}
@@ -2071,7 +2071,7 @@ export default function SimplifiedMobileHome({
                           key={`${cls.courseCode}-${cls.slotName}-${index}`}
                           {...clickable(() => handleCourseClick(cls.courseCode))}
                           className={`relative overflow-hidden rounded-[24px] transition-all duration-300 cursor-pointer text-left border ${taskBorderClass} ${
-                            isSelectedCourse ? "lg:ring-2 lg:ring-primary/80 lg:border-indigo-500 shadow-sm" : ""
+                            isSelectedCourse ? "lg:ring-2 lg:ring-primary/80 lg:border-primary shadow-sm" : ""
                           } ${
                             isLive
                               ? "bg-surface border-primary shadow-md ring-1 ring-primary/20"
@@ -2088,21 +2088,21 @@ export default function SimplifiedMobileHome({
                             {/* Top Row: Slot & Status Badges */}
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-xs font-black tracking-wider uppercase px-2.5 py-1 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-primary border border-indigo-100 dark:border-indigo-900/30">
+                                <span className="text-xs font-black tracking-wider uppercase px-2.5 py-1 rounded-[10px] bg-primary/10 text-primary border border-border-muted">
                                   {cls.slotName}
                                 </span>
 
                                 {isLive && <LiveClassBadge time={cls.time} detailed />}
 
                                 {isUpcoming && selectedDay === todayDayCode && weekOffset === 0 && (
-                                  <span className="text-xs font-bold text-text-muted bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-lg">
+                                  <span className="text-xs font-bold text-text-muted bg-surface-secondary px-2 py-0.5 rounded-lg">
                                     {minutesUntilStart <= 60 ? `In ${minutesUntilStart} mins` : `Upcoming`}
                                   </span>
                                 )}
 
                                 {isCompleted && (
                                   <span className="text-xs font-bold text-text-muted bg-surface-secondary px-2 py-0.5 rounded-lg flex items-center gap-1">
-                                    <CheckCircle2 className="w-3 h-3 text-zinc-400" /> Done
+                                    <CheckCircle2 className="w-3 h-3 text-text-muted" /> Done
                                   </span>
                                 )}
                               </div>
@@ -2141,14 +2141,14 @@ export default function SimplifiedMobileHome({
                                     const erp = getFacultyErp(cls);
                                     handleOpenFacultySchedule(erp || cls.faculty);
                                   }}
-                                  className="inline-flex items-center gap-1.5 font-bold text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer group/fac"
+                                  className="inline-flex items-center gap-1.5 font-bold text-text-primary hover:text-primary transition-colors cursor-pointer group/fac"
                                   title="View faculty timetable schedule"
                                 >
                                   <span className="truncate group-hover/fac:underline underline-offset-2">
                                     {cls.faculty || "Faculty Assigned"}
                                   </span>
                                   {getFacultyErp(cls) && (
-                                    <span className="text-xs font-mono px-1 py-0.2 rounded bg-zinc-100 dark:bg-zinc-800 text-text-muted border border-zinc-200/50 dark:border-zinc-700/50">
+                                    <span className="text-xs font-mono px-1 py-0.2 rounded bg-surface-secondary text-text-muted border border-border-muted">
                                       #{getFacultyErp(cls)}
                                     </span>
                                   )}
@@ -2157,16 +2157,16 @@ export default function SimplifiedMobileHome({
                             </div>
 
                             {/* Bottom Row: Time, Venue & Bunkable Subtext */}
-                            <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                            <div className="pt-2 border-t border-border-muted flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                               {/* Time & Venue */}
-                              <div className="flex items-center gap-3.5 text-xs text-zinc-600 dark:text-zinc-300 font-medium">
+                              <div className="flex items-center gap-3.5 text-xs text-text-muted font-medium">
                                 <span className="flex items-center gap-1.5 shrink-0 font-bold">
                                   <Clock className="w-3.5 h-3.5 text-primary" />
                                   {cls.time}
                                 </span>
                                 <span className="flex items-center gap-1.5 shrink-0">
-                                  <MapPin className="w-3.5 h-3.5 text-zinc-400" />
-                                  <span className="font-bold text-zinc-800 dark:text-zinc-200">
+                                  <MapPin className="w-3.5 h-3.5 text-text-muted" />
+                                  <span className="font-bold text-text-primary">
                                     {cls.slotVenue || "Room Assigned"}
                                   </span>
                                 </span>
@@ -2227,7 +2227,7 @@ export default function SimplifiedMobileHome({
                     <h3 className="text-sm font-extrabold text-text-heading font-outfit">
                       Today&apos;s Tasks &amp; Schedule
                     </h3>
-                    <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
+                    <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-surface-secondary text-text-primary">
                       {todayTasks.length}
                     </span>
                   </div>
@@ -2251,7 +2251,7 @@ export default function SimplifiedMobileHome({
                         setActiveTab("tools");
                         setActiveToolsSubTab?.("tasks");
                       })}
-                      className="p-3.5 flex items-center justify-between gap-3 text-left hover:bg-zinc-50 dark:hover:bg-zinc-800/40 cursor-pointer transition-colors"
+                      className="p-3.5 flex items-center justify-between gap-3 text-left hover:bg-surface-secondary cursor-pointer transition-colors"
                     >
                       <div className={TEXT_BLOCK}>
                         <div className="flex items-center gap-1.5 mb-1">
@@ -2266,7 +2266,7 @@ export default function SimplifiedMobileHome({
                         </div>
                         <h4 className="text-xs font-bold text-text-heading truncate font-outfit">{t.title}</h4>
                       </div>
-                      <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+                      <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
                     </div>
                   ))}
                 </ListShell>
@@ -2284,7 +2284,7 @@ export default function SimplifiedMobileHome({
               <button
                 type="button"
                 onClick={() => setSelectedCourseCode(null)}
-                className="absolute top-4 right-4 z-20 p-1.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white transition-colors cursor-pointer"
+                className="absolute top-4 right-4 z-20 p-1.5 rounded-[10px] border-2 border-border-ink bg-surface hover:bg-surface-secondary text-text-muted hover:text-text-heading transition-colors cursor-pointer shadow-brutal-sm"
                 title="Close side view"
                 aria-label="Close side view"
               >
@@ -2325,9 +2325,9 @@ export default function SimplifiedMobileHome({
             showClose={false}
           >
             <div className="flex flex-col min-h-0">
-              <div className="p-4 sm:p-5 border border-border-muted rounded-2xl flex items-center justify-between gap-3 bg-zinc-50/80 dark:bg-zinc-900/70">
+              <div className="p-4 sm:p-5 border border-border-muted rounded-2xl flex items-center justify-between gap-3 bg-surface-secondary/60">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="p-2 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-primary border border-indigo-100 dark:border-indigo-900/30 shrink-0">
+                  <div className="p-2 rounded-[10px] bg-primary/10 text-primary border border-border-muted shrink-0">
                     <CalendarIcon className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
