@@ -224,3 +224,4 @@
 - 2026-12-28 (D70/P2q): ThemeToggle DS token pass (zinc/white neutrals -> DS semantic tokens; kept semantic accents). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2r): FeedbackReportPage safe DS token pass (3 neutral chevron tokens). Immersive dark recording overlay zinc palette intentionally left unchanged (needs visual/design confirmation). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2s): ClubHubTab DS token pass (6 hardcoded zinc/gray neutrals -> DS semantic tokens; TONE_* token refs preserved). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
+- 2026-12-28 (D70/P2t): CommunityFeed DS token pass (zinc/gray neutrals + link colors -> DS semantic tokens; kept prose-zinc typography plugin class). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
