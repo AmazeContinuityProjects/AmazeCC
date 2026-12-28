@@ -41,3 +41,10 @@
 - Added useResolvedComponentVariant (src/lib/designSystem/useResolvedComponent.ts) to resolve component variants via engine config (component/screen/DS/global/fallback) + DS variant map.
 - Button/badge now use engine-aware variant resolution and accept optional uiSlot for component-level overrides.
 - Gates: pnpm exec tsc --noEmit pass; vitest 4 files/25 tests pass.
+
+## 2026-12-28 (D68/P5b)
+
+- Added engine component variant override UI (button/badge per selected screen) in Design & UX.
+- Added ui-engine bootstrap registry declaring amazecc implemented + radix/base-ui as adapter-pending (no fake supported contracts).
+- Gates: tsc pass; vitest 4 files/25 tests.
+- Dev server confirmed running on https://localhost:3001 (earlier started).

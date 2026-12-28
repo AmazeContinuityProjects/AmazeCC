@@ -2804,6 +2804,66 @@ export default function ProfilePage({
         </div>
 
         <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
+          <div>
+            <h3 className="text-sm font-extrabold text-text-heading font-outfit">
+              Component variant override (engine)
+            </h3>
+            <p className={TEXT_META}>
+              Override button/badge variant for selected screen (engine config). Precedence: component slot &gt; screen
+              &gt; DS/global.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {(["button", "badge"] as const).map((contract) => {
+              const val = (() => {
+                try {
+                  const cfg = JSON.parse(localStorage.getItem("uiEngine.config.v1") || "{}");
+                  return cfg?.screens?.[featureScreenId]?.variants?.[contract] || "__default__";
+                } catch {
+                  return "__default__";
+                }
+              })();
+              const opts =
+                contract === "button"
+                  ? ["__default__", "default", "secondary", "outline", "ghost", "destructive", "link"]
+                  : ["__default__", "default", "secondary", "outline", "destructive"];
+              return (
+                <div key={contract} className="space-y-1">
+                  <p className="text-xs font-semibold text-text-primary capitalize">
+                    {contract} variant ({featureScreenId})
+                  </p>
+                  <SelectField
+                    value={val}
+                    onChange={(next) => {
+                      try {
+                        const raw = localStorage.getItem("uiEngine.config.v1");
+                        const cfg = raw
+                          ? JSON.parse(raw)
+                          : {
+                              version: 1,
+                              global: { designSystem: designSystemId },
+                              screens: {},
+                              components: {},
+                              designSystems: {},
+                            };
+                        cfg.screens = cfg.screens || {};
+                        cfg.screens[featureScreenId] = cfg.screens[featureScreenId] || {};
+                        cfg.screens[featureScreenId].variants = cfg.screens[featureScreenId].variants || {};
+                        if (next === "__default__") delete cfg.screens[featureScreenId].variants[contract];
+                        else cfg.screens[featureScreenId].variants[contract] = next;
+                        localStorage.setItem("uiEngine.config.v1", JSON.stringify(cfg));
+                        window.dispatchEvent(new Event("ui-engine:config"));
+                      } catch {}
+                    }}
+                    options={opts.map((o) => ({ value: o, label: o === "__default__" ? "Use default" : o }))}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-extrabold text-text-heading font-outfit">Per-screen feature decisions</h3>
