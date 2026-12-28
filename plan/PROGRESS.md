@@ -209,3 +209,11 @@
 - Safe targeted DS tokenization pass on shared SyncNotification (neutral zinc/slate surface/text/border tokens -> DS semantic tokens). Preserved intentional contrast button and terminal block colors.
 - Gates: tsc PASS; vitest navHidingContract+uiEngineResolver+uiEngineRegistry PASS (3 files/15). Smoke: curl https://localhost:3001 => HTTP 200.
 - Remaining: full P2 structural Anas/minimalist parity still incomplete across many surfaces; P3 Base-UI adapter/lazy-loading; P4 dialog/feedback wiring; P5 full override matrix; P6 visual matrix + council/register audits.
+
+## 2026-12-28 (D71/P4-P5c - dialog/feedback UX pattern wiring)
+
+- Exposed global dialog/feedback UX pattern selectors in Design & UX registry panel (engine global.ux.dialog/feedback).
+- Added per-screen dialog/feedback UX pattern override controls in Profile/Design & UX settings.
+- Wired runtime consumption: DialogContent sets data-ux-pattern/source from engine resolver; FeedbackModal sets data-ux-pattern/source from engine resolver.
+- Gates: tsc PASS; vitest navHidingContract+uiEngineResolver+uiEngineRegistry PASS (3 files/15). Smoke: curl https://localhost:3001 => HTTP 200.
+- Remaining: only default dialog/feedback patterns registered (no alternate real pattern variants yet); full P4/P5/P6 and P2 parity still incomplete.

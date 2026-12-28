@@ -21,6 +21,7 @@ import {
   resolveCanonicalDistinctId,
 } from "@/lib/posthog";
 import { useDashboardNavigator } from "../dashboard/DashboardNavigator";
+import { useResolvedUxPattern } from "@/lib/designSystem/useResolvedComponent";
 import { getActiveDisplayName } from "@/lib/social/identity";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import buildInfo from "@/data/buildInfo.json";
@@ -249,6 +250,7 @@ export default function FeedbackModal() {
     }
   };
 
+  const feedbackPattern = useResolvedUxPattern("feedback", "feedback.default");
   return (
     <BottomSheet
       overlayId="feedback-sheet"
@@ -272,7 +274,11 @@ export default function FeedbackModal() {
         </button>
       }
     >
-      <div className="p-4 sm:p-5">
+      <div
+        className="p-4 sm:p-5"
+        data-ux-pattern={feedbackPattern.value}
+        data-ux-pattern-source={feedbackPattern.source}
+      >
         {isSubmitted ? (
           <div className="py-8 text-center space-y-4">
             <div className="w-14 h-14 mx-auto rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
