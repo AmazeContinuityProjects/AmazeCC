@@ -136,3 +136,8 @@
 - Preserved registry/gating/hooks/behavior.
 - Gates: tsc PASS; vitest 3 files/15 PASS.
 - Remaining: AppLibraryPortal still structurally differs from Anas "More" sheet; broader P2/P3/P4/P5/P6 DoD remains.
+
+## 2026-12-28 (D70/P2g - ShareTargetView DS tokenization)
+
+- Tokenized ShareTargetView hardcoded zinc/indigo styles to DS semantic/primary tokens.
+- No behavior changes. Gates: tsc PASS; vitest 3 files/15 PASS.
