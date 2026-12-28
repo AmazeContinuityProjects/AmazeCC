@@ -159,11 +159,7 @@ export default function AttendanceCalendarView({
   }, [activeMonth, historyList]);
 
   if (safeCalendars.length === 0 || !monthData) {
-    return (
-      <div className="p-8 text-center text-gray-500 dark:text-gray-400">
-        No calendar data available for this semester.
-      </div>
-    );
+    return <div className="p-8 text-center text-text-muted">No calendar data available for this semester.</div>;
   }
 
   // Compact mode: edge-to-edge squircle date grid. Dates carry their own
@@ -178,9 +174,7 @@ export default function AttendanceCalendarView({
               key={idx}
               onClick={() => setActiveIdx(idx)}
               className={`px-3 py-1.5 min-h-11 rounded-xl text-xs font-black whitespace-nowrap transition-all cursor-pointer shrink-0 active:scale-95 ${
-                idx === activeIdx
-                  ? "bg-indigo-600 text-white shadow-xs"
-                  : "bg-zinc-100 dark:bg-zinc-800/80 text-zinc-500 dark:text-zinc-400"
+                idx === activeIdx ? "bg-indigo-600 text-white shadow-xs" : "bg-surface-secondary text-text-muted"
               }`}
             >
               {cal.month}
@@ -201,10 +195,7 @@ export default function AttendanceCalendarView({
               className="w-full min-w-[420px] grid grid-cols-7 gap-1 text-center"
             >
               {weekdays.map((day) => (
-                <div
-                  key={day}
-                  className="text-xs font-black uppercase tracking-wider text-zinc-400 dark:text-zinc-500 py-1"
-                >
+                <div key={day} className="text-xs font-black uppercase tracking-wider text-text-muted py-1">
                   {day.slice(0, 2)}
                 </div>
               ))}
@@ -224,7 +215,7 @@ export default function AttendanceCalendarView({
                     className={`aspect-square rounded-xl flex flex-col items-center justify-center gap-1 transition-all ${tint.bg}`}
                   >
                     <span
-                      className={`text-xs font-black font-outfit leading-none ${dataObj ? "text-zinc-900 dark:text-white" : "text-zinc-400 dark:text-zinc-600"}`}
+                      className={`text-xs font-black font-outfit leading-none ${dataObj ? "text-text-heading" : "text-text-muted"}`}
                     >
                       {date}
                     </span>
@@ -259,11 +250,11 @@ export default function AttendanceCalendarView({
                   return (
                     <div
                       key={idx}
-                      className="flex items-center justify-between gap-4 bg-gray-50  dark:bg-gray-900/50 p-3 rounded-xl border border-gray-100  dark:border-gray-800"
+                      className="flex items-center justify-between gap-4 bg-surface-secondary/60 p-3 rounded-xl border border-border-muted"
                     >
                       <div>
-                        <p className="text-sm font-bold text-gray-900  dark:text-gray-200">{c.courseTitle}</p>
-                        <p className="text-xs text-gray-500 uppercase tracking-wider">
+                        <p className="text-sm font-bold text-text-primary">{c.courseTitle}</p>
+                        <p className="text-xs text-text-muted uppercase tracking-wider">
                           {c.courseCode} • {c.status}
                         </p>
                       </div>
@@ -272,7 +263,7 @@ export default function AttendanceCalendarView({
                         className={`flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-11 rounded-lg border text-xs font-semibold transition-all shrink-0 active:scale-95 ${
                           isSecured
                             ? "bg-emerald-100 text-emerald-700   dark:bg-emerald-900/30 dark:text-emerald-400"
-                            : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50    dark:bg-gray-900 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-800"
+                            : "bg-surface border border-border-muted text-text-muted hover:bg-surface-secondary"
                         }`}
                       >
                         {isSecured ? <CheckCircle2 size={14} /> : <FileText size={14} />}
@@ -300,7 +291,7 @@ export default function AttendanceCalendarView({
             className={`px-4 py-1.5 min-h-11 rounded-lg text-sm font-semibold transition-all whitespace-nowrap active:scale-95 ${
               idx === activeIdx
                 ? "bg-blue-600 text-white shadow-sm"
-                : "bg-gray-100  dark:bg-gray-900 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700"
+                : "bg-surface-secondary text-text-muted hover:bg-surface-secondary/80"
             }`}
           >
             {cal.month}
@@ -309,7 +300,7 @@ export default function AttendanceCalendarView({
       </div>
 
       {/* Calendar Grid */}
-      <div className="w-full overflow-hidden rounded-xl border border-gray-200  dark:border-gray-800 bg-white  dark:bg-black shadow-sm">
+      <div className="w-full overflow-hidden rounded-xl border border-border-muted bg-surface shadow-sm">
         <AnimatePresence mode="wait">
           <m.div
             key={activeIdx}
@@ -323,17 +314,14 @@ export default function AttendanceCalendarView({
               {weekdays.map((day) => (
                 <div
                   key={day}
-                  className="font-bold py-2 border-b border-gray-100  dark:border-gray-800 text-xs tracking-wider uppercase text-gray-500 dark:text-gray-400 bg-gray-50/50  dark:bg-gray-900/40"
+                  className="font-bold py-2 border-b border-border-muted text-xs tracking-wider uppercase text-text-muted bg-surface-secondary/50"
                 >
                   {day}
                 </div>
               ))}
 
               {monthData.blanks.map((_, i) => (
-                <div
-                  key={`blank-${i}`}
-                  className="h-14 sm:h-18 border-b border-r border-gray-100/50  dark:border-gray-800/30"
-                />
+                <div key={`blank-${i}`} className="h-14 sm:h-18 border-b border-r border-border-muted/40" />
               ))}
 
               {monthData.daysInMonth.map((dayInfo, i) => {
@@ -348,7 +336,7 @@ export default function AttendanceCalendarView({
                 // second, redundant channel. The lookup is memoised at module
                 // scope (see `statusFill`).
                 const tint = statusFill(status, isODTracker, true);
-                const bgClass = tint.bg || "bg-transparent hover:bg-gray-50/50 dark:hover:bg-gray-900/50";
+                const bgClass = tint.bg || "bg-transparent hover:bg-surface-secondary/40";
                 const dotColor = tint.dot;
 
                 const isLastCol = (monthData.blanks.length + i + 1) % 7 === 0;
@@ -372,12 +360,10 @@ export default function AttendanceCalendarView({
                     {...clickable(() => {
                       if (isOverall && isMissed) setSelectedOverallDate(entry);
                     })}
-                    className={`relative flex flex-col p-1.5 h-16 sm:h-20 border-b border-gray-100  dark:border-gray-800/50 transition-all ${bgClass} ${isLastCol ? "" : "border-r"} ${isOverall && isMissed ? "cursor-pointer hover:shadow-inner" : ""}`}
+                    className={`relative flex flex-col p-1.5 h-16 sm:h-20 border-b border-border-muted/60 transition-all ${bgClass} ${isLastCol ? "" : "border-r"} ${isOverall && isMissed ? "cursor-pointer hover:shadow-inner" : ""}`}
                   >
                     <div className="w-full flex justify-between items-start">
-                      <span
-                        className={`text-xs font-semibold ${status ? "text-gray-900  dark:text-gray-100" : "text-gray-500  dark:text-gray-400"}`}
-                      >
+                      <span className={`text-xs font-semibold ${status ? "text-text-primary" : "text-text-muted"}`}>
                         {date}
                       </span>
                       {dotColor && <div className={`w-2 h-2 rounded-full mt-1 ${dotColor}`} />}
@@ -416,7 +402,7 @@ export default function AttendanceCalendarView({
                             className={`relative hit-expand flex items-center justify-center gap-1 p-1 sm:px-2 sm:py-1 rounded-md border text-xs font-semibold transition-all shrink-0 mt-auto ${
                               hasNotes
                                 ? "bg-emerald-50 border border-emerald-200 text-emerald-700    dark:bg-emerald-900/20 dark:border-emerald-800/50 dark:text-emerald-400"
-                                : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50    dark:bg-gray-900 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-800"
+                                : "bg-surface border border-border-muted text-text-muted hover:bg-surface-secondary"
                             }`}
                           >
                             {hasNotes ? <CheckCircle2 size={12} /> : <FileText size={12} />}
@@ -449,11 +435,11 @@ export default function AttendanceCalendarView({
                 return (
                   <div
                     key={idx}
-                    className="flex items-center justify-between gap-4 bg-gray-50  dark:bg-gray-900/50 p-3 rounded-xl border border-gray-100  dark:border-gray-800"
+                    className="flex items-center justify-between gap-4 bg-surface-secondary/60 p-3 rounded-xl border border-border-muted"
                   >
                     <div>
-                      <p className="text-sm font-bold text-gray-900  dark:text-gray-200">{c.courseTitle}</p>
-                      <p className="text-xs text-gray-500 uppercase tracking-wider">
+                      <p className="text-sm font-bold text-text-primary">{c.courseTitle}</p>
+                      <p className="text-xs text-text-muted uppercase tracking-wider">
                         {c.courseCode} • {c.status}
                       </p>
                     </div>
@@ -462,7 +448,7 @@ export default function AttendanceCalendarView({
                       className={`flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-11 rounded-lg border text-xs font-semibold transition-all shrink-0 active:scale-95 ${
                         isSecured
                           ? "bg-emerald-100 text-emerald-700   dark:bg-emerald-900/30 dark:text-emerald-400"
-                          : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50    dark:bg-gray-900 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-800"
+                          : "bg-surface border border-border-muted text-text-muted hover:bg-surface-secondary"
                       }`}
                     >
                       {isSecured ? <CheckCircle2 size={14} /> : <FileText size={14} />}
