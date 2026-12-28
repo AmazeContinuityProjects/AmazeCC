@@ -57,7 +57,7 @@ function classifyPunch(status: string): { tone: Tone; dot: string; isPosted: boo
   if (norm.includes("before") || norm.includes("outside")) {
     return { tone: "red", dot: "bg-red-500", isPosted: false };
   }
-  return { tone: "zinc", dot: "bg-zinc-400", isPosted: false };
+  return { tone: "zinc", dot: "bg-text-muted/50", isPosted: false };
 }
 
 export default function BiometricLogSubpage({ onBack }: { onBack: () => void }) {
