@@ -84,3 +84,14 @@
 - Implemented user-requested modern (flat/Anas) sidebar top section in NavigationTabs: animated AmazeCC mark + wordmark, report-problem button, PanelLeftClose collapse, semester picker + sync, Attend/Credits/OD hrs stat tiles, Search/Ctrl+K bar; wired to existing handlers/state.
 - Kept rounded/original top section fully accessible via sidebar-style variant (original sync/semester/CGPA/Attendance/Credits/OD/search layout preserved).
 - Evidence (localhost:3001 browse CLI): modern shows Report a problem/Collapse/Attend/Credits/OD hrs/Search+Ctrl K buttons; rounded shows original Sync Data from VTOP/Attendance/OD Hours layout and no Report button. sc --noEmit PASS. vitest navHidingContract+uiEngineResolver PASS (2 files/12 tests).
+
+## 2026-12-28 (D69/P3 - real runtime mixed-provider proof)
+
+- Added real runtime adapter switching for button/badge via engine resolver (component slot -> provider/implementation): mazecc (DS-variant classes) and plain (native HTML adapter) render differently on the same screen.
+- Registered plain provider honestly (utton,adge) + plain.button/plain.badge implementations in ui-engine bootstrap; updated registry tests.
+- Added MixedProviderProof (Design & UX / settings screen) with demo slots + apply/reset; rendered proof verified via browse CLI on localhost:3001:
+  - before apply: both demo buttons provider=amazecc impl=neobrutalism.button
+  - after apply: Slot A provider=amazecc impl=neobrutalism.button, Slot B provider=plain impl=plain.button (same screen)
+  - after reset: both back to amazecc/neobrutalism.
+- Gates: pnpm exec tsc --noEmit PASS; vitest uiEngineResolver + uiEngineRegistry + uiEngineMixedProvider + navHidingContract PASS (4 files/17 tests).
+- Remaining (honest): full Radix/Base-UI runtime adapters, per-surface Anas/minimalist parity, full settings matrix, P4 UX pattern modules, full visual matrix QA + council audits/register formal evidence.

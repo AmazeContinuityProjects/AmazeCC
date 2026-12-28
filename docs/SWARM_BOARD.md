@@ -146,3 +146,10 @@ Format: **[n | YYYY-MM-DD] KIND → to — author (subject)**
 - Gates: pnpm exec tsc --noEmit PASS; vitest targeted suites PASS (resolver/registry/variants/features/engine/scoping/hooks/nav = 8 files/39 tests; mixed-provider proof 1/1). Smoke: https://localhost:3001 => 200.
 - NOT DONE (DoD gaps): Anas per-surface parity across screens/subpages; Minimalist per-surface tuning; real pluggable Radix/Base UI adapters + rendered mixed-provider same-screen proof; full registry-driven override matrix; P4 UX pattern module system; full visual matrix audit (3 DS x light/dark/midnight) with screenshots; council-chairman formal audits for each D.
 - Blocked on user decision: profile->settings nav/command mapping; clubs events/registration no defensible real surface.
+
+### 2026-12-28 D69/P3 runtime mixed-provider proof (mother)
+
+- Implemented real runtime adapter switching for button/badge (amazecc DS-variant vs plain native HTML adapter) via engine resolver + component slots; added plain provider/impls to bootstrap registry.
+- Added Design & UX MixedProviderProof (apply/reset demo slots). Verified on localhost:3001 (browse CLI): same screen showed Slot A amazecc/neobrutalism.button and Slot B plain/plain.button after apply; reset restored amazecc.
+- Gates: tsc PASS; vitest 4 files/17 tests PASS (uiEngineResolver/uiEngineRegistry/uiEngineMixedProvider/navHidingContract).
+- Remaining: real Radix/Base-UI adapters, per-surface Anas/minimalist parity, full settings matrix, P4 UX pattern modules, full visual matrix + council audits.

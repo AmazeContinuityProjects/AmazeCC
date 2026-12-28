@@ -17,6 +17,12 @@ export function createDefaultUiEngineRegistry() {
     label: "AmazeCC (native)",
     supportedContracts: ["button", "badge", "card", "input", "dialog", "sheet", "tabs"],
   });
+  // Real minimal runtime adapter (plain/native HTML) for composition proof.
+  registerProvider(reg, {
+    id: "plain",
+    label: "Plain HTML (native adapter)",
+    supportedContracts: ["button", "badge"],
+  });
   // Declared adapters: contract shape only, not a full runtime adapter.
   registerProvider(reg, { id: "radix", label: "Radix Primitives (adapter pending)", supportedContracts: ["dialog"] });
   registerProvider(reg, { id: "base-ui", label: "Base UI (adapter pending)", supportedContracts: [] });
@@ -42,6 +48,18 @@ export function createDefaultUiEngineRegistry() {
     contract: "dialog",
     provider: "amazecc",
     label: "AmazeCC dialog (fallback)",
+  });
+  registerComponentImplementation(reg, {
+    id: "plain.button",
+    contract: "button",
+    provider: "plain",
+    label: "Plain button (native adapter)",
+  });
+  registerComponentImplementation(reg, {
+    id: "plain.badge",
+    contract: "badge",
+    provider: "plain",
+    label: "Plain badge (native adapter)",
   });
 
   registerUxPattern(reg, { id: "sidebar.rounded", kind: "navigation", label: "Rounded sidebar" });
