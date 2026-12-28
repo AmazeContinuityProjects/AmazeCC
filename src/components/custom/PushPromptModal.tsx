@@ -106,12 +106,12 @@ export default function PushPromptModal({ UserID }: { UserID: string }) {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 30, scale: 0.92 }}
           transition={{ type: "spring", stiffness: 300, damping: 25 }}
-          className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+14rem)] md:bottom-6 right-4 left-4 md:left-auto md:w-[350px] bg-white/95 dark:bg-black/95 backdrop-blur-md border border-gray-200 dark:border-gray-800 rounded-2xl p-5 shadow-2xl z-[120] pointer-events-auto"
+          className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+14rem)] md:bottom-6 right-4 left-4 md:left-auto md:w-[350px] bg-surface/95 backdrop-blur-md border border-border-muted rounded-2xl p-5 shadow-2xl z-[120] pointer-events-auto"
         >
           <button
             onClick={handleClose}
             aria-label="Dismiss notification prompt"
-            className={`absolute top-4 right-4 hit-expand p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 bg-gray-100 hover:bg-gray-200 dark:hover:bg-gray-800 dark:bg-gray-900 rounded-full transition-colors cursor-pointer ${FOCUS_RING} active:scale-95`}
+            className={`absolute top-4 right-4 hit-expand p-1 text-text-muted hover:text-text-primary bg-surface-secondary hover:bg-surface-secondary/80 rounded-full transition-colors cursor-pointer ${FOCUS_RING} active:scale-95`}
           >
             <X size={14} />
           </button>
@@ -121,8 +121,8 @@ export default function PushPromptModal({ UserID }: { UserID: string }) {
               <Bell size={20} />
             </div>
             <div className={TEXT_BLOCK}>
-              <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100 mb-1">Never Miss a Class!</h3>
-              <p className="text-xs text-gray-600 dark:text-gray-400 leading-normal">
+              <h3 className="text-sm font-bold text-text-heading mb-1">Never Miss a Class!</h3>
+              <p className="text-xs text-text-muted leading-normal">
                 AmazeCC can send you push notifications for your weekly VITOL classes directly to this device.
               </p>
             </div>
@@ -137,7 +137,7 @@ export default function PushPromptModal({ UserID }: { UserID: string }) {
             </button>
             <button
               onClick={handleClose}
-              className={`flex-1 min-h-11 py-2 border border-gray-200 dark:border-gray-800 text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-900 text-xs font-bold rounded-xl transition-colors cursor-pointer ${FOCUS_RING} active:scale-95`}
+              className={`flex-1 min-h-11 py-2 border border-border-muted text-text-muted hover:bg-surface-secondary text-xs font-bold rounded-xl transition-colors cursor-pointer ${FOCUS_RING} active:scale-95`}
             >
               Maybe Later
             </button>
