@@ -245,7 +245,7 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
         }}
         placeholder="Title, author, subject or ISBN"
         aria-label="Search the library catalog"
-        className={`w-full pl-10 pr-9 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-sm font-bold text-zinc-900 dark:text-white placeholder:text-zinc-400 placeholder:font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${FOCUS_RING_OFFSET} focus:border-zinc-400 dark:focus:border-zinc-500`}
+        className={`w-full pl-10 pr-9 py-2.5 rounded-xl bg-surface border border-border-muted text-sm font-bold text-text-heading placeholder:text-text-muted placeholder:font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${FOCUS_RING_OFFSET} focus:border-primary/40`}
       />
       {query && (
         <button
@@ -255,7 +255,7 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
             inputRef.current?.focus();
           }}
           aria-label="Clear search"
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 hit-expand p-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 cursor-pointer"
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 hit-expand p-1 rounded-full bg-surface-secondary text-text-muted hover:text-text-primary cursor-pointer"
         >
           <X className="w-3 h-3" />
         </button>
@@ -278,14 +278,12 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
             onClick={() => void openDetail(book)}
             style={LAZY_RESULT}
             className={`${LIST_ROW} cursor-pointer ${
-              i === selectedIndex && !selectedBook ? "bg-zinc-100/70 dark:bg-zinc-800/50" : ""
+              i === selectedIndex && !selectedBook ? "bg-surface-secondary/70" : ""
             }`}
           >
             <BookCover url={book.coverUrl} className="w-9 h-12" />
             <div className={TEXT_BLOCK}>
-              <p className="text-sm font-bold text-zinc-900 dark:text-white truncate font-outfit leading-tight">
-                {book.title}
-              </p>
+              <p className="text-sm font-bold text-text-heading truncate font-outfit leading-tight">{book.title}</p>
               {book.author && <p className={`${TEXT_CAPTION} font-medium mt-0.5 truncate`}>{book.author}</p>}
             </div>
             {hasAvailability && (
@@ -302,14 +300,12 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
   const resultMeta =
     results.length > 0 ? (
       <div className="flex items-center justify-between gap-2">
-        <span className="tabular-nums text-xs font-bold text-zinc-500 dark:text-zinc-400">
+        <span className="tabular-nums text-xs font-bold text-text-muted">
           {total > results.length
             ? `${results.length} of ${total} results`
             : `${results.length} result${results.length === 1 ? "" : "s"}`}
         </span>
-        {variant === "palette" && (
-          <kbd className="text-xs font-bold text-zinc-400 dark:text-zinc-500">↑↓ navigate · ↵ view</kbd>
-        )}
+        {variant === "palette" && <kbd className="text-xs font-bold text-text-muted">↑↓ navigate · ↵ view</kbd>}
       </div>
     ) : null;
 
@@ -321,11 +317,11 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
           onClick={() => void runSearch(query, idx, Math.max(0, offset - PAGE_SIZE))}
           disabled={offset <= 0}
           aria-label="Previous page"
-          className={`relative hit-expand p-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 disabled:opacity-40 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-all cursor-pointer ${FOCUS_RING}`}
+          className={`relative hit-expand p-2 rounded-xl bg-surface-secondary text-text-muted disabled:opacity-40 hover:bg-surface-secondary/80 transition-all cursor-pointer ${FOCUS_RING}`}
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
-        <span className="tabular-nums text-xs font-bold text-zinc-500 dark:text-zinc-400">
+        <span className="tabular-nums text-xs font-bold text-text-muted">
           Page {currentPage} of {pages}
         </span>
         <button
@@ -333,7 +329,7 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
           onClick={() => void runSearch(query, idx, offset + PAGE_SIZE)}
           disabled={offset + PAGE_SIZE >= total}
           aria-label="Next page"
-          className={`relative hit-expand p-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 disabled:opacity-40 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-all cursor-pointer ${FOCUS_RING}`}
+          className={`relative hit-expand p-2 rounded-xl bg-surface-secondary text-text-muted disabled:opacity-40 hover:bg-surface-secondary/80 transition-all cursor-pointer ${FOCUS_RING}`}
         >
           <ChevronRight className="w-4 h-4" />
         </button>
@@ -348,7 +344,7 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
       <button
         type="button"
         onClick={closeDetail}
-        className={`relative hit-expand inline-flex items-center gap-1.5 text-xs font-bold text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer px-1 py-1.5 rounded-lg ${FOCUS_RING}`}
+        className={`relative hit-expand inline-flex items-center gap-1.5 text-xs font-bold text-text-muted hover:text-text-heading transition-colors cursor-pointer px-1 py-1.5 rounded-lg ${FOCUS_RING}`}
       >
         <ArrowLeft className="w-4 h-4" />
         Back to results
@@ -357,18 +353,16 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
       <div className="flex gap-4">
         <BookCover url={selectedBook.coverUrl} className="w-20 h-28 rounded-xl" alt={selectedBook.title} />
         <div className={TEXT_BLOCK}>
-          <h3 className="text-balance text-base font-black text-zinc-900 dark:text-white font-outfit leading-tight">
+          <h3 className="text-balance text-base font-black text-text-heading font-outfit leading-tight">
             {detail?.title || selectedBook.title}
           </h3>
-          {selectedBook.author && (
-            <p className="text-xs text-zinc-600 dark:text-zinc-300 font-medium mt-1">{selectedBook.author}</p>
-          )}
-          {detailMeta && <p className="text-xs text-zinc-400 dark:text-zinc-500 font-medium mt-1.5">{detailMeta}</p>}
+          {selectedBook.author && <p className="text-xs text-text-muted font-medium mt-1">{selectedBook.author}</p>}
+          {detailMeta && <p className="text-xs text-text-muted font-medium mt-1.5">{detailMeta}</p>}
         </div>
       </div>
 
       {detailLoading && (
-        <div className="flex items-center gap-2 text-xs font-bold text-zinc-500 dark:text-zinc-400">
+        <div className="flex items-center gap-2 text-xs font-bold text-text-muted">
           <Loader2 className={SPINNER_ICON} />
           Loading details…
         </div>
@@ -384,14 +378,14 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-xs">
           {isbns.map((i) => (
             <div key={i} className="flex gap-2 min-w-0">
-              <dt className="w-9 shrink-0 text-zinc-400 dark:text-zinc-500 font-bold uppercase">ISBN</dt>
-              <dd className="font-mono font-bold text-zinc-700 dark:text-zinc-300 truncate">{i}</dd>
+              <dt className="w-9 shrink-0 text-text-muted font-bold uppercase">ISBN</dt>
+              <dd className="font-mono font-bold text-text-primary truncate">{i}</dd>
             </div>
           ))}
           {detail?.ddc && (
             <div className="flex gap-2 min-w-0">
-              <dt className="w-9 shrink-0 text-zinc-400 dark:text-zinc-500 font-bold uppercase">DDC</dt>
-              <dd className="font-mono font-bold text-zinc-700 dark:text-zinc-300 truncate">{detail.ddc}</dd>
+              <dt className="w-9 shrink-0 text-text-muted font-bold uppercase">DDC</dt>
+              <dd className="font-mono font-bold text-text-primary truncate">{detail.ddc}</dd>
             </div>
           )}
         </dl>
@@ -399,7 +393,7 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
 
       {detail?.subjects && detail.subjects.length > 0 && (
         <div className="space-y-1.5">
-          <p className="text-xs font-bold uppercase tracking-wider text-zinc-400">Subjects</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-text-muted">Subjects</p>
           <div className="flex flex-wrap gap-1.5">
             {detail.subjects.map((s) => (
               <span key={s} className={CHIP}>
@@ -412,14 +406,14 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
 
       {detail?.summary && (
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">Summary</p>
-          <p className="text-pretty text-xs text-zinc-700 dark:text-zinc-200 leading-relaxed">{detail.summary}</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-1">Summary</p>
+          <p className="text-pretty text-xs text-text-primary leading-relaxed">{detail.summary}</p>
         </div>
       )}
 
       {groups.length > 0 && (
         <div className="space-y-2">
-          <p className="text-xs font-bold uppercase tracking-wider text-zinc-400 px-1">
+          <p className="text-xs font-bold uppercase tracking-wider text-text-muted px-1">
             Copies & locations ({detail?.holdings?.length || 0})
           </p>
           {groups.map((g) => {
@@ -437,23 +431,23 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
               <div
                 key={g.key}
                 title={g.key === "__noloc__" ? undefined : g.key}
-                className="p-4 rounded-2xl card-surface border border-zinc-200/70 dark:border-zinc-800/80"
+                className="p-4 rounded-2xl card-surface border border-border-muted"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0 text-xs font-bold text-zinc-700 dark:text-zinc-200">
+                  <p className="min-w-0 text-xs font-bold text-text-primary">
                     {where || "Unshelved"}
-                    <span className="font-medium text-zinc-400 dark:text-zinc-500">
+                    <span className="font-medium text-text-muted">
                       {" · "}
                       {g.total} cop{g.total === 1 ? "y" : "ies"}
                     </span>
                   </p>
                   <p
                     className={`tabular-nums shrink-0 text-sm font-black font-outfit leading-none ${
-                      g.available === 0 ? "text-red-600 dark:text-red-400" : "text-zinc-900 dark:text-white"
+                      g.available === 0 ? "text-red-600 dark:text-red-400" : "text-text-heading"
                     }`}
                   >
                     {g.available}/{g.total}
-                    <span className="ml-1 text-xs font-bold uppercase tracking-wider text-zinc-400">free</span>
+                    <span className="ml-1 text-xs font-bold uppercase tracking-wider text-text-muted">free</span>
                   </p>
                 </div>
 
@@ -473,18 +467,16 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
                     const unavailable = tone === "red";
                     return (
                       <p key={h.itemId || i} className={`flex flex-wrap items-center gap-x-2 ${TEXT_CAPTION}`}>
-                        <span className="font-mono font-bold text-zinc-600 dark:text-zinc-300">{h.barcode || "—"}</span>
+                        <span className="font-mono font-bold text-text-primary">{h.barcode || "—"}</span>
                         <span className={unavailable ? "text-red-600 dark:text-red-400" : ""}>
                           {h.status || "Unknown"}
                         </span>
                         {h.dateDue && (
-                          <span className="tabular-nums text-zinc-400 dark:text-zinc-500">
+                          <span className="tabular-nums text-text-muted">
                             due {new Date(h.dateDue).toLocaleDateString()}
                           </span>
                         )}
-                        {h.currentLibrary && (
-                          <span className="text-zinc-400 dark:text-zinc-500 truncate">{h.currentLibrary}</span>
-                        )}
+                        {h.currentLibrary && <span className="text-text-muted truncate">{h.currentLibrary}</span>}
                       </p>
                     );
                   })}
@@ -495,7 +487,7 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
         </div>
       )}
 
-      {detail?.description && <p className="text-xs text-zinc-400 dark:text-zinc-500">{detail.description}</p>}
+      {detail?.description && <p className="text-xs text-text-muted">{detail.description}</p>}
     </div>
   ) : null;
 
@@ -507,8 +499,8 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
   ) : error ? (
     <div className={EMPTY_STATE}>
       <X className="w-7 h-7 text-red-400 mx-auto" />
-      <p className="text-xs font-bold text-zinc-700 dark:text-zinc-300 mt-2">{error}</p>
-      <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-1">Check your connection and try again.</p>
+      <p className="text-xs font-bold text-text-primary mt-2">{error}</p>
+      <p className="text-xs text-text-muted mt-1">Check your connection and try again.</p>
     </div>
   ) : results.length > 0 ? (
     <div className="space-y-3">
@@ -518,17 +510,15 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
     </div>
   ) : searched ? (
     <div className={EMPTY_STATE}>
-      <BookOpen className="w-7 h-7 text-zinc-400 mx-auto" />
-      <p className="text-xs font-bold text-zinc-700 dark:text-zinc-300 mt-2">No books found</p>
-      <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-1">
-        Try a different {SEARCH_LABELS[idx].toLowerCase()} or spelling.
-      </p>
+      <BookOpen className="w-7 h-7 text-text-muted mx-auto" />
+      <p className="text-xs font-bold text-text-primary mt-2">No books found</p>
+      <p className="text-xs text-text-muted mt-1">Try a different {SEARCH_LABELS[idx].toLowerCase()} or spelling.</p>
     </div>
   ) : (
     <div className={EMPTY_STATE}>
-      <BookOpen className="w-7 h-7 text-zinc-400 mx-auto" />
-      <p className="text-xs font-bold text-zinc-700 dark:text-zinc-300 mt-2">Library catalog</p>
-      <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-1">
+      <BookOpen className="w-7 h-7 text-text-muted mx-auto" />
+      <p className="text-xs font-bold text-text-primary mt-2">Library catalog</p>
+      <p className="text-xs text-text-muted mt-1">
         Search across the whole collection by keyword, title, author, subject or ISBN.
       </p>
     </div>
@@ -537,7 +527,7 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
   if (variant === "palette") {
     return (
       <div className="flex flex-col h-full min-h-[320px]" onKeyDown={onKeyDown} role="search">
-        <div className="shrink-0 space-y-2 border-b border-zinc-200/60 dark:border-zinc-800/40 px-4 py-3">
+        <div className="shrink-0 space-y-2 border-b border-border-muted px-4 py-3">
           {inputRow}
           {fieldChips}
         </div>
@@ -555,7 +545,7 @@ export default function CatalogSearch({ variant, isDemo, onSearched, autoFocus, 
           to nothing the moment the keyboard is up and the sheet has already
           been lifted clear of it. */}
       <div
-        className="shrink-0 rounded-2xl border border-zinc-200/70 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 p-2.5"
+        className="shrink-0 rounded-2xl border border-border-muted bg-surface-secondary/60 p-2.5"
         style={{
           paddingBottom: "calc(10px + max(0px, env(safe-area-inset-bottom, 0px) - var(--sheet-kb-inset, 0px)))",
         }}
