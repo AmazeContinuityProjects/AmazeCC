@@ -266,3 +266,4 @@
 - 2026-12-28 (D70/P2av): MoodleImportModal DS token pass (zinc neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2aw): TaskEditSheet DS token pass (zinc/gray neutrals -> DS semantic tokens; bulk safe replacements). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2ax): courseHelpers + CourseFacultyCard DS token pass (removed leftover zinc/gray/dark-zinc neutrals). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
+- 2026-12-28 (D70/P2ay): CurriculumPage DS token pass (zinc/gray neutrals -> DS semantic tokens; bulk safe replacements). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.

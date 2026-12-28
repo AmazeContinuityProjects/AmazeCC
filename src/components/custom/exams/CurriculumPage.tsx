@@ -91,7 +91,7 @@ const GRADE_COLORS: Record<string, string> = {
   E: "text-[#EC9D5D] border-[#EC9D5D]/20 bg-[#EC9D5D]/10",
   F: "text-[#DA5E61] border-[#DA5E61]/20 bg-[#DA5E61]/10",
   P: "text-violet-500 border-violet-500/20 bg-violet-500/10",
-  N: "text-gray-400 border-gray-400/20 bg-gray-400/10",
+  N: "text-text-muted border-border-muted bg-surface-secondary",
 };
 
 /**
@@ -735,8 +735,8 @@ export default function CurriculumPage({
       headline: expectedGraduation,
       subline: `${remainingCredits.toFixed(1)} credits remaining`,
       badge: "ETA",
-      badgeClass: "bg-zinc-500/10 text-zinc-600 dark:text-zinc-300 border border-zinc-500/20",
-      tone: "text-zinc-700 dark:text-zinc-200",
+      badgeClass: "bg-surface-secondary text-text-muted border border-border-muted",
+      tone: "text-text-primary",
       onClick: () => setScreen("planner"),
     });
     return list;
@@ -781,7 +781,7 @@ export default function CurriculumPage({
       );
     }
     return (
-      <span className="text-xs font-extrabold uppercase px-1.5 py-0.5 rounded-md bg-zinc-500/10 text-zinc-500 dark:text-zinc-400 border border-zinc-500/20">
+      <span className="text-xs font-extrabold uppercase px-1.5 py-0.5 rounded-md bg-surface-secondary text-text-muted border border-border-muted">
         Left
       </span>
     );
@@ -799,7 +799,7 @@ export default function CurriculumPage({
         }}
         title={`Download ${code} syllabus`}
         aria-label={`Download ${code} syllabus`}
-        className="relative hit-expand p-2.5 rounded-lg bg-zinc-100 hover:bg-indigo-50 dark:bg-zinc-800 dark:hover:bg-indigo-950/40 text-zinc-500 hover:text-indigo-600 dark:text-zinc-400 dark:hover:text-indigo-400 active:bg-indigo-100 dark:active:bg-indigo-900/40 transition-colors cursor-pointer shrink-0"
+        className="relative hit-expand p-2.5 rounded-lg bg-surface-secondary hover:bg-primary/10 text-text-muted hover:text-indigo-600 dark:text-text-muted dark:hover:text-indigo-400 active:bg-indigo-100 dark:active:bg-indigo-900/40 transition-colors cursor-pointer shrink-0"
       >
         {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
       </button>
@@ -830,7 +830,7 @@ export default function CurriculumPage({
                 >
                   <span
                     className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                      pct >= 100 ? "bg-emerald-500" : pct > 0 ? "bg-indigo-500" : "bg-zinc-300 dark:bg-zinc-700"
+                      pct >= 100 ? "bg-emerald-500" : pct > 0 ? "bg-indigo-500" : "bg-border-muted"
                     }`}
                   />
                   <div className={TEXT_BLOCK}>
@@ -840,7 +840,7 @@ export default function CurriculumPage({
                           {cat.code}
                         </span>
                       )}
-                      <p className="font-bold text-sm text-zinc-900 dark:text-white truncate font-outfit leading-tight">
+                      <p className="font-bold text-sm text-text-heading truncate font-outfit leading-tight">
                         {cat.title}
                       </p>
                       {ongoing > 0 && (
@@ -849,7 +849,7 @@ export default function CurriculumPage({
                         </span>
                       )}
                     </div>
-                    <p className="text-sm text-zinc-500 dark:text-zinc-400 font-medium mt-0.5">
+                    <p className="text-sm text-text-muted font-medium mt-0.5">
                       {earned.toFixed(1)} earned · {required.toFixed(1)} required
                     </p>
                     <div className="mt-1.5 max-w-[160px]">
@@ -858,7 +858,7 @@ export default function CurriculumPage({
                   </div>
                   {baskets.length > 0 && (
                     <ChevronRight
-                      className={`w-4 h-4 text-zinc-400 shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`}
+                      className={`w-4 h-4 text-text-muted shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`}
                     />
                   )}
                 </button>
@@ -870,7 +870,7 @@ export default function CurriculumPage({
                       animate={{ height: "auto", opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
                       transition={{ duration: 0.22, ease: "easeOut" }}
-                      className="overflow-hidden bg-zinc-50/60 dark:bg-zinc-950/30"
+                      className="overflow-hidden bg-surface-secondary/40"
                     >
                       {baskets.map((b, bi) => {
                         const bKey = `basket:${key}:${b.title}:${bi}`;
@@ -880,17 +880,15 @@ export default function CurriculumPage({
                             <button
                               type="button"
                               onClick={() => toggleIn(setOpenBaskets, bKey)}
-                              className="w-full flex items-center gap-2 py-2.5 pl-9 pr-4 text-left hover:bg-zinc-100/60 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer"
+                              className="w-full flex items-center gap-2 py-2.5 pl-9 pr-4 text-left hover:bg-surface-secondary/40 dark:hover:bg-surface-secondary/60 transition-colors cursor-pointer"
                             >
                               <ChevronRight
-                                className={`w-3.5 h-3.5 text-zinc-400 shrink-0 transition-transform ${
+                                className={`w-3.5 h-3.5 text-text-muted shrink-0 transition-transform ${
                                   bOpen ? "rotate-90" : ""
                                 }`}
                               />
-                              <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300 truncate flex-1">
-                                {b.title}
-                              </span>
-                              <span className="text-xs font-bold text-zinc-400 shrink-0">{b.credits} cr</span>
+                              <span className="text-xs font-bold text-text-primary truncate flex-1">{b.title}</span>
+                              <span className="text-xs font-bold text-text-muted shrink-0">{b.credits} cr</span>
                             </button>
 
                             <AnimatePresence initial={false}>
@@ -907,11 +905,9 @@ export default function CurriculumPage({
                                       <span className="text-xs tabular-nums font-mono font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
                                         {item.code}
                                       </span>
-                                      <span className="text-xs text-zinc-600 dark:text-zinc-300 truncate flex-1">
-                                        {item.name}
-                                      </span>
+                                      <span className="text-xs text-text-muted truncate flex-1">{item.name}</span>
                                       <StatusPill status={statusOf(item.code)} />
-                                      <span className="text-xs tabular-nums font-bold text-zinc-400 w-8 text-right shrink-0">
+                                      <span className="text-xs tabular-nums font-bold text-text-muted w-8 text-right shrink-0">
                                         {num(item.credits)} cr
                                       </span>
                                       <SyllabusButton code={item.code} />
@@ -946,16 +942,14 @@ export default function CurriculumPage({
                     className={`w-1.5 h-1.5 rounded-full shrink-0 ${pct >= 100 ? "bg-emerald-500" : "bg-violet-500"}`}
                   />
                   <div className={TEXT_BLOCK}>
-                    <p className="font-bold text-sm text-zinc-900 dark:text-white truncate font-outfit leading-tight">
+                    <p className="font-bold text-sm text-text-heading truncate font-outfit leading-tight">
                       {cat.basketTitle}
                     </p>
-                    <p className="text-sm text-zinc-500 dark:text-zinc-400 font-medium mt-0.5">
+                    <p className="text-sm text-text-muted font-medium mt-0.5">
                       {earned.toFixed(1)} earned · {required.toFixed(1)} required
                     </p>
                   </div>
-                  <span className="text-sm font-black font-outfit text-zinc-900 dark:text-white shrink-0">
-                    {Math.round(pct)}%
-                  </span>
+                  <span className="text-sm font-black font-outfit text-text-heading shrink-0">{Math.round(pct)}%</span>
                 </div>
               );
             })}
@@ -1012,7 +1006,7 @@ export default function CurriculumPage({
       {catalogMatches.length === 0 ? (
         <EmptyPanel
           variant="dashed"
-          icon={<ListFilter className="w-7 h-7 text-zinc-400 mx-auto" />}
+          icon={<ListFilter className="w-7 h-7 text-text-muted mx-auto" />}
           title="No courses match this filter."
           action={
             <button
@@ -1021,7 +1015,7 @@ export default function CurriculumPage({
                 setSearchQuery("");
                 setStatusFilter("all");
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-11 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-bold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 active:bg-zinc-300 dark:active:bg-zinc-600 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 min-h-11 rounded-xl bg-surface-secondary text-xs font-bold text-text-muted hover:bg-surface-secondary/80 transition-colors cursor-pointer"
             >
               <RefreshCcw className="w-3 h-3" />
               Reset filters
@@ -1033,16 +1027,16 @@ export default function CurriculumPage({
         <div className={LIST_SHELL}>
           {catalogMatches.map((c) => (
             <div key={`${c.category}-${c.code}`} className={LIST_ROW}>
-              <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-zinc-300 dark:bg-zinc-700" />
+              <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-border-muted" />
               <span className="text-xs tabular-nums font-mono font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
                 {c.code}
               </span>
               <div className={TEXT_BLOCK}>
-                <p className="text-xs font-bold text-zinc-900 dark:text-white truncate">{c.name}</p>
+                <p className="text-xs font-bold text-text-heading truncate">{c.name}</p>
                 <p className={`${TEXT_CAPTION} font-medium mt-0.5 truncate`}>{c.category}</p>
               </div>
               <StatusPill status={c.status} />
-              <span className="text-xs tabular-nums font-bold text-zinc-400 w-8 text-right shrink-0">
+              <span className="text-xs tabular-nums font-bold text-text-muted w-8 text-right shrink-0">
                 {c.credits} cr
               </span>
               <SyllabusButton code={c.code} />
@@ -1064,14 +1058,14 @@ export default function CurriculumPage({
                   className={`${LIST_ROW} cursor-pointer`}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 shrink-0" />
-                  <p className="font-bold text-sm text-zinc-900 dark:text-white truncate font-outfit leading-tight flex-1">
+                  <p className="font-bold text-sm text-text-heading truncate font-outfit leading-tight flex-1">
                     {category}
                   </p>
                   <span className={CHIP}>
                     {doneCount}/{courses.length}
                   </span>
                   <ChevronRight
-                    className={`w-4 h-4 text-zinc-400 shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`}
+                    className={`w-4 h-4 text-text-muted shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`}
                   />
                 </button>
                 <AnimatePresence initial={false}>
@@ -1089,9 +1083,9 @@ export default function CurriculumPage({
                           <span className="text-xs tabular-nums font-mono font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
                             {c.code}
                           </span>
-                          <span className="text-xs text-zinc-700 dark:text-zinc-300 truncate flex-1">{c.name}</span>
+                          <span className="text-xs text-text-primary truncate flex-1">{c.name}</span>
                           <StatusPill status={c.status} />
-                          <span className="text-xs tabular-nums font-bold text-zinc-400 w-8 text-right shrink-0">
+                          <span className="text-xs tabular-nums font-bold text-text-muted w-8 text-right shrink-0">
                             {c.credits} cr
                           </span>
                           <SyllabusButton code={c.code} />
@@ -1129,14 +1123,14 @@ export default function CurriculumPage({
                   className={`${LIST_ROW} cursor-pointer`}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                  <p className="font-bold text-sm text-zinc-900 dark:text-white truncate font-outfit leading-tight flex-1">
+                  <p className="font-bold text-sm text-text-heading truncate font-outfit leading-tight flex-1">
                     {type}
                   </p>
                   <span className={CHIP}>
                     {courses.length} · {credits.toFixed(0)} cr
                   </span>
                   <ChevronRight
-                    className={`w-4 h-4 text-zinc-400 shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`}
+                    className={`w-4 h-4 text-text-muted shrink-0 transition-transform ${isOpen ? "rotate-90" : ""}`}
                   />
                 </button>
                 <AnimatePresence initial={false}>
@@ -1152,8 +1146,8 @@ export default function CurriculumPage({
                         <div key={`${c.basketTitle}-${i}`} className={LIST_ROW}>
                           <span className="w-1.5 shrink-0" />
                           <div className={TEXT_BLOCK}>
-                            <p className="text-xs font-bold text-zinc-900 dark:text-white truncate">{c.basketTitle}</p>
-                            <p className="text-sm text-zinc-500 dark:text-zinc-400 font-medium mt-0.5">
+                            <p className="text-xs font-bold text-text-heading truncate">{c.basketTitle}</p>
+                            <p className="text-sm text-text-muted font-medium mt-0.5">
                               {num(c.creditsEarned).toFixed(1)} credits earned
                             </p>
                           </div>
@@ -1294,7 +1288,7 @@ export default function CurriculumPage({
       <div className={LIST_SHELL}>
         <div className="px-4 py-3.5 space-y-2.5">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-black text-zinc-700 dark:text-zinc-300">Target graduation CGPA</span>
+            <span className="text-xs font-black text-text-primary">Target graduation CGPA</span>
             <span className={`text-sm font-black text-indigo-600 dark:text-indigo-400 font-outfit ${blurGrades}`}>
               {targetCgpa.toFixed(2)}
             </span>
@@ -1309,7 +1303,7 @@ export default function CurriculumPage({
             aria-label="Target graduation CGPA"
             className="w-full accent-indigo-500 cursor-pointer"
           />
-          <div className="flex justify-between text-xs font-bold text-zinc-400">
+          <div className="flex justify-between text-xs font-bold text-text-muted">
             <span>5.00</span>
             <span>7.50</span>
             <span>8.50</span>
@@ -1318,13 +1312,13 @@ export default function CurriculumPage({
           </div>
         </div>
         <div className="px-4 py-3 flex items-center justify-between">
-          <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">Credits this term</span>
+          <span className="text-xs font-bold text-text-muted">Credits this term</span>
           <span className="text-sm font-black font-outfit text-amber-600 dark:text-amber-400">
             {semCredits.toFixed(1)}
           </span>
         </div>
         <div className="px-4 py-3 flex items-center justify-between">
-          <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">Credits still open after it</span>
+          <span className="text-xs font-bold text-text-muted">Credits still open after it</span>
           <span className="text-sm font-black font-outfit text-amber-600 dark:text-amber-400">
             {creditsAfterTerm.toFixed(1)}
           </span>
@@ -1399,7 +1393,7 @@ export default function CurriculumPage({
               return (
                 <div key={c.code} className={LIST_ROW}>
                   <ListRowText title={c.code} subtitle={c.title} titleTooltip={c.title} />
-                  <span className="shrink-0 text-xs tabular-nums font-bold text-zinc-500 dark:text-zinc-400 w-12 text-right">
+                  <span className="shrink-0 text-xs tabular-nums font-bold text-text-muted w-12 text-right">
                     {c.credits.toFixed(1)} cr
                   </span>
                   <ToneBadge tone={GRADE_TONE[grade] ?? "zinc"}>{grade}</ToneBadge>
@@ -1469,7 +1463,7 @@ export default function CurriculumPage({
         <button
           type="button"
           onClick={() => setActiveSubTab("marks-predictor")}
-          className="mt-4 w-full py-2.5 px-4 rounded-2xl bg-white text-zinc-900 font-black text-xs hover:bg-white/90 transition-colors cursor-pointer flex items-center justify-center gap-2"
+          className="mt-4 w-full py-2.5 px-4 rounded-2xl bg-surface text-text-heading font-black text-xs hover:bg-surface/90 transition-colors cursor-pointer flex items-center justify-center gap-2"
         >
           Open Marks Predictor
           <ArrowUpRight className="w-4 h-4" />
@@ -1535,7 +1529,7 @@ export default function CurriculumPage({
 
           {/* Inline footnote, OD-page style */}
           {hasAnyData && (
-            <p className="px-1 -mt-3 text-sm text-pretty leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
+            <p className="px-1 -mt-3 text-sm text-pretty leading-relaxed text-text-muted font-medium">
               Credit baskets, the catalog and your planner all read from the same VTOP sync - one download keeps every
               section current.
             </p>
@@ -1568,14 +1562,14 @@ export default function CurriculumPage({
             </span>
           </div>
           <div className="my-auto min-w-0">
-            <span className="text-[32px] font-black font-outfit tracking-[-0.025em] leading-[1.15] block tabular-nums text-zinc-900 dark:text-white truncate">
+            <span className="text-[32px] font-black font-outfit tracking-[-0.025em] leading-[1.15] block tabular-nums text-text-heading truncate">
               {totalEarned.toFixed(1)}
             </span>
           </div>
           {/* Same footer geometry as the carousel card so both cards align */}
           <div className="flex items-center justify-between gap-2">
             <p className={`${TEXT_CAPTION} font-medium truncate`}>of {totalRequired.toFixed(1)} credits</p>
-            <ChevronRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+            <ChevronRight className="w-3.5 h-3.5 text-text-muted shrink-0" />
           </div>
         </button>
 
@@ -1593,11 +1587,11 @@ export default function CurriculumPage({
           );
           return (
             <>
-              <div className="flex h-1.5 rounded-full overflow-hidden bg-zinc-100 dark:bg-zinc-800">
+              <div className="flex h-1.5 rounded-full overflow-hidden bg-surface-secondary">
                 <div className="bg-emerald-500 h-full" style={{ width: `${earnedWidth}%` }} />
                 <div className="bg-amber-500 h-full" style={{ width: `${ongoingWidth}%` }} />
               </div>
-              <div className="flex items-center justify-between text-xs font-bold text-zinc-400">
+              <div className="flex items-center justify-between text-xs font-bold text-text-muted">
                 <span className="flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   {totalEarned.toFixed(1)} earned
@@ -1640,7 +1634,7 @@ export default function CurriculumPage({
                 <span className={CHIP}>
                   {count} {suffix}
                 </span>
-                <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+                <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
               </button>
             );
           })}
