@@ -56,6 +56,7 @@ import {
 import StatusPanel from "../status/StatusPanel";
 import AppLockPanel from "../security/AppLockPanel";
 import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
+import { UiEngineRegistryPanel } from "./UiEngineRegistryPanel";
 import {
   EmptyPanel,
   GhostButton,
@@ -2862,6 +2863,8 @@ export default function ProfilePage({
             })}
           </div>
         </div>
+
+        <UiEngineRegistryPanel />
 
         <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

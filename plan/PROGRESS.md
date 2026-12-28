@@ -60,3 +60,9 @@
 - Added minimalist guardrail CSS to prevent brutalist shadow/border/press effects leaking into Minimalist DS.
 - Gates: tsc pass.
 - Remaining: full per-surface Anas/minimalist parity, provider adapters/mixed-provider proof, full settings matrix, visual smoke/audit.
+
+## 2026-12-28 (D68/P5c)
+
+- Added registry-driven Design & UX panel (UiEngineRegistryPanel) showing real providers/implementations/UX patterns from ui-engine registry.
+- Gates: tsc pass; vitest 3 files/17 tests.
+- Still pending: Anas per-surface parity, real Radix/Base UI adapters, mixed-provider proof, full override matrix UI, visual smoke/audit.
