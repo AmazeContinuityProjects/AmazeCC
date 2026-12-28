@@ -27,7 +27,7 @@ export function AboutSection() {
   ];
 
   return (
-    <section className="relative overflow-hidden rounded-2xl border border-zinc-200/80 bg-white p-6 pb-28 sm:p-8 sm:pb-36 dark:border-zinc-800/80 dark:bg-zinc-900/80">
+    <section className="relative overflow-hidden rounded-2xl border border-border-muted bg-surface p-6 pb-28 sm:p-8 sm:pb-36">
       {/* Our own wordmarks, light and dark, instead of the redesign's brand lockup. */}
       <div className="flex items-center">
         <img src={getAssetPath("/images/icons/wordmarkLight.svg")} alt="AmazeCC" className="h-9 w-auto dark:hidden" />
@@ -37,9 +37,9 @@ export function AboutSection() {
           className="hidden h-9 w-auto dark:block"
         />
       </div>
-      <p className="mt-2 text-sm font-medium text-zinc-500 dark:text-zinc-400">Your campus companion</p>
+      <p className="mt-2 text-sm font-medium text-text-muted">Your campus companion</p>
 
-      <p className="mt-4 max-w-md text-base leading-relaxed text-zinc-600 dark:text-zinc-300">
+      <p className="mt-4 max-w-md text-base leading-relaxed text-text-muted">
         Attendance, marks, timetable and campus tools for VIT Chennai, in one place. Free, open source, made by
         students.
       </p>
@@ -48,15 +48,15 @@ export function AboutSection() {
         {facts.map(([k, v]) => (
           <div
             key={k}
-            className="rounded-lg border border-zinc-200/70 bg-zinc-50 px-2.5 py-1 font-mono text-xs uppercase dark:border-zinc-800 dark:bg-zinc-950/50"
+            className="rounded-lg border border-border-muted bg-surface-secondary/50 px-2.5 py-1 font-mono text-xs uppercase"
           >
-            <dt className="inline text-zinc-500 dark:text-zinc-400">{k} </dt>
-            <dd className="inline font-bold text-zinc-800 dark:text-zinc-100">{v}</dd>
+            <dt className="inline text-text-muted">{k} </dt>
+            <dd className="inline font-bold text-text-primary">{v}</dd>
           </div>
         ))}
       </dl>
 
-      <p className="mt-5 flex items-center gap-1.5 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+      <p className="mt-5 flex items-center gap-1.5 text-xs font-semibold text-text-muted">
         Made with <Heart className="h-3.5 w-3.5 fill-rose-500 text-rose-500" aria-label="love" /> by students at VIT
         Chennai
       </p>
