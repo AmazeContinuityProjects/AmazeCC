@@ -107,10 +107,7 @@ export default function ProfileStatusCards({
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
         {[1, 2, 3, 4, 5, 6].map((i) => (
-          <div
-            key={i}
-            className="p-4 sm:p-5 rounded-[24px] border border-zinc-200/80 dark:border-zinc-800/80 card-surface space-y-3"
-          >
+          <div key={i} className="p-4 sm:p-5 rounded-[24px] border border-border-muted card-surface space-y-3">
             <div className="flex items-center gap-3">
               <Skeleton className="w-10 h-10 rounded-2xl" />
               <div className="space-y-1.5 flex-1">
@@ -126,11 +123,11 @@ export default function ProfileStatusCards({
 
   // These tiles identify a record, not a state; they share one neutral well and
   // the single accent. Semantic hues stay on the status badges below.
-  const NEUTRAL_ICON_WELL = "bg-zinc-500/10 border-zinc-500/20 text-info";
+  const NEUTRAL_ICON_WELL = "bg-surface-secondary border-border-muted text-info";
   // Presence is signalled with the accent; an absent record stays neutral.
   // Green/amber are kept only where the value is genuinely a status.
   const ACCENT_BADGE = "bg-info/10 text-info border-info/20";
-  const NEUTRAL_BADGE = "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 border-zinc-200 dark:border-zinc-700";
+  const NEUTRAL_BADGE = "bg-surface-secondary text-text-muted border-border-muted";
   const SUCCESS_BADGE = "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20";
   const WARNING_BADGE = "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20";
 
@@ -205,10 +202,8 @@ export default function ProfileStatusCards({
             type="button"
             disabled={!isClickable}
             onClick={() => isClickable && onCardClick(card.id)}
-            className={`p-4 sm:p-5 rounded-[24px] border border-zinc-200/80 dark:border-zinc-800/80 card-surface transition-all duration-200 flex items-center justify-between gap-3.5 group select-none text-left w-full ${
-              isClickable
-                ? "hover:bg-white dark:hover:bg-zinc-900 hover:border-info/40 dark:hover:border-info/40 cursor-pointer"
-                : "cursor-default"
+            className={`p-4 sm:p-5 rounded-[24px] border border-border-muted card-surface transition-all duration-200 flex items-center justify-between gap-3.5 group select-none text-left w-full ${
+              isClickable ? "hover:bg-surface-secondary hover:border-info/40 cursor-pointer" : "cursor-default"
             }`}
           >
             <div className="flex items-center gap-3.5 min-w-0">
@@ -216,8 +211,8 @@ export default function ProfileStatusCards({
                 <Icon className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-bold font-outfit text-zinc-900 dark:text-white line-clamp-2">{card.label}</p>
-                <p className="text-xs text-zinc-400 dark:text-zinc-500 truncate mt-0.5">{card.subtitle}</p>
+                <p className="text-sm font-bold font-outfit text-text-heading line-clamp-2">{card.label}</p>
+                <p className="text-xs text-text-muted truncate mt-0.5">{card.subtitle}</p>
                 <div className="mt-2">
                   <span
                     className={`inline-flex items-center px-2 py-0.5 rounded-md text-sm font-bold border ${card.badgeColor}`}
@@ -229,7 +224,7 @@ export default function ProfileStatusCards({
             </div>
 
             {isClickable && (
-              <div className="p-1 rounded-lg text-zinc-400 group-hover:text-info group-hover:translate-x-0.5 transition-all shrink-0">
+              <div className="p-1 rounded-lg text-text-muted group-hover:text-info group-hover:translate-x-0.5 transition-all shrink-0">
                 <ChevronRight className="w-4 h-4" />
               </div>
             )}

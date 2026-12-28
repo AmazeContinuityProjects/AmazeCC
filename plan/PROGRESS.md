@@ -246,3 +246,4 @@
 - 2026-12-28 (D70/P2al): TimetableGridShell DS token pass (zinc/white neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2am): SlotDetailSheet DS token pass (zinc/gray neutrals -> DS semantic tokens; kept 1 context-sensitive course-color text). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2an): AttendanceCalendarView DS token pass (gray/zinc neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
+- 2026-12-28 (D70/P2ao): ResourcesSection + ProfileStatusCards DS token pass (zinc/gray neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200. Resolved prior dirty-worktree as CRLF/LF-only noise (no content diff).
