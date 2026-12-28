@@ -1,5 +1,5 @@
-/*
- * AmazeCC brand layer — Friendly Brutalist.
+﻿/*
+ * AmazeCC brand layer â€” Friendly Brutalist.
  *
  * Source of truth: the amazecc-brutalist-ui spec (see REDESIGN_HANDOFF.md in
  * the workspace) and the logo set in /public/brand. Imported by globals.css
@@ -32,14 +32,17 @@
      blocky mono, card-heavy screens had no contrast (teammate feedback,
      2026-11-21). Mono stays for page titles and numbers (font-display),
      labels, buttons and nav (font-mono). */
-  --font-outfit: var(--font-space-grotesk), var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-space-mono), var(--font-geist-mono), ui-monospace, monospace;
+  --font-outfit: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  /* Reads as DM Sans, as students have always seen it: the old value named an
+     unset font, so the browser dropped it. Space Mono stays on hero numbers. */
+  --font-mono: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
   /* Font roles (owner, 2026-11-28: "add more text fonts to keep it from
      being too monotonous"). Space Mono had every job; now each face has one:
      - font-title: page titles and the Home greeting (Bricolage Grotesque);
      - font-display: hero numbers (Space Mono, the brand signature);
      - font-outfit: card and course titles (Space Grotesk);
-     - font-label: small section and stat labels, sentence case (DM Sans);
+     - font-label: small section and stat labels, sentence case (DM Sans,
+       the reading font, so labels and text match);
      - font-mono: badges, chips, codes, metadata (Space Mono);
      - font-hand: handwritten accents, sparingly (Caveat). */
   --font-title: var(--font-bricolage), var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
@@ -177,7 +180,7 @@
   --color-purple-950: var(--color-brand-950);
 }
 
-/* ── 1. Semantic tokens ─────────────────────────────────────────────── */
+/* â”€â”€ 1. Semantic tokens â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
 :root:not([data-design-system="classic"]) {
   --background: #f7f1e6;
@@ -256,7 +259,7 @@
 .dark:not([data-design-system="classic"]) {
   /* Dark follows the user's reference mock (2026-11-19): obsidian teal page,
      mid-teal cards, bright teal edges, hard black shadows, and saturated
-     fills doing the talking — ochre hero cards and primary buttons, sage
+     fills doing the talking â€” ochre hero cards and primary buttons, sage
      chips/selection, coral danger. Earlier attempts (lifted teal, warm
      charcoal, neutral black) were rejected as bland: the vibrancy comes from
      the fills, not the page colour. Checked by scripts/redesign/contrast.py. */
@@ -330,7 +333,7 @@
   color-scheme: dark;
 }
 
-/* "Night" (pitch-black) theme — ROADMAP R7, user request. A third option next
+/* "Night" (pitch-black) theme â€” ROADMAP R7, user request. A third option next
    to Light and Dark: the html element carries BOTH `dark` (so every dark:
    variant and .dark rule applies) and `night`, which only swaps the page and
    card tokens. Near-black page, graphite cards, brighter teal edges, and a
@@ -378,7 +381,7 @@
    sidebars, it looks barren"). Tokens are redefined inside it, so every
    card, field, chip and item in the sidebar follows without per-element
    classes. Active item = ochre (see NavigationTabs SIDEBAR_ITEM_BRAND). */
-:root:not([data-design-system="classic"]) .brand-sidebar {
+.brand-sidebar {
   --background: #004643;
   --sidebar: #004643;
   --surface: #00534f;
@@ -403,7 +406,7 @@
   background-color: #004643;
   color: #f7f1e6;
 }
-.dark:not([data-design-system="classic"]) .brand-sidebar {
+.dark .brand-sidebar {
   /* Same vibrant teal panel as light (user: dark sidebar looked barren);
      against the obsidian page it is the colour anchor of the layout. Only
      the shadow goes darker so it still reads on the deeper page. */
@@ -504,6 +507,14 @@
   background-color: var(--highlight) !important;
   color: var(--highlight-foreground);
 }
+/* A tile inside a plain button (Events): the tile is the card, so it takes the
+   fill. On the square button it only showed as ochre corners. */
+.summary-row > button:first-child:not([class*="border"]) {
+  background-color: transparent !important;
+}
+.summary-row > button:first-child:not([class*="border"]) > :first-child {
+  background-color: var(--highlight) !important;
+}
 .summary-row > :first-child :not([class*="bg-"]):not(.crayon-hide):not(.crayon-hide *) {
   /* [data-private] values are NOT excluded: the attribute is on every
      maskable value, hidden or not, and excluding it left unhidden numbers in
@@ -518,7 +529,7 @@
    grades bars, primary buttons and selected tabs in ~60 unconverted files).
    In dark they become the primary fill (ochre) with its ink, so they read
    and match converted screens. Opacity tints (bg-blue-500/10) are untouched. */
-.dark:not([data-design-system="classic"])
+.dark
   :is(
     .bg-blue-500,
     .dark\:bg-blue-500,
@@ -548,7 +559,7 @@
   background-color: var(--primary);
   color: var(--primary-foreground);
 }
-.dark:not([data-design-system="classic"])
+.dark
   :is(
     .bg-blue-500,
     .dark\:bg-blue-500,
@@ -579,7 +590,7 @@
   color: var(--primary-foreground);
 }
 
-/* ── 3. Brand utilities ─────────────────────────────────────────────── */
+/* â”€â”€ 3. Brand utilities â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
 @layer base {
   h1,
@@ -645,7 +656,7 @@
   }
 }
 
-/* ── Landing page motion (GuestExperience / LandingSections) ───────────
+/* â”€â”€ Landing page motion (GuestExperience / LandingSections) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
    CSS-only so the guest route stays light. Everything here is switched
    off under prefers-reduced-motion (content still shows, just static). */
 
@@ -799,6 +810,20 @@
   }
 }
 
+/* The app's own "Reduce animations" switch (MotionSync). Spinners keep turning. */
+html[data-motion="reduced"] *:not(.animate-spin),
+html[data-motion="reduced"] *:not(.animate-spin)::before,
+html[data-motion="reduced"] *:not(.animate-spin)::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+html[data-motion="reduced"] .brutal-press {
+  transform: none !important;
+}
+
 /* Legal pages (components/custom/legal/LegalLayout): readable body text. */
 .legal-prose ul {
   list-style: disc;
@@ -864,7 +889,7 @@
 .page-dots::before {
   content: none;
 }
-.dark:not([data-design-system="classic"]) .summary-row > :nth-child(2) {
+.dark .summary-row > :nth-child(2) {
   background-color: color-mix(in oklab, var(--secondary) 16%, var(--surface)) !important;
 }
 
@@ -1099,6 +1124,18 @@
     font-size: 16px;
   }
 }
+/* Landing, sign-in and setup: the smaller phone scale made 44px controls 39px.
+   Text keeps the small scale; only what you tap goes back to 44px. */
+@media (max-width: 639px) {
+  .entry-touch :is(.min-h-10, .min-h-11, .min-h-12),
+  .entry-touch .server-pick > button:first-child {
+    min-height: 44px;
+  }
+  .entry-touch .h-11.w-11 {
+    height: 44px;
+    width: 44px;
+  }
+}
 @media (min-width: 640px) {
   html[data-ui-size="compact"] {
     font-size: 14px;
@@ -1151,11 +1188,11 @@
   color: color-mix(in oklab, var(--tone) 38%, #001e1d);
   border-color: var(--border-ink);
 }
-.dark:not([data-design-system="classic"]) .icon-tone {
+.dark .icon-tone {
   background-color: color-mix(in oklab, var(--tone) 20%, var(--surface));
   color: var(--tone);
 }
-.dark.night:not([data-design-system="classic"]) .icon-tone {
+.dark.night .icon-tone {
   background-color: color-mix(in oklab, var(--tone) 16%, var(--surface));
 }
 
@@ -1163,8 +1200,8 @@
    full strength with ink text, in every theme, so the row is noticeable.
    Ink on every tone measures >= 4.5:1. */
 .icon-tone.tone-fill,
-.dark:not([data-design-system="classic"]) .icon-tone.tone-fill,
-.dark.night:not([data-design-system="classic"]) .icon-tone.tone-fill {
+.dark .icon-tone.tone-fill,
+.dark.night .icon-tone.tone-fill {
   background-color: var(--tone);
   color: #001e1d;
 }
@@ -1175,7 +1212,7 @@
   background: color-mix(in oklab, #9ed9b5 34%, transparent);
   border-right: 2px solid #4fb3a5;
 }
-.dark:not([data-design-system="classic"]) .live-progress-fill {
+.dark .live-progress-fill {
   background: color-mix(in oklab, #9ed9b5 16%, transparent);
   border-right-color: #9ed9b5;
 }
@@ -1197,12 +1234,64 @@
   }
 }
 
+/* PasswordPath: the key (or lock) travels from your device to VTOP, passing
+   behind the tiles. With reduced motion it is not drawn at all. */
+.password-path-dot {
+  animation: password-path 4.5s ease-in-out infinite;
+}
+@keyframes password-path {
+  0% {
+    top: 0;
+    opacity: 0;
+  }
+  12%,
+  85% {
+    opacity: 1;
+  }
+  90%,
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+/* Entrances for the sign-in, sync and welcome screens; --i staggers them. */
+.password-path-badge,
+.entry-rise {
+  animation: page-enter 200ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+/* Answers open smoothly instead of jumping (landing FAQ). */
+.faq-answer {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 180ms ease-out,
+    visibility 180ms;
+}
+.faq-answer.is-open {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+@media (prefers-reduced-motion: reduce) {
+  .password-path-dot {
+    display: none;
+  }
+  .password-path-badge,
+  .entry-rise {
+    animation: none;
+  }
+  .faq-answer {
+    transition: none;
+  }
+}
+
 /* Calendar teaching days (MonthGrid): a sage tint that stands apart from
    the card they sit on (owner: cells and card were the same colour). */
 .cal-day-teaching {
   background-color: color-mix(in oklab, var(--color-sage) 32%, var(--surface));
 }
-.dark:not([data-design-system="classic"]) .cal-day-teaching {
+.dark .cal-day-teaching {
   background-color: color-mix(in oklab, var(--color-sage) 18%, var(--surface));
 }
 /* Days with no classes or outside the calendar: a quiet neutral cell, so
@@ -1210,7 +1299,7 @@
 .cal-day-quiet {
   background-color: color-mix(in oklab, var(--text-primary) 5%, var(--surface));
 }
-.dark:not([data-design-system="classic"]) .cal-day-quiet {
+.dark .cal-day-quiet {
   background-color: color-mix(in oklab, var(--text-primary) 7%, var(--surface));
 }
 
@@ -1285,7 +1374,7 @@
   mask-image: linear-gradient(to top, #000 35%, transparent);
   -webkit-mask-image: linear-gradient(to top, #000 35%, transparent);
 }
-.dark:not([data-design-system="classic"]) .onb-backdrop .onb-shape {
+.dark .onb-backdrop .onb-shape {
   opacity: 0.55;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1311,23 +1400,6 @@
   border-color: var(--border-inner);
 }
 
-/* Modules sheet groups (AppLibraryPortal). --g is the group colour.
-   Kept quiet (owner: the framed panels were too cluttered): a soft wash and a
-   thin edge in the group colour, no shadow, no underline. */
-.modules-group {
-  border-color: color-mix(in oklab, var(--g) 45%, var(--border-muted));
-  /* Slightly see-through, so the sheet's colour wash runs behind the panels. */
-  background-color: color-mix(in oklab, color-mix(in oklab, var(--g) 14%, var(--surface)) 72%, transparent);
-}
-.dark:not([data-design-system="classic"]) .modules-group {
-  border-width: 1px;
-  border-color: var(--border-muted);
-  background-color: color-mix(in oklab, var(--surface) 48%, transparent);
-}
-.dark:not([data-design-system="classic"]) .modules-group-title {
-  color: color-mix(in oklab, var(--g) 65%, var(--text-heading));
-}
-
 /* Modules sheet background (owner: "I want the background to look good,
    with good colors"). The brand atmosphere from onboarding: soft ochre,
    sage and teal washes in the corners over the dot grid, toned per theme. */
@@ -1345,14 +1417,14 @@
   background-repeat: no-repeat, no-repeat, no-repeat, repeat;
   background-attachment: local, local, local, local;
 }
-.dark:not([data-design-system="classic"]) .modules-sheet {
+.dark .modules-sheet {
   background-image:
     radial-gradient(70% 45% at 100% 0%, color-mix(in oklab, #f9bc60 16%, transparent), transparent 70%),
     radial-gradient(60% 40% at 0% 35%, color-mix(in oklab, #2f9e8f 22%, transparent), transparent 70%),
     radial-gradient(80% 45% at 100% 100%, color-mix(in oklab, #e16162 10%, transparent), transparent 70%),
     radial-gradient(var(--page-dot) 1.1px, transparent 1.5px);
 }
-.dark.night:not([data-design-system="classic"]) .modules-sheet {
+.dark.night .modules-sheet {
   background-image:
     radial-gradient(70% 45% at 100% 0%, color-mix(in oklab, #f9bc60 17%, transparent), transparent 70%),
     radial-gradient(60% 40% at 0% 35%, color-mix(in oklab, #3a8f84 30%, transparent), transparent 70%),
@@ -1363,35 +1435,337 @@
 /* Month cells: solid enough to read at a glance (feedback: the tints were
    "bare" and the holiday green vanished against white). Brand colours mixed
    into the card surface; holiday uses a deeper green than mint so it does not
-   read as a white cell. */
+   read as a white cell. Class days are most of the month, so they stay quiet and
+   exams and holidays stand out. */
 .calendar-day-cell.bg-danger-surface,
 .calendar-day-swatch.bg-danger-surface {
   background-color: color-mix(in oklab, #ff8a76 34%, var(--surface));
 }
 .calendar-day-cell.bg-warning-surface,
 .calendar-day-swatch.bg-warning-surface {
-  background-color: color-mix(in oklab, #f9bc60 40%, var(--surface));
+  background-color: color-mix(in oklab, #f9bc60 13%, var(--surface));
 }
 .calendar-day-cell.bg-success-surface,
 .calendar-day-swatch.bg-success-surface {
   background-color: color-mix(in oklab, #3fae74 30%, var(--surface));
 }
-.dark:not([data-design-system="classic"]) .calendar-day-cell.bg-danger-surface,
-.dark:not([data-design-system="classic"]) .calendar-day-swatch.bg-danger-surface {
+.dark .calendar-day-cell.bg-danger-surface,
+.dark .calendar-day-swatch.bg-danger-surface {
   /* Mixed with a neutral dark, not the teal surface: coral over teal went brown. */
   background-color: color-mix(in oklab, #ff8a76 30%, #1c1416);
 }
-.dark:not([data-design-system="classic"]) .calendar-day-cell.bg-warning-surface,
-.dark:not([data-design-system="classic"]) .calendar-day-swatch.bg-warning-surface {
-  background-color: color-mix(in oklab, #f9bc60 26%, var(--surface));
+.dark .calendar-day-cell.bg-warning-surface,
+.dark .calendar-day-swatch.bg-warning-surface {
+  background-color: color-mix(in oklab, #f9bc60 9%, var(--surface));
 }
-.dark:not([data-design-system="classic"]) .calendar-day-cell.bg-success-surface,
-.dark:not([data-design-system="classic"]) .calendar-day-swatch.bg-success-surface {
+.dark .calendar-day-cell.bg-success-surface,
+.dark .calendar-day-swatch.bg-success-surface {
   background-color: color-mix(in oklab, #5fd194 28%, var(--surface));
 }
 
-/* About card: campus drawing fading up from the card's bottom edge. */
-.about-campus {
-  mask-image: linear-gradient(to bottom, transparent, #000 60%);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 60%);
+/* Classic (flat + glassmorphism) tokens.
+   Split per design system so classic is dark-mode compatible and does not
+   inherit neobrutalism-only ink/shadow assumptions. */
+:root[data-design-system="classic"] {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-secondary: #f1f5f9;
+  --surface-tertiary: #e2e8f0;
+  --surface-hover: #f8fafc;
+  --text-heading: #0f172a;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --text-disabled: #94a3b8;
+  --border-ink: #cbd5e1;
+  --shadow-ink: #0f172a;
+  --border-muted: #e2e8f0;
+  --border-strong: #94a3b8;
+  --primary: #2563eb;
+  --primary-foreground: #ffffff;
+  --secondary: #e2e8f0;
+  --secondary-foreground: #0f172a;
+  --highlight: #dbeafe;
+  --highlight-foreground: #1e3a8a;
+  --hero-number: #1d4ed8;
+  --ring: #3b82f6;
+  --success: #16a34a;
+  --success-foreground: #166534;
+  --success-surface: #dcfce7;
+  --warning: #d97706;
+  --warning-foreground: #92400e;
+  --warning-surface: #fef3c7;
+  --danger: #dc2626;
+  --danger-foreground: #991b1b;
+  --danger-surface: #fee2e2;
+  --info: #2563eb;
+  --info-foreground: #1d4ed8;
+  --info-surface: #dbeafe;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0f172a;
+  --sidebar-border: #e2e8f0;
+  --sidebar-accent: #eff6ff;
+  --sidebar-accent-foreground: #1e3a8a;
+  --sidebar-primary: #2563eb;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-ring: #3b82f6;
+  --chart-1: #2563eb;
+  --chart-2: #0ea5e9;
+  --chart-3: #f59e0b;
+  --chart-4: #10b981;
+  --chart-5: #8b5cf6;
+  --neutral-200: #e2e8f0;
+  --neutral-300: #cbd5e1;
+  --theme-accent: #2563eb;
+  --radius: 12px;
+  color-scheme: light;
+}
+.dark[data-design-system="classic"] {
+  --background: #020617;
+  --foreground: #e5e7eb;
+  --surface: #0f172a;
+  --surface-raised: #111827;
+  --surface-secondary: #1e293b;
+  --surface-tertiary: #334155;
+  --surface-hover: #1e293b;
+  --text-heading: #f8fafc;
+  --text-primary: #e5e7eb;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-disabled: #64748b;
+  --border-ink: #334155;
+  --shadow-ink: #000000;
+  --border-muted: #1e293b;
+  --border-strong: #475569;
+  --primary: #60a5fa;
+  --primary-foreground: #0b1220;
+  --secondary: #1e293b;
+  --secondary-foreground: #e5e7eb;
+  --highlight: #1e3a8a;
+  --highlight-foreground: #dbeafe;
+  --hero-number: #93c5fd;
+  --ring: #60a5fa;
+  --success: #4ade80;
+  --success-foreground: #86efac;
+  --success-surface: color-mix(in oklab, #22c55e 18%, #0f172a);
+  --warning: #fbbf24;
+  --warning-foreground: #fcd34d;
+  --warning-surface: color-mix(in oklab, #f59e0b 18%, #0f172a);
+  --danger: #f87171;
+  --danger-foreground: #fca5a5;
+  --danger-surface: color-mix(in oklab, #ef4444 18%, #0f172a);
+  --info: #60a5fa;
+  --info-foreground: #93c5fd;
+  --info-surface: color-mix(in oklab, #3b82f6 18%, #0f172a);
+  --sidebar: #0b1220;
+  --sidebar-foreground: #e5e7eb;
+  --sidebar-border: #334155;
+  --sidebar-accent: #172554;
+  --sidebar-accent-foreground: #dbeafe;
+  --sidebar-primary: #60a5fa;
+  --sidebar-primary-foreground: #0b1220;
+  --sidebar-ring: #60a5fa;
+  --chart-1: #60a5fa;
+  --chart-2: #38bdf8;
+  --chart-3: #fbbf24;
+  --chart-4: #34d399;
+  --chart-5: #a78bfa;
+  --theme-accent: #60a5fa;
+  color-scheme: dark;
+}
+.dark.night[data-design-system="classic"] {
+  --background: #000000;
+  --foreground: #e5e7eb;
+  --surface: #0a0f1a;
+  --surface-raised: #111827;
+  --surface-secondary: #172033;
+  --surface-tertiary: #1f2a3d;
+  --surface-hover: #111827;
+  --text-muted: #9ca3af;
+  --border-ink: #334155;
+  --border-strong: #475569;
+  --border-muted: #1f2937;
+  --shadow-ink: #000000;
+  --success-surface: color-mix(in oklab, #22c55e 16%, #0a0f1a);
+  --warning-surface: color-mix(in oklab, #f59e0b 16%, #0a0f1a);
+  --danger-surface: color-mix(in oklab, #ef4444 16%, #0a0f1a);
+  --info-surface: color-mix(in oklab, #3b82f6 16%, #0a0f1a);
+  --sidebar: #050914;
+  --sidebar-border: #334155;
+  color-scheme: dark;
+}
+
+/* Font presets (Design & UX setting). */
+:root[data-font-preset="geist"] {
+  --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-outfit: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-title: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-label: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-hand: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+}
+:root[data-font-preset="system"] {
+  --font-display: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-outfit: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-title: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-label: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-hand: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+/* Minimalist / Nostalgic (UniCC) tokens. */
+:root[data-design-system="minimalist"] {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --surface: oklch(1 0 0);
+  --surface-raised: oklch(1 0 0);
+  --surface-secondary: oklch(0.97 0 0);
+  --surface-tertiary: oklch(0.94 0 0);
+  --surface-hover: oklch(0.985 0 0);
+  --text-heading: oklch(0.145 0 0);
+  --text-primary: oklch(0.145 0 0);
+  --text-secondary: oklch(0.35 0 0);
+  --text-muted: oklch(0.556 0 0);
+  --text-disabled: oklch(0.708 0 0);
+  --border-ink: oklch(0.922 0 0);
+  --shadow-ink: oklch(0.145 0 0 / 10%);
+  --border-muted: oklch(0.922 0 0);
+  --border-strong: oklch(0.8 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --highlight: oklch(0.95 0 0);
+  --highlight-foreground: oklch(0.205 0 0);
+  --hero-number: oklch(0.205 0 0);
+  --ring: oklch(0.708 0 0);
+  --success: oklch(0.6 0.118 184.704);
+  --success-foreground: oklch(0.45 0.1 184.704);
+  --success-surface: oklch(0.96 0.03 184.704);
+  --warning: oklch(0.828 0.189 84.429);
+  --warning-foreground: oklch(0.55 0.14 84.429);
+  --warning-surface: oklch(0.97 0.04 84.429);
+  --danger: oklch(0.577 0.245 27.325);
+  --danger-foreground: oklch(0.5 0.2 27.325);
+  --danger-surface: oklch(0.97 0.03 27.325);
+  --info: oklch(0.488 0.243 264.376);
+  --info-foreground: oklch(0.45 0.2 264.376);
+  --info-surface: oklch(0.96 0.03 264.376);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --neutral-200: oklch(0.922 0 0);
+  --neutral-300: oklch(0.87 0 0);
+  --theme-accent: oklch(0.205 0 0);
+  --radius: 0.625rem;
+  color-scheme: light;
+}
+.dark[data-design-system="minimalist"] {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --surface: oklch(0.205 0 0);
+  --surface-raised: oklch(0.24 0 0);
+  --surface-secondary: oklch(0.269 0 0);
+  --surface-tertiary: oklch(0.32 0 0);
+  --surface-hover: oklch(0.269 0 0);
+  --text-heading: oklch(0.985 0 0);
+  --text-primary: oklch(0.985 0 0);
+  --text-secondary: oklch(0.85 0 0);
+  --text-muted: oklch(0.708 0 0);
+  --text-disabled: oklch(0.556 0 0);
+  --border-ink: oklch(1 0 0 / 12%);
+  --shadow-ink: oklch(0 0 0 / 40%);
+  --border-muted: oklch(1 0 0 / 10%);
+  --border-strong: oklch(1 0 0 / 20%);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --highlight: oklch(0.3 0 0);
+  --highlight-foreground: oklch(0.985 0 0);
+  --hero-number: oklch(0.985 0 0);
+  --ring: oklch(0.556 0 0);
+  --success: oklch(0.696 0.17 162.48);
+  --success-foreground: oklch(0.8 0.14 162.48);
+  --success-surface: color-mix(in oklab, oklch(0.696 0.17 162.48) 16%, oklch(0.205 0 0));
+  --warning: oklch(0.769 0.188 70.08);
+  --warning-foreground: oklch(0.85 0.15 70.08);
+  --warning-surface: color-mix(in oklab, oklch(0.769 0.188 70.08) 16%, oklch(0.205 0 0));
+  --danger: oklch(0.704 0.191 22.216);
+  --danger-foreground: oklch(0.85 0.12 22.216);
+  --danger-surface: color-mix(in oklab, oklch(0.704 0.191 22.216) 16%, oklch(0.205 0 0));
+  --info: oklch(0.7 0.16 264.376);
+  --info-foreground: oklch(0.85 0.1 264.376);
+  --info-surface: color-mix(in oklab, oklch(0.488 0.243 264.376) 16%, oklch(0.205 0 0));
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.488 0.243 264.376);
+  --chart-2: oklch(0.696 0.17 162.48);
+  --chart-3: oklch(0.769 0.188 70.08);
+  --chart-4: oklch(0.627 0.265 303.9);
+  --chart-5: oklch(0.645 0.246 16.439);
+  --neutral-200: oklch(0.32 0 0);
+  --neutral-300: oklch(0.4 0 0);
+  --theme-accent: oklch(0.922 0 0);
+  color-scheme: dark;
+}
+.dark.night[data-design-system="minimalist"] {
+  --background: oklch(0.1 0 0);
+  --foreground: oklch(0.985 0 0);
+  --surface: oklch(0.15 0 0);
+  --surface-raised: oklch(0.18 0 0);
+  --surface-secondary: oklch(0.2 0 0);
+  --surface-tertiary: oklch(0.25 0 0);
+  --surface-hover: oklch(0.2 0 0);
+  --text-heading: oklch(0.985 0 0);
+  --text-primary: oklch(0.985 0 0);
+  --text-secondary: oklch(0.85 0 0);
+  --text-muted: oklch(0.7 0 0);
+  --text-disabled: oklch(0.5 0 0);
+  --border-ink: oklch(1 0 0 / 12%);
+  --shadow-ink: oklch(0 0 0 / 50%);
+  --border-muted: oklch(1 0 0 / 10%);
+  --border-strong: oklch(1 0 0 / 20%);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.15 0 0);
+  --secondary: oklch(0.25 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --highlight: oklch(0.25 0 0);
+  --highlight-foreground: oklch(0.985 0 0);
+  --hero-number: oklch(0.985 0 0);
+  --ring: oklch(0.6 0 0);
+  --success-surface: color-mix(in oklab, oklch(0.696 0.17 162.48) 14%, oklch(0.15 0 0));
+  --warning-surface: color-mix(in oklab, oklch(0.769 0.188 70.08) 14%, oklch(0.15 0 0));
+  --danger-surface: color-mix(in oklab, oklch(0.704 0.191 22.216) 14%, oklch(0.15 0 0));
+  --info-surface: color-mix(in oklab, oklch(0.488 0.243 264.376) 14%, oklch(0.15 0 0));
+  --sidebar: oklch(0.08 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-accent: oklch(0.25 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.3 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-ring: oklch(0.6 0 0);
+  --neutral-200: oklch(0.25 0 0);
+  --neutral-300: oklch(0.35 0 0);
+  --theme-accent: oklch(0.922 0 0);
+  color-scheme: dark;
 }

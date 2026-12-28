@@ -2,6 +2,8 @@ import type { DesignSystemId } from "./types";
 
 export type FeatureDecision = {
   enabled: boolean;
+  /** Optional UX variant for the feature (e.g. sidebar style). */
+  variant?: string;
 };
 
 export type FeatureDecisionMap = Record<string, FeatureDecision>;
@@ -10,6 +12,11 @@ export type FeatureDecisionsByDesignSystem = Partial<Record<DesignSystemId, Feat
 
 export const FEATURE_DECISIONS_STORAGE_KEY = "designSystem.featureDecisions";
 
+export interface FeatureVariantOption {
+  value: string;
+  label: string;
+}
+
 export interface FeatureDef {
   id: string;
   label: string;
@@ -17,6 +24,9 @@ export interface FeatureDef {
   /** Whether this feature is an extra (redesign-origin) that must be available in both design systems. */
   extra: boolean;
   defaultEnabled: boolean;
+  /** Optional UX variants (component-level choices). When present, UI can switch variant. */
+  variants?: FeatureVariantOption[];
+  defaultVariant?: string;
 }
 
 /** Known features (screen features + redesign-only extras). Extras are available in both design systems. */
@@ -82,6 +92,18 @@ export const KNOWN_FEATURES: FeatureDef[] = [
     description: "Choose Classic vs Neobrutalism.",
     extra: false,
     defaultEnabled: true,
+  },
+  {
+    id: "sidebar-style",
+    label: "Sidebar / navigation style",
+    description: "Switch navigation UX variant (rounded branded or modern flat).",
+    extra: false,
+    defaultEnabled: true,
+    variants: [
+      { value: "rounded", label: "Rounded (branded)" },
+      { value: "modern", label: "Modern (flat)" },
+    ],
+    defaultVariant: "rounded",
   },
   { id: "sync", label: "Sync", description: "Sync settings.", extra: false, defaultEnabled: true },
   { id: "account", label: "Account", description: "Account settings.", extra: false, defaultEnabled: true },
@@ -161,7 +183,7 @@ export const KNOWN_FEATURES: FeatureDef[] = [
   { id: "feedback", label: "Feedback", description: "Feedback/report page.", extra: false, defaultEnabled: true },
 ];
 
-const DESIGN_SYSTEM_IDS: DesignSystemId[] = ["classic", "neobrutalism"];
+const DESIGN_SYSTEM_IDS: DesignSystemId[] = ["classic", "neobrutalism", "minimalist"];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -181,7 +203,12 @@ function parseFlatDecisionMap(value: unknown): FeatureDecisionMap {
   if (!isRecord(value)) return {};
   const out: FeatureDecisionMap = {};
   for (const [k, v] of Object.entries(value)) {
-    if (isRecord(v) && typeof v.enabled === "boolean") out[k] = { enabled: v.enabled };
+    if (isRecord(v) && typeof v.enabled === "boolean") {
+      out[k] = {
+        enabled: v.enabled,
+        ...(typeof v.variant === "string" && v.variant ? { variant: v.variant } : {}),
+      };
+    }
   }
   return out;
 }
@@ -217,10 +244,10 @@ function normalizeAll(raw: string | null): FeatureDecisionsByDesignSystem {
       return out;
     }
 
-    // Legacy flat shape: apply same decisions to both design systems (preserves existing behavior).
+    // Legacy flat shape: apply same decisions to all design systems (preserves existing behavior).
     const flat = parseFlatDecisionMap(parsed);
     if (Object.keys(flat).length === 0) return {};
-    return { classic: { ...flat }, neobrutalism: { ...flat } };
+    return { classic: { ...flat }, neobrutalism: { ...flat }, minimalist: { ...flat } };
   } catch {
     return {};
   }
@@ -236,11 +263,13 @@ function getAllFeatureDecisions(): FeatureDecisionsByDesignSystem {
       neobrutalism: Object.keys(all.neobrutalism ?? {}).length
         ? (all.neobrutalism as FeatureDecisionMap)
         : EMPTY_DECISIONS,
+      minimalist: Object.keys(all.minimalist ?? {}).length ? (all.minimalist as FeatureDecisionMap) : EMPTY_DECISIONS,
     };
   }
   return {
     classic: cachedByDs.classic ?? EMPTY_DECISIONS,
     neobrutalism: cachedByDs.neobrutalism ?? EMPTY_DECISIONS,
+    minimalist: cachedByDs.minimalist ?? EMPTY_DECISIONS,
   };
 }
 
@@ -264,6 +293,7 @@ export function setFeatureDecision(
     const next: FeatureDecisionsByDesignSystem = {
       classic: { ...(all.classic ?? {}) },
       neobrutalism: { ...(all.neobrutalism ?? {}) },
+      minimalist: { ...(all.minimalist ?? {}) },
       [ds]: current,
     };
     const raw = JSON.stringify(next);
@@ -274,6 +304,7 @@ export function setFeatureDecision(
       neobrutalism: Object.keys(next.neobrutalism ?? {}).length
         ? (next.neobrutalism as FeatureDecisionMap)
         : EMPTY_DECISIONS,
+      minimalist: Object.keys(next.minimalist ?? {}).length ? (next.minimalist as FeatureDecisionMap) : EMPTY_DECISIONS,
     };
   } catch {
     // ignore
@@ -292,6 +323,15 @@ export function isFeatureEnabled(featureId: string, decisions?: FeatureDecisionM
   const def = getFeatureDef(featureId);
   if (def) return def.defaultEnabled;
   return true;
+}
+
+/** Resolve a feature's selected UX variant. Defaults come from KNOWN_FEATURES. */
+export function getFeatureVariant(featureId: string, decisions?: FeatureDecisionMap): string | undefined {
+  const map = decisions ?? getFeatureDecisions();
+  const explicit = map[featureId];
+  if (explicit?.variant) return explicit.variant;
+  const def = getFeatureDef(featureId);
+  return def?.defaultVariant;
 }
 
 export function listKnownFeatures(): FeatureDef[] {

@@ -32,7 +32,9 @@ interface GuestExperienceProps {
 
 export default function GuestExperience({ onGetStarted, onTryDemo }: GuestExperienceProps) {
   const { resolvedTheme, setTheme } = useTheme();
-  const isDark = resolvedTheme ? resolvedTheme === "dark" : true;
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const isDark = mounted ? (resolvedTheme ? resolvedTheme === "dark" : true) : true;
   const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {

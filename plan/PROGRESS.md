@@ -1,0 +1,19 @@
+# Progress
+
+## 2026-12-28 (this session)
+
+- Created north-star plan folder (`plan/README.md` + 00-07 docs). Old single plan removed.
+- P1 started: added `minimalist` / "Minimalist / Nostalgic (UniCC)" as 3rd real DS.
+  - Wired: `src/lib/designSystem/types.ts`, `registry.ts`, `variants.ts`, `features.ts` (per-DS decisions include minimalist), `src/app/brand.css` (scoped light/dark/midnight tokens), `src/__tests__/designSystemVariants.test.ts` updated.
+  - Evidence: `pnpm exec tsc --noEmit` pass; vitest `6 files, 29 tests` pass (DS suite) after change.
+- P0 started (D68 foundation): added minimal ui-engine core (contracts/config/resolver/registry) + tests.
+  - Files: `src/lib/ui-engine/core/{contracts,config,resolver,registry}.ts`, `src/lib/ui-engine/index.ts`, `src/__tests__/uiEngineResolver.test.ts`.
+  - Evidence: `pnpm exec vitest run src/__tests__/uiEngineResolver.test.ts src/__tests__/designSystemVariants.test.ts src/__tests__/designSystemFeatures.test.ts` => `3 files, 18 tests passed`. `pnpm exec tsc --noEmit` pass.
+
+## Next
+
+- D68 continue: wire engine config persistence/migration into existing DS settings runtime (without breaking current keys).
+- D69 continue: minimalist component/surface tuning + midnight theme UX verification.
+- P2: Anas neobrutalism per-surface merge (primitives/nav/home/dashboard) preserving gating.
+- P3: normalized component contracts + provider adapters.
+- Swarm/council/register updates required for substantive committed D-units.

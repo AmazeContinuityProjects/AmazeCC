@@ -1,0 +1,89 @@
+# 06 — Execution Plan (Phased)
+
+## Working rules
+
+- Work only in `C:\Users\sugee\Github\AmazeContinuityProjects\AmaenCC-ui-ux` (`ui-ux-composables`).
+- Preserve unrelated changes.
+- Substantive work uses D-units: worker(s) implement → mother runs gates → council-chairman audit → remediate if FAIL → commit → update `docs/WEB_PARITY_DRIFT_REGISTER.md` + `docs/SWARM_BOARD.md`.
+- No fake gates, no guessed mappings/surfaces, no invented functionality.
+
+## P0 — Audit and engine architecture foundation
+
+**Goal:** make composability real before more visual porting.
+
+- [ ] Audit current `src/lib/designSystem/*`, nav gating, settings, screen wiring.
+- [ ] Define contracts/types for DS/provider/component/UX/config/resolver.
+- [ ] Implement registry + deterministic resolver + compatibility checks (pure, tested).
+- [ ] Add config schema + migration from existing keys.
+- [ ] Keep backward compatibility with current DS/feature decision APIs.
+- [ ] Tests: resolver precedence, fallback, migration, registry capabilities.
+
+## P1 — Minimalist / Nostalgic DS (UniCC)
+
+**Goal:** 3rd real selectable DS.
+
+- [ ] Inspect UniCC tokens/layout/components/themes (`../UniCC`).
+- [ ] Add `minimalist` DS module (tokens light/dark/midnight, variants, metadata).
+- [ ] Wire DS registry/settings selection/early-apply.
+- [ ] Ensure per-DS feature decisions work for minimalist.
+- [ ] Map midnight theme support (`night`/`midnight`) consistently.
+- [ ] Smoke: home/settings/nav/dashboard in light/dark/midnight.
+- [ ] Tests: registry, DS scoping, feature decisions, settings DS options.
+
+## P2 — Neobrutalism parity (Anas reference)
+
+**Goal:** match Anas reference without breaking gating.
+
+- [ ] Diff reference vs current per surface (shared primitives, nav/app library, SimplifiedMobileHome, dashboard routes/subpages).
+- [ ] Port in priority order: shared primitives → nav/app library → home → dashboard subpages.
+- [ ] Preserve GatedScreen/useResolvedScreen/feature gates/nav gating.
+- [ ] Tokenize hardcoded colors where needed per DS.
+- [ ] Visual smoke vs reference on localhost:3001.
+
+## P3 — Primitive & component composition
+
+**Goal:** independent provider/component selection.
+
+- [ ] Introduce AmazeCC normalized contracts for existing primitives (button/badge/card/dialog/sheet/input/select/tabs/etc.).
+- [ ] Wrap current implementations as providers/components (amazecc/classic/neobrutalism/minimalist).
+- [ ] Add provider registration and lazy loading.
+- [ ] Add screen/component override resolution.
+- [ ] Demonstrate mixed-provider screen safely.
+- [ ] Tests: contract conformance, resolver, compatibility, no eager bundle blowup.
+
+## P4 — UX pattern composition
+
+- [ ] Register nav/sidebar/mobile nav/dialog/feedback patterns.
+- [ ] Make sidebar style / layout patterns real and switchable.
+- [ ] Allow per-screen UX pattern override.
+- [ ] Preserve a11y/keyboard/focus.
+
+## P5 — Settings experience
+
+- [ ] Expand Design & UX into structured subpages/sections.
+- [ ] Expose real registered capabilities only.
+- [ ] Add screen-specific config UI.
+- [ ] Add reset/preview/source indicators.
+- [ ] Persist/migrate new config.
+
+## P6 — Full audit
+
+- [ ] Screen/subpage audit across all 3 DSes and themes.
+- [ ] Verify no regressions in functionality.
+- [ ] Run gates + targeted tests + visual smoke.
+- [ ] Final council audit.
+
+## Immediate next D-units (recommended)
+
+- **D67 (plan/docs):** create this plan folder north star (this task).
+- **D68 (engine core):** config schema + resolver + registry contracts + tests (no UI breakage).
+- **D69 (DS):** add `minimalist` DS tokens/registry/settings/midnight mapping + tests.
+- **D70 (shell parity):** port Anas nav/app-library shell styling into DS-gated components.
+- **D71 (home parity):** port SimplifiedMobileHome surface styling with existing gates preserved.
+- **D72 (settings):** structured Design & UX subpages for DS/variants/screen config.
+
+## Notes on risky areas
+
+- Reference component copies may import unavailable modules; always merge manually.
+- `globals.css` currently reference-ported (shared); prefer DS-safe scoping for future changes.
+- Nav/command mapping ambiguities (`profile`, club events/registration) require confirmation/evidence.

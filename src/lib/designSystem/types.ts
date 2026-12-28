@@ -1,4 +1,4 @@
-export type DesignSystemId = "classic" | "neobrutalism";
+export type DesignSystemId = "classic" | "neobrutalism" | "minimalist";
 
 export type PrimitiveName =
   "badge" | "button" | "card" | "dialog" | "input" | "separator" | "sheet" | "skeleton" | "tabs" | "toggle-group";

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { syncEngine } from "@/lib/sync-engine";
 import { updatePostHogPersonName } from "@/lib/posthog";
@@ -39,8 +39,10 @@ import {
   listKnownFeatures,
   resolveScreen,
   getFeatureDef,
+  FONT_PRESETS,
   type DesignSystemId,
   type ScreenId,
+  type FontPresetId,
 } from "@/lib/designSystem";
 import {
   useDesignSystemId,
@@ -48,6 +50,8 @@ import {
   useSetDesignSystem,
   useSetFeatureDecision,
   useResolvedScreen,
+  useFontPreset,
+  useSetFontPreset,
 } from "@/lib/designSystem/useDesignSystem";
 import StatusPanel from "../status/StatusPanel";
 import AppLockPanel from "../security/AppLockPanel";
@@ -177,7 +181,7 @@ export default function ProfilePage({
   /**
    * Where "back" goes from here.
    *
-   * Settings is a two-level tree — hub → section → drill-down — not a linear
+   * Settings is a two-level tree â€” hub â†’ section â†’ drill-down â€” not a linear
    * chain of siblings. It was built on `useSubpageStack` with every screen as
    * its own entry, and that primitive walks the array backwards, so opening
    * "Appearance & Theme" (third in the list) made back go to "VTOP Credentials",
@@ -185,8 +189,8 @@ export default function ProfilePage({
    * a back step whether or not the reader had ever visited it.
    *
    * The primitive is right for the pages that *are* linear (Grade History's
-   * overview → insights → subject), so it stays untouched and this keeps the same
-   * call shape — `go`, `back`, `reset`, `isRoot`, `canGoBack`, `screen` — over the
+   * overview â†’ insights â†’ subject), so it stays untouched and this keeps the same
+   * call shape â€” `go`, `back`, `reset`, `isRoot`, `canGoBack`, `screen` â€” over the
    * hierarchy the page actually has.
    */
   const [screen, setScreen] = useState<SettingsScreen>(initialSection ?? "hub");
@@ -208,7 +212,7 @@ export default function ProfilePage({
   );
 
   // System back (incl. Android predictive back) walks drill-down -> section ->
-  // hub, and only then falls through to Main's screen history — same order as
+  // hub, and only then falls through to Main's screen history â€” same order as
   // the in-app BackButton in PageShell.
   useOverlayBack("profile-section", !screens.isRoot, screens.back);
 
@@ -228,12 +232,14 @@ export default function ProfilePage({
   const setFeatureDecisionState = useSetFeatureDecision();
   const resolvedSettingsScreen = useResolvedScreen("settings");
   const [featureScreenId, setFeatureScreenId] = useState<ScreenId>("settings");
+  const fontPreset = useFontPreset();
+  const setFontPreset = useSetFontPreset();
 
   /**
    * Which API host the app is pointed at.
    *
    * Derived from storage at mount rather than assumed, so the control shows the
-   * real state after a reload — a custom URL is the strongest signal, then the
+   * real state after a reload â€” a custom URL is the strongest signal, then the
    * active key, and primary is the default. The backup option is only offered
    * when `hasBackupApi()` says it is a real, distinct mirror.
    */
@@ -307,7 +313,7 @@ export default function ProfilePage({
   const [modeEditorOpen, setModeEditorOpen] = useState(false);
   const [customSyncModes, setCustomSyncModes] = useState<SyncMode[]>(() => loadCustomModes());
 
-  // `resolvedTheme` is the theme actually rendered — `theme` is undefined until
+  // `resolvedTheme` is the theme actually rendered â€” `theme` is undefined until
   // next-themes mounts, so reading it for a summary value would flash "Light"
   // at a dark-mode user on every first paint.
   const { theme, resolvedTheme, setTheme } = useTheme();
@@ -473,7 +479,7 @@ export default function ProfilePage({
 
   // Same persistence contract as `MoodleDisplay` and the Koha form above: the IDs
   // bucket plus the two dedicated keys the boot path reads. This page holds no IDs
-  // state of its own, so — like `MoodleDisplay` — it reloads after saving rather
+  // state of its own, so â€” like `MoodleDisplay` â€” it reloads after saving rather
   // than leaving the app's in-memory credentials stale.
   const saveLms = () => {
     try {
@@ -770,7 +776,7 @@ export default function ProfilePage({
 
   /**
    * The one value that summarises each section, shown on the right of its hub
-   * row — the same slot the course overview fills with a grade or a test count.
+   * row â€” the same slot the course overview fills with a grade or a test count.
    *
    * Without it a settings row is a label, a subtitle and a chevron, which says
    * nothing about what is currently set. With it you can read the term, the
@@ -779,7 +785,7 @@ export default function ProfilePage({
   const sectionSummary = useMemo((): Record<SectionId, { value: string; tone?: "emerald" | "amber" | "red" }> => {
     const sync = settings?.autoSyncInterval || "off";
     return {
-      profile: { value: unifiedIdentity.programme || profileData?.branch || "—" },
+      profile: { value: unifiedIdentity.programme || profileData?.branch || "â€”" },
       credentials: isLoggedIn ? { value: "Active", tone: "emerald" } : { value: "Signed out", tone: "red" },
       preferences: {
         // A pinned "System" is worth showing as such rather than as the theme
@@ -787,13 +793,16 @@ export default function ProfilePage({
         value:
           (theme ?? resolvedTheme) === "system" ? "System" : (resolvedTheme ?? theme) === "dark" ? "Dark" : "Light",
       },
+      "design-ux": {
+        value: designSystemId === "classic" ? "Classic" : "Neobrutalism",
+      },
       "home-privacy": { value: privacyCategories(settings).length ? "Private" : "Off" },
-      academic: { value: currSemesterID ? formatSemesterName(currSemesterID) : "—" },
+      academic: { value: currSemesterID ? formatSemesterName(currSemesterID) : "â€”" },
       sync: {
         value: sync === "off" ? "Manual" : sync === "15m" ? "15 min" : sync === "30m" ? "30 min" : "1 hour",
       },
       "sync-modes": {
-        value: `${resolveMode(settings?.defaultSyncMode || "quarterly", customSyncModes)?.label ?? "Quarterly Sync"}${customSyncModes.length > 0 ? ` · ${customSyncModes.length} custom` : ""}`,
+        value: `${resolveMode(settings?.defaultSyncMode || "quarterly", customSyncModes)?.label ?? "Quarterly Sync"}${customSyncModes.length > 0 ? ` Â· ${customSyncModes.length} custom` : ""}`,
       },
       navigation: {
         value: `${(settings?.pinnedNavTabs ?? []).length} pinned`,
@@ -832,21 +841,21 @@ export default function ProfilePage({
     }) ||
     [];
 
-  /* ─────────────────────────────────────────────────────────────
+  /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
      RENDER: Category Specific Setting Blocks
-  ───────────────────────────────────────────────────────────── */
+  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
   // 1. Student Info Section
   const renderProfileContent = () => (
     <div className="space-y-6">
       {/* Identity header. This was the page-level "Top Profile Summary Header
-          Card" that sat above every settings screen — a photo, a name, a branch,
+          Card" that sat above every settings screen â€” a photo, a name, a branch,
           a residential badge, two quick actions and the search field, all of it
           repeated over Appearance, Academic, Sync, Advanced and About.
 
           It belonged here. The name is also editable here, the photo obeys the
           same `showProfilePhoto` privacy switch, and the Shortcuts / Sign Out
-          buttons it carried already exist on the settings hub — so removing it
+          buttons it carried already exist on the settings hub â€” so removing it
           lost no action, only the repetition. */}
       <div className="relative p-5 sm:p-6 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/80">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0">
@@ -1120,11 +1129,11 @@ export default function ProfilePage({
   // 2. VTOP Credentials & Security Section
   const renderCredentialsContent = () => (
     <div className="space-y-6">
-      {/* HERO — who is signed in, and how many portals follow */}
+      {/* HERO â€” who is signed in, and how many portals follow */}
       <div className={STAT_GRID}>
         <StatTile
           label="Signed in as"
-          value={username || "—"}
+          value={username || "â€”"}
           badge="VTOP"
           tone="neutral"
           sub="active portal session"
@@ -1142,7 +1151,7 @@ export default function ProfilePage({
         />
       </div>
 
-      {/* Stored logins — editable, on this device */}
+      {/* Stored logins â€” editable, on this device */}
       <div className="space-y-3">
         <SectionHeader icon={Shield} title="Stored logins" count={3} />
         <p className="px-1 -mt-1 text-sm leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
@@ -1280,7 +1289,7 @@ export default function ProfilePage({
       </div>
 
       <p className="px-1 -mt-3 text-sm leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
-        These are the logins VTOP itself reports for your account — read live from your session, never stored.
+        These are the logins VTOP itself reports for your account â€” read live from your session, never stored.
       </p>
 
       {/* Linked portal accounts */}
@@ -1345,7 +1354,7 @@ export default function ProfilePage({
                   <div className="grid grid-cols-1 gap-2.5">
                     <KeyValue
                       label="Username"
-                      value={userName || "—"}
+                      value={userName || "â€”"}
                       valueClassName="font-mono text-xs truncate block"
                     />
                     {pass && (
@@ -1353,7 +1362,7 @@ export default function ProfilePage({
                         <div className="flex-1 min-w-0">
                           <KeyValue
                             label="Password"
-                            value={showPasswords[idx] ? pass : "••••••••"}
+                            value={showPasswords[idx] ? pass : "â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"}
                             valueClassName="font-mono text-xs truncate block"
                           />
                         </div>
@@ -1508,99 +1517,19 @@ export default function ProfilePage({
           />
         </div>
 
-        {/* Design system (driven by screen definition + per-feature decision) */}
-        {(() => {
-          const resolved = resolvedSettingsScreen;
-          const enabled = resolved?.enabledFeatures.includes("design-system") ?? true;
-          if (!enabled) return null;
-          return (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800">
-              <div>
-                <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Design system</p>
-                <p className={TEXT_META}>
-                  Switch between Classic and Neobrutalism (screen: {resolved?.label ?? "settings"})
-                </p>
-              </div>
-              <SelectField
-                value={designSystemId}
-                onChange={(val) => {
-                  const next = val as DesignSystemId;
-                  setDesignSystemId(next);
-                }}
-                options={listDesignSystems().map((ds) => ({ value: ds.id, label: ds.label }))}
-                className="shrink-0"
-              />
-            </div>
-          );
-        })()}
-
-        {resolvedSettingsScreen?.enabledFeatures.includes("status-page") ? <StatusPanel /> : null}
-        {resolvedSettingsScreen?.enabledFeatures.includes("app-lock") ? <AppLockPanel /> : null}
-
-        {/* Per-feature decisions (backed by screen definitions) */}
-        <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800 space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Feature decisions</p>
-              <p className={TEXT_META}>
-                Enable/disable screen features for the active design system (
-                <span className="font-semibold">{designSystemId}</span>). Switch design system to configure the other
-                one.
-              </p>
-            </div>
-            <SelectField
-              value={featureScreenId}
-              onChange={(val) => setFeatureScreenId(val as ScreenId)}
-              options={listScreens().map((s) => ({ value: s.id, label: s.label }))}
-              className="shrink-0"
-            />
+        {/* Design system / UX variants moved to dedicated settings page */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary/60 border border-border-muted">
+          <div>
+            <p className="text-sm font-bold text-text-primary">Design & UX</p>
+            <p className={TEXT_META}>Design system and component UX variants now have a dedicated settings page.</p>
           </div>
-          <div className="space-y-2">
-            {(resolveScreen(featureScreenId, designSystemId, featureDecisions)?.features ?? []).map((featureId) => {
-              const def = getFeatureDef(featureId);
-              const enabled = (featureDecisions[featureId]?.enabled ?? def?.defaultEnabled ?? true) as boolean;
-              return (
-                <div key={featureId} className="flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">{def?.label ?? featureId}</p>
-                    {def?.description ? (
-                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{def.description}</p>
-                    ) : null}
-                  </div>
-                  <Switch
-                    checked={enabled}
-                    onCheckedChange={(checked) => {
-                      setFeatureDecisionState(featureId, { enabled: checked }, designSystemId);
-                    }}
-                  />
-                </div>
-              );
-            })}
-          </div>
-          <div className="pt-2 border-t border-zinc-200/60 dark:border-zinc-800 space-y-2">
-            <p className="text-xs font-bold text-zinc-800 dark:text-zinc-200">
-              Extra features (per design system: {designSystemId})
-            </p>
-            {listKnownFeatures()
-              .filter((f) => f.extra)
-              .map((f) => {
-                const enabled = (featureDecisions[f.id]?.enabled ?? f.defaultEnabled) as boolean;
-                return (
-                  <div key={f.id} className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">{f.label}</p>
-                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{f.description}</p>
-                    </div>
-                    <Switch
-                      checked={enabled}
-                      onCheckedChange={(checked) => {
-                        setFeatureDecisionState(f.id, { enabled: checked }, designSystemId);
-                      }}
-                    />
-                  </div>
-                );
-              })}
-          </div>
+          <button
+            type="button"
+            onClick={() => setScreen("design-ux" as SectionId)}
+            className="inline-flex items-center gap-2 rounded-xl border border-border-muted bg-surface px-3 py-2 text-sm font-semibold text-text-primary hover:bg-surface-hover"
+          >
+            Open Design & UX
+          </button>
         </div>
 
         {/* Timetable Pill Style */}
@@ -1613,8 +1542,8 @@ export default function ProfilePage({
             value={(settings?.timetablePillStyle as string) || "compact"}
             onChange={(val) => updateSetting("timetablePillStyle", val)}
             options={[
-              { value: "compact", label: "📋 Compact (2-Line Info + Percentage on Right)" },
-              { value: "detailed", label: "🃏 Detailed (Spacious Multi-line Card)" },
+              { value: "compact", label: "ðŸ“‹ Compact (2-Line Info + Percentage on Right)" },
+              { value: "detailed", label: "ðŸƒ Detailed (Spacious Multi-line Card)" },
             ]}
             className="shrink-0"
           />
@@ -1632,9 +1561,9 @@ export default function ProfilePage({
             value={(settings?.timetableViewMode as string) || "auto"}
             onChange={(val) => updateSetting("timetableViewMode", val)}
             options={[
-              { value: "auto", label: "✨ Auto (Recommended)" },
-              { value: "vertical", label: "📱 Vertical Heatmap (Days × Times)" },
-              { value: "horizontal", label: "📊 Full Grid (Days × Periods)" },
+              { value: "auto", label: "âœ¨ Auto (Recommended)" },
+              { value: "vertical", label: "ðŸ“± Vertical Heatmap (Days Ã— Times)" },
+              { value: "horizontal", label: "ðŸ“Š Full Grid (Days Ã— Periods)" },
             ]}
             className="shrink-0"
           />
@@ -1645,16 +1574,16 @@ export default function ProfilePage({
           <div>
             <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Vertical Grid Cell Density</p>
             <p className={TEXT_META}>
-              Compact shows the slot only and fits the whole week on screen without swiping — phones default to it until
-              you pick
+              Compact shows the slot only and fits the whole week on screen without swiping â€” phones default to it
+              until you pick
             </p>
           </div>
           <SelectField
             value={effectiveCellDensity(settings?.timetableCellDensity, settings?.timetableDensityTouched, isMobile)}
             onChange={(val) => setTimetableDensity(val as "full" | "compact")}
             options={[
-              { value: "full", label: "📋 Full (Slot + Course Code)" },
-              { value: "compact", label: "🔹 Compact (Slot Only, Fits Screen)" },
+              { value: "full", label: "ðŸ“‹ Full (Slot + Course Code)" },
+              { value: "compact", label: "ðŸ”¹ Compact (Slot Only, Fits Screen)" },
             ]}
             className="shrink-0"
           />
@@ -1672,8 +1601,8 @@ export default function ProfilePage({
             value={settings?.tasksInlineOnHome !== false ? "inline" : "separate"}
             onChange={(val) => updateSetting("tasksInlineOnHome", val === "inline")}
             options={[
-              { value: "inline", label: "✨ Unified (Inline 3rd line on classes)" },
-              { value: "separate", label: "📑 Clean classes (Section below timetable)" },
+              { value: "inline", label: "âœ¨ Unified (Inline 3rd line on classes)" },
+              { value: "separate", label: "ðŸ“‘ Clean classes (Section below timetable)" },
             ]}
             className="shrink-0"
           />
@@ -1759,7 +1688,7 @@ export default function ProfilePage({
           <div>
             <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Classic Zinc Glass Cards</p>
             <p className={TEXT_META}>
-              Off — the solid gray card interior the grade insights card uses. On — the older translucent zinc cards
+              Off â€” the solid gray card interior the grade insights card uses. On â€” the older translucent zinc cards
               with a backdrop blur.
             </p>
           </div>
@@ -2110,7 +2039,7 @@ export default function ProfilePage({
           <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">Default Sync Mode</h3>
           <p className={`${TEXT_META} mt-0.5`}>
             Used by the reload button, the sync sheet and the command palette. The starred mode below is the current
-            default — picking here, starring a row, or tapping a mode in the sync sheet all change it.
+            default â€” picking here, starring a row, or tapping a mode in the sync sheet all change it.
           </p>
         </div>
         <SelectField
@@ -2167,7 +2096,7 @@ export default function ProfilePage({
           <div>
             <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Background Auto-Refresh</p>
             <p className={TEXT_META}>
-              When off, syncing only happens when you tap Sync — nothing hits the server otherwise. When a cadence is
+              When off, syncing only happens when you tap Sync â€” nothing hits the server otherwise. When a cadence is
               set, the sweep runs on that timer and pulls only what has come due (attendance at most once a day).
             </p>
           </div>
@@ -2350,7 +2279,7 @@ export default function ProfilePage({
                 key={tabId}
                 onClick={() => {
                   if (atLimit) {
-                    setPinNotice("4 of 4 pins used — unpin one first");
+                    setPinNotice("4 of 4 pins used â€” unpin one first");
                     return;
                   }
                   const current = settings?.pinnedNavTabs ?? [];
@@ -2365,7 +2294,7 @@ export default function ProfilePage({
                       ? "bg-zinc-100 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-400 dark:text-zinc-600"
                       : "bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:border-info"
                 }`}
-                title={atLimit ? "4 of 4 pins used — unpin one first" : undefined}
+                title={atLimit ? "4 of 4 pins used â€” unpin one first" : undefined}
               >
                 {isPinned && <Check className="w-3.5 h-3.5" />}
                 <span>{label}</span>
@@ -2389,7 +2318,7 @@ export default function ProfilePage({
         </div>
       </div>
 
-      {/* Install — only rendered when the browser offers the prompt. */}
+      {/* Install â€” only rendered when the browser offers the prompt. */}
       <PwaInstallCard />
     </div>
   );
@@ -2442,7 +2371,7 @@ export default function ProfilePage({
         </div>
       </div>
       <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 divide-y divide-zinc-100 dark:divide-zinc-800/60 overflow-hidden">
-        {/* Local Storage — a drill-down, so it pushes a screen on the settings
+        {/* Local Storage â€” a drill-down, so it pushes a screen on the settings
             stack and inherits this page's header and back button, rather than
             opening an overlay with a second copy of both. */}
         <button
@@ -2743,9 +2672,183 @@ export default function ProfilePage({
   // Was a hand-copy of the About tab: the same wordmark block, the same
   // quickLinks, the same changelog / hall-of-fame / GitHub / privacy / terms
   // rows, with its own version numbers that had already drifted out of date
-  // (v3.2.0 / 2026.0816). It now renders `AboutBody` — the same body the About
-  // tab shows — so the two cannot disagree, and the version comes from
+  // (v3.2.0 / 2026.0816). It now renders `AboutBody` â€” the same body the About
+  // tab shows â€” so the two cannot disagree, and the version comes from
   // `package.json` and the generated `buildInfo.json` once, in one place.
+  // 2b. Design & UX Section (separate page for DS + component UX variants)
+  const renderDesignUxContent = () => {
+    const resolved = resolvedSettingsScreen;
+    const enabled = resolved?.enabledFeatures.includes("design-system") ?? true;
+    return (
+      <div className="space-y-6">
+        <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-5">
+          <div>
+            <h3 className="text-sm font-extrabold text-text-heading font-outfit">Design system</h3>
+            <p className={TEXT_META}>Choose the global design system. Tokens and component UX follow this selection.</p>
+          </div>
+          {enabled ? (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary/60 border border-border-muted">
+              <div>
+                <p className="text-sm font-bold text-text-primary">Active design system</p>
+                <p className={TEXT_META}>Switch between Classic and Neobrutalism.</p>
+              </div>
+              <SelectField
+                value={designSystemId}
+                onChange={(val) => setDesignSystemId(val as DesignSystemId)}
+                options={listDesignSystems().map((ds) => ({ value: ds.id, label: ds.label }))}
+                className="shrink-0"
+              />
+            </div>
+          ) : null}
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary/60 border border-border-muted">
+            <div>
+              <p className="text-sm font-bold text-text-primary">Font preset</p>
+              <p className={TEXT_META}>Switch the app font style (applies globally).</p>
+            </div>
+            <SelectField
+              value={fontPreset}
+              onChange={(val) => setFontPreset(val as FontPresetId)}
+              options={FONT_PRESETS.map((f) => ({ value: f.id, label: f.label }))}
+              className="shrink-0"
+            />
+          </div>
+          <div className="p-3.5 rounded-xl bg-surface-secondary/60 border border-border-muted space-y-3">
+            <div>
+              <p className="text-sm font-bold text-text-primary">Component UX variants</p>
+              <p className={TEXT_META}>
+                Per-design component choices (active: <span className="font-semibold">{designSystemId}</span>).
+              </p>
+            </div>
+            {listKnownFeatures()
+              .filter((f) => f.variants && f.variants.length > 0)
+              .map((f) => {
+                const current = (featureDecisions[f.id]?.variant ??
+                  f.defaultVariant ??
+                  f.variants?.[0]?.value ??
+                  "") as string;
+                const enabledFeature = (featureDecisions[f.id]?.enabled ?? f.defaultEnabled) as boolean;
+                return (
+                  <div key={f.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold text-text-primary">{f.label}</p>
+                      <p className="text-[11px] text-text-muted">{f.description}</p>
+                    </div>
+                    <SelectField
+                      value={current}
+                      onChange={(val) => {
+                        setFeatureDecisionState(f.id, { enabled: enabledFeature, variant: val }, designSystemId);
+                      }}
+                      options={(f.variants ?? []).map((v) => ({ value: v.value, label: v.label }))}
+                      className="shrink-0"
+                    />
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+
+        {resolved?.enabledFeatures.includes("status-page") ? <StatusPanel /> : null}
+        {resolved?.enabledFeatures.includes("app-lock") ? <AppLockPanel /> : null}
+
+        <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-extrabold text-text-heading font-outfit">Per-screen feature decisions</h3>
+              <p className={TEXT_META}>
+                Enable/disable features for active design system (
+                <span className="font-semibold">{designSystemId}</span>).
+              </p>
+            </div>
+            <SelectField
+              value={featureScreenId}
+              onChange={(val) => setFeatureScreenId(val as ScreenId)}
+              options={listScreens().map((s) => ({ value: s.id, label: s.label }))}
+              className="shrink-0"
+            />
+          </div>
+          <div className="space-y-2">
+            {(resolveScreen(featureScreenId, designSystemId, featureDecisions)?.features ?? []).map((featureId) => {
+              const def = getFeatureDef(featureId);
+              const enabled = (featureDecisions[featureId]?.enabled ?? def?.defaultEnabled ?? true) as boolean;
+              const variant = featureDecisions[featureId]?.variant ?? def?.defaultVariant;
+              return (
+                <div
+                  key={featureId}
+                  className="flex items-center justify-between gap-3 p-2 rounded-lg hover:bg-surface-hover/60"
+                >
+                  <div>
+                    <p className="text-xs font-semibold text-text-primary">{def?.label ?? featureId}</p>
+                    {def?.description ? <p className="text-[11px] text-text-muted">{def.description}</p> : null}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {def?.variants?.length ? (
+                      <SelectField
+                        value={(variant as string) || def.defaultVariant || def.variants[0].value}
+                        onChange={(val) =>
+                          setFeatureDecisionState(featureId, { enabled, variant: val }, designSystemId)
+                        }
+                        options={def.variants.map((v) => ({ value: v.value, label: v.label }))}
+                        className="shrink-0 min-w-[140px]"
+                      />
+                    ) : null}
+                    <Switch
+                      checked={enabled}
+                      onCheckedChange={(checked) => {
+                        setFeatureDecisionState(
+                          featureId,
+                          { enabled: checked, ...(variant ? { variant } : {}) },
+                          designSystemId,
+                        );
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="pt-2 border-t border-border-muted space-y-2">
+            <p className="text-xs font-bold text-text-primary">Extra features (per design system)</p>
+            {listKnownFeatures()
+              .filter((f) => f.extra)
+              .map((f) => {
+                const enabled = (featureDecisions[f.id]?.enabled ?? f.defaultEnabled) as boolean;
+                const variant = featureDecisions[f.id]?.variant ?? f.defaultVariant;
+                return (
+                  <div key={f.id} className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold text-text-primary">{f.label}</p>
+                      <p className="text-[11px] text-text-muted">{f.description}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {f.variants?.length ? (
+                        <SelectField
+                          value={(variant as string) || f.defaultVariant || f.variants[0].value}
+                          onChange={(val) => setFeatureDecisionState(f.id, { enabled, variant: val }, designSystemId)}
+                          options={f.variants.map((v) => ({ value: v.value, label: v.label }))}
+                          className="shrink-0 min-w-[140px]"
+                        />
+                      ) : null}
+                      <Switch
+                        checked={enabled}
+                        onCheckedChange={(checked) => {
+                          setFeatureDecisionState(
+                            f.id,
+                            { enabled: checked, ...(variant ? { variant } : {}) },
+                            designSystemId,
+                          );
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   const renderAboutContent = () => (
     <AboutBody
       setActiveSubpage={(page) => {
@@ -2764,6 +2867,8 @@ export default function ProfilePage({
         return renderCredentialsContent();
       case "preferences":
         return renderPreferencesContent();
+      case "design-ux":
+        return renderDesignUxContent();
       case "home-privacy":
         return renderHomePrivacyContent();
       case "academic":
@@ -2783,9 +2888,9 @@ export default function ProfilePage({
     }
   };
 
-  /* ─────────────────────────────────────────────────────────────
+  /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
      MAIN RENDER
-  ───────────────────────────────────────────────────────────── */
+  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
   return (
     /*
@@ -2794,7 +2899,7 @@ export default function ProfilePage({
      * no max-width.
      *
      * It used to be `px-3 sm:px-6 md:px-8 max-w-6xl mx-auto`, wrapped around a
-     * `PageShell` that is *already* `max-w-4xl mx-auto` — so the settings
+     * `PageShell` that is *already* `max-w-4xl mx-auto` â€” so the settings
      * content was inset twice: once by the wrapper's own padding, and again by
      * centring a narrower column inside a wider capped one. Every other page
      * in the app (Event Hub, Club Hub, Free Classrooms) is mounted with no
@@ -2803,7 +2908,7 @@ export default function ProfilePage({
      *
      * `pb-16 md:pb-0` is the same single-source idea vertically: `PageShell`
      * already supplies `md:pb-8`, so the wrapper only adds clearance where
-     * `PageShell` has none — on a phone, where the bottom nav would otherwise
+     * `PageShell` has none â€” on a phone, where the bottom nav would otherwise
      * sit over the last row.
      */
     <div className="w-full pb-16 md:pb-0">
@@ -2812,7 +2917,7 @@ export default function ProfilePage({
       {showHallOfFame && <HallOfFameModal handleClose={() => setShowHallOfFame(false)} />}
       {showTeam && <TeamModal handleClose={() => setShowTeam(false)} />}
 
-      {/* Detail sheets — bottom sheets instead of the desktop Modal so the
+      {/* Detail sheets â€” bottom sheets instead of the desktop Modal so the
           full list works the same on a phone (swipe-down, system back, no
           centered dialog). */}
       {activeModal === "ept" && creds && (
@@ -2985,9 +3090,9 @@ export default function ProfilePage({
         </BottomSheet>
       )}
 
-      {/* ── Settings: one hub → section flow for every breakpoint ──────────
-          One `PageShell` for the whole flow, so the header — eyebrow, title,
-          subtitle, back button — is described in one place and a section is
+      {/* â”€â”€ Settings: one hub â†’ section flow for every breakpoint â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          One `PageShell` for the whole flow, so the header â€” eyebrow, title,
+          subtitle, back button â€” is described in one place and a section is
           genuinely a subpage of this page rather than a sibling screen with a
           second copy of the same chrome. `onBack` is only passed off the hub,
           which is what makes the back button appear at all. System back walks
@@ -3013,7 +3118,7 @@ export default function ProfilePage({
                   /* `space-y-6` is load-bearing here, not decoration.
                    *
                    * `PageShell`'s own `space-y-6` only separates the header from
-                   * the screen body — `SubpageScreen` itself is a bare animated
+                   * the screen body â€” `SubpageScreen` itself is a bare animated
                    * wrapper with no spacing utility, so its children default to
                    * zero gap. That left the search field flush against the first
                    * section row and the shortcuts button flush against the last
@@ -3023,7 +3128,7 @@ export default function ProfilePage({
                   <div className="space-y-6">
                     {/* Search lives here, on the hub, and only here. It drives
                       `filteredSections`, which is read exclusively by the hub
-                      branch — a section renders `getSectionContent` and never
+                      branch â€” a section renders `getSectionContent` and never
                       consults it. While this field sat in the page-level header
                       it appeared over every section too, where typing into it
                       appeared to do nothing. */}
@@ -3059,14 +3164,14 @@ export default function ProfilePage({
                       </div>
                     ) : (
                       <>
-                        {/* Rows, not tiles — the same `ListShell` / row / `ListRowText` /
+                        {/* Rows, not tiles â€” the same `ListShell` / row / `ListRowText` /
                   value + chevron shape the course sub-page's overview uses
                   (`CourseDetailSubpage.tsx`). The 2-up tile grid this replaced
                   forced a line-clamped subtitle per card, truncated every
                   category name to three words on a phone, and had nowhere to put
                   the current value. */}
                         {/* The empty `ListShell` is only rendered when there is something
-                  to put in it — otherwise a search with no hits drew a bare
+                  to put in it â€” otherwise a search with no hits drew a bare
                   2px-bordered box above the "no match" panel. */}
                         {filteredSections.filter((sec) => sec.group).length > 0 ? (
                           GROUP_ORDER.map((group) => {

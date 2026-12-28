@@ -74,7 +74,7 @@ import {
   type ModuleEntry,
 } from "@/lib/navigation/registry";
 
-import { useDesignSystemId, useFeatureDecisions } from "@/lib/designSystem/useDesignSystem";
+import { useDesignSystemId, useFeatureDecisions, useFeatureVariant } from "@/lib/designSystem/useDesignSystem";
 import { isNavEntryEnabled } from "@/lib/navigation/navGating";
 
 type NavItem = {
@@ -214,6 +214,7 @@ function NavigationTabs({
 
   const designSystemId = useDesignSystemId();
   const featureDecisions = useFeatureDecisions();
+  const sidebarStyle = useFeatureVariant("sidebar-style") ?? "rounded";
   const isScreenNavEnabled = useCallback(
     (tabId: string) => isNavEntryEnabled(tabId, designSystemId, featureDecisions),
     [designSystemId, featureDecisions],
@@ -1090,6 +1091,7 @@ function NavigationTabs({
       <Sidebar
         ref={sidebarRef}
         data-sidebar-root="true"
+        data-sidebar-style={sidebarStyle}
         aria-label="Primary navigation"
         isOpen={isOpen}
         onOpenChange={(val) => persistSidebarState(!val)}
@@ -1099,13 +1101,7 @@ function NavigationTabs({
           {/* Logo & Expand Toggle */}
           <div className={`flex items-center ${isOpen ? "justify-between w-full" : "justify-center w-full"}`}>
             <div className={`flex items-center min-w-0 ${isOpen ? "gap-2.5" : "justify-center"}`}>
-              <img
-                loading="lazy"
-                decoding="async"
-                src={currentIcon}
-                alt="AmazeCC"
-                className="h-7 w-7 rounded-lg object-contain shadow-xs"
-              />
+              <img loading="lazy" decoding="async" src={currentIcon} alt="AmazeCC" className="h-7 w-7 object-contain" />
               {isOpen && (
                 <h2 className="truncate text-sm font-semibold tracking-tight text-sidebar-foreground">AmazeCC</h2>
               )}

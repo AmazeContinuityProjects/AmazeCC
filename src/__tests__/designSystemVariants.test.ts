@@ -9,33 +9,38 @@ import { resolveVariant, listDesignSystems } from "@/lib/designSystem";
  * of throwing on an undefined map entry.
  */
 describe("design system variants", () => {
-  it("lists exactly the classic and neobrutalism design systems", () => {
+  it("lists the registered design systems", () => {
     const systems = listDesignSystems();
-    expect(systems).toHaveLength(2);
-    expect(systems.map((system) => system.id)).toEqual(["classic", "neobrutalism"]);
+    expect(systems.map((system) => system.id)).toEqual(["classic", "neobrutalism", "minimalist"]);
   });
 
   it("resolves destructive badge classes for both design systems", () => {
-    expect(resolveVariant("classic", "badge", "destructive")).toBe("bg-red-500 text-red-50");
-    expect(resolveVariant("neobrutalism", "badge", "destructive")).toBe("bg-coral text-danger-foreground");
+    expect(resolveVariant("classic", "badge", "destructive")).toBe("bg-red-500 text-red-50 rounded-full");
+    expect(resolveVariant("neobrutalism", "badge", "destructive")).toBe(
+      "bg-coral text-danger-foreground rounded-[8px] border-2 border-border-ink shadow-brutal-sm",
+    );
   });
 
   it("resolves destructive button classes for both design systems", () => {
     expect(resolveVariant("classic", "button", "destructive")).toBe(
-      "bg-red-500 text-red-50 hover:bg-red-500/90 focus-visible:ring-red-500/20",
+      "bg-red-500 text-red-50 hover:bg-red-500/90 focus-visible:ring-red-500/20 rounded-xl shadow-sm",
     );
     expect(resolveVariant("neobrutalism", "button", "destructive")).toBe(
-      "bg-coral text-danger-foreground hover:bg-danger-surface focus-visible:ring-coral",
+      "bg-coral text-danger-foreground hover:bg-danger-surface focus-visible:ring-coral rounded-[10px] border-2 border-border-ink shadow-brutal-sm brutal-press",
     );
   });
 
-  it("shares the default badge classes across design systems", () => {
-    expect(resolveVariant("classic", "badge", "default")).toBe("bg-primary text-primary-foreground");
-    expect(resolveVariant("neobrutalism", "badge", "default")).toBe("bg-primary text-primary-foreground");
+  it("resolves default badge classes per design system (UX differs)", () => {
+    expect(resolveVariant("classic", "badge", "default")).toBe("bg-primary text-primary-foreground rounded-full");
+    expect(resolveVariant("neobrutalism", "badge", "default")).toBe(
+      "bg-primary text-primary-foreground rounded-[8px] border-2 border-border-ink shadow-brutal-sm",
+    );
   });
 
   it("resolves the neobrutalism ghost button", () => {
-    expect(resolveVariant("neobrutalism", "button", "ghost")).toBe("hover:bg-accent hover:text-accent-foreground");
+    expect(resolveVariant("neobrutalism", "button", "ghost")).toBe(
+      "hover:bg-surface-hover text-text-primary rounded-[10px]",
+    );
   });
 
   it("returns an empty string for an unknown variant name", () => {

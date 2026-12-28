@@ -1404,7 +1404,7 @@ export default function SimplifiedMobileHome({
                     src={getAssetPath("/logo.png")}
                     alt="AmazeCC"
                     decoding="async"
-                    className="h-10 w-10 sm:h-11 sm:w-11 rounded-2xl object-contain shadow-xs border border-zinc-200/60 dark:border-zinc-800/80 p-0.5 bg-white dark:bg-zinc-900"
+                    className="h-10 w-10 sm:h-11 sm:w-11 object-contain"
                   />
                 )}
               </div>

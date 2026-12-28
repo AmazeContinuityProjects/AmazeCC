@@ -10,6 +10,7 @@ export type SectionId =
   | "profile"
   | "credentials"
   | "preferences"
+  | "design-ux"
   | "home-privacy"
   | "academic"
   | "sync"
@@ -83,6 +84,15 @@ export const SECTIONS: SectionConfig[] = [
     subtitle: "Theme, sounds, number format, timetable look",
     group: "App",
     icon: Palette,
+    iconBg: SECTION_ICON_BG,
+    iconColor: SECTION_ICON_COLOR,
+  },
+  {
+    id: "design-ux",
+    label: "Design & UX",
+    subtitle: "Design system, component variants, and per-feature UI choices",
+    group: "App",
+    icon: Sliders,
     iconBg: SECTION_ICON_BG,
     iconColor: SECTION_ICON_COLOR,
   },
