@@ -277,3 +277,4 @@
 - 2026-12-28 (D70/P2bg): SyncModeEditor DS token pass (zinc/gray/slate neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2bh): SyncCadenceGuide DS token pass (remaining zinc neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2bi): WhatsNewSheet DS token pass (zinc neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
+- 2026-12-28 (D70/P2bj): EventSearchPalette DS token pass (gray/zinc neutrals -> DS semantic tokens; preserved fuchsia accents). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
