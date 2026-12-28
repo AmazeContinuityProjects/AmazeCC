@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 
 import { AnimatePresence, m } from "framer-motion";
+import { useDesignSystemId } from "@/lib/designSystem/useDesignSystem";
 import {
   buildAttendanceDayCardsMap,
   AttendanceDay,
@@ -335,6 +336,7 @@ export default function SimplifiedMobileHome({
   const [weekSlideDir, setWeekSlideDir] = useState<1 | -1>(1);
   const [showTimetableModal, setShowTimetableModal] = useState(false);
   const [showBiometricLog, setShowBiometricLog] = useState(false);
+  const designSystemId = useDesignSystemId();
 
   // Timetable sheet registers itself for system back via BottomSheet.
 
@@ -1410,12 +1412,22 @@ export default function SimplifiedMobileHome({
               </div>
 
               {/* Multiline Greeting & Name Below */}
-              <p className="font-label text-xs font-semibold text-text-muted leading-none mb-1">
+              <p
+                className={
+                  designSystemId === "neobrutalism"
+                    ? "font-hand text-[22px] font-bold text-primary leading-none mb-0.5"
+                    : "font-label text-xs font-semibold text-text-muted leading-none mb-1"
+                }
+              >
                 <TimeBasedGreeting />,
               </p>
               <h1
                 data-private="identity"
-                className="font-display text-xl sm:text-2xl font-bold text-text-heading tracking-tight leading-tight break-words max-w-full"
+                className={
+                  designSystemId === "neobrutalism"
+                    ? "font-title text-[30px] sm:text-[38px] font-extrabold text-text-heading tracking-tight leading-tight break-words max-w-full"
+                    : "font-display text-xl sm:text-2xl font-bold text-text-heading tracking-tight leading-tight break-words max-w-full"
+                }
               >
                 {profileName}
               </h1>
