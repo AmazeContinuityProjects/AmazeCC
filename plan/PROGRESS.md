@@ -110,3 +110,10 @@
 - Preserved all logic, hooks, gating, and feature flags; no structural/behavioral changes.
 - Gates: tsc PASS; vitest 3 files/15 PASS; localhost:3001 HTTP 200.
 - Remaining: full per-section visual parity vs Anas still not complete (many Anas-only features/structures differ); dashboard/nav/other screens parity; P3/P4/P5/P6.
+
+## 2026-12-28 (D70/P2c - Nav inner DS-gated parity)
+
+- Made NavigationTabs inner nav styles DS-gated by sidebar-style: modern (flat) uses rounded-[10px]/border-2/brutal shadow active styles and surface/text token inactive styles; rounded keeps original sidebar-accent/rounded-lg/rounded-xl styles.
+- Applied to inline nav buttons + SidebarItem className override (rounded-[10px] only in modern). Verified on localhost:3001 via browse CLI: modern Home button has rounded-[10px]; rounded Home button keeps rounded-xl and no forced rounded-[10px].
+- Gates: tsc PASS; vitest 3 files/15 PASS.
+- Remaining: full nav content parity (icons/spacing/typography/section labels) still partial; other P2/P3/P4/P5/P6 DoD items remain.

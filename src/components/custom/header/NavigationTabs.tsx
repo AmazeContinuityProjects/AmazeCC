@@ -560,8 +560,11 @@ function NavigationTabs({
     isScreenNavEnabled,
   ]);
 
-  const sidebarActiveStyles = "bg-sidebar-accent border border-sidebar-border text-info font-semibold";
-  const railActiveStyles = "bg-sidebar-accent text-info border border-sidebar-border shadow-sm";
+  const sidebarActiveStylesRounded = "bg-sidebar-accent border border-sidebar-border text-info font-semibold";
+  const sidebarActiveStylesModern =
+    "bg-surface-secondary border-2 border-border-ink text-text-primary font-semibold shadow-brutal-sm";
+  const railActiveStylesRounded = "bg-sidebar-accent text-info border border-sidebar-border shadow-sm";
+  const railActiveStylesModern = "bg-surface-secondary text-text-primary border-2 border-border-ink shadow-brutal-sm";
 
   const handleThemeChange = (selectedTheme: string, e?: React.MouseEvent<HTMLElement>) => {
     if (theme === selectedTheme) return;
@@ -1103,6 +1106,12 @@ function NavigationTabs({
   const sidebarHeaderClass = isModernSidebar
     ? "border-b-2 border-border-ink [@media(max-height:860px)]:pb-3 [@media(max-height:860px)]:pt-3"
     : undefined;
+  const sidebarActiveStyles = isModernSidebar ? sidebarActiveStylesModern : sidebarActiveStylesRounded;
+  const railActiveStyles = isModernSidebar ? railActiveStylesModern : railActiveStylesRounded;
+  const navInactiveStyles = isModernSidebar
+    ? "text-text-muted hover:bg-surface-secondary hover:text-text-primary"
+    : "text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground";
+  const navItemRadius = isModernSidebar ? "rounded-[10px]" : "rounded-lg";
 
   return (
     <>
@@ -1618,7 +1627,7 @@ function NavigationTabs({
                               isActive={item.isActive}
                               aria-current={item.isActive ? "page" : undefined}
                               data-sidebar-nav="true"
-                              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info"
+                              className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info ${isModernSidebar ? "!rounded-[10px]" : ""}`}
                               onClick={item.onSelect}
                               onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
                             />
@@ -1639,7 +1648,7 @@ function NavigationTabs({
                               isActive={item.isActive}
                               aria-current={item.isActive ? "page" : undefined}
                               data-sidebar-nav="true"
-                              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info"
+                              className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info ${isModernSidebar ? "!rounded-[10px]" : ""}`}
                               rightElement={
                                 item.isExpandable ? <ChevronRight className="h-3.5 w-3.5 shrink-0" /> : undefined
                               }
@@ -1672,7 +1681,7 @@ function NavigationTabs({
                             isActive={item.isActive}
                             aria-current={item.isActive ? "page" : undefined}
                             data-sidebar-nav="true"
-                            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info"
+                            className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info ${isModernSidebar ? "!rounded-[10px]" : ""}`}
                             onClick={item.onSelect}
                             onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
                           />
@@ -1701,7 +1710,7 @@ function NavigationTabs({
                             isActive={item.isActive}
                             aria-current={item.isActive ? "page" : undefined}
                             data-sidebar-nav="true"
-                            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info"
+                            className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info ${isModernSidebar ? "!rounded-[10px]" : ""}`}
                             onClick={item.onSelect}
                             onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
                           />
@@ -1730,7 +1739,7 @@ function NavigationTabs({
                             isActive={item.isActive}
                             aria-current={item.isActive ? "page" : undefined}
                             data-sidebar-nav="true"
-                            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info"
+                            className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info ${isModernSidebar ? "!rounded-[10px]" : ""}`}
                             onClick={item.onSelect}
                             onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
                           />
@@ -1913,7 +1922,7 @@ function NavigationTabs({
                             item.onSelect();
                             setActiveRailGroup(null);
                           }}
-                          className={`group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
+                          className={`group relative flex w-full items-center gap-2.5 ${navItemRadius} px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
                             item.isActive
                               ? sidebarActiveStyles
                               : "text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground"
@@ -1963,7 +1972,7 @@ function NavigationTabs({
                               item.onSelect();
                               setActiveRailGroup(null);
                             }}
-                            className={`group relative flex w-full items-center rounded-lg px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
+                            className={`group relative flex w-full items-center ${navItemRadius} px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
                               item.isActive
                                 ? sidebarActiveStyles
                                 : "text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground"
@@ -1996,7 +2005,7 @@ function NavigationTabs({
                           item.onSelect();
                           setActiveRailGroup(null);
                         }}
-                        className={`group relative flex w-full items-center rounded-lg px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
+                        className={`group relative flex w-full items-center ${navItemRadius} px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
                           item.isActive
                             ? sidebarActiveStyles
                             : "text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground"
@@ -2027,7 +2036,7 @@ function NavigationTabs({
                           item.onSelect();
                           setActiveRailGroup(null);
                         }}
-                        className={`group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${item.isActive ? sidebarActiveStyles : "text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground"}`}
+                        className={`group relative flex w-full items-center gap-2.5 ${navItemRadius} px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${item.isActive ? sidebarActiveStyles : navInactiveStyles}`}
                       >
                         <item.icon
                           className={`h-4 w-4 shrink-0 ${item.isActive ? "text-info" : "text-sidebar-foreground/70"}`}
@@ -2048,9 +2057,6 @@ function NavigationTabs({
                     {groups
                       .find((g) => g.id === activeRailGroup)
                       ?.items.map((item) => {
-                        const activeStyles = railActiveStyles;
-                        const inactiveStyles =
-                          "border-transparent text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground hover:translate-x-1";
                         return (
                           <button
                             key={item.id}
@@ -2066,8 +2072,12 @@ function NavigationTabs({
                                 setActiveRailGroup(null);
                               }
                             }}
-                            className={`group relative flex w-full items-center gap-3 rounded-xl border px-3 py-2 text-xs font-medium transition-all duration-200 ${navButtonBase} ${
-                              item.isActive ? activeStyles : inactiveStyles
+                            className={`group relative flex w-full items-center gap-3 ${isModernSidebar ? "rounded-[10px] border-2" : "rounded-xl border"} px-3 py-2 text-xs font-medium transition-all duration-200 ${navButtonBase} ${
+                              item.isActive
+                                ? railActiveStyles
+                                : isModernSidebar
+                                  ? "border-transparent text-text-muted hover:bg-surface-secondary hover:text-text-primary"
+                                  : "border-transparent text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground hover:translate-x-1"
                             }`}
                           >
                             <item.icon
