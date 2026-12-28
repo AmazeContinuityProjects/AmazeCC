@@ -73,7 +73,7 @@ export default function SyncCadenceGuide() {
               resetCadenceOverrides();
               setOverrides({});
             }}
-            className="inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-text-muted hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-text-muted hover:text-text-primary transition-colors cursor-pointer shrink-0"
             title="Re-enable every preset op"
           >
             <RotateCcw className="w-3 h-3" />
@@ -97,22 +97,20 @@ export default function SyncCadenceGuide() {
           return (
             <div
               key={tier.id}
-              className="rounded-2xl border border-border-muted bg-zinc-50/60 dark:bg-zinc-900/40 overflow-hidden"
+              className="rounded-2xl border border-border-muted bg-surface-secondary/40 overflow-hidden"
             >
               <button
                 type="button"
                 onClick={() => setExpanded(open ? null : tier.id)}
                 aria-expanded={open}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 text-left cursor-pointer hover:bg-zinc-100/60 dark:hover:bg-zinc-800/40 transition-colors"
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 text-left cursor-pointer hover:bg-surface-secondary/60 transition-colors"
               >
                 <span className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-indigo-500/10 text-primary border border-indigo-500/15">
                   <Icon className="w-4 h-4" />
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-extrabold text-zinc-900 dark:text-zinc-100 font-outfit">
-                      {tier.label}
-                    </span>
+                    <span className="text-xs font-extrabold text-text-heading font-outfit">{tier.label}</span>
                     <span
                       className={`text-xs font-extrabold uppercase px-1.5 py-0.5 rounded-md border shrink-0 ${CADENCE_CHIP[tier.id]}`}
                     >
@@ -128,7 +126,7 @@ export default function SyncCadenceGuide() {
                       <span className="text-xs font-bold text-amber-600 dark:text-amber-400">{disabledCount} off</span>
                     )}
                   </div>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-500 truncate mt-0.5">{tier.description}</p>
+                  <p className="text-xs text-text-muted truncate mt-0.5">{tier.description}</p>
                 </div>
                 <span className="text-xs font-medium text-text-muted shrink-0 tabular-nums">
                   {due === "never" ? "" : `synced ${due}`}
@@ -143,7 +141,7 @@ export default function SyncCadenceGuide() {
                       <div
                         key={step.op}
                         role="group"
-                        className="flex items-center gap-2 py-1.5 px-2 rounded-lg hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 transition-colors"
+                        className="flex items-center gap-2 py-1.5 px-2 rounded-lg hover:bg-surface-secondary/60 transition-colors"
                       >
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-bold text-text-primary truncate">{getOpLabel(step.op)}</p>
@@ -161,7 +159,7 @@ export default function SyncCadenceGuide() {
                             toggle(tier.id, step.op);
                           }}
                           className={`relative w-9 h-5 rounded-full transition-colors cursor-pointer shrink-0 ${
-                            enabled ? "bg-indigo-500" : "bg-zinc-300 dark:bg-zinc-700"
+                            enabled ? "bg-indigo-500" : "bg-border-muted"
                           }`}
                         >
                           <span
