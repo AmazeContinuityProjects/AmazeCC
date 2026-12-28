@@ -26,8 +26,12 @@ import {
 import type { UnifiedUserIdentity } from "@/types";
 import dynamic from "next/dynamic";
 import { AnimatePresence } from "framer-motion";
+import { useDesignSystemId } from "@/lib/designSystem/useDesignSystem";
+import { getShellExperience } from "@/lib/ui-engine/core/shells";
+import { shouldShowGpa } from "@/lib/settingsVisibility";
 
 import { useDashboardWelcomeState } from "./dashboard/useDashboardWelcomeState";
+import UniCCStatsStrip from "./dashboard/UniCCStatsStrip";
 import { DashboardRoute, useDashboardNavigator } from "./dashboard/DashboardNavigator";
 import { useDashboardDataActions } from "./dashboard/useDashboardDataActions";
 import { useDashboardTransportState } from "./dashboard/useDashboardTransportState";
@@ -86,6 +90,14 @@ function DashboardContent({
   const [moodleData] = useAtom(moodleDataAtom);
   const [registeredEvents, setRegisteredEvents] = useAtom(registeredEventsAtom);
   const [settings, setSettings] = useAtom(settingsAtom);
+  const designSystemId = useDesignSystemId();
+  const shellId = getShellExperience(designSystemId).shellId;
+  const contentFrameSpacingClass =
+    shellId === "classic"
+      ? `${settings.isSidebarCollapsed ? "md:pl-24" : "md:pl-24 lg:pl-80"} pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-0`
+      : shellId === "anas"
+        ? `${settings.isSidebarCollapsed ? "md:pl-[72px]" : "md:pl-[72px] lg:pl-[280px]"} pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-0`
+        : "pb-0";
   const [ODhoursData] = useAtom(odHoursDataAtom);
   const [ODhoursIsOpen, setODhoursIsOpen] = useAtom(odHoursIsOpenAtom);
   const [GradesDisplayIsOpen, setGradesDisplayIsOpen] = useAtom(gradesDisplayIsOpenAtom);
@@ -146,7 +158,10 @@ function DashboardContent({
 
   const [isSubpageOpen, setIsSubpageOpen] = useState(false);
   const [showFeedbackStatus, setShowFeedbackStatus] = useState(false);
-  const [ffcsFeedback, setFfcsFeedback] = useState<any>(null);
+  const [ffcsFeedback, setFfcsFeedback] = useState<{
+    MidSem?: { Curriculum?: unknown; Course?: unknown };
+    EndSem?: { Curriculum?: unknown; Course?: unknown };
+  } | null>(null);
 
   // Stable identities for the callbacks handed to the memoized shell and the
   // lazy feature screens. Inline arrows here were recreated on every render,
@@ -189,6 +204,83 @@ function DashboardContent({
   );
 
   const clearCourseTarget = useCallback(() => setCourseDashboardTarget(null), [setCourseDashboardTarget]);
+
+  const odDays = Array.isArray(ODhoursData)
+    ? (ODhoursData as unknown as Array<{ courses?: unknown; total?: number }>)
+    : [];
+  const totalODHours =
+    odDays.length > 0 && odDays[0]?.courses ? odDays.reduce((sum, day) => sum + (Number(day?.total) || 0), 0) : 0;
+  const normalizedOverallAttendance =
+    settings.attendancePercentageOrString === "percentage"
+      ? unifiedAcademics.overallAttendancePercentage > 0
+        ? `${unifiedAcademics.overallAttendancePercentage}%`
+        : undefined
+      : unifiedAcademics.overallAttendanceFormatted;
+  const attendanceSummary = attendancePercentage as { percentage?: unknown; str?: unknown } | null;
+  const rawAttendanceValue = attendanceSummary?.[settings.attendancePercentageOrString];
+  const attendanceValue =
+    rawAttendanceValue !== undefined && rawAttendanceValue !== null
+      ? `${rawAttendanceValue}${settings.attendancePercentageOrString === "percentage" ? "%" : ""}`
+      : normalizedOverallAttendance || "—";
+  const feedbackValue = ffcsFeedback
+    ? `Mid Sem: ${ffcsFeedback?.MidSem?.Curriculum && ffcsFeedback?.MidSem?.Course ? "Given" : "Not Given"} · End Sem: ${ffcsFeedback?.EndSem?.Curriculum && ffcsFeedback?.EndSem?.Course ? "Given" : "Not Given"}`
+    : undefined;
+  const marksSummary = marksData as {
+    cgpa?: { cgpa?: unknown; creditsEarned?: unknown; nonGradedRequirement?: unknown };
+  } | null;
+  const cgpaValue = marksSummary?.cgpa?.cgpa ?? unifiedAcademics.cgpa;
+  const creditsValue =
+    marksSummary?.cgpa?.creditsEarned ??
+    (unifiedAcademics.grades as { cgpa?: { creditsEarned?: unknown } } | undefined)?.cgpa?.creditsEarned;
+  const totalCredits =
+    creditsValue !== undefined && creditsValue !== null && creditsValue !== ""
+      ? Number(creditsValue) + Number(marksSummary?.cgpa?.nonGradedRequirement || 0)
+      : Number.NaN;
+  const uniCCStatsCards = [
+    {
+      id: "attendance",
+      label: "Attendance",
+      value: attendanceValue,
+      onSelect: () => selectTab("calendar"),
+      ariaLabel: "Open attendance",
+    },
+    {
+      id: "od-hours",
+      label: "OD hours",
+      value: `${totalODHours}/40`,
+      onSelect: () => setODhoursIsOpen(true),
+      ariaLabel: "Open OD hours",
+    },
+    ...(feedbackValue
+      ? [
+          {
+            id: "feedback",
+            label: "Feedback",
+            value: feedbackValue,
+            onSelect: openFeedbackStatus,
+            ariaLabel: "Open feedback status",
+          },
+        ]
+      : []),
+    ...(shouldShowGpa(settings)
+      ? [
+          {
+            id: "cgpa",
+            label: "CGPA",
+            value: settings.CGPAHidden || settings.blurGrades ? "###" : String(cgpaValue ?? "—"),
+            onSelect: () => setGradesDisplayIsOpen(true),
+            ariaLabel: "Open grades",
+          },
+          {
+            id: "credits",
+            label: "Credits Earned",
+            value: Number.isFinite(totalCredits) ? String(totalCredits) : "—",
+            onSelect: () => setGradesDisplayIsOpen(true),
+            ariaLabel: "Open grades",
+          },
+        ]
+      : []),
+  ];
 
   // Grades + feedback dialogs register themselves for system back via
   // BottomSheet; nothing to do here.
@@ -251,7 +343,10 @@ function DashboardContent({
   }
 
   return (
-    <div className="dashboard-shell w-full max-w-md md:max-w-full mx-auto overflow-visible">
+    <div
+      className={`dashboard-shell w-full ${shellId === "unicc" ? "max-w-none" : "max-w-md md:max-w-full"} mx-auto overflow-visible`}
+      data-shell-experience={shellId}
+    >
       <NavigationTabs
         activeTab={activeTab}
         onCollapseScreenChange={onCollapseScreenChange}
@@ -291,8 +386,10 @@ function DashboardContent({
         onOpenCommandPalette={onOpenCommandPalette}
       />
 
+      {shellId === "unicc" ? <UniCCStatsStrip cards={uniCCStatsCards} /> : null}
+
       <div
-        className={`dashboard-content relative bg-background min-h-[100dvh] text-text-primary transition-[padding] duration-300 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-0 ${settings.isSidebarCollapsed ? "md:pl-24" : "md:pl-24 lg:pl-80"} w-full overflow-x-clip`}
+        className={`dashboard-content relative bg-background min-h-[100dvh] text-text-primary transition-[padding] duration-300 ${contentFrameSpacingClass} w-full overflow-x-clip`}
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
         <AnimatePresence>

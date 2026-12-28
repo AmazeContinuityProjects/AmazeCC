@@ -128,7 +128,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           id="amaze-design-system-early"
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var ds=localStorage.getItem("designSystem");if(ds==="classic"||ds==="neobrutalism")document.documentElement.dataset.designSystem=ds;}catch(e){}})();`,
+            __html: `(function(){try{var ds=localStorage.getItem("designSystem");if(ds!=="classic"&&ds!=="neobrutalism"&&ds!=="minimalist"){var raw=localStorage.getItem("uiEngine.config.v1");if(raw){var cfg=JSON.parse(raw);var configured=cfg&&cfg.version===1&&cfg.global&&cfg.global.designSystem;if(configured==="classic"||configured==="neobrutalism"||configured==="minimalist")ds=configured;}}if(ds==="classic"||ds==="neobrutalism"||ds==="minimalist")document.documentElement.dataset.designSystem=ds;}catch(e){}})();`,
           }}
         />
         <Script

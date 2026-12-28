@@ -88,8 +88,8 @@ export const KNOWN_FEATURES: FeatureDef[] = [
   { id: "appearance", label: "Appearance", description: "Appearance settings.", extra: false, defaultEnabled: true },
   {
     id: "design-system",
-    label: "Design system selector",
-    description: "Choose Classic vs Neobrutalism.",
+    label: "App experience selector",
+    description: "Choose the Classic, Anas Neobrutalism, or UniCC Minimalist/Nostalgic shell.",
     extra: false,
     defaultEnabled: true,
   },

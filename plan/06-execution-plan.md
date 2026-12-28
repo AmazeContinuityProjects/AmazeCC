@@ -40,6 +40,18 @@
 - [ ] Tokenize hardcoded colors where needed per DS.
 - [ ] Visual smoke vs reference on localhost:3001.
 
+## D73 — Three complete shell experiences (current active port)
+
+**Goal:** make the existing design-system picker select a complete shell, not just token styling, while keeping target screens/routing/data shared.
+
+- Classic -> preserve the current AmazeCC shell and its route reachability.
+- Neobrutalism -> adapt the current Anas shell: responsive collapsible desktop sidebar, floating mobile navigation, dashboard frame and home/header composition.
+- Minimalist -> port UniCC's horizontal primary tabs, understated dashboard frame/stats treatment and safe mobile navigation behavior; keep every AmazeCC-only destination reachable through the existing Modules/App Library and search rather than silently dropping routes.
+- Use existing global design-system persistence as the choice; no duplicate shell preference key.
+- Preserve `DashboardRoute`, `GatedScreen`, navigation registry/feature gates, shared screen state and lazy feature imports.
+- Fix root early-apply for all 3 IDs/config fallback; add shell registry, responsive renderer, accessible picker, and tests for mapping/gates/reachability.
+- Mother gates: typecheck, shell/registry and nav-gating tests, plus desktop/mobile smoke on localhost:3001. Capture actual active layouts for all 3 experiences before marking shell parity complete.
+
 ## P3 — Primitive & component composition
 
 **Goal:** independent provider/component selection.

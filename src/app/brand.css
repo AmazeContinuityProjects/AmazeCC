@@ -1771,16 +1771,16 @@ html[data-motion="reduced"] .brutal-press {
 }
 
 /* Minimalist guardrails: keep brutalist utility effects from overpowering minimalist surfaces */
-[data-design-system=\"minimalist\"] .shadow-brutal,
-[data-design-system=\"minimalist\"] .shadow-brutal-sm,
-[data-design-system=\"minimalist\"] .shadow-brutal-lg {
+[data-design-system="minimalist"] .shadow-brutal,
+[data-design-system="minimalist"] .shadow-brutal-sm,
+[data-design-system="minimalist"] .shadow-brutal-lg {
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06) !important;
 }
-[data-design-system=\"minimalist\"] .brutal-press:active {
+[data-design-system="minimalist"] .brutal-press:active {
   transform: none !important;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06) !important;
 }
-[data-design-system=\"minimalist\"] .border-2.border-border-ink {
+[data-design-system="minimalist"] .border-2.border-border-ink {
   border-width: 1px !important;
 }
 
@@ -1834,35 +1834,105 @@ html[data-motion="reduced"] .brutal-press {
   border-radius: 0.75rem !important;
 }
 
-/* Sidebar style variants (real switch) */
-[data-sidebar-style=\"modern\"] {
+/* Anas modern shell: keep the sidebar flat and square, with its brand-token
+   divider. Item corners stay controlled by the sidebar radius token. */
+[data-shell-experience="anas"] [data-sidebar-root="true"][data-sidebar-style="modern"] {
   --sidebar-item-radius: 10px;
-}
-[data-sidebar-style=\"modern\"] [data-sidebar-root=\"true\"] {
   --radius: 10px;
+  border: 0;
+  border-right: 2px solid var(--border-ink);
+  border-radius: 0;
+  box-shadow: none;
 }
-[data-sidebar-style=\"modern\"] [data-sidebar-root=\"true\"] [class*=\"rounded-2xl\"],
-[data-sidebar-style=\"modern\"] [data-sidebar-root=\"true\"] [class*=\"rounded-xl\"] {
-  border-radius: 10px !important;
-}
-[data-sidebar-style=\"modern\"] [data-sidebar-root=\"true\"] [class*=\"rounded-full\"] {
-  border-radius: 10px !important;
-}
-[data-sidebar-style=\"rounded\"] [data-sidebar-root=\"true\"] [class*=\"rounded-xl\"] {
-  border-radius: 16px;
-}
-
-/* Stronger sidebar-style distinction: rounded = original/branded, modern = Anas flat */
-[data-sidebar-style="modern"][data-sidebar-root="true"],
-[data-sidebar-root="true"][data-sidebar-style="modern"] {
-  border-radius: 0 !important;
-  box-shadow: none !important;
+[data-shell-experience="anas"]
+  [data-sidebar-root="true"][data-sidebar-style="modern"]
+  :is([class*="rounded-2xl"], [class*="rounded-xl"], [class*="rounded-full"]) {
+  border-radius: var(--sidebar-item-radius) !important;
 }
 
-/* Mobile bottom nav follows sidebar-style: modern = flatter */
-[data-sidebar-style=""modern""] .mobile-bottom-nav-bar {
-  border-radius: 14px !important;
-  border-width: 2px;
-  border-color: var(--border-ink);
+/* Keep the existing mobile pill placement and z-index; only align its surface
+   treatment with the Anas brand edge and press direction. */
+[data-shell-experience="anas"] [data-sidebar-style="modern"] .mobile-bottom-nav-bar {
+  border: 2px solid var(--border-ink);
+  border-radius: 14px;
   box-shadow: var(--shadow-brutal-sm);
+  transition: box-shadow 80ms ease-out;
+}
+[data-shell-experience="anas"] [data-sidebar-style="modern"] .mobile-bottom-nav-bar > button {
+  border-radius: var(--sidebar-item-radius, 10px);
+}
+
+/* UniCC uses one horizontal header instead of the shared sidebar and floating
+   phone pill. Keep both hidden only within its shell. */
+[data-shell-experience="unicc"] [data-sidebar-root],
+[data-shell-experience="unicc"] .mobile-bottom-nav-bar {
+  display: none !important;
+}
+
+[data-shell-experience="unicc"] [data-shell-navigation="horizontal-tabs"] {
+  position: sticky;
+  z-index: 40;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  width: 100%;
+  min-width: 0;
+  min-height: 3.5rem;
+  padding-block-start: env(safe-area-inset-top, 0px);
+  padding-inline: max(0.75rem, env(safe-area-inset-left, 0px)) max(0.75rem, env(safe-area-inset-right, 0px));
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 0.75rem;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  background: var(--surface);
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-muted);
+}
+[data-shell-experience="unicc"] [data-shell-navigation="horizontal-tabs"] :is(a, button, [role="tab"]) {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.625rem 0.875rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--radius, 0.625rem) var(--radius, 0.625rem) 0 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 120ms ease-out,
+    color 120ms ease-out,
+    border-color 120ms ease-out;
+}
+[data-shell-experience="unicc"] [data-shell-navigation="horizontal-tabs"] :is(a, button, [role="tab"]):hover {
+  background: var(--surface-hover);
+  color: var(--text-primary);
+}
+[data-shell-experience="unicc"] [data-shell-navigation="horizontal-tabs"] :is(a, button, [role="tab"]):focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+[data-shell-experience="unicc"]
+  [data-shell-navigation="horizontal-tabs"]
+  :is(a, button, [role="tab"]):is(
+    [aria-current="page"],
+    [aria-selected="true"],
+    [data-state="active"],
+    [data-active="true"]
+  ) {
+  border-bottom-color: var(--primary);
+  background: var(--secondary);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-shell-experience="unicc"] [data-shell-navigation="horizontal-tabs"] :is(a, button, [role="tab"]) {
+    transition: none;
+  }
 }

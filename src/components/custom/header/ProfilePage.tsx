@@ -40,10 +40,10 @@ import {
   resolveScreen,
   getFeatureDef,
   FONT_PRESETS,
-  type DesignSystemId,
   type ScreenId,
   type FontPresetId,
 } from "@/lib/designSystem";
+import { listShellExperiences } from "@/lib/ui-engine/core/shells";
 import {
   useDesignSystemId,
   useFeatureDecisions,
@@ -796,7 +796,12 @@ export default function ProfilePage({
           (theme ?? resolvedTheme) === "system" ? "System" : (resolvedTheme ?? theme) === "dark" ? "Dark" : "Light",
       },
       "design-ux": {
-        value: designSystemId === "classic" ? "Classic" : "Neobrutalism",
+        value:
+          designSystemId === "classic"
+            ? "Classic"
+            : designSystemId === "minimalist"
+              ? "UniCC Minimalist"
+              : "Anas Neobrutalism",
       },
       "home-privacy": { value: privacyCategories(settings).length ? "Private" : "Off" },
       academic: { value: currSemesterID ? formatSemesterName(currSemesterID) : "â€”" },
@@ -826,6 +831,7 @@ export default function ProfilePage({
     profileData?.branch,
     unifiedIdentity.programme,
     apiChoice,
+    designSystemId,
   ]);
 
   const credAccounts =
@@ -2685,22 +2691,59 @@ export default function ProfilePage({
       <div className="space-y-6">
         <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-5">
           <div>
-            <h3 className="text-sm font-extrabold text-text-heading font-outfit">Design system</h3>
-            <p className={TEXT_META}>Choose the global design system. Tokens and component UX follow this selection.</p>
+            <h3 className="text-sm font-extrabold text-text-heading font-outfit">App experience</h3>
+            <p className={TEXT_META}>
+              Choose a complete shell and visual language. Your data and feature screens stay shared.
+            </p>
           </div>
           {enabled ? (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary/60 border border-border-muted">
+            <fieldset aria-describedby="design-system-choice-help" className="min-w-0 space-y-3">
+              <legend className="sr-only">Choose the app experience</legend>
               <div>
-                <p className="text-sm font-bold text-text-primary">Active design system</p>
-                <p className={TEXT_META}>Switch between Classic and Neobrutalism.</p>
+                <p className="text-sm font-bold text-text-primary">Choose your app experience</p>
+                <p id="design-system-choice-help" className={TEXT_META}>
+                  The selected shell and visual language change together, while your app features remain available.
+                </p>
               </div>
-              <SelectField
-                value={designSystemId}
-                onChange={(val) => setDesignSystemId(val as DesignSystemId)}
-                options={listDesignSystems().map((ds) => ({ value: ds.id, label: ds.label }))}
-                className="shrink-0"
-              />
-            </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {listShellExperiences().map((experience) => {
+                  const selected = experience.designSystemId === designSystemId;
+                  return (
+                    <label
+                      key={experience.shellId}
+                      className={`flex min-w-0 items-start gap-3 rounded-xl border p-4 transition-colors cursor-pointer ${
+                        selected
+                          ? "border-primary bg-primary/5 shadow-sm"
+                          : "border-border-muted bg-surface hover:bg-surface-secondary"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="app-design-system"
+                        value={experience.designSystemId}
+                        checked={selected}
+                        onChange={() => setDesignSystemId(experience.designSystemId)}
+                        className={`mt-1 h-4 w-4 shrink-0 accent-primary ${FOCUS_RING}`}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-sm font-bold text-text-primary">{experience.label}</span>
+                          {selected ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                              <Check size={13} aria-hidden="true" />
+                              Selected
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className={`mt-1 block text-sm leading-relaxed ${TEXT_META}`}>
+                          {experience.description}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
           ) : null}
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary/60 border border-border-muted">

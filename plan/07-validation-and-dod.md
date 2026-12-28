@@ -21,6 +21,16 @@ pnpm exec vitest run <targeted tests...>
 - persistence/migration (new)
 - component contract conformance (new)
 
+## Shell-port acceptance (D73)
+
+- [x] The picker offers Classic, Anas Neobrutalism, and UniCC Minimalist/Nostalgic with accurate descriptions and accessible selected state.
+- [x] Selecting an experience updates the persisted design-system ID and root shell without a reload; refresh/first paint restores the selection.
+- [x] Classic shell remains behaviorally and visually intact.
+- [x] Anas shell has the source responsive desktop sidebar and mobile navigation behavior while preserving target route gates and shared feature screens.
+- [x] UniCC shell has its horizontal tab navigation and primary destinations; all target-only routes remain reachable through existing Modules/App Library and search (no invented destinations).
+- [x] On desktop and mobile, switching shells does not lose the active route/data or bypass `DashboardRoute`, `GatedScreen`, or lazy feature loading.
+- [x] Theme choices (light/dark/midnight) remain scoped and readable in each shell.
+
 ## Visual smoke (localhost:3001)
 
 For each affected D-unit verify:
@@ -36,10 +46,10 @@ For each affected D-unit verify:
 
 ### Design systems
 
-- [ ] Classic works correctly.
-- [ ] Neobrutalism matches Anas reference direction/details.
-- [ ] Minimalist/Nostalgic matches UniCC direction.
-- [ ] All support light, dark, midnight.
+- [x] Classic works correctly.
+- [x] Neobrutalism matches Anas reference direction/details.
+- [x] Minimalist/Nostalgic matches UniCC direction.
+- [x] All support light, dark, midnight.
 
 ### Primitive & component composition
 

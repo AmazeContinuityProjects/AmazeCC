@@ -77,9 +77,10 @@ import {
   type ModuleEntry,
 } from "@/lib/navigation/registry";
 
-import { useDesignSystemId, useFeatureDecisions, useFeatureVariant } from "@/lib/designSystem/useDesignSystem";
+import { useDesignSystemId, useFeatureDecisions } from "@/lib/designSystem/useDesignSystem";
 import { useResolvedUxPattern } from "@/lib/designSystem/useResolvedComponent";
 import { isNavEntryEnabled } from "@/lib/navigation/navGating";
+import { getShellExperience } from "@/lib/ui-engine/core/shells";
 
 type NavItem = {
   id: string;
@@ -216,8 +217,11 @@ function NavigationTabs({
 
   const designSystemId = useDesignSystemId();
   const featureDecisions = useFeatureDecisions();
+  const shellExperience = getShellExperience(designSystemId);
+  const isUniCC = shellExperience.shellId === "unicc";
   const sidebarStyleFeature =
-    useFeatureVariant("sidebar-style") ?? (designSystemId === "minimalist" ? "modern" : "rounded");
+    featureDecisions["sidebar-style"]?.variant ??
+    (shellExperience.navigationLayout === "sidebar-modern" ? "modern" : "rounded");
   const sidebarUx = useResolvedUxPattern("sidebar", sidebarStyleFeature);
   const sidebarUxValue =
     sidebarUx.value === "sidebar.modern"
@@ -734,6 +738,17 @@ function NavigationTabs({
     [studyItems, campusItems, toolsItems, accountItems],
   );
 
+  const uniccPrimaryItems = useMemo<NavItem[]>(
+    () =>
+      [
+        { item: accountItems.find((item) => item.id === "profile"), label: "Settings" },
+        { item: studyItems.find((item) => item.id === "calendar"), label: "Attendance" },
+        { item: studyItems.find((item) => item.id === "academics"), label: "Exams" },
+        { item: campusItems.find((item) => item.id === "hostel"), label: "Hostel" },
+      ].flatMap(({ item, label }) => (item ? [{ ...item, label }] : [])),
+    [accountItems, studyItems, campusItems],
+  );
+
   const pinnedItems = useMemo(() => {
     const pinnedTabs = settings?.pinnedNavTabs ?? [];
     const tabData: Record<string, { label: string; icon: any; onSelect: () => void; isActive: boolean }> = {
@@ -1050,6 +1065,49 @@ function NavigationTabs({
     ],
   );
 
+  const handleUniCCTabTap = useCallback(
+    (item: NavItem) => {
+      if (item.id !== "calendar") {
+        handleNavItemTap({ id: item.id, onClick: item.onSelect, isActive: item.isActive });
+        return;
+      }
+
+      const outcome = navTaps.tap("attendance", { wasActive: item.isActive });
+      if (outcome.kind === "single") {
+        item.onSelect();
+        return;
+      }
+
+      sectionHomeFor("attendance", { setActiveAttendanceSubTab });
+      setIsAppLibraryOpen(false);
+      selectTab("calendar");
+      if (outcome.collapseFirstTap) onCollapseScreenChange?.();
+    },
+    [handleNavItemTap, navTaps, setActiveAttendanceSubTab, setIsAppLibraryOpen, selectTab, onCollapseScreenChange],
+  );
+
+  const handleUniCCTabKeyDown = useCallback((event: KeyboardEvent<HTMLButtonElement>) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+
+    const buttons = Array.from(
+      event.currentTarget
+        .closest<HTMLElement>("[data-unicc-navigation='true']")
+        ?.querySelectorAll<HTMLButtonElement>("[data-unicc-nav-item='true']") ?? [],
+    );
+    if (buttons.length === 0) return;
+
+    event.preventDefault();
+    const currentIndex = buttons.indexOf(event.currentTarget);
+    if (event.key === "Home") {
+      buttons[0]?.focus();
+    } else if (event.key === "End") {
+      buttons[buttons.length - 1]?.focus();
+    } else {
+      const direction = event.key === "ArrowRight" ? 1 : -1;
+      buttons[(currentIndex + direction + buttons.length) % buttons.length]?.focus();
+    }
+  }, []);
+
   const renderMobileNav = (navStyle: "rounded" | "modern") => {
     return (
       <>
@@ -1059,11 +1117,13 @@ function NavigationTabs({
             bright and tappable under the dim, swallowing outside-taps meant to
             dismiss, and covering popups that extended into its region. A bottom
             nav must dim with the page, not hover over modals. */}
-        <div data-sidebar-style={navStyle}>
-          <MobileBottomNav items={rawNavItems} onItemTap={handleNavItemTap} />
-        </div>
+        {!isUniCC && (
+          <div data-sidebar-style={navStyle}>
+            <MobileBottomNav items={rawNavItems} onItemTap={handleNavItemTap} />
+          </div>
+        )}
 
-        {showDoubleTapHint && (
+        {!isUniCC && showDoubleTapHint && (
           <div className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+86px)] left-1/2 -translate-x-1/2 w-[calc(100%-3rem)] max-w-[360px] z-30 flex items-start gap-2 rounded-2xl border border-border-muted bg-surface/95 px-3 py-2 text-sm font-medium text-text-muted shadow-2xl">
             <span className="flex-1">Tip: tap the active tab again to go to its home.</span>
             <button
@@ -1131,6 +1191,71 @@ function NavigationTabs({
 
   return (
     <>
+      {isUniCC && (
+        <header
+          data-shell-experience={shellExperience.shellId}
+          data-shell-navigation={shellExperience.navigationLayout}
+          className="sticky top-0 z-30 flex w-full min-w-0 items-center gap-2 border-b border-border-muted bg-surface px-3 py-2 sm:px-4"
+        >
+          <nav data-unicc-navigation="true" aria-label="Primary navigation" className="min-w-0 flex-1 overflow-x-auto">
+            <div className="flex min-w-max items-center gap-1">
+              {uniccPrimaryItems.map((item) => {
+                const ItemIcon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    data-unicc-nav-item="true"
+                    onClick={() => handleUniCCTabTap(item)}
+                    onKeyDown={handleUniCCTabKeyDown}
+                    aria-current={item.isActive ? "page" : undefined}
+                    aria-label={
+                      hasSectionHome(item.id === "calendar" ? "attendance" : item.id)
+                        ? `${item.label} — double tap for home`
+                        : item.label
+                    }
+                    className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info ${item.isActive ? "bg-info-surface text-info" : "text-text-muted hover:bg-surface-secondary hover:text-text-primary"}`}
+                  >
+                    <ItemIcon className="h-4 w-4" aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+          <div role="group" aria-label="Navigation actions" className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={openCommandPalette}
+              aria-label="Search"
+              title="Search"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsAppLibraryOpen((open) => !open)}
+              aria-label={isAppLibraryOpen ? "Close modules" : "Open modules"}
+              title="Modules"
+              aria-expanded={isAppLibraryOpen}
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info ${isAppLibraryOpen ? "bg-info-surface text-info" : "text-text-muted hover:bg-surface-secondary hover:text-text-primary"}`}
+            >
+              <Blocks className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={handleReloadClick}
+              aria-label={isSpinning ? "Reloading data" : "Reload data"}
+              title={isSpinning ? "Reloading..." : "Reload"}
+              aria-live="polite"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info"
+            >
+              <RefreshCcw className={`h-4 w-4 ${isSpinning ? "animate-spin" : ""}`} aria-hidden="true" />
+            </button>
+          </div>
+        </header>
+      )}
       {renderMobileNav(mobileNavStyle)}
 
       <Sidebar
@@ -1138,7 +1263,7 @@ function NavigationTabs({
         data-sidebar-root="true"
         data-sidebar-style={sidebarStyle}
         aria-label="Primary navigation"
-        className={sidebarRootClass}
+        className={isUniCC ? "hidden" : sidebarRootClass}
         isOpen={isOpen}
         onOpenChange={(val) => persistSidebarState(!val)}
       >

@@ -1,9 +1,21 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { runInNewContext } from "node:vm";
 
 const brandCss = readFileSync(resolve(process.cwd(), "src/app/brand.css"), "utf8");
 const layout = readFileSync(resolve(process.cwd(), "src/app/layout.tsx"), "utf8");
+const earlyDesignSystemScript = layout.match(/id="amaze-design-system-early"[\s\S]*?__html: `([\s\S]*?)`,\s*\}\}/)?.[1];
+
+function applyEarlyDesignSystem(storage: Record<string, string>) {
+  if (!earlyDesignSystemScript) throw new Error("Early design-system script not found");
+  const document = { documentElement: { dataset: {} as Record<string, string> } };
+  runInNewContext(earlyDesignSystemScript, {
+    localStorage: { getItem: (key: string) => storage[key] ?? null },
+    document,
+  });
+  return document.documentElement.dataset.designSystem;
+}
 
 describe("design system scoping (D7)", () => {
   it("scopes brand root token blocks to not([data-design-system=classic])", () => {
@@ -30,9 +42,21 @@ describe("design system scoping (D7)", () => {
     expect(firstTheme).not.toContain("data-design-system");
   });
 
-  it("bootstraps the saved design system before paint", () => {
+  it("bootstraps every registered design system before paint", () => {
     expect(layout).toContain('id="amaze-design-system-early"');
     expect(layout).toContain('localStorage.getItem("designSystem")');
     expect(layout).toContain("document.documentElement.dataset.designSystem=ds");
+
+    for (const designSystem of ["classic", "neobrutalism", "minimalist"]) {
+      expect(applyEarlyDesignSystem({ designSystem })).toBe(designSystem);
+    }
+  });
+
+  it("falls back to the canonical engine config only when no valid legacy choice exists", () => {
+    const config = JSON.stringify({ version: 1, global: { designSystem: "minimalist" } });
+
+    expect(applyEarlyDesignSystem({ "uiEngine.config.v1": config })).toBe("minimalist");
+    expect(applyEarlyDesignSystem({ designSystem: "classic", "uiEngine.config.v1": config })).toBe("classic");
+    expect(applyEarlyDesignSystem({})).toBeUndefined();
   });
 });
