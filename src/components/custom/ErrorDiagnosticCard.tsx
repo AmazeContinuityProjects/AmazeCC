@@ -114,11 +114,11 @@ export default function ErrorDiagnosticCard(props: ErrorDiagnosticCardProps) {
         {/* Modal for reporting crash directly */}
         {isBugModalOpen && (
           <div className="fixed inset-0 z-[999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-            <div className="w-full max-w-md rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-6 shadow-2xl animate-in fade-in duration-200">
+            <div className="w-full max-w-md rounded-2xl bg-surface border border-border-muted p-6 shadow-2xl animate-in fade-in duration-200">
               {isSent ? (
                 <div className="text-center py-4 space-y-3">
                   <CheckCircle2 className="w-12 h-12 text-emerald-500 mx-auto" />
-                  <h3 className="font-bold text-base text-zinc-900 dark:text-zinc-100">Bug Report Sent!</h3>
+                  <h3 className="font-bold text-base text-text-heading">Bug Report Sent!</h3>
                   <p className={TEXT_CAPTION}>
                     Our team received your crash details and diagnostic logs. We will look into it immediately.
                   </p>
@@ -142,7 +142,7 @@ export default function ErrorDiagnosticCard(props: ErrorDiagnosticCardProps) {
                     <button
                       type="button"
                       onClick={() => setIsBugModalOpen(false)}
-                      className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 text-xs font-bold p-1 cursor-pointer"
+                      className="text-text-muted hover:text-text-primary text-xs font-bold p-1 cursor-pointer"
                     >
                       ✕
                     </button>
@@ -157,20 +157,20 @@ export default function ErrorDiagnosticCard(props: ErrorDiagnosticCardProps) {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-1">
+                    <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1">
                       What were you doing when this happened? (optional)
                     </label>
                     <textarea
                       value={userComment}
                       onChange={(e) => setUserComment(e.target.value)}
                       placeholder="e.g., opened attendance, switched semester..."
-                      className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-rose-500"
+                      className="w-full rounded-xl border border-border-muted bg-surface-secondary/50 p-2.5 text-xs text-text-primary focus:outline-none focus:ring-1 focus:ring-rose-500"
                       rows={3}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-1">
+                    <label className="block text-xs font-semibold text-text-muted uppercase tracking-wider mb-1">
                       Your Email (for developer updates)
                     </label>
                     <input
@@ -178,7 +178,7 @@ export default function ErrorDiagnosticCard(props: ErrorDiagnosticCardProps) {
                       value={contactEmail}
                       onChange={(e) => setContactEmail(e.target.value)}
                       placeholder="personal@gmail.com"
-                      className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 p-2.5 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-rose-500"
+                      className="w-full rounded-xl border border-border-muted bg-surface-secondary/50 p-2.5 text-xs text-text-primary focus:outline-none focus:ring-1 focus:ring-rose-500"
                     />
                   </div>
 
