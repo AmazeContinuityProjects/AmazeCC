@@ -103,3 +103,10 @@
 - Rationale: DS-composable (tokens are per-DS in brand.css; minimalist brutal-shadow guardrail already present) and matches Anas neobrutalism visual direction for the header.
 - Gates: pnpm exec tsc --noEmit PASS; vitest navHidingContract+uiEngineResolver+uiEngineRegistry PASS (3 files/15 tests); curl https://localhost:3001 => 200.
 - Remaining (honest): full SimplifiedMobileHome per-section parity (now/next, timetable blocks, cards, exam/week panels) still needs DS-gated pass; other screens/dashboard subpages/nav inner layout parity pending; P3/P4/P5/P6 DoD items remain.
+
+## 2026-12-28 (D70/P2b - SimplifiedMobileHome tokenized DS parity pass)
+
+- Applied conservative tokenization pass on SimplifiedMobileHome: replaced common hardcoded zinc/indigo text/bg/border pairs with DS semantic tokens (text-text-heading/primary/muted, bg-surface/surface-secondary, border-border-muted, hover:bg-surface-secondary, primary accent mappings) across header/timetable/cards sections.
+- Preserved all logic, hooks, gating, and feature flags; no structural/behavioral changes.
+- Gates: tsc PASS; vitest 3 files/15 PASS; localhost:3001 HTTP 200.
+- Remaining: full per-section visual parity vs Anas still not complete (many Anas-only features/structures differ); dashboard/nav/other screens parity; P3/P4/P5/P6.

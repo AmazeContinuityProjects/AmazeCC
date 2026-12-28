@@ -1520,7 +1520,7 @@ export default function SimplifiedMobileHome({
             of its own. */}
                 <div className="flex flex-wrap items-end justify-between gap-2 px-1">
                   <div className="min-w-0">
-                    <h2 className="truncate text-lg font-black uppercase leading-none tracking-tight text-zinc-900 dark:text-white font-outfit sm:text-xl">
+                    <h2 className="truncate text-lg font-black uppercase leading-none tracking-tight text-text-heading font-outfit sm:text-xl">
                       {calendarWeekHeader}
                     </h2>
                   </div>
@@ -1580,7 +1580,7 @@ export default function SimplifiedMobileHome({
                             if (weekOffset !== 0) goToWeek(0, 0 < weekOffset ? 1 : -1);
                             setSelectedDay(todayDayCode);
                           }}
-                          className="relative order-1 inline-flex h-9 cursor-pointer items-center rounded-xl bg-indigo-600 px-3 text-xs font-bold uppercase tracking-wider text-white shadow-sm transition-transform active:scale-95 after:absolute after:-inset-1 after:content-['']"
+                          className="relative order-1 inline-flex h-9 cursor-pointer items-center rounded-xl bg-primary px-3 text-xs font-bold uppercase tracking-wider text-primary-foreground shadow-sm transition-transform active:scale-95 after:absolute after:-inset-1 after:content-['']"
                           title="Back to today"
                         >
                           Today
@@ -1649,13 +1649,13 @@ export default function SimplifiedMobileHome({
                               "relative flex h-[64px] w-full min-w-0 max-w-[56px] cursor-pointer flex-col items-center justify-center gap-1 justify-self-center rounded-xl border px-0.5 md:h-[72px] md:max-w-none",
                               "transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-out motion-reduce:transition-none",
                               isSelected
-                                ? "border-indigo-600 bg-indigo-600 text-white shadow-sm dark:border-indigo-500 dark:bg-indigo-500"
+                                ? "border-primary bg-primary text-primary-foreground shadow-sm"
                                 : examDay
                                   ? "border-red-500/50 bg-red-500/10 text-red-600 hover:-translate-y-0.5 dark:text-red-400"
                                   : holiday
                                     ? "border-dashed border-red-500/30 bg-red-500/5 text-red-600 hover:border-red-500/50 dark:text-red-400"
                                     : off
-                                      ? "border-dashed border-zinc-300 bg-transparent text-zinc-400 hover:border-zinc-400 dark:border-zinc-700 dark:text-zinc-500"
+                                      ? "border-dashed border-zinc-300 bg-transparent text-zinc-400 hover:border-border-ink/40 dark:text-zinc-500"
                                       : "border-zinc-200 bg-white text-zinc-900 hover:-translate-y-0.5 hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white",
                             )}
                           >
@@ -1697,7 +1697,7 @@ export default function SimplifiedMobileHome({
                 {/* Selected Day Sub-Header */}
                 <div className="flex items-center justify-between px-1 pt-1">
                   <div>
-                    <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">
+                    <h3 className="text-sm font-extrabold text-text-heading font-outfit">
                       {getSelectedDayFormattedDate()}
                     </h3>
                     <p className={`${TEXT_CAPTION} font-medium`}>
@@ -1725,7 +1725,7 @@ export default function SimplifiedMobileHome({
                       onClick={() => {
                         setActiveTab("calendar");
                       }}
-                      className="sm:hidden text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/30 px-2.5 py-1 rounded-xl"
+                      className="sm:hidden text-xs font-bold text-primary bg-indigo-50/70 dark:bg-indigo-950/30 px-2.5 py-1 rounded-xl"
                     >
                       Calendar
                     </button>
@@ -1736,10 +1736,10 @@ export default function SimplifiedMobileHome({
                 {selectedDayMeta?.orderInfo && !isExamDay && !isHolidayOrOff && (
                   <div className="p-3 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-900/40 text-xs font-bold text-indigo-700 dark:text-indigo-300 flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-indigo-500 shrink-0" />
+                      <Sparkles className="w-4 h-4 text-primary shrink-0" />
                       <span>{selectedDayMeta.orderInfo} (Applied)</span>
                     </div>
-                    <span className="text-xs uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
+                    <span className="text-xs uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-md bg-indigo-500/15 text-primary">
                       Calendar Auto
                     </span>
                   </div>
@@ -1828,7 +1828,7 @@ export default function SimplifiedMobileHome({
                           onClick={() => {
                             setActiveTab("calendar");
                           }}
-                          className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/30 px-4 py-2 rounded-xl active:scale-95 transition-all cursor-pointer"
+                          className="inline-flex items-center gap-1.5 text-xs font-bold text-primary bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/30 px-4 py-2 rounded-xl active:scale-95 transition-all cursor-pointer"
                         >
                           <CalendarIcon className="w-3.5 h-3.5" /> View Academic Calendar
                         </button>
@@ -1837,14 +1837,12 @@ export default function SimplifiedMobileHome({
                   />
                 ) : dayRows.length === 0 ? (
                   /* ── VIEWPORT STATE 3: FREE DAY (NO CLASSES SCHEDULED) ── */
-                  <div className="p-8 rounded-[28px] card-surface border border-zinc-200/60 dark:border-zinc-800/80 text-center space-y-3 shadow-2xs">
+                  <div className="p-8 rounded-[28px] card-surface border border-border-muted text-center space-y-3 shadow-2xs">
                     <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/30 flex items-center justify-center mx-auto text-indigo-500">
                       <Coffee className="w-6 h-6" />
                     </div>
                     <div>
-                      <h3 className="font-black text-sm text-zinc-900 dark:text-white font-outfit">
-                        No classes on {selectedDay}!
-                      </h3>
+                      <h3 className="font-black text-sm text-text-heading font-outfit">No classes on {selectedDay}!</h3>
                       <p className={`${TEXT_CAPTION} mt-1 max-w-xs mx-auto`}>
                         No lectures or lab sessions are scheduled for this day. Enjoy your free time or check free
                         classrooms.
@@ -1859,7 +1857,7 @@ export default function SimplifiedMobileHome({
                           setActiveTab("tools");
                           setActiveToolsSubTab?.("free-class");
                         }}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/30 px-3.5 py-2 rounded-xl active:scale-95 transition-all cursor-pointer"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-primary bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/30 px-3.5 py-2 rounded-xl active:scale-95 transition-all cursor-pointer"
                       >
                         Free Classrooms <ChevronRight className="w-3.5 h-3.5" />
                       </button>
@@ -1938,13 +1936,13 @@ export default function SimplifiedMobileHome({
                             key={`${cls.courseCode}-${cls.slotName}-${index}`}
                             {...clickable(() => handleCourseClick(cls.courseCode))}
                             className={`relative overflow-hidden rounded-2xl transition-all duration-200 cursor-pointer text-left border ${taskBorderClass} ${
-                              isSelectedCourse ? "lg:ring-2 lg:ring-indigo-500/80 lg:border-indigo-500 shadow-sm" : ""
+                              isSelectedCourse ? "lg:ring-2 lg:ring-primary/80 lg:border-indigo-500 shadow-sm" : ""
                             } ${
                               isLive
-                                ? "bg-white dark:bg-zinc-900 border-indigo-500 dark:border-indigo-500 shadow-md ring-1 ring-indigo-500/20"
+                                ? "bg-surface border-primary shadow-md ring-1 ring-primary/20"
                                 : isCompleted
-                                  ? "bg-zinc-50/70 dark:bg-zinc-900/40 border-zinc-200/50 dark:border-zinc-800 opacity-75 hover:opacity-100"
-                                  : "card-surface border-zinc-200/70 dark:border-zinc-800/80 shadow-xs hover:border-zinc-300 dark:hover:border-zinc-700"
+                                  ? "bg-surface-secondary/60 border-border-muted opacity-75 hover:opacity-100"
+                                  : "card-surface border-border-muted shadow-xs hover:border-border-ink/40"
                             } hover:scale-[1.006] active:scale-[0.99]`}
                           >
                             {/* Live Progress Background Fill Bar */}
@@ -1955,18 +1953,18 @@ export default function SimplifiedMobileHome({
                               <div className={TEXT_BLOCK}>
                                 {/* Line 1: Slot + Title + Status */}
                                 <div className="flex items-center gap-2 min-w-0">
-                                  <span className="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 shrink-0 border border-indigo-100 dark:border-indigo-900/30">
+                                  <span className="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/40 text-primary shrink-0 border border-indigo-100 dark:border-indigo-900/30">
                                     {cls.slotName}
                                   </span>
                                   <h3
-                                    className="font-bold text-sm text-zinc-900 dark:text-white truncate font-outfit leading-tight"
+                                    className="font-bold text-sm text-text-heading truncate font-outfit leading-tight"
                                     title={cls.courseTitle}
                                   >
                                     {cls.courseTitle}
                                   </h3>
                                   {isLive && <LiveClassBadge time={cls.time} />}
                                   {isCompleted && (
-                                    <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500 bg-zinc-100 dark:bg-zinc-800/60 px-1.5 py-0.2 rounded shrink-0">
+                                    <span className="text-xs font-bold text-text-muted bg-surface-secondary px-1.5 py-0.2 rounded shrink-0">
                                       Done
                                     </span>
                                   )}
@@ -1974,18 +1972,18 @@ export default function SimplifiedMobileHome({
 
                                 {/* Line 2: Time • Venue • Bunkable count */}
                                 <div className={`flex items-center gap-2 mt-1.5 ${TEXT_CAPTION} flex-wrap`}>
-                                  <span className="flex items-center gap-1 font-semibold text-zinc-700 dark:text-zinc-300 shrink-0">
-                                    <Clock className="w-3 h-3 text-indigo-500" />
+                                  <span className="flex items-center gap-1 font-semibold text-text-primary shrink-0">
+                                    <Clock className="w-3 h-3 text-primary" />
                                     {cls.time}
                                   </span>
-                                  <span className="text-zinc-300 dark:text-zinc-700">•</span>
-                                  <span className="flex items-center gap-1 shrink-0 font-medium text-zinc-600 dark:text-zinc-400">
+                                  <span className="text-border-muted">•</span>
+                                  <span className="flex items-center gap-1 shrink-0 font-medium text-text-muted">
                                     <MapPin className="w-3 h-3 text-zinc-400" />
                                     {cls.slotVenue || "Room Assigned"}
                                   </span>
                                   {cls.faculty && (
                                     <>
-                                      <span className="text-zinc-300 dark:text-zinc-700">•</span>
+                                      <span className="text-border-muted">•</span>
                                       <button
                                         type="button"
                                         onClick={(e) => {
@@ -1993,7 +1991,7 @@ export default function SimplifiedMobileHome({
                                           const erp = getFacultyErp(cls);
                                           handleOpenFacultySchedule(erp || cls.faculty);
                                         }}
-                                        className="inline-flex items-center gap-1 font-semibold text-zinc-600 dark:text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer truncate max-w-[140px]"
+                                        className="inline-flex items-center gap-1 font-semibold text-text-muted hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer truncate max-w-[140px]"
                                         title="View faculty timetable schedule"
                                       >
                                         <span className="truncate">{cls.faculty}</span>
@@ -2005,7 +2003,7 @@ export default function SimplifiedMobileHome({
                                       </button>
                                     </>
                                   )}
-                                  <span className="text-zinc-300 dark:text-zinc-700">•</span>
+                                  <span className="text-border-muted">•</span>
                                   <span
                                     className={`font-bold inline-flex items-center gap-1 px-1.5 py-0.2 rounded-md text-xs ${
                                       bunkStatus === "safe"
@@ -2055,7 +2053,7 @@ export default function SimplifiedMobileHome({
                                 >
                                   {currentPct.toFixed(0)}%
                                 </span>
-                                <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500 mt-0.5">
+                                <span className="text-xs font-bold text-text-muted mt-0.5">
                                   {attended}/{total}
                                 </span>
                               </div>
@@ -2073,13 +2071,13 @@ export default function SimplifiedMobileHome({
                           key={`${cls.courseCode}-${cls.slotName}-${index}`}
                           {...clickable(() => handleCourseClick(cls.courseCode))}
                           className={`relative overflow-hidden rounded-[24px] transition-all duration-300 cursor-pointer text-left border ${taskBorderClass} ${
-                            isSelectedCourse ? "lg:ring-2 lg:ring-indigo-500/80 lg:border-indigo-500 shadow-sm" : ""
+                            isSelectedCourse ? "lg:ring-2 lg:ring-primary/80 lg:border-indigo-500 shadow-sm" : ""
                           } ${
                             isLive
-                              ? "bg-white dark:bg-zinc-900 border-indigo-500 dark:border-indigo-500 shadow-md ring-1 ring-indigo-500/20"
+                              ? "bg-surface border-primary shadow-md ring-1 ring-primary/20"
                               : isCompleted
-                                ? "bg-zinc-50/70 dark:bg-zinc-900/40 border-zinc-200/50 dark:border-zinc-800 opacity-75 hover:opacity-100"
-                                : "card-surface border-zinc-200/70 dark:border-zinc-800/80 shadow-xs hover:border-zinc-300 dark:hover:border-zinc-700"
+                                ? "bg-surface-secondary/60 border-border-muted opacity-75 hover:opacity-100"
+                                : "card-surface border-border-muted shadow-xs hover:border-border-ink/40"
                           } hover:scale-[1.008] active:scale-[0.99]`}
                         >
                           {/* Dynamic Progress Fill Bar */}
@@ -2090,20 +2088,20 @@ export default function SimplifiedMobileHome({
                             {/* Top Row: Slot & Status Badges */}
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-xs font-black tracking-wider uppercase px-2.5 py-1 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-900/30">
+                                <span className="text-xs font-black tracking-wider uppercase px-2.5 py-1 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-primary border border-indigo-100 dark:border-indigo-900/30">
                                   {cls.slotName}
                                 </span>
 
                                 {isLive && <LiveClassBadge time={cls.time} detailed />}
 
                                 {isUpcoming && selectedDay === todayDayCode && weekOffset === 0 && (
-                                  <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-lg">
+                                  <span className="text-xs font-bold text-text-muted bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-lg">
                                     {minutesUntilStart <= 60 ? `In ${minutesUntilStart} mins` : `Upcoming`}
                                   </span>
                                 )}
 
                                 {isCompleted && (
-                                  <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500 bg-zinc-100 dark:bg-zinc-800/60 px-2 py-0.5 rounded-lg flex items-center gap-1">
+                                  <span className="text-xs font-bold text-text-muted bg-surface-secondary px-2 py-0.5 rounded-lg flex items-center gap-1">
                                     <CheckCircle2 className="w-3 h-3 text-zinc-400" /> Done
                                   </span>
                                 )}
@@ -2111,7 +2109,7 @@ export default function SimplifiedMobileHome({
 
                               {/* Course Attendance % Badge */}
                               <div className="flex items-center gap-1.5 shrink-0">
-                                <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500">
+                                <span className="text-xs font-bold text-text-muted">
                                   {attended}/{total}
                                 </span>
                                 <span
@@ -2130,10 +2128,10 @@ export default function SimplifiedMobileHome({
 
                             {/* Middle Row: Title & Course Meta */}
                             <div>
-                              <h3 className="font-extrabold text-base text-zinc-900 dark:text-white leading-snug font-outfit">
+                              <h3 className="font-extrabold text-base text-text-heading leading-snug font-outfit">
                                 {cls.courseTitle}
                               </h3>
-                              <p className="text-xs text-zinc-400 dark:text-zinc-500 font-semibold mt-1 flex items-center gap-2 flex-wrap">
+                              <p className="text-xs text-text-muted font-semibold mt-1 flex items-center gap-2 flex-wrap">
                                 <span>{cls.courseCode}</span>
                                 <span>•</span>
                                 <button
@@ -2150,7 +2148,7 @@ export default function SimplifiedMobileHome({
                                     {cls.faculty || "Faculty Assigned"}
                                   </span>
                                   {getFacultyErp(cls) && (
-                                    <span className="text-xs font-mono px-1 py-0.2 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 border border-zinc-200/50 dark:border-zinc-700/50">
+                                    <span className="text-xs font-mono px-1 py-0.2 rounded bg-zinc-100 dark:bg-zinc-800 text-text-muted border border-zinc-200/50 dark:border-zinc-700/50">
                                       #{getFacultyErp(cls)}
                                     </span>
                                   )}
@@ -2163,7 +2161,7 @@ export default function SimplifiedMobileHome({
                               {/* Time & Venue */}
                               <div className="flex items-center gap-3.5 text-xs text-zinc-600 dark:text-zinc-300 font-medium">
                                 <span className="flex items-center gap-1.5 shrink-0 font-bold">
-                                  <Clock className="w-3.5 h-3.5 text-indigo-500" />
+                                  <Clock className="w-3.5 h-3.5 text-primary" />
                                   {cls.time}
                                 </span>
                                 <span className="flex items-center gap-1.5 shrink-0">
@@ -2225,8 +2223,8 @@ export default function SimplifiedMobileHome({
               <div className="pt-2 space-y-2.5">
                 <div className="flex items-center justify-between px-1">
                   <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-indigo-500" />
-                    <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">
+                    <Clock className="w-4 h-4 text-primary" />
+                    <h3 className="text-sm font-extrabold text-text-heading font-outfit">
                       Today&apos;s Tasks &amp; Schedule
                     </h3>
                     <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
@@ -2239,7 +2237,7 @@ export default function SimplifiedMobileHome({
                       setActiveTab("tools");
                       setActiveToolsSubTab?.("tasks");
                     }}
-                    className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                    className="text-xs font-bold text-primary hover:underline cursor-pointer"
                   >
                     View All Tasks
                   </button>
@@ -2264,13 +2262,9 @@ export default function SimplifiedMobileHome({
                           >
                             {(KIND_CONFIG[t.kind] || KIND_CONFIG.homework).label}
                           </span>
-                          {t.courseCode && (
-                            <span className="text-xs font-bold text-zinc-600 dark:text-zinc-400">{t.courseCode}</span>
-                          )}
+                          {t.courseCode && <span className="text-xs font-bold text-text-muted">{t.courseCode}</span>}
                         </div>
-                        <h4 className="text-xs font-bold text-zinc-900 dark:text-white truncate font-outfit">
-                          {t.title}
-                        </h4>
+                        <h4 className="text-xs font-bold text-text-heading truncate font-outfit">{t.title}</h4>
                       </div>
                       <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
                     </div>
@@ -2314,7 +2308,7 @@ export default function SimplifiedMobileHome({
                   setActiveTab("academics");
                   setActiveSubTab("course-dashboard");
                 }}
-                className="w-full bg-white dark:bg-[#080808] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-5 shadow-xs text-left"
+                className="w-full bg-white dark:bg-[#080808] border border-border-muted/80 rounded-2xl p-5 shadow-xs text-left"
               />
             </div>
           </aside>
@@ -2331,13 +2325,13 @@ export default function SimplifiedMobileHome({
             showClose={false}
           >
             <div className="flex flex-col min-h-0">
-              <div className="p-4 sm:p-5 border border-zinc-200/70 dark:border-zinc-800/80 rounded-2xl flex items-center justify-between gap-3 bg-zinc-50/80 dark:bg-zinc-900/70">
+              <div className="p-4 sm:p-5 border border-border-muted rounded-2xl flex items-center justify-between gap-3 bg-zinc-50/80 dark:bg-zinc-900/70">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="p-2 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-900/30 shrink-0">
+                  <div className="p-2 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-primary border border-indigo-100 dark:border-indigo-900/30 shrink-0">
                     <CalendarIcon className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <h2 className="text-base font-black text-zinc-900 dark:text-white font-outfit truncate">
+                    <h2 className="text-base font-black text-text-heading font-outfit truncate">
                       Full Weekly Timetable
                     </h2>
                     <p className={`${TEXT_CAPTION} truncate`}>Slot matrix, timeslots & classroom venues</p>
