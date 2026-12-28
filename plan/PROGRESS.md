@@ -187,3 +187,9 @@
 - Added per-screen sidebar UX pattern override control (engine config screens[screen].ux.sidebar) in Design & UX settings, alongside existing per-screen DS override.
 - Gates: tsc PASS; vitest 3 files/12 PASS.
 - Remaining: broader registry-driven override matrix, per-component UX pattern overrides, P2/P3/P4/P6.
+
+## 2026-12-28 (D69/P3c - Radix tabs/toggle-group runtime adapters registered)
+
+- Registered Radix tabs and toggle-group as real runtime adapters in engine registry (matching existing Radix-backed ui components) and added implementation entries.
+- Gates: tsc PASS; vitest 3 files/12 PASS.
+- Remaining: Base-UI adapter (dependency decision), lazy-loading, broader engine-driven runtime wiring, P2/P4/P5/P6.

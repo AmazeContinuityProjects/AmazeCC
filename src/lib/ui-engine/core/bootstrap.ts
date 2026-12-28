@@ -23,8 +23,12 @@ export function createDefaultUiEngineRegistry() {
     label: "Plain HTML (native adapter)",
     supportedContracts: ["button", "badge"],
   });
-  // Real runtime adapter: dialog is Radix-backed in src/components/ui/dialog.tsx
-  registerProvider(reg, { id: "radix", label: "Radix Primitives (dialog runtime)", supportedContracts: ["dialog"] });
+  // Real runtime adapters: Radix-backed UI primitives
+  registerProvider(reg, {
+    id: "radix",
+    label: "Radix Primitives (runtime)",
+    supportedContracts: ["dialog", "tabs", "toggle-group"],
+  });
   registerProvider(reg, { id: "base-ui", label: "Base UI (adapter pending)", supportedContracts: [] });
 
   for (const ds of ["classic", "neobrutalism", "minimalist"] as const) {
@@ -60,6 +64,18 @@ export function createDefaultUiEngineRegistry() {
     contract: "badge",
     provider: "plain",
     label: "Plain badge (native adapter)",
+  });
+  registerComponentImplementation(reg, {
+    id: "radix.tabs",
+    contract: "tabs",
+    provider: "radix",
+    label: "Radix tabs (runtime)",
+  });
+  registerComponentImplementation(reg, {
+    id: "radix.toggle-group",
+    contract: "toggle-group",
+    provider: "radix",
+    label: "Radix toggle-group (runtime)",
   });
 
   registerUxPattern(reg, { id: "sidebar.rounded", kind: "navigation", label: "Rounded sidebar" });
