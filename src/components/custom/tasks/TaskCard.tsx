@@ -76,7 +76,7 @@ export default function TaskCard({ task, onEdit, onStatusCycle, onDelete, compac
   return (
     <div
       {...clickable(() => onEdit(task))}
-      className={`group relative rounded-2xl card-surface border border-zinc-200/70 dark:border-zinc-800/80 p-3.5 shadow-2xs hover:shadow-xs hover:border-zinc-300 dark:hover:border-zinc-700 transition-all cursor-pointer text-left ${FOCUS_RING}`}
+      className={`group relative rounded-2xl card-surface border border-border-muted p-3.5 shadow-2xs hover:shadow-xs hover:border-border-muted/80 transition-all cursor-pointer text-left ${FOCUS_RING}`}
     >
       <div className="flex items-start justify-between gap-2.5">
         {/* Cycle status checkbox */}
@@ -86,7 +86,7 @@ export default function TaskCard({ task, onEdit, onStatusCycle, onDelete, compac
             e.stopPropagation();
             onStatusCycle?.(task.id);
           }}
-          className={`relative hit-expand mt-0.5 shrink-0 rounded-lg text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer ${FOCUS_RING}`}
+          className={`relative hit-expand mt-0.5 shrink-0 rounded-lg text-text-muted hover:text-primary transition-colors cursor-pointer ${FOCUS_RING}`}
           title={`Status: ${task.status}. Click to advance.`}
         >
           {task.status === "done" ? (
@@ -96,7 +96,7 @@ export default function TaskCard({ task, onEdit, onStatusCycle, onDelete, compac
               <div className="w-2 h-2 rounded-full bg-indigo-500" />
             </div>
           ) : (
-            <Circle className="w-5 h-5 text-zinc-300 dark:text-zinc-600 group-hover:text-zinc-400" />
+            <Circle className="w-5 h-5 text-text-muted/60 group-hover:text-text-muted" />
           )}
         </button>
 
@@ -111,7 +111,7 @@ export default function TaskCard({ task, onEdit, onStatusCycle, onDelete, compac
 
             {/* Course Code chip */}
             {task.courseCode && (
-              <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200/60 dark:border-zinc-700/60">
+              <span className="text-xs font-bold px-1.5 py-0.5 rounded bg-surface-secondary text-text-primary border border-border-muted">
                 {task.courseCode}
                 {task.component !== "both" && (
                   <span className="opacity-70 ml-1 uppercase text-xs">({task.component})</span>
@@ -129,7 +129,7 @@ export default function TaskCard({ task, onEdit, onStatusCycle, onDelete, compac
 
           {/* Title */}
           <h4
-            className={`text-sm font-bold leading-tight font-outfit text-zinc-900 dark:text-white break-words ${
+            className={`text-sm font-bold leading-tight font-outfit text-text-heading break-words ${
               task.status === "done" ? "line-through opacity-60" : ""
             }`}
           >
@@ -178,7 +178,7 @@ export default function TaskCard({ task, onEdit, onStatusCycle, onDelete, compac
               e.stopPropagation();
               onEdit(task);
             }}
-            className="relative hit-expand p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            className="relative hit-expand p-1.5 rounded-lg text-text-muted hover:text-text-primary hover:bg-surface-secondary transition-colors"
             title="Edit task"
           >
             <Edit2 className="w-3.5 h-3.5" />
@@ -192,7 +192,7 @@ export default function TaskCard({ task, onEdit, onStatusCycle, onDelete, compac
                   onDelete(task.id);
                 }
               }}
-              className="relative hit-expand p-1.5 rounded-lg text-zinc-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+              className="relative hit-expand p-1.5 rounded-lg text-text-muted hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
               title="Delete task"
             >
               <Trash2 className="w-3.5 h-3.5" />

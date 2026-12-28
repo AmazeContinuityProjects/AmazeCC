@@ -915,7 +915,7 @@ export default function StudentReportPage() {
                   </span>
                   <span className="mt-0.5 block text-xs text-text-secondary">{description}</span>
                 </span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400 transition-transform group-hover:translate-x-0.5 group-hover:text-indigo-500" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
               </button>
             ))}
           </ListShell>

@@ -259,3 +259,4 @@
 - 2026-12-28 (D71/P5c): Added global badge provider override control (registry-driven, real providers only) in UiEngineRegistryPanel; writes engine.global.providers.badge. tsc PASS; vitest 4 files/17 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2ap): AcknowledgementCards DS token pass (gray neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2aq): FeedbackStatusModal DS token pass (gray neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
+- 2026-12-28 (D70/P2ar): StudentReportPage + TaskCard DS token pass (zinc/gray neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
