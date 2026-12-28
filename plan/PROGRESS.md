@@ -222,3 +222,4 @@
 - 2026-12-28 (D70/P2p): HomeShortcuts DS token pass (zinc/white/gray neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2q): ThemeToggle DS token pass (zinc/white neutrals -> DS semantic tokens; kept semantic accents). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2q): ThemeToggle DS token pass (zinc/white neutrals -> DS semantic tokens; kept semantic accents). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
+- 2026-12-28 (D70/P2r): FeedbackReportPage safe DS token pass (3 neutral chevron tokens). Immersive dark recording overlay zinc palette intentionally left unchanged (needs visual/design confirmation). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
