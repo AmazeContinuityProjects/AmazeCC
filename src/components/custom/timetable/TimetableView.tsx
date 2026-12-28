@@ -169,8 +169,8 @@ export default function TimetableView({
           className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between"
         >
           <div className="min-w-0">
-            {title && <h3 className="font-outfit text-base font-black text-zinc-900 dark:text-zinc-100">{title}</h3>}
-            <p className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+            {title && <h3 className="font-outfit text-base font-black text-text-heading">{title}</h3>}
+            <p className="text-sm font-medium text-text-muted">
               {mode === "auto"
                 ? isMobile
                   ? "Auto · showing the vertical view on this phone"
@@ -201,7 +201,7 @@ export default function TimetableView({
       {view === null ? (
         // Both inputs to the auto decision land after mount, so hold a stable
         // box rather than painting the wrong grid and flipping.
-        <div className="h-72 animate-pulse rounded-xl bg-zinc-100 dark:bg-zinc-900" aria-hidden="true" />
+        <div className="h-72 animate-pulse rounded-xl bg-surface-secondary" aria-hidden="true" />
       ) : view === "vertical" ? (
         <VerticalTimetableGrid
           courses={adaptedCourses}
