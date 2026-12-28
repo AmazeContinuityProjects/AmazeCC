@@ -137,7 +137,7 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
             <Layers className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-balance text-xl sm:text-2xl font-black text-zinc-900 dark:text-white font-outfit tracking-tight">
+            <h1 className="text-balance text-xl sm:text-2xl font-black text-text-heading font-outfit tracking-tight">
               Tools & Utilities
             </h1>
             <p className={`${TEXT_CAPTION} font-medium`}>
@@ -154,7 +154,7 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search tools..."
-            className="w-full pl-9 pr-4 py-2 rounded-2xl bg-surface dark:bg-surface-secondary border border-zinc-200/80 dark:border-zinc-800 text-xs sm:text-sm font-bold text-zinc-900 dark:text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-2xs"
+            className="w-full pl-9 pr-4 py-2 rounded-2xl bg-surface dark:bg-surface-secondary border border-border-muted text-xs sm:text-sm font-bold text-text-heading placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-primary shadow-2xs"
           />
         </div>
       </div>
@@ -170,7 +170,7 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
               className={`px-3 py-1.5 rounded-xl text-xs font-black whitespace-nowrap transition-all cursor-pointer ${
                 isActive
                   ? "bg-indigo-600 text-white shadow-xs"
-                  : "bg-white/80 dark:bg-zinc-900/80 border border-zinc-200/80 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white"
+                  : "bg-surface/90 border border-border-muted text-text-muted hover:text-text-heading"
               }`}
             >
               {cat.label}
@@ -188,20 +188,20 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
             <button
               key={tool.id}
               onClick={() => (tool.id === "ffcs" ? navigateToFFCSPlanner() : setActiveToolsSubTab(tool.id))}
-              className="flex items-center justify-between p-3.5 sm:p-4 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 card-surface shadow-2xs hover:bg-surface-secondary dark:hover:bg-surface-secondary/60 transition-colors duration-150 cursor-pointer text-left"
+              className="flex items-center justify-between p-3.5 sm:p-4 rounded-2xl border border-border-muted card-surface shadow-2xs hover:bg-surface-secondary dark:hover:bg-surface-secondary/60 transition-colors duration-150 cursor-pointer text-left"
             >
               <div className={`flex items-center gap-3.5 ${TEXT_BLOCK} pr-2`}>
                 <div className={`${ICON_WELL} ${TONE_ICON_TILE.zinc}`}>
                   <Icon className="w-5 h-5" />
                 </div>
                 <div className={TEXT_BLOCK}>
-                  <h3 className="text-balance text-xs sm:text-sm font-bold text-zinc-900 dark:text-white font-outfit tracking-tight truncate">
+                  <h3 className="text-balance text-xs sm:text-sm font-bold text-text-heading font-outfit tracking-tight truncate">
                     {tool.title}
                   </h3>
                   <p className={`${TEXT_CAPTION} font-medium truncate mt-0.5`}>{tool.subtitle}</p>
                 </div>
               </div>
-              <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+              <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
             </button>
           );
         })}
