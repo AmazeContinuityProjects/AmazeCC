@@ -1404,7 +1404,7 @@ export default function SimplifiedMobileHome({
                     src={getAssetPath("/logo.png")}
                     alt="AmazeCC"
                     decoding="async"
-                    className="h-10 w-10 sm:h-11 sm:w-11 object-contain"
+                    className="h-10 w-10 sm:h-11 sm:w-11 object-contain md:hidden"
                   />
                 )}
               </div>
@@ -1413,7 +1413,10 @@ export default function SimplifiedMobileHome({
               <p className="font-label text-xs font-semibold text-text-muted leading-none mb-1">
                 <TimeBasedGreeting />,
               </p>
-              <h1 className="font-display text-xl sm:text-2xl font-bold text-text-heading tracking-tight leading-tight truncate">
+              <h1
+                data-private="identity"
+                className="font-display text-xl sm:text-2xl font-bold text-text-heading tracking-tight leading-tight break-words max-w-full"
+              >
                 {profileName}
               </h1>
             </div>
