@@ -101,7 +101,7 @@ export default function DesktopCourseDetail({
   const containerClasses =
     className !== undefined
       ? className
-      : "hidden md:block bg-white  dark:bg-zinc-950 border border-gray-200  dark:border-gray-800/80 rounded-2xl p-6 shadow-sm sticky top-4";
+      : "hidden md:block bg-surface border border-border-muted rounded-2xl p-6 shadow-sm sticky top-4";
 
   if (!item) {
     return (

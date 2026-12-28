@@ -604,7 +604,7 @@ function EventSection({
   return (
     <section className="space-y-2.5">
       <SectionHeader icon={icon} title={title} count={shown.length} />
-      {note ? <p className="px-1 -mt-1 text-sm font-medium text-zinc-500 dark:text-zinc-400">{note}</p> : null}
+      {note ? <p className="px-1 -mt-1 text-sm font-medium text-text-muted">{note}</p> : null}
       {shown.length === 0 ? null : (
         <ListShell>
           {shown.map((event, i) => (
