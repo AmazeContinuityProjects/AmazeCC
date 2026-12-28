@@ -66,3 +66,10 @@
 - Added registry-driven Design & UX panel (UiEngineRegistryPanel) showing real providers/implementations/UX patterns from ui-engine registry.
 - Gates: tsc pass; vitest 3 files/17 tests.
 - Still pending: Anas per-surface parity, real Radix/Base UI adapters, mixed-provider proof, full override matrix UI, visual smoke/audit.
+
+## 2026-12-28 (P3/P6 evidence)
+
+- Added mixed-provider same-screen resolver proof test (src/**tests**/uiEngineMixedProvider.test.ts): home resolves button->amazecc and dialog->radix simultaneously.
+- Smoke: curl -k https://localhost:3001 returned HTTP 200 (server running).
+- Gates: vitest 1 file/1 test pass.
+- Remaining: real pluggable runtime adapters, per-surface Anas/minimalist parity, full registry-driven settings matrix, P4 UX pattern modules, full visual matrix audit + council/register formal evidence.
