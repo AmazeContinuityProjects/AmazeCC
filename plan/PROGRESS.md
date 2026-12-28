@@ -239,3 +239,4 @@
 - 2026-12-28 (D70/P2af): LibrariesTab DS token pass (zinc/gray neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2ag): CatalogSearch DS token pass (zinc/gray neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2ah): BiometricLogSubpage DS token pass (neutral dot zinc-400 -> text-text-muted/50). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
+- 2026-12-28 (D70/P2ai): TimetableGrid DS token pass (gray + hardcoded dark bg -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
