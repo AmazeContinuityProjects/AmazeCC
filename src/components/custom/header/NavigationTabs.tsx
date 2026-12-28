@@ -48,6 +48,9 @@ import {
   ScanLine,
   type LucideIcon,
   AlertTriangle,
+  Bug,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 import { AnimatePresence, m } from "framer-motion";
 import {
@@ -277,6 +280,13 @@ function NavigationTabs({
     onOpenCommandPalette?.();
     setActiveRailGroup(null);
   }, [onOpenCommandPalette]);
+
+  const openReportProblem = useCallback(() => {
+    // Best-effort: surface feedback/report entry point; fall back to command palette.
+    window.dispatchEvent(new CustomEvent("feedback:open", { detail: { source: "sidebar" } }));
+    window.dispatchEvent(new CustomEvent("open-report-problem"));
+    openCommandPalette();
+  }, [openCommandPalette]);
 
   useEffect(() => {
     const updateIcon = () => {
@@ -1109,198 +1119,476 @@ function NavigationTabs({
       >
         {/* Sidebar Header */}
         <SidebarHeader className={sidebarHeaderClass}>
-          {/* Logo & Expand Toggle */}
-          <div className={`flex items-center ${isOpen ? "justify-between w-full" : "justify-center w-full"}`}>
-            <div className={`flex items-center min-w-0 ${isOpen ? "gap-2.5" : "justify-center"}`}>
-              <img loading="lazy" decoding="async" src={currentIcon} alt="AmazeCC" className="h-7 w-7 object-contain" />
-              {isOpen && (
-                <h2 className="truncate text-sm font-semibold tracking-tight text-sidebar-foreground">AmazeCC</h2>
-              )}
-            </div>
-            {isOpen && (
-              <div className="flex items-center gap-0.5">
-                <button
-                  onClick={handleSyncClick}
-                  className={`relative hit-expand group rounded-xl px-2.5 py-1.5 transition-all duration-300 hover:scale-105 flex items-center gap-1.5 text-xs font-bold ${navButtonBase} ${
-                    isOffline
-                      ? "bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-400 border border-amber-500/30"
-                      : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                  }`}
-                  title={isOffline ? "You're offline — tap for details" : "Sync Data from VTOP"}
-                  aria-label={isOffline ? "Offline — tap for details" : "Sync Data from VTOP"}
-                  aria-live="polite"
-                >
-                  {isOffline ? (
-                    <WifiOff className="h-3.5 w-3.5 shrink-0" />
-                  ) : (
-                    <RefreshCcw
-                      className={`h-3.5 w-3.5 transition-transform ${isSpinning ? "animate-spin text-indigo-500" : "group-hover:rotate-180 duration-500"}`}
-                    />
-                  )}
-                  <span>{isOffline ? "Offline" : "Sync"}</span>
-                </button>
-                <button
-                  onClick={() => persistSidebarState(!settings.isSidebarCollapsed)}
-                  className={`relative group rounded-xl p-1.5 text-sidebar-foreground/ transition-all duration-300 hover:bg-sidebar-accent hover:text-sidebar-foreground hover:scale-105 ${navButtonBase}`}
-                  title="Collapse sidebar"
-                  aria-label="Collapse sidebar"
-                >
-                  <Menu className="h-4.5 w-4.5 stroke-[1.9] transition-transform group-hover:scale-110" />
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Profile Section, Semester summary, & Search */}
-          <AnimatePresence initial={false}>
-            {isOpen ? (
-              <m.div
-                key="header-expanded"
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.18 }}
-                className="overflow-hidden space-y-3"
-              >
-                {/* Left-aligned clean Semester Summary Card */}
-                <div className="mt-3 rounded-lg border border-sidebar-border bg-sidebar-accent/50 p-2.5 text-sm space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <div className="font-semibold text-sidebar-foreground/75 tracking-wide text-xs uppercase">
-                      Current Semester
-                    </div>
-                    <div role="group" aria-label="Current semester" className="flex max-w-[9rem] shrink-0">
-                      <OptionPicker
-                        value={settings.currSemesterID || DEFAULT_SEMESTER_ID}
-                        onChange={(val) => {
-                          handleReloadRequest(val);
-                        }}
-                        options={config.semesterIDs.map((semId: string) => ({
-                          value: semId,
-                          label: formatSemesterName(semId),
-                        }))}
-                        searchable={false}
-                        className="w-full [&>button:first-child]:h-auto [&>button:first-child]:p-0 [&>button:first-child]:rounded-none [&>button:first-child]:border-none [&>button:first-child]:shadow-none [&>button:first-child]:justify-end [&>button:first-child]:text-info [&>button:first-child]:hover:underline [&>button:first-child_span]:text-xs [&>button:first-child_span]:font-semibold [&>button:first-child_span]:text-info [&>button:first-child_svg]:h-3 [&>button:first-child_svg]:w-3"
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-1">
-                    {shouldDisplayGpa && (
-                      <button
-                        onClick={() => {
-                          setSettings((prev: any) => {
-                            const next = { ...prev, CGPAHidden: !prev.CGPAHidden };
-                            return next;
-                          });
-                        }}
-                        className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/ hover:text-sidebar-foreground"
-                        title="Click to show/hide CGPA"
+          {isModernSidebar ? (
+            <>
+              {/* Modern/Anas flat top (keeps old/rounded accessible via sidebar-style) */}
+              <div className={`flex items-center ${isOpen ? "justify-between w-full" : "justify-center w-full"}`}>
+                <div className={`flex items-center min-w-0 overflow-hidden ${isOpen ? "gap-2.5" : "justify-center"}`}>
+                  <span className="group/logo inline-flex min-w-0 items-center gap-2.5">
+                    <span className="relative inline-flex shrink-0">
+                      <span
+                        role="img"
+                        aria-label="AmazeCC"
+                        className={`logo-mark relative inline-block shrink-0 brand-logo-mark ${isOpen ? "h-8 w-8" : "h-7 w-7"} rounded-[22%] shadow-brutal-sm`}
                       >
-                        <span className="text-sidebar-foreground/">CGPA</span>
-                        <span
-                          data-private
-                          className={`font-semibold text-sidebar-foreground transition-all duration-300 ${settings.CGPAHidden ? "blur-[4.5px] select-none" : ""}`}
-                        >
-                          {marksData?.cgpa?.cgpa || "-"}
+                        <img
+                          alt=""
+                          aria-hidden="true"
+                          decoding="async"
+                          draggable="false"
+                          className="logo-layer logo-tile absolute inset-0 h-full w-full select-none"
+                          src="/brand/anim/tile.png"
+                        />
+                        <img
+                          alt=""
+                          aria-hidden="true"
+                          decoding="async"
+                          draggable="false"
+                          className="logo-layer logo-page-l absolute inset-0 h-full w-full select-none"
+                          src="/brand/anim/page-l.png"
+                        />
+                        <img
+                          alt=""
+                          aria-hidden="true"
+                          decoding="async"
+                          draggable="false"
+                          className="logo-layer logo-page-r absolute inset-0 h-full w-full select-none"
+                          src="/brand/anim/page-r.png"
+                        />
+                        <img
+                          alt=""
+                          aria-hidden="true"
+                          decoding="async"
+                          draggable="false"
+                          className="logo-layer logo-a absolute inset-0 h-full w-full select-none"
+                          src="/brand/anim/a.png"
+                        />
+                        <img
+                          alt=""
+                          aria-hidden="true"
+                          decoding="async"
+                          draggable="false"
+                          className="logo-layer logo-star absolute inset-0 h-full w-full select-none"
+                          src="/brand/anim/star.png"
+                        />
+                      </span>
+                    </span>
+                    {isOpen && (
+                      <span className="min-w-0 leading-none">
+                        <span className="flex items-center font-display font-bold tracking-tight text-base text-cream">
+                          Amaze
+                          <span className="ml-0.5 rounded-[5px] border-2 border-border-ink bg-ochre px-1 text-obsidian">
+                            CC
+                          </span>
                         </span>
-                      </button>
+                      </span>
                     )}
-
+                  </span>
+                </div>
+                {isOpen && (
+                  <div className="flex shrink-0 items-center gap-0.5">
                     <button
-                      onClick={() => {
-                        setSettings((prev: any) => {
-                          const next = {
-                            ...prev,
-                            attendancePercentageOrString:
-                              prev.attendancePercentageOrString === "percentage" ? "str" : "percentage",
-                          };
-                          return next;
-                        });
-                      }}
-                      className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/ hover:text-sidebar-foreground"
-                      title="Click to toggle attendance format"
+                      type="button"
+                      onClick={openReportProblem}
+                      className="relative inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary cursor-pointer"
+                      title="Report a problem (with a screenshot)"
+                      aria-label="Report a problem"
                     >
-                      <span className="text-sidebar-foreground/">Attendance</span>
-                      {(() => {
-                        // Colour alone does not say "below target" to everyone,
-                        // so a warning icon and a spoken label carry it too.
-                        const target = Number(settings?.targetAttendance) || 75;
-                        const below = attendancePercentage?.percentage < target;
-                        return (
+                      <Bug className="h-4.5 w-4.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      onClick={() => persistSidebarState(!settings.isSidebarCollapsed)}
+                      className="relative inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary cursor-pointer"
+                      title="Collapse sidebar"
+                      aria-label="Collapse sidebar"
+                    >
+                      <PanelLeftClose className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <AnimatePresence initial={false}>
+                {isOpen ? (
+                  <m.div
+                    key="header-expanded-modern"
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.18 }}
+                    className="overflow-hidden space-y-3"
+                  >
+                    <div className="mt-3 space-y-2.5">
+                      <div className="flex items-stretch gap-2">
+                        <div role="group" aria-label="Current semester" className="flex min-w-0 flex-1">
+                          <OptionPicker
+                            value={settings.currSemesterID || DEFAULT_SEMESTER_ID}
+                            onChange={(val) => {
+                              handleReloadRequest(val);
+                            }}
+                            options={[...config.semesterIDs]
+                              .reverse()
+                              .map((semId: string) => ({ value: semId, label: formatSemesterName(semId) }))}
+                            searchable={false}
+                            className="w-full [&>button:first-child]:h-10 [&>button:first-child]:w-full [&>button:first-child]:justify-between [&>button:first-child]:px-3 [&>button:first-child]:rounded-[10px] [&>button:first-child]:border-2 [&>button:first-child]:border-border-ink [&>button:first-child]:bg-surface [&>button:first-child]:shadow-brutal-sm [&>button:first-child_span]:text-sm [&>button:first-child_span]:font-semibold"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleSyncClick}
+                          className={`inline-flex min-h-10 w-11 shrink-0 items-center justify-center rounded-[10px] border-2 border-border-ink shadow-brutal-sm brutal-press cursor-pointer ${isOffline ? "bg-highlight text-highlight-foreground" : "bg-surface text-text-primary"}`}
+                          title={
+                            isOffline
+                              ? "You're offline — tap for details"
+                              : isSpinning
+                                ? "Syncing..."
+                                : "Sync data from VTOP"
+                          }
+                          aria-label={
+                            isOffline ? "Offline — tap for details" : isSpinning ? "Syncing" : "Sync data from VTOP"
+                          }
+                          aria-live="polite"
+                        >
+                          <RefreshCcw
+                            className={`h-4.5 w-4.5 ${isSpinning ? "animate-spin" : ""}`}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </div>
+                      <div
+                        className={`grid gap-1.5 ${shouldDisplayGpa ? "grid-cols-2" : "grid-flow-col auto-cols-fr"} ${activeTab === "home" ? "hidden" : ""}`}
+                      >
+                        {shouldDisplayGpa && (
+                          <button
+                            onClick={() => {
+                              setSettings((prev: any) => ({ ...prev, CGPAHidden: !prev.CGPAHidden }));
+                            }}
+                            className="flex min-w-0 flex-col items-start gap-0.5 overflow-hidden rounded-[8px] bg-surface-secondary px-2 py-1.5 text-left cursor-pointer transition-colors hover:bg-surface-hover"
+                            title="Click to show/hide CGPA"
+                          >
+                            <span className="font-label text-xs font-semibold text-text-muted">CGPA</span>
+                            <span
+                              data-private
+                              className={`font-display text-base font-bold leading-none text-text-heading transition-all duration-300 ${settings.CGPAHidden ? "blur-[4.5px] select-none" : ""}`}
+                            >
+                              {marksData?.cgpa?.cgpa || "-"}
+                            </span>
+                          </button>
+                        )}
+                        <button
+                          onClick={() => {
+                            selectTab("predictor");
+                          }}
+                          className="flex min-w-0 flex-col items-start gap-0.5 overflow-hidden rounded-[8px] bg-surface-secondary px-2 py-1.5 text-left cursor-pointer transition-colors hover:bg-surface-hover"
+                          title="Open attendance predictor"
+                        >
+                          <span className="font-label text-xs font-semibold text-text-muted">Attend</span>
+                          {(() => {
+                            const target = Number(settings?.targetAttendance) || 75;
+                            const below = attendancePercentage?.percentage < target;
+                            return (
+                              <span
+                                data-private
+                                className={`inline-flex max-w-full items-baseline gap-1 font-display font-bold leading-none tabular-nums ${String(attendanceValue).length > 6 ? "text-[13px]" : "text-base"} ${below ? "text-danger-foreground" : "text-text-heading"}`}
+                                title={below ? `Below your ${target}% target` : `At or above your ${target}% target`}
+                              >
+                                {attendanceValue}
+                                {below ? (
+                                  <span aria-hidden="true" className="font-label text-xs font-semibold">
+                                    Low
+                                  </span>
+                                ) : null}
+                                <span className="sr-only">
+                                  {below ? `, below your ${target}% target` : ", on track"}
+                                </span>
+                              </span>
+                            );
+                          })()}
+                        </button>
+                        <button
+                          onClick={() => setGradesDisplayIsOpen(true)}
+                          className="flex min-w-0 flex-col items-start gap-0.5 overflow-hidden rounded-[8px] bg-surface-secondary px-2 py-1.5 text-left cursor-pointer transition-colors hover:bg-surface-hover"
+                          title="Click to view credits &amp; grades details"
+                        >
+                          <span className="font-label text-xs font-semibold text-text-muted">Credits</span>
                           <span
                             data-private
-                            className={`inline-flex items-center gap-1 font-semibold ${below ? "text-rose-400" : "text-emerald-400"}`}
-                            title={below ? `Below your ${target}% target` : `At or above your ${target}% target`}
+                            className="font-display text-base font-bold leading-none text-text-heading"
                           >
-                            {below ? <AlertTriangle className="w-3 h-3" aria-hidden="true" /> : null}
-                            {attendanceValue}
-                            <span className="sr-only">{below ? `, below your ${target}% target` : `, on track`}</span>
+                            {credits}
                           </span>
-                        );
-                      })()}
-                    </button>
-
-                    <button
-                      onClick={() => setGradesDisplayIsOpen(true)}
-                      className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/ hover:text-sidebar-foreground"
-                      title="Click to view credits & grades details"
-                    >
-                      <span className="text-sidebar-foreground/">Credits</span>
-                      <span data-private className="font-semibold text-sidebar-foreground">
-                        {credits}
-                      </span>
-                    </button>
-
-                    {isScreenNavEnabled("od") ? (
+                        </button>
+                        {isScreenNavEnabled("od") ? (
+                          <button
+                            onClick={() => {
+                              selectTab("od");
+                            }}
+                            className="flex min-w-0 flex-col items-start gap-0.5 overflow-hidden rounded-[8px] bg-surface-secondary px-2 py-1.5 text-left cursor-pointer transition-colors hover:bg-surface-hover"
+                            title="Click to view OD tracker details"
+                          >
+                            <span className="font-label text-xs font-semibold text-text-muted">OD hrs</span>
+                            <span className="font-display text-base font-bold leading-none text-text-heading">
+                              {totalODHours}
+                              <span className="font-mono text-xs font-semibold text-text-muted">/40</span>
+                            </span>
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+                    <div className={`flex items-stretch gap-2 ${activeTab === "home" ? "hidden" : ""}`}>
                       <button
-                        onClick={() => {
-                          selectTab("od");
-                        }}
-                        className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/ hover:text-sidebar-foreground"
-                        title="Click to view OD tracker details"
+                        data-sidebar-nav="true"
+                        onClick={openCommandPalette}
+                        onKeyDown={(event) => handleNavKeyDown(event, openCommandPalette)}
+                        className="group flex min-w-0 flex-1 min-h-10 cursor-pointer items-center gap-2 rounded-[10px] border border-border-muted bg-secondary/25 px-3 py-1.5 text-left text-sm text-text-muted transition-colors hover:bg-surface-secondary"
+                        aria-label="Open command palette"
                       >
-                        <span className="text-sidebar-foreground/">OD Hours</span>
-                        <span className="font-semibold text-sidebar-foreground">{totalODHours}/40</span>
+                        <Command
+                          className="h-4 w-4 shrink-0 text-sidebar-foreground transition-colors group-hover:text-sidebar-foreground"
+                          aria-hidden="true"
+                        />
+                        <span className="flex-1 truncate transition-colors group-hover:text-sidebar-foreground">
+                          Search
+                        </span>
+                        <kbd className="rounded-[6px] border border-border-muted bg-surface-secondary px-1.5 py-0.5 font-mono text-xs font-semibold text-text-primary">
+                          Ctrl K
+                        </kbd>
                       </button>
-                    ) : null}
-                  </div>
+                    </div>
+                  </m.div>
+                ) : (
+                  <m.div
+                    key="header-collapsed-modern"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="mt-2 flex w-full flex-col items-center gap-0.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => persistSidebarState(isOpen)}
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary cursor-pointer"
+                      title="Expand sidebar"
+                      aria-label="Expand sidebar"
+                    >
+                      <PanelLeftOpen className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSyncClick}
+                      className={`inline-flex h-10 w-10 items-center justify-center rounded-[10px] transition-colors hover:bg-surface-secondary hover:text-text-primary cursor-pointer ${isOffline ? "bg-highlight text-highlight-foreground" : "text-text-muted"}`}
+                      title={isOffline ? "You're offline — tap for details" : "Sync data from VTOP"}
+                      aria-label={isOffline ? "Offline — tap for details" : "Sync data from VTOP"}
+                    >
+                      <RefreshCcw className={`h-4.5 w-4.5 ${isSpinning ? "animate-spin" : ""}`} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={openCommandPalette}
+                      className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary cursor-pointer"
+                      title="Search anything (Ctrl+K)"
+                      aria-label="Search anything"
+                    >
+                      <Search className="h-4.5 w-4.5" aria-hidden="true" />
+                    </button>
+                  </m.div>
+                )}
+              </AnimatePresence>
+            </>
+          ) : (
+            <>
+              {/* Original/rounded top (kept accessible) */}
+              <div className={`flex items-center ${isOpen ? "justify-between w-full" : "justify-center w-full"}`}>
+                <div className={`flex items-center min-w-0 ${isOpen ? "gap-2.5" : "justify-center"}`}>
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    src={currentIcon}
+                    alt="AmazeCC"
+                    className="h-7 w-7 object-contain"
+                  />
+                  {isOpen && (
+                    <h2 className="truncate text-sm font-semibold tracking-tight text-sidebar-foreground">AmazeCC</h2>
+                  )}
                 </div>
+                {isOpen && (
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      onClick={handleSyncClick}
+                      className={`relative hit-expand group rounded-xl px-2.5 py-1.5 transition-all duration-300 hover:scale-105 flex items-center gap-1.5 text-xs font-bold ${navButtonBase} ${
+                        isOffline
+                          ? "bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-400 border border-amber-500/30"
+                          : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                      }`}
+                      title={isOffline ? "You're offline — tap for details" : "Sync Data from VTOP"}
+                      aria-label={isOffline ? "Offline — tap for details" : "Sync Data from VTOP"}
+                      aria-live="polite"
+                    >
+                      {isOffline ? (
+                        <WifiOff className="h-3.5 w-3.5 shrink-0" />
+                      ) : (
+                        <RefreshCcw
+                          className={`h-3.5 w-3.5 transition-transform ${isSpinning ? "animate-spin text-indigo-500" : "group-hover:rotate-180 duration-500"}`}
+                        />
+                      )}
+                      <span>{isOffline ? "Offline" : "Sync"}</span>
+                    </button>
+                    <button
+                      onClick={() => persistSidebarState(!settings.isSidebarCollapsed)}
+                      className={`relative group rounded-xl p-1.5 text-sidebar-foreground/ transition-all duration-300 hover:bg-sidebar-accent hover:text-sidebar-foreground hover:scale-105 ${navButtonBase}`}
+                      title="Collapse sidebar"
+                      aria-label="Collapse sidebar"
+                    >
+                      <Menu className="h-4.5 w-4.5 stroke-[1.9] transition-transform group-hover:scale-110" />
+                    </button>
+                  </div>
+                )}
+              </div>
 
-                {/* Search Bar Input */}
-                <button
-                  data-sidebar-nav="true"
-                  onClick={openCommandPalette}
-                  onKeyDown={(event) => handleNavKeyDown(event, openCommandPalette)}
-                  className={`group flex w-full items-center gap-2 rounded-xl border border-sidebar-border bg-sidebar-accent/50 px-3 py-2 text-left text-sm text-sidebar-foreground/ transition-all duration-300 hover:bg-sidebar-accent hover:border-sidebar-border hover:shadow-sm hover:scale-[1.02] ${navButtonBase}`}
-                  aria-label="Open command palette"
-                >
-                  <Command className="h-4 w-4 shrink-0 text-sidebar-foreground/ transition-colors group-hover:text-sidebar-foreground/" />
-                  <span className="flex-1 truncate transition-colors group-hover:text-sidebar-foreground/">
-                    Search anything...
-                  </span>
-                  <kbd className="rounded-md bg-sidebar-accent border border-sidebar-border px-1.5 py-0.5 text-xs font-bold text-sidebar-foreground/ shadow-sm transition-colors group-hover:bg-sidebar-accent group-hover:text-sidebar-foreground">
-                    ⌘K
-                  </kbd>
-                </button>
-              </m.div>
-            ) : (
-              <m.div
-                key="header-collapsed"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="mt-3.5 flex flex-col items-center gap-3 w-full"
-              >
-                {/* Search Icon Only */}
-                <button
-                  onClick={openCommandPalette}
-                  className={`flex h-8 w-8 items-center justify-center rounded-lg text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground transition-colors ${navButtonBase}`}
-                  title="Search anything... (Ctrl+K)"
-                >
-                  <Command className="h-4 w-4" />
-                </button>
-              </m.div>
-            )}
-          </AnimatePresence>
+              <AnimatePresence initial={false}>
+                {isOpen ? (
+                  <m.div
+                    key="header-expanded"
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.18 }}
+                    className="overflow-hidden space-y-3"
+                  >
+                    <div className="mt-3 rounded-lg border border-sidebar-border bg-sidebar-accent/50 p-2.5 text-sm space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <div className="font-semibold text-sidebar-foreground/75 tracking-wide text-xs uppercase">
+                          Current Semester
+                        </div>
+                        <div role="group" aria-label="Current semester" className="flex max-w-[9rem] shrink-0">
+                          <OptionPicker
+                            value={settings.currSemesterID || DEFAULT_SEMESTER_ID}
+                            onChange={(val) => {
+                              handleReloadRequest(val);
+                            }}
+                            options={config.semesterIDs.map((semId: string) => ({
+                              value: semId,
+                              label: formatSemesterName(semId),
+                            }))}
+                            searchable={false}
+                            className="w-full [&>button:first-child]:h-auto [&>button:first-child]:p-0 [&>button:first-child]:rounded-none [&>button:first-child]:border-none [&>button:first-child]:shadow-none [&>button:first-child]:justify-end [&>button:first-child]:text-info [&>button:first-child]:hover:underline [&>button:first-child_span]:text-xs [&>button:first-child_span]:font-semibold [&>button:first-child_span]:text-info [&>button:first-child_svg]:h-3 [&>button:first-child_svg]:w-3"
+                          />
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        {shouldDisplayGpa && (
+                          <button
+                            onClick={() => {
+                              setSettings((prev: any) => {
+                                const next = { ...prev, CGPAHidden: !prev.CGPAHidden };
+                                return next;
+                              });
+                            }}
+                            className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/ hover:text-sidebar-foreground"
+                            title="Click to show/hide CGPA"
+                          >
+                            <span className="text-sidebar-foreground/">CGPA</span>
+                            <span
+                              data-private
+                              className={`font-semibold text-sidebar-foreground transition-all duration-300 ${settings.CGPAHidden ? "blur-[4.5px] select-none" : ""}`}
+                            >
+                              {marksData?.cgpa?.cgpa || "-"}
+                            </span>
+                          </button>
+                        )}
+                        <button
+                          onClick={() => {
+                            setSettings((prev: any) => {
+                              const next = {
+                                ...prev,
+                                attendancePercentageOrString:
+                                  prev.attendancePercentageOrString === "percentage" ? "str" : "percentage",
+                              };
+                              return next;
+                            });
+                          }}
+                          className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/ hover:text-sidebar-foreground"
+                          title="Click to toggle attendance format"
+                        >
+                          <span className="text-sidebar-foreground/">Attendance</span>
+                          {(() => {
+                            const target = Number(settings?.targetAttendance) || 75;
+                            const below = attendancePercentage?.percentage < target;
+                            return (
+                              <span
+                                data-private
+                                className={`inline-flex items-center gap-1 font-semibold ${below ? "text-rose-400" : "text-emerald-400"}`}
+                                title={below ? `Below your ${target}% target` : `At or above your ${target}% target`}
+                              >
+                                {below ? <AlertTriangle className="w-3 h-3" aria-hidden="true" /> : null}
+                                {attendanceValue}
+                                <span className="sr-only">
+                                  {below ? `, below your ${target}% target` : ", on track"}
+                                </span>
+                              </span>
+                            );
+                          })()}
+                        </button>
+                        <button
+                          onClick={() => setGradesDisplayIsOpen(true)}
+                          className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/ hover:text-sidebar-foreground"
+                          title="Click to view credits & grades details"
+                        >
+                          <span className="text-sidebar-foreground/">Credits</span>
+                          <span data-private className="font-semibold text-sidebar-foreground">
+                            {credits}
+                          </span>
+                        </button>
+                        {isScreenNavEnabled("od") ? (
+                          <button
+                            onClick={() => {
+                              selectTab("od");
+                            }}
+                            className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/ hover:text-sidebar-foreground"
+                            title="Click to view OD tracker details"
+                          >
+                            <span className="text-sidebar-foreground/">OD Hours</span>
+                            <span className="font-semibold text-sidebar-foreground">{totalODHours}/40</span>
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+                    <button
+                      data-sidebar-nav="true"
+                      onClick={openCommandPalette}
+                      onKeyDown={(event) => handleNavKeyDown(event, openCommandPalette)}
+                      className={`group flex w-full items-center gap-2 rounded-xl border border-sidebar-border bg-sidebar-accent/50 px-3 py-2 text-left text-sm text-sidebar-foreground/ transition-all duration-300 hover:bg-sidebar-accent hover:border-sidebar-border hover:shadow-sm hover:scale-[1.02] ${navButtonBase}`}
+                      aria-label="Open command palette"
+                    >
+                      <Command className="h-4 w-4 shrink-0 text-sidebar-foreground/ transition-colors group-hover:text-sidebar-foreground/" />
+                      <span className="flex-1 truncate transition-colors group-hover:text-sidebar-foreground/">
+                        Search anything...
+                      </span>
+                      <kbd className="rounded-md bg-sidebar-accent border border-sidebar-border px-1.5 py-0.5 text-xs font-bold text-sidebar-foreground/ shadow-sm transition-colors group-hover:bg-sidebar-accent group-hover:text-sidebar-foreground">
+                        Ctrl K
+                      </kbd>
+                    </button>
+                  </m.div>
+                ) : (
+                  <m.div
+                    key="header-collapsed"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="mt-3.5 flex flex-col items-center gap-3 w-full"
+                  >
+                    <button
+                      onClick={openCommandPalette}
+                      className={`flex h-8 w-8 items-center justify-center rounded-lg text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground transition-colors ${navButtonBase}`}
+                      title="Search anything... (Ctrl+K)"
+                    >
+                      <Command className="h-4 w-4" />
+                    </button>
+                  </m.div>
+                )}
+              </AnimatePresence>
+            </>
+          )}
         </SidebarHeader>
 
         {/* Navigation Content (Expanded Mode vs Compact Rail) */}

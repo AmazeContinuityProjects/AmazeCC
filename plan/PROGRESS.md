@@ -78,3 +78,9 @@
 
 - tsc PASS. Targeted vitest PASS (8 files/39 + mixed-provider 1/1). Smoke 200 on localhost:3001.
 - Full DoD not satisfied; remaining work requires sustained per-surface DS-gated merges, real provider adapters, full settings matrix, P4 pattern modules, and visual matrix QA/council audits.
+
+## 2026-12-28 (D68/P2 follow-up - sidebar top modern)
+
+- Implemented user-requested modern (flat/Anas) sidebar top section in NavigationTabs: animated AmazeCC mark + wordmark, report-problem button, PanelLeftClose collapse, semester picker + sync, Attend/Credits/OD hrs stat tiles, Search/Ctrl+K bar; wired to existing handlers/state.
+- Kept rounded/original top section fully accessible via sidebar-style variant (original sync/semester/CGPA/Attendance/Credits/OD/search layout preserved).
+- Evidence (localhost:3001 browse CLI): modern shows Report a problem/Collapse/Attend/Credits/OD hrs/Search+Ctrl K buttons; rounded shows original Sync Data from VTOP/Attendance/OD Hours layout and no Report button. sc --noEmit PASS. vitest navHidingContract+uiEngineResolver PASS (2 files/12 tests).
