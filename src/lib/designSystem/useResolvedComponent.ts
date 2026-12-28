@@ -1,8 +1,13 @@
-"use client";
+﻿"use client";
 
 import { useDesignSystemId, useEngineConfig } from "@/lib/designSystem/useDesignSystem";
 import { resolveVariant as resolveDsVariant } from "@/lib/designSystem/registry";
-import { resolveImplementation, resolveProvider, resolveVariant } from "@/lib/ui-engine/core/resolver";
+import {
+  resolveImplementation,
+  resolveProvider,
+  resolveVariant,
+  resolveUxPattern,
+} from "@/lib/ui-engine/core/resolver";
 import { useUiScreenId } from "@/lib/ui-engine/core/screenContext";
 import type { ContractId } from "@/lib/ui-engine/core/contracts";
 
@@ -29,4 +34,10 @@ export function useResolvedComponentMeta(contract: ContractId, componentId?: str
     implementation: resolveImplementation(engine, contract, { screenId, componentId }),
     variant: resolveVariant(engine, contract, { screenId, componentId }),
   };
+}
+
+export function useResolvedUxPattern(slot: string, fallback = "default", componentId?: string) {
+  const engine = useEngineConfig();
+  const screenId = useUiScreenId();
+  return resolveUxPattern(engine, slot, { screenId, componentId, fallback });
 }

@@ -147,3 +147,10 @@
 - Marked Radix dialog as real runtime adapter in ui-engine registry/bootstrap (matches existing src/components/ui/dialog.tsx using @radix-ui/react-dialog); updated registry test/comment.
 - Gates: tsc PASS; vitest uiEngineResolver+uiEngineRegistry+uiEngineMixedProvider PASS (3 files/12 tests).
 - Remaining: Base-UI real runtime adapters still absent (not installed); broader contract coverage/lazy-loading and full P4/P5/P6 remain.
+
+## 2026-12-28 (D71/P4 - UX pattern engine resolution plumbing)
+
+- Added useResolvedUxPattern hook (engine resolver-backed) and wired NavigationTabs sidebar-style to prefer engine UX pattern (sidebar slot) when explicitly set, falling back to existing feature-variant behavior.
+- Keeps backward compat; enables P4 engine-driven UX pattern selection.
+- Gates: tsc PASS; vitest 3 files/12 PASS.
+- Remaining: full UX pattern module registration/selection UI, per-screen pattern overrides in settings, P2/P3/P5/P6 DoD.

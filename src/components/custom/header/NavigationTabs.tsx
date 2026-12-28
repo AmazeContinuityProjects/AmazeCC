@@ -78,6 +78,7 @@ import {
 } from "@/lib/navigation/registry";
 
 import { useDesignSystemId, useFeatureDecisions, useFeatureVariant } from "@/lib/designSystem/useDesignSystem";
+import { useResolvedUxPattern } from "@/lib/designSystem/useResolvedComponent";
 import { isNavEntryEnabled } from "@/lib/navigation/navGating";
 
 type NavItem = {
@@ -215,7 +216,15 @@ function NavigationTabs({
 
   const designSystemId = useDesignSystemId();
   const featureDecisions = useFeatureDecisions();
-  const sidebarStyle = useFeatureVariant("sidebar-style") ?? "rounded";
+  const sidebarStyleFeature = useFeatureVariant("sidebar-style") ?? "rounded";
+  const sidebarUx = useResolvedUxPattern("sidebar", sidebarStyleFeature);
+  const sidebarUxValue =
+    sidebarUx.value === "sidebar.modern"
+      ? "modern"
+      : sidebarUx.value === "sidebar.rounded"
+        ? "rounded"
+        : sidebarUx.value;
+  const sidebarStyle = (sidebarUx.source === "fallback" ? sidebarStyleFeature : sidebarUxValue) as "rounded" | "modern";
   const isScreenNavEnabled = useCallback(
     (tabId: string) => isNavEntryEnabled(tabId, designSystemId, featureDecisions),
     [designSystemId, featureDecisions],
