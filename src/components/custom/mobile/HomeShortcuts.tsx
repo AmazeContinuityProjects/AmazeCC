@@ -46,8 +46,7 @@ const MODULE_TONE: Record<string, string> = {
   social: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
   hostel: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
 };
-const tone = (key: string) =>
-  MODULE_TONE[SHORTCUT_MODULE[key] ?? ""] ?? "bg-zinc-500/10 text-zinc-600 dark:text-zinc-300";
+const tone = (key: string) => MODULE_TONE[SHORTCUT_MODULE[key] ?? ""] ?? "bg-surface-secondary text-text-muted";
 
 /** Short names for the small tiles; the full name stays the accessible name. */
 const SHORT_LABEL: Record<string, string> = {
@@ -151,9 +150,7 @@ export default function HomeShortcuts({
       onClick={() => setEditing((e) => !e)}
       aria-pressed={editing}
       className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition-colors active:scale-95 ${
-        editing
-          ? "bg-indigo-600 text-white shadow-sm"
-          : "bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400"
+        editing ? "bg-indigo-600 text-white shadow-sm" : "bg-surface border border-border-muted text-text-muted"
       }`}
     >
       {editing ? <Check className="h-4 w-4" aria-hidden /> : <Pencil className="h-3.5 w-3.5" aria-hidden />}
@@ -167,7 +164,7 @@ export default function HomeShortcuts({
         {layout === "panel" ? (
           <>
             <div className="mb-2 flex items-center justify-between">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Shortcuts</h3>
+              <h3 className="text-xs font-bold uppercase tracking-wider text-text-muted">Shortcuts</h3>
               <button
                 type="button"
                 onClick={() => {
@@ -175,7 +172,7 @@ export default function HomeShortcuts({
                   setEditing(true);
                   setOpen(true);
                 }}
-                className="min-h-8 cursor-pointer rounded-md px-1 text-xs font-bold uppercase tracking-wider text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+                className="min-h-8 cursor-pointer rounded-md px-1 text-xs font-bold uppercase tracking-wider text-text-muted hover:text-text-heading"
               >
                 Edit pins
               </button>
@@ -186,12 +183,12 @@ export default function HomeShortcuts({
                   <button
                     type="button"
                     onClick={onClick}
-                    className="flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-xl border border-zinc-200 bg-white px-2 py-1.5 text-left transition-transform active:scale-95 dark:border-zinc-800 dark:bg-zinc-900"
+                    className="flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-xl border border-border-muted bg-surface px-2 py-1.5 text-left transition-transform active:scale-95"
                   >
                     <span className={`${TILE_ICON} !h-8 !w-8 ${tone(key)}`}>
                       <Icon className="h-4 w-4" aria-hidden />
                     </span>
-                    <span className="min-w-0 line-clamp-2 text-sm font-semibold leading-tight text-zinc-900 dark:text-white">
+                    <span className="min-w-0 line-clamp-2 text-sm font-semibold leading-tight text-text-heading">
                       {label}
                     </span>
                   </button>
@@ -207,7 +204,7 @@ export default function HomeShortcuts({
                   }}
                   aria-haspopup="dialog"
                   aria-expanded={open}
-                  className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-300 text-xs font-bold uppercase tracking-wider text-zinc-500 hover:border-zinc-400 hover:text-zinc-900 dark:border-zinc-700 dark:text-zinc-400 dark:hover:text-white"
+                  className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border-muted text-xs font-bold uppercase tracking-wider text-text-muted hover:text-text-heading"
                 >
                   <LayoutGrid className="h-4 w-4" aria-hidden />
                   All shortcuts
@@ -224,7 +221,7 @@ export default function HomeShortcuts({
                   type="button"
                   onClick={onClick}
                   aria-label={label}
-                  className="flex h-[52px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-zinc-200 bg-white px-1 shadow-2xs transition-transform active:scale-95 dark:border-zinc-800 dark:bg-zinc-900"
+                  className="flex h-[52px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-border-muted bg-surface px-1 shadow-2xs transition-transform active:scale-95"
                 >
                   <span className={`${TILE_ICON} !h-6 !w-6 ${tone(key)}`}>
                     <Icon className="h-[15px] w-[15px] shrink-0" strokeWidth={2.25} aria-hidden />
@@ -245,7 +242,7 @@ export default function HomeShortcuts({
                 }}
                 aria-haspopup="dialog"
                 aria-expanded={open}
-                className="flex h-[52px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-zinc-200 bg-white px-1 text-zinc-700 shadow-2xs transition-transform active:scale-95 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
+                className="flex h-[52px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-border-muted bg-surface px-1 text-text-primary shadow-2xs transition-transform active:scale-95"
               >
                 <LayoutGrid className="h-[18px] w-[18px] shrink-0" aria-hidden />
                 <span className="text-xs font-bold leading-none">More</span>
@@ -264,19 +261,19 @@ export default function HomeShortcuts({
           subtitle="Find a shortcut or choose your pins."
         >
           <div className="space-y-4 pb-2">
-            <label className="flex min-h-11 items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 text-zinc-500 focus-within:border-zinc-400 focus-within:bg-white dark:border-zinc-800 dark:bg-zinc-950/50 dark:focus-within:bg-zinc-900">
+            <label className="flex min-h-11 items-center gap-2 rounded-xl border border-border-muted bg-surface-secondary px-3 text-text-muted focus-within:bg-surface">
               <Search className="h-4 w-4 shrink-0" aria-hidden />
               <span className="sr-only">Search shortcuts</span>
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search shortcuts"
-                className="min-w-0 w-full bg-transparent text-sm text-zinc-900 outline-none placeholder:text-zinc-500 dark:text-white dark:placeholder:text-zinc-400"
+                className="min-w-0 w-full bg-transparent text-sm text-text-heading outline-none placeholder:text-text-muted"
               />
             </label>
 
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="text-xs text-text-muted">
                 {editing
                   ? "Order is how they show: first 3 on phones, first 6 on wide screens."
                   : "Pins show on Home: three on phones, six on wide screens."}
@@ -287,22 +284,22 @@ export default function HomeShortcuts({
             {editing ? (
               <>
                 <section aria-label="Your pins">
-                  <h3 className="mb-1 text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  <h3 className="mb-1 text-xs font-bold uppercase tracking-wider text-text-muted">
                     Your pins · {pinned.length} of {MAX}
                   </h3>
                   {pinned.length ? (
-                    <ol className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+                    <ol className="overflow-hidden rounded-xl border border-border-muted bg-surface">
                       {pinned.map(({ key, label, Icon }, i) => (
                         <li key={key}>
                           {i === 3 || i === 6 ? (
-                            <p className="border-t border-dashed border-zinc-200 px-3 py-1 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
+                            <p className="border-t border-dashed border-border-muted px-3 py-1 text-xs text-text-muted">
                               {i === 3 ? "Below here: wide screens only" : "Below here: in this list only"}
                             </p>
                           ) : null}
                           <div
-                            className={`flex min-h-12 items-center gap-2 px-2 ${i && i !== 3 && i !== 6 ? "border-t border-zinc-100 dark:border-zinc-800/60" : ""}`}
+                            className={`flex min-h-12 items-center gap-2 px-2 ${i && i !== 3 && i !== 6 ? "border-t border-border-muted/60" : ""}`}
                           >
-                            <span className="w-5 text-center text-xs font-bold text-zinc-500 tabular-nums dark:text-zinc-400">
+                            <span className="w-5 text-center text-xs font-bold text-text-muted tabular-nums">
                               {i + 1}
                             </span>
                             <span className={`${TILE_ICON} !h-8 !w-8 ${tone(key)}`}>
@@ -314,7 +311,7 @@ export default function HomeShortcuts({
                               onClick={() => move(key, -1)}
                               disabled={i === 0}
                               aria-label={`Move ${label} up`}
-                              className="flex h-11 w-9 cursor-pointer items-center justify-center rounded-lg text-zinc-700 hover:bg-zinc-100 disabled:cursor-default disabled:opacity-30 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                              className="flex h-11 w-9 cursor-pointer items-center justify-center rounded-lg text-text-primary hover:bg-surface-secondary disabled:cursor-default disabled:opacity-30"
                             >
                               <ArrowUp className="h-4 w-4" aria-hidden />
                             </button>
@@ -323,7 +320,7 @@ export default function HomeShortcuts({
                               onClick={() => move(key, 1)}
                               disabled={i === pinned.length - 1}
                               aria-label={`Move ${label} down`}
-                              className="flex h-11 w-9 cursor-pointer items-center justify-center rounded-lg text-zinc-700 hover:bg-zinc-100 disabled:cursor-default disabled:opacity-30 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                              className="flex h-11 w-9 cursor-pointer items-center justify-center rounded-lg text-text-primary hover:bg-surface-secondary disabled:cursor-default disabled:opacity-30"
                             >
                               <ArrowDown className="h-4 w-4" aria-hidden />
                             </button>
@@ -340,16 +337,14 @@ export default function HomeShortcuts({
                       ))}
                     </ol>
                   ) : (
-                    <p className="rounded-xl border border-dashed border-zinc-300 px-3 py-3 text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
+                    <p className="rounded-xl border border-dashed border-border-muted px-3 py-3 text-sm text-text-muted">
                       No pins yet. Add some below.
                     </p>
                   )}
                 </section>
 
                 <section aria-label="Add a pin">
-                  <h3 className="mb-1 text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                    Add
-                  </h3>
+                  <h3 className="mb-1 text-xs font-bold uppercase tracking-wider text-text-muted">Add</h3>
                   <ul>
                     {matches
                       .filter((item) => !chosen.includes(item.key))
@@ -360,7 +355,7 @@ export default function HomeShortcuts({
                             onClick={() => toggle(key)}
                             disabled={chosen.length >= MAX}
                             aria-label={`Pin ${label}`}
-                            className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-2 text-left text-sm font-semibold text-zinc-900 hover:bg-zinc-100 disabled:cursor-default disabled:opacity-50 dark:text-white dark:hover:bg-zinc-800"
+                            className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-xl px-2 text-left text-sm font-semibold text-text-heading hover:bg-surface-secondary disabled:cursor-default disabled:opacity-50"
                           >
                             <span className={`${TILE_ICON} !h-8 !w-8 ${tone(key)}`}>
                               <Icon className="h-4 w-4" aria-hidden />
@@ -372,16 +367,14 @@ export default function HomeShortcuts({
                       ))}
                   </ul>
                   {chosen.length >= MAX ? (
-                    <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                      All {MAX} pins used. Unpin one to add another.
-                    </p>
+                    <p className="mt-1 text-xs text-text-muted">All {MAX} pins used. Unpin one to add another.</p>
                   ) : null}
                 </section>
 
                 <button
                   type="button"
                   onClick={reset}
-                  className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-2 text-sm font-semibold text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white"
+                  className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl px-2 text-sm font-semibold text-text-muted hover:text-text-heading"
                 >
                   <RotateCcw className="h-4 w-4" aria-hidden />
                   Reset to default
@@ -396,9 +389,7 @@ export default function HomeShortcuts({
                   if (!items.length) return null;
                   return (
                     <section key={group.label} aria-label={group.label}>
-                      <h3 className="mb-1 text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                        {group.label}
-                      </h3>
+                      <h3 className="mb-1 text-xs font-bold uppercase tracking-wider text-text-muted">{group.label}</h3>
                       <ul>
                         {items.map(({ key, label, Icon, onClick }) => {
                           const on = chosen.includes(key);
@@ -415,7 +406,7 @@ export default function HomeShortcuts({
                                 }}
                                 aria-pressed={editing ? on : undefined}
                                 disabled={editing && !on && chosen.length >= MAX}
-                                className="flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-left text-sm font-semibold text-zinc-900 hover:bg-zinc-100 disabled:opacity-50 dark:text-white dark:hover:bg-zinc-800"
+                                className="flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-left text-sm font-semibold text-text-heading hover:bg-surface-secondary disabled:opacity-50"
                               >
                                 <span className={`${TILE_ICON} !h-8 !w-8 ${tone(key)}`}>
                                   <Icon className="h-4 w-4" aria-hidden />
@@ -438,9 +429,7 @@ export default function HomeShortcuts({
                 })}
               </>
             )}
-            {!matches.length ? (
-              <p className="py-3 text-sm text-zinc-500 dark:text-zinc-400">No shortcuts found.</p>
-            ) : null}
+            {!matches.length ? <p className="py-3 text-sm text-text-muted">No shortcuts found.</p> : null}
           </div>
         </BottomSheet>
       ) : null}
