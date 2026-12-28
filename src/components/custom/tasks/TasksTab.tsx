@@ -66,19 +66,18 @@ interface TasksTabProps {
 // maps; spread those and keep the diverging zinc step as a local override.
 const TONE_TEXT: Record<string, string> = {
   ...CANON_TONE_TEXT,
-  zinc: "text-zinc-400 dark:text-zinc-500",
+  zinc: "text-text-muted",
 };
 
 const TONE_BADGE: Record<string, string> = {
   ...CANON_TONE_BADGE,
-  zinc: "bg-zinc-500/10 text-zinc-500 dark:text-zinc-400 border-zinc-500/20",
+  zinc: "bg-surface-secondary text-text-muted border-border-muted",
 };
 
 const CARD_BASE = `${TILE} min-h-36 sm:min-h-40`;
 
 const SEG_ACTIVE = "bg-indigo-600 text-white shadow-xs";
-const SEG_IDLE =
-  "bg-white/80 dark:bg-zinc-900/80 border border-zinc-200/80 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white";
+const SEG_IDLE = "bg-surface/80 border border-border-muted text-text-muted hover:text-text-heading";
 
 const VIEW_META: Record<TasksViewMode, { label: string; icon: React.ElementType; section: string }> = {
   kanban: { label: "Kanban", icon: Columns, section: "Board" },
@@ -342,7 +341,7 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
       <div className="space-y-3">
         {/* One unwrapped track: labels collapse to icons below `sm`, and every
             icon button keeps an accessible name for the narrow layout. */}
-        <div className="flex items-center gap-1.5 bg-zinc-100/80 dark:bg-zinc-900/60 p-1.5 rounded-2xl border border-zinc-200/50 dark:border-zinc-800 max-w-full overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1.5 bg-surface-secondary/80 p-1.5 rounded-2xl border border-border-muted max-w-full overflow-x-auto no-scrollbar">
           {(Object.keys(VIEW_META) as TasksViewMode[]).map((mode) => {
             const Icon = VIEW_META[mode].icon;
             const isActive = viewMode === mode;
@@ -399,7 +398,7 @@ export default function TasksTab({ initialView = "kanban", initialCourseCode, on
               <Timer className="w-4 h-4 text-indigo-500" />
             )}
             <h2 className={SECTION_TITLE}>{VIEW_META[viewMode].section}</h2>
-            <span className="text-xs font-extrabold uppercase px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 border border-zinc-200/60 dark:border-zinc-700/60">
+            <span className="text-xs font-extrabold uppercase px-2 py-0.5 rounded-md bg-surface-secondary text-text-muted border border-border-muted">
               {filteredTasks.length}
             </span>
           </div>

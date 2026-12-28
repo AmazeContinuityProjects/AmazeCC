@@ -260,3 +260,4 @@
 - 2026-12-28 (D70/P2ap): AcknowledgementCards DS token pass (gray neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2aq): FeedbackStatusModal DS token pass (gray neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2ar): StudentReportPage + TaskCard DS token pass (zinc/gray neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
+- 2026-12-28 (D70/P2as): TasksTab DS token pass (zinc/gray neutrals -> DS semantic tokens; kept semantic key names). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
