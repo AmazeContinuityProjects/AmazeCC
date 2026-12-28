@@ -193,3 +193,4 @@
 - Registered Radix tabs and toggle-group as real runtime adapters in engine registry (matching existing Radix-backed ui components) and added implementation entries.
 - Gates: tsc PASS; vitest 3 files/12 PASS.
 - Remaining: Base-UI adapter (dependency decision), lazy-loading, broader engine-driven runtime wiring, P2/P4/P5/P6.
+- 2026-12-28 (D69/P3d): amazecc provider contract support aligned to include toggle-group (existing component). tsc+vitest PASS.
