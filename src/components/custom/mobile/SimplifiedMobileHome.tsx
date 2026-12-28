@@ -1453,6 +1453,32 @@ export default function SimplifiedMobileHome({
                 <Search className="w-4 h-4" />
               </button>
 
+              {/* Desktop shell search affordance (Anas layout delta) */}
+              <button
+                type="button"
+                onClick={onOpenCommandPalette}
+                className="hidden min-h-10 cursor-pointer items-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface px-3 text-sm text-text-muted shadow-brutal-sm md:inline-flex xl:min-w-[240px]"
+                aria-label="Search"
+                title="Search (Cmd+K)"
+              >
+                <Search className="h-4 w-4 shrink-0" aria-hidden />
+                <span className="flex-1 text-left">Search anything</span>
+                <kbd className="rounded-[6px] border border-border-muted bg-surface-secondary px-1.5 font-mono text-[10px] font-bold text-text-muted">
+                  Ctrl K
+                </kbd>
+              </button>
+              {!isOffline ? (
+                <button
+                  type="button"
+                  onClick={handleSyncClick}
+                  aria-label="Sync"
+                  className="hidden min-h-10 cursor-pointer items-center gap-2 rounded-[10px] border-2 border-border-ink bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-brutal-sm md:inline-flex"
+                >
+                  <RefreshCcw className={`h-4 w-4 ${isSpinning ? "animate-spin" : ""}`} aria-hidden />
+                  Sync
+                </button>
+              ) : null}
+
               {/* Bug Report Top-Right Button */}
               <button
                 onClick={() => {
