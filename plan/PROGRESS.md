@@ -202,3 +202,4 @@
 - Wired NavigationTabs to resolve mobile-nav UX pattern (engine, fallback to sidebar style) and pass to mobile nav wrapper.
 - UiEngineRegistryPanel exposes mobile-nav pattern selector (global.ux.mobile-nav).
 - Gates: tsc PASS; vitest 3 files/15 PASS.
+- 2026-12-28 (D71/P5b): Added per-screen mobile-nav UX pattern override control in Design & UX settings (engine screens[screen].ux.mobile-nav). tsc+vitest PASS.
