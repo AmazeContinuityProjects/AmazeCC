@@ -269,3 +269,4 @@
 - 2026-12-28 (D70/P2ay): CurriculumPage DS token pass (zinc/gray neutrals -> DS semantic tokens; bulk safe replacements). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2az): ScheduleDisplay DS token pass (zinc neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2ba): GenericApiView DS token pass (gray/zinc neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
+- 2026-12-28 (D70/P2bb): SimplifiedAcademicsPage DS token pass (zinc neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
