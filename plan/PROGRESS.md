@@ -230,3 +230,4 @@
 - 2026-12-28 (D70/P2w): DashboardHostelFeature DS token pass (gray -> text-text-heading). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2x): SearchTrips DS token pass (hardcoded dark/light button -> primary DS tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2y): ToolsHub DS token pass (zinc/gray/indigo neutrals -> DS semantic/primary tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
+- 2026-12-28 (D70/P2z): Scanner surfaces (PaperScannerPage/ScannerCamera/ScannerEditor) DS token pass; dark camera/editor overlays mapped to DS semantic tokens conservatively. tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
