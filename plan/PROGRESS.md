@@ -218,3 +218,4 @@
 - Gates: tsc PASS; vitest navHidingContract+uiEngineResolver+uiEngineRegistry PASS (3 files/15). Smoke: curl https://localhost:3001 => HTTP 200.
 - Remaining: only default dialog/feedback patterns registered (no alternate real pattern variants yet); full P4/P5/P6 and P2 parity still incomplete.
 - 2026-12-28 (D70/P2n): PushNotificationManager DS token pass (gray/slate/zinc -> semantic DS tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
+- 2026-12-28 (D70/P2o): ChangelogModal NEUTRAL_WELL DS token pass (zinc -> DS surface/border tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.

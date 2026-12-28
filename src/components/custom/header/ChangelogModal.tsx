@@ -40,7 +40,7 @@ interface CommitTypeConfig {
   iconClass: string;
 }
 
-const NEUTRAL_WELL = "bg-zinc-500/10 border-zinc-500/20 text-info";
+const NEUTRAL_WELL = "bg-surface-secondary/70 border-border-muted text-info";
 
 const TYPE_CONFIG: Record<string, CommitTypeConfig> = {
   feat: { icon: Sparkles, label: "Feature", containerClass: NEUTRAL_WELL, iconClass: "stroke-[2.2]" },
