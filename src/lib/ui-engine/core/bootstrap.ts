@@ -15,7 +15,7 @@ export function createDefaultUiEngineRegistry() {
   registerProvider(reg, {
     id: "amazecc",
     label: "AmazeCC (native)",
-    supportedContracts: ["button", "badge", "card", "input", "dialog", "sheet", "tabs"],
+    supportedContracts: ["button", "badge", "card", "input", "dialog", "sheet", "tabs", "toggle-group"],
   });
   // Real minimal runtime adapter (plain/native HTML) for composition proof.
   registerProvider(reg, {
