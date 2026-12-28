@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { syncEngine } from "@/lib/sync-engine";
 import { updatePostHogPersonName } from "@/lib/posthog";
@@ -2750,6 +2750,58 @@ export default function ProfilePage({
 
         {resolved?.enabledFeatures.includes("status-page") ? <StatusPanel /> : null}
         {resolved?.enabledFeatures.includes("app-lock") ? <AppLockPanel /> : null}
+
+        <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-extrabold text-text-heading font-outfit">
+                Screen design system override (engine)
+              </h3>
+              <p className={TEXT_META}>
+                Optional per-screen DS override (engine config). Leave as ?Use global? for normal behavior.
+              </p>
+            </div>
+            <SelectField
+              value={(() => {
+                try {
+                  const cfg = JSON.parse(localStorage.getItem("uiEngine.config.v1") || "{}");
+                  return cfg?.screens?.[featureScreenId]?.designSystem || "__global__";
+                } catch {
+                  return "__global__";
+                }
+              })()}
+              onChange={(val) => {
+                try {
+                  const raw = localStorage.getItem("uiEngine.config.v1");
+                  const cfg = raw
+                    ? JSON.parse(raw)
+                    : {
+                        version: 1,
+                        global: { designSystem: designSystemId },
+                        screens: {},
+                        components: {},
+                        designSystems: {},
+                      };
+                  cfg.screens = cfg.screens || {};
+                  cfg.screens[featureScreenId] = cfg.screens[featureScreenId] || {};
+                  if (val === "__global__") delete cfg.screens[featureScreenId].designSystem;
+                  else cfg.screens[featureScreenId].designSystem = val;
+                  localStorage.setItem("uiEngine.config.v1", JSON.stringify(cfg));
+                  window.dispatchEvent(new Event("ui-engine:config"));
+                } catch {}
+              }}
+              options={[
+                { value: "__global__", label: "Use global" },
+                ...listDesignSystems().map((s) => ({ value: s.id, label: s.label })),
+              ]}
+              className="shrink-0 min-w-[220px]"
+            />
+          </div>
+          <p className="text-[11px] text-text-muted">
+            Applies to selected screen: <span className="font-semibold">{featureScreenId}</span>. Global DS and other
+            overrides remain intact.
+          </p>
+        </div>
 
         <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

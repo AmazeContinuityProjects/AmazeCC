@@ -130,3 +130,12 @@ Format: **[n | YYYY-MM-DD] KIND → to — author (subject)**
 **[65 | 2026-12-28] DONE_VERIFIED -> mother (D65) - mother (real DashboardFriendFinderRoute injection seam + heavy mount with real FriendFinderTab, no dynamic-child mock; minimal next/navigation useRouter framework mock disclosed; tsc exit 0; vitest 55 files/163 passed; council-chairman PASS ses_d471f7acbffemMfJ5OTUM8fI27)**
 
 **[66 | 2026-12-28] DONE_VERIFIED -> mother (D66 closure/no-fake-gate) - clubs events/registration declared but no defensible real surface in ClubHubTab (code evidence recorded); no fake gate added; needs product/UX surface before gating**
+
+### 2026-12-28 10:09 D67-D69 (mother)
+
+- D67: replaced plan/ with north-star multi-doc plan + PROGRESS.
+- D68: added ui-engine core (contracts/config/resolver/registry) + legacy migration; wired DS/font persistence to uiEngine.config.v1; screen DS override support in useResolvedScreen.
+- D69: added minimalist (UniCC) DS (tokens light/dark/midnight, variants, registry, per-DS decisions).
+- Gates: tsc pass; vitest 4 files/25 tests (uiEngineResolver+designSystem suites).
+- Commits: 3979c591, 62d52811.
+- Risk: per-surface neobrutalism parity and provider/component override UI still pending.
