@@ -72,14 +72,12 @@ export default function TaskWeekView({ tasks, onEdit, onNewTask }: TaskWeekViewP
           return (
             <div
               key={day}
-              className="flex flex-col rounded-2xl bg-zinc-50/70 dark:bg-zinc-900/40 border border-zinc-200/70 dark:border-zinc-800/70 p-3 min-h-[220px]"
+              className="flex flex-col rounded-2xl bg-surface-secondary/50 border border-border-muted p-3 min-h-[220px]"
             >
               {/* Day Column Header */}
-              <div className="flex items-center justify-between pb-2 border-b border-zinc-200/60 dark:border-zinc-800/60 mb-2">
-                <span className="text-xs font-black uppercase tracking-wider text-zinc-800 dark:text-zinc-200 font-outfit">
-                  {day}
-                </span>
-                <span className="text-xs font-bold px-1.5 py-0.2 rounded-full bg-white dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 border border-zinc-200/50 dark:border-zinc-700/50">
+              <div className="flex items-center justify-between pb-2 border-b border-border-muted mb-2">
+                <span className="text-xs font-black uppercase tracking-wider text-text-primary font-outfit">{day}</span>
+                <span className="text-xs font-bold px-1.5 py-0.2 rounded-full bg-surface text-text-muted border border-border-muted">
                   {items.length}
                 </span>
               </div>
@@ -91,7 +89,7 @@ export default function TaskWeekView({ tasks, onEdit, onNewTask }: TaskWeekViewP
                     <button
                       type="button"
                       onClick={() => onNewTask(day)}
-                      className={`relative hit-expand px-2 py-1.5 text-xs font-bold text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400 cursor-pointer rounded-lg ${FOCUS_RING}`}
+                      className={`relative hit-expand px-2 py-1.5 text-xs font-bold text-text-muted hover:text-primary cursor-pointer rounded-lg ${FOCUS_RING}`}
                     >
                       + Schedule
                     </button>
@@ -109,13 +107,11 @@ export default function TaskWeekView({ tasks, onEdit, onNewTask }: TaskWeekViewP
                       <div
                         key={`${task.id}-${idx}`}
                         {...clickable(() => onEdit(task))}
-                        className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.99] bg-white dark:bg-zinc-800 shadow-2xs ${FOCUS_RING} ${
-                          hasConflict
-                            ? "border-amber-500/50 ring-1 ring-amber-500/20"
-                            : "border-zinc-200/80 dark:border-zinc-700"
+                        className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all hover:scale-[1.01] active:scale-[0.99] bg-surface shadow-2xs ${FOCUS_RING} ${
+                          hasConflict ? "border-amber-500/50 ring-1 ring-amber-500/20" : "border-border-muted"
                         }`}
                       >
-                        <div className="flex items-center justify-between text-xs font-bold text-zinc-500 dark:text-zinc-400 mb-1">
+                        <div className="flex items-center justify-between text-xs font-bold text-text-muted mb-1">
                           <span className="flex items-center gap-1 font-semibold">
                             <Clock className="w-2.5 h-2.5 text-indigo-500" />
                             {chunk.start} – {chunk.end}
@@ -123,9 +119,7 @@ export default function TaskWeekView({ tasks, onEdit, onNewTask }: TaskWeekViewP
                           {hasConflict && <span className="text-amber-500 font-black">!</span>}
                         </div>
 
-                        <h5 className="text-xs font-bold text-zinc-900 dark:text-white truncate font-outfit">
-                          {task.title}
-                        </h5>
+                        <h5 className="text-xs font-bold text-text-heading truncate font-outfit">{task.title}</h5>
 
                         <div className="flex items-center gap-1 mt-1.5">
                           <span
@@ -134,7 +128,7 @@ export default function TaskWeekView({ tasks, onEdit, onNewTask }: TaskWeekViewP
                             {meta.label}
                           </span>
                           {task.courseCode && (
-                            <span className="text-xs font-bold text-zinc-600 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 px-1 py-0.2 rounded truncate">
+                            <span className="text-xs font-bold text-text-muted bg-surface-secondary px-1 py-0.2 rounded truncate">
                               {task.courseCode}
                             </span>
                           )}
