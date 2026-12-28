@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { ScreenFrame } from "./ScreenFrame";
 import { useResolvedScreen } from "./useDesignSystem";
 import type { ScreenId } from "./screens";
+import { UiScreenProvider } from "@/lib/ui-engine/core/screenContext";
 
 export function GatedScreen({
   screenId,
@@ -21,5 +22,9 @@ export function GatedScreen({
     ? (screen?.enabledFeatures.includes(featureId) ?? true)
     : (screen?.enabledFeatures.length ?? 0) > 0;
 
-  return <ScreenFrame screenId={screenId}>{enabled ? children : fallback}</ScreenFrame>;
+  return (
+    <UiScreenProvider screenId={screenId}>
+      <ScreenFrame screenId={screenId}>{enabled ? children : fallback}</ScreenFrame>
+    </UiScreenProvider>
+  );
 }

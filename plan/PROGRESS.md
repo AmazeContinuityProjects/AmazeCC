@@ -34,3 +34,10 @@
 - Added screen-level DS override control in Design & UX (engine config) and honored in useResolvedScreen.
 - Gates: pnpm exec tsc --noEmit pass; vitest 3 files, 19 tests pass.
 - Remaining (per plan DoD): full provider/component contract composition, per-component override UI/runtime across contracts, Anas neobrutalism per-surface parity, minimalist visual parity, settings completeness, visual smoke/audit across all DS/themes, council/register formal audit.
+
+## 2026-12-28 (D68/P3b)
+
+- Added UiScreenProvider screen context (src/lib/ui-engine/core/screenContext.tsx) and wired GatedScreen to provide screenId.
+- Added useResolvedComponentVariant (src/lib/designSystem/useResolvedComponent.ts) to resolve component variants via engine config (component/screen/DS/global/fallback) + DS variant map.
+- Button/badge now use engine-aware variant resolution and accept optional uiSlot for component-level overrides.
+- Gates: pnpm exec tsc --noEmit pass; vitest 4 files/25 tests pass.
