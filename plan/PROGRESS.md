@@ -242,3 +242,4 @@
 - 2026-12-28 (D70/P2ai): TimetableGrid DS token pass (gray + hardcoded dark bg -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2aj): VerticalTimetableGrid partial DS token pass (5 neutral/border replacements). Left 3 context-sensitive classes (dark-header buttons, course-colored cell text) for visual confirmation. tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D71/P4-P5d): Added alternate real UX pattern variants (dialog.compact, feedback.compact) in registry; exposed in global/per-screen settings; runtime-consumed by DialogContent (compact padding/radius) and FeedbackModal (compact padding) with data-ux-pattern attributes. tsc PASS; vitest 4 files/17 PASS; smoke localhost:3001 HTTP 200.
+- 2026-12-28 (D70/P2ak): BookCover DS token pass (zinc neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
