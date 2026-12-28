@@ -11,10 +11,10 @@ export function UiEngineRegistryPanel() {
   const setEngine = useSetEngineConfig();
   const sidebarUx = engine.global.ux?.sidebar || "sidebar.rounded";
 
-  const setSidebarUx = (value: string) => {
+  const setUx = (slot: string, value: string) => {
     setEngine((prev) => {
       const next = structuredClone(prev);
-      next.global = { ...next.global, ux: { ...(next.global.ux || {}), sidebar: value } };
+      next.global = { ...next.global, ux: { ...(next.global.ux || {}), [slot]: value } };
       return next;
     });
   };
@@ -37,7 +37,7 @@ export function UiEngineRegistryPanel() {
           <select
             className="rounded-md border border-border-muted bg-surface px-2 py-1 text-xs text-text-primary"
             value={sidebarUx}
-            onChange={(e) => setSidebarUx(e.target.value)}
+            onChange={(e) => setUx("sidebar", e.target.value)}
           >
             {ux
               .filter((p) => p.kind === "navigation")
@@ -48,8 +48,24 @@ export function UiEngineRegistryPanel() {
               ))}
           </select>
         </label>
+        <label className="text-xs text-text-muted flex items-center gap-2">
+          <span>Mobile nav pattern</span>
+          <select
+            className="rounded-md border border-border-muted bg-surface px-2 py-1 text-xs text-text-primary"
+            value={engine.global.ux?.["mobile-nav"] || "mobile-nav.rounded"}
+            onChange={(e) => setUx("mobile-nav", e.target.value)}
+          >
+            {ux
+              .filter((p) => p.kind === "navigation" && p.id.startsWith("mobile-nav."))
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label} ({p.id})
+                </option>
+              ))}
+          </select>
+        </label>
         <p className="text-[11px] text-text-muted">
-          Source: engine global.ux.sidebar (falls back to feature variant when unset).
+          Source: engine global.ux.sidebar / global.ux.mobile-nav (falls back to feature variant when unset).
         </p>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">

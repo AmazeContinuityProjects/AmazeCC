@@ -195,3 +195,10 @@
 - Remaining: Base-UI adapter (dependency decision), lazy-loading, broader engine-driven runtime wiring, P2/P4/P5/P6.
 - 2026-12-28 (D69/P3d): amazecc provider contract support aligned to include toggle-group (existing component). tsc+vitest PASS.
 - 2026-12-28 (D70/P2l): SyncCadenceGuide DS token pass (zinc/indigo -> semantic/primary). tsc+vitest PASS.
+
+## 2026-12-28 (D71/P4b - mobile-nav UX pattern wiring)
+
+- Registered mobile-nav/dialog/feedback UX patterns in engine bootstrap.
+- Wired NavigationTabs to resolve mobile-nav UX pattern (engine, fallback to sidebar style) and pass to mobile nav wrapper.
+- UiEngineRegistryPanel exposes mobile-nav pattern selector (global.ux.mobile-nav).
+- Gates: tsc PASS; vitest 3 files/15 PASS.

@@ -225,6 +225,14 @@ function NavigationTabs({
         ? "rounded"
         : sidebarUx.value;
   const sidebarStyle = (sidebarUx.source === "fallback" ? sidebarStyleFeature : sidebarUxValue) as "rounded" | "modern";
+  const mobileNavUx = useResolvedUxPattern("mobile-nav", sidebarStyle);
+  const mobileNavUxValue =
+    mobileNavUx.value === "mobile-nav.modern"
+      ? "modern"
+      : mobileNavUx.value === "mobile-nav.rounded"
+        ? "rounded"
+        : mobileNavUx.value;
+  const mobileNavStyle = (mobileNavUx.source === "fallback" ? sidebarStyle : mobileNavUxValue) as "rounded" | "modern";
   const isScreenNavEnabled = useCallback(
     (tabId: string) => isNavEntryEnabled(tabId, designSystemId, featureDecisions),
     [designSystemId, featureDecisions],
@@ -1041,7 +1049,7 @@ function NavigationTabs({
     ],
   );
 
-  const renderMobileNav = () => {
+  const renderMobileNav = (navStyle: "rounded" | "modern") => {
     return (
       <>
         {/* Floating pill bottom navigation. z-40, deliberately below every
@@ -1050,7 +1058,7 @@ function NavigationTabs({
             bright and tappable under the dim, swallowing outside-taps meant to
             dismiss, and covering popups that extended into its region. A bottom
             nav must dim with the page, not hover over modals. */}
-        <div data-sidebar-style={sidebarStyle}>
+        <div data-sidebar-style={navStyle}>
           <MobileBottomNav items={rawNavItems} onItemTap={handleNavItemTap} />
         </div>
 
@@ -1122,7 +1130,7 @@ function NavigationTabs({
 
   return (
     <>
-      {renderMobileNav()}
+      {renderMobileNav(mobileNavStyle)}
 
       <Sidebar
         ref={sidebarRef}
