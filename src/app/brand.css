@@ -1814,6 +1814,26 @@ html[data-motion="reduced"] .brutal-press {
   scrollbar-color: oklch(0.8 0 0 / 25%) transparent;
 }
 
+/* Minimalist shell: flatten nav/surface chrome to UniCC-like plain style */
+[data-design-system="minimalist"] [data-sidebar-root="true"],
+[data-design-system="minimalist"] [data-sidebar-root="true"] .card-surface,
+[data-design-system="minimalist"] [data-sidebar-root="true"] nav,
+[data-design-system="minimalist"] .mobile-nav-shell {
+  box-shadow: none !important;
+}
+[data-design-system="minimalist"] [data-sidebar-root="true"] {
+  border-radius: 0.75rem !important;
+}
+[data-design-system="minimalist"] .rounded-[2.5rem] {
+  border-radius: 1rem !important;
+}
+[data-design-system="minimalist"] .rounded-3xl {
+  border-radius: 0.875rem !important;
+}
+[data-design-system="minimalist"] .rounded-2xl {
+  border-radius: 0.75rem !important;
+}
+
 /* Sidebar style variants (real switch) */
 [data-sidebar-style=\"modern\"] {
   --sidebar-item-radius: 10px;
