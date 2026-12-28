@@ -1,4 +1,4 @@
-/*
+﻿/*
  * AmazeCC brand layer â€” Friendly Brutalist.
  *
  * Source of truth: the amazecc-brutalist-ui spec (see REDESIGN_HANDOFF.md in
@@ -1803,14 +1803,19 @@ html[data-motion="reduced"] .brutal-press {
 }
 
 /* Stronger sidebar-style distinction */
-[data-sidebar-style=\"modern\"] [data-sidebar-root=\"true\"] {
+[data-sidebar-style="modern"][data-sidebar-root="true"],
+[data-sidebar-root="true"][data-sidebar-style="modern"] {
   border-radius: 14px;
 }
-[data-sidebar-style=\"modern\"] [data-sidebar-root=\"true\"] button,
-[data-sidebar-style=\"modern\"] [data-sidebar-root=\"true\"] a {
+[data-sidebar-style="modern"] button,
+[data-sidebar-style="modern"] a,
+[data-sidebar-style="modern"][data-sidebar-root="true"] button,
+[data-sidebar-style="modern"][data-sidebar-root="true"] a {
   border-radius: 8px !important;
 }
-[data-sidebar-style=\"rounded\"] [data-sidebar-root=\"true\"] button,
-[data-sidebar-style=\"rounded\"] [data-sidebar-root=\"true\"] a {
+[data-sidebar-style="rounded"] button,
+[data-sidebar-style="rounded"] a,
+[data-sidebar-style="rounded"][data-sidebar-root="true"] button,
+[data-sidebar-style="rounded"][data-sidebar-root="true"] a {
   border-radius: 14px;
 }
