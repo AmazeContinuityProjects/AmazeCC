@@ -339,7 +339,7 @@ export default function ClubHubTab({
             />
           </div>
 
-          <p className="text-pretty px-1 -mt-3 text-xs leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
+          <p className="text-pretty px-1 -mt-3 text-xs leading-relaxed text-text-muted font-medium">
             {vtopUnavailable
               ? "VTOP's club list is unavailable, so this is the club database's own directory — every club, without the CLUB/CHAPTER split. Tap one for its mission, contacts and recruitment."
               : "Profiles are published by each club's representatives. A club with no profile here is still listed — it just hasn't written one."}
@@ -385,7 +385,7 @@ export default function ClubHubTab({
 
           <div className="space-y-3">
             <div className="relative">
-              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" />
               <input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -398,7 +398,7 @@ export default function ClubHubTab({
                   type="button"
                   onClick={() => setSearchQuery("")}
                   aria-label="Clear search"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 hit-expand p-1 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 hit-expand p-1 rounded-lg text-text-muted hover:text-text-primary hover:bg-surface-secondary transition-colors cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -433,14 +433,14 @@ export default function ClubHubTab({
                   type="button"
                   onClick={() => setSelectedClub({ ...club, club_name: club.name, ...club.detail })}
                   style={LAZY_ROW}
-                  className={cn(LIST_ROW, "gap-3 cursor-pointer active:bg-zinc-100 dark:active:bg-zinc-800/60")}
+                  className={cn(LIST_ROW, "gap-3 cursor-pointer active:bg-surface-secondary/70")}
                 >
                   {club.detail?.logo_url ? (
                     <img
                       src={club.detail.logo_url}
                       alt=""
                       loading="lazy"
-                      className="w-10 h-10 rounded-2xl object-cover shrink-0 border border-zinc-200/70 dark:border-zinc-800/80"
+                      className="w-10 h-10 rounded-2xl object-cover shrink-0 border border-border-muted"
                     />
                   ) : (
                     <span className={cn(ICON_WELL, TONE_ICON_TILE.zinc)}>
@@ -452,7 +452,7 @@ export default function ClubHubTab({
 
                   {club.type ? <span className={cn(TONE_BADGE.zinc, "shrink-0")}>{club.type}</span> : null}
 
-                  <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
                 </button>
               );
             })}
