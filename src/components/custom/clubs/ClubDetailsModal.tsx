@@ -36,7 +36,7 @@ import remarkGfm from "remark-gfm";
  * that rendering in the house palette rather than the default gray one.
  */
 const MARKDOWN =
-  "prose prose-sm prose-zinc dark:prose-invert max-w-none text-zinc-700 dark:text-zinc-300 prose-headings:font-outfit prose-p:leading-relaxed prose-a:text-indigo-600 hover:prose-a:text-indigo-500 dark:prose-a:text-indigo-400 prose-img:rounded-xl";
+  "prose prose-sm prose-zinc dark:prose-invert max-w-none text-text-primary prose-headings:font-outfit prose-p:leading-relaxed prose-a:text-primary hover:prose-a:text-primary/80 prose-img:rounded-xl";
 
 interface ClubDetailsModalProps {
   club: any;
@@ -119,7 +119,7 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
             {loadingLp && (
               <div className="flex items-center justify-center py-6">
                 <div
-                  className="animate-spin rounded-full h-7 w-7 border-b-2 border-zinc-300 dark:border-zinc-700"
+                  className="animate-spin rounded-full h-7 w-7 border-b-2 border-border-muted"
                   style={accent ? { borderColor: accent } : undefined}
                 />
               </div>
@@ -130,7 +130,7 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
               <div className="space-y-2">
                 <SectionHeader icon={Star} title="Our Mission" />
                 <blockquote
-                  className="border-l-2 pl-4 py-1 text-sm italic text-zinc-700 dark:text-zinc-200 leading-relaxed"
+                  className="border-l-2 pl-4 py-1 text-sm italic text-text-primary leading-relaxed"
                   style={accent ? { borderColor: accent } : undefined}
                 >
                   "{club.mission}"
@@ -146,7 +146,7 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
                   {club.description ? (
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>{club.description}</ReactMarkdown>
                   ) : (
-                    <p className="text-pretty text-zinc-700 dark:text-zinc-300 leading-relaxed whitespace-pre-wrap">
+                    <p className="text-pretty text-text-primary leading-relaxed whitespace-pre-wrap">
                       No detailed description provided.
                     </p>
                   )}
@@ -162,7 +162,7 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
                   {landingPage.showcase_projects.map((proj: any, i: number) => (
                     <div key={i} className={cn(TILE_CARD, "group")}>
                       {proj.image_url && (
-                        <div className="-mx-4 -mt-4 sm:-mx-5 sm:-mt-5 mb-4 h-32 overflow-hidden rounded-t-[20px] bg-zinc-100 dark:bg-zinc-800">
+                        <div className="-mx-4 -mt-4 sm:-mx-5 sm:-mt-5 mb-4 h-32 overflow-hidden rounded-t-[20px] bg-surface-secondary">
                           <img
                             src={proj.image_url}
                             alt={proj.title}
@@ -171,7 +171,7 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
                           />
                         </div>
                       )}
-                      <h4 className="text-balance text-sm font-bold text-zinc-900 dark:text-white font-outfit leading-tight">
+                      <h4 className="text-balance text-sm font-bold text-text-heading font-outfit leading-tight">
                         {proj.title}
                       </h4>
                       {proj.description && (
@@ -207,7 +207,7 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
                         {ev.year?.slice(-2) || "—"}
                       </div>
                       <div className={TEXT_BLOCK}>
-                        <h4 className="text-balance text-sm font-bold text-zinc-900 dark:text-white font-outfit leading-tight">
+                        <h4 className="text-balance text-sm font-bold text-text-heading font-outfit leading-tight">
                           {ev.name}
                         </h4>
                         {ev.description && (
@@ -244,8 +244,8 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
                       target="_blank"
                       rel="noreferrer"
                       className={cn(
-                        "flex items-center gap-3 p-3 rounded-2xl border bg-white/80 dark:bg-zinc-900/70 hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer",
-                        "border-zinc-200/70 dark:border-zinc-800/80",
+                        "flex items-center gap-3 p-3 rounded-2xl border bg-surface/90 hover:bg-surface-secondary transition-colors cursor-pointer",
+                        "border-border-muted",
                       )}
                     >
                       <span
@@ -256,7 +256,7 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
                       >
                         <Icon className="w-4 h-4" />
                       </span>
-                      <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300 truncate">{label}</span>
+                      <span className="text-xs font-bold text-text-primary truncate">{label}</span>
                     </a>
                   ))}
                 </div>
@@ -272,10 +272,10 @@ export default function ClubDetailsModal({ club, isOpen, onClose }: ClubDetailsM
                   </span>
                   <div className="min-w-0">
                     <p className={MICRO_LABEL}>Point of Contact</p>
-                    <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100 font-outfit truncate">
+                    <p className="text-sm font-bold text-text-heading font-outfit truncate">
                       {pocName}
                       {club.poc_designation && (
-                        <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 font-normal">
+                        <span className="text-xs font-semibold text-text-muted font-normal">
                           {" "}
                           ({club.poc_designation})
                         </span>
