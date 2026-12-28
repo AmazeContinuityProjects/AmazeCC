@@ -13,7 +13,7 @@ describe("ui-engine registry bootstrap", () => {
     );
     // plain is a real native HTML runtime adapter for button/badge (mixed-provider proof)
     expect(defaultUiEngineRegistry.providers.get("plain")?.supportedContracts).toEqual(["button", "badge"]);
-    // radix declared for dialog contract shape only (no pluggable runtime adapter yet)
+    // radix dialog is a real runtime adapter (src/components/ui/dialog.tsx uses @radix-ui/react-dialog)
     expect(defaultUiEngineRegistry.providers.get("radix")?.supportedContracts).toEqual(["dialog"]);
     expect(defaultUiEngineRegistry.providers.get("base-ui")?.supportedContracts).toEqual([]);
     expect(isProviderCompatible(defaultUiEngineRegistry, "radix", "button")).toBe(false);

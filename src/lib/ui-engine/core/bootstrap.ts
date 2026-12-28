@@ -23,8 +23,8 @@ export function createDefaultUiEngineRegistry() {
     label: "Plain HTML (native adapter)",
     supportedContracts: ["button", "badge"],
   });
-  // Declared adapters: contract shape only, not a full runtime adapter.
-  registerProvider(reg, { id: "radix", label: "Radix Primitives (adapter pending)", supportedContracts: ["dialog"] });
+  // Real runtime adapter: dialog is Radix-backed in src/components/ui/dialog.tsx
+  registerProvider(reg, { id: "radix", label: "Radix Primitives (dialog runtime)", supportedContracts: ["dialog"] });
   registerProvider(reg, { id: "base-ui", label: "Base UI (adapter pending)", supportedContracts: [] });
 
   for (const ds of ["classic", "neobrutalism", "minimalist"] as const) {

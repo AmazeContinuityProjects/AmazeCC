@@ -141,3 +141,9 @@
 
 - Tokenized ShareTargetView hardcoded zinc/indigo styles to DS semantic/primary tokens.
 - No behavior changes. Gates: tsc PASS; vitest 3 files/15 PASS.
+
+## 2026-12-28 (D69/P3b - Radix dialog adapter honesty)
+
+- Marked Radix dialog as real runtime adapter in ui-engine registry/bootstrap (matches existing src/components/ui/dialog.tsx using @radix-ui/react-dialog); updated registry test/comment.
+- Gates: tsc PASS; vitest uiEngineResolver+uiEngineRegistry+uiEngineMixedProvider PASS (3 files/12 tests).
+- Remaining: Base-UI real runtime adapters still absent (not installed); broader contract coverage/lazy-loading and full P4/P5/P6 remain.
