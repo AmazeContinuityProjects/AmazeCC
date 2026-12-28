@@ -26,3 +26,11 @@
   - src/lib/designSystem/useDesignSystem.ts adds useEngineConfig/useSetEngineConfig and honors screen-level DS override in useResolvedScreen.
   - src/lib/ui-engine/core/contracts.ts adds designSystem override field.
 - Tests: uiEngineResolver now 6 tests (legacy seed + screen override shape). Gates: pnpm exec tsc --noEmit pass; vitest 3 files, 20 tests pass.
+
+## 2026-12-28 (D68/P3 partial)
+
+- Wired src/components/ui/button.tsx and src/components/ui/badge.tsx to DS registry (useDesignSystemId +
+  esolveVariant) so classic/neobrutalism/minimalist actually affect primitives.
+- Added screen-level DS override control in Design & UX (engine config) and honored in useResolvedScreen.
+- Gates: pnpm exec tsc --noEmit pass; vitest 3 files, 19 tests pass.
+- Remaining (per plan DoD): full provider/component contract composition, per-component override UI/runtime across contracts, Anas neobrutalism per-surface parity, minimalist visual parity, settings completeness, visual smoke/audit across all DS/themes, council/register formal audit.
