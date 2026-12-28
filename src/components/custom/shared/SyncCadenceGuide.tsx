@@ -64,9 +64,7 @@ export default function SyncCadenceGuide() {
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
           <Layers className="w-4 h-4 text-indigo-500 shrink-0" />
-          <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit truncate">
-            What syncs, how often
-          </h3>
+          <h3 className="text-sm font-extrabold text-text-heading font-outfit truncate">What syncs, how often</h3>
         </div>
         {anyDisabled && (
           <button
@@ -75,7 +73,7 @@ export default function SyncCadenceGuide() {
               resetCadenceOverrides();
               setOverrides({});
             }}
-            className="inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer shrink-0"
+            className="inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-text-muted hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors cursor-pointer shrink-0"
             title="Re-enable every preset op"
           >
             <RotateCcw className="w-3 h-3" />
@@ -84,7 +82,7 @@ export default function SyncCadenceGuide() {
         )}
       </div>
 
-      <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-snug">
+      <p className="text-xs text-text-muted leading-snug">
         Everything is cumulative. Windows below gate automatic/background sync — picking a tier manually (or a semester
         switch) runs it fully, now. Turning an op off removes it from every tier; it will not be fetched automatically
         again until you turn it back on.
@@ -99,7 +97,7 @@ export default function SyncCadenceGuide() {
           return (
             <div
               key={tier.id}
-              className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/60 dark:bg-zinc-900/40 overflow-hidden"
+              className="rounded-2xl border border-border-muted bg-zinc-50/60 dark:bg-zinc-900/40 overflow-hidden"
             >
               <button
                 type="button"
@@ -107,7 +105,7 @@ export default function SyncCadenceGuide() {
                 aria-expanded={open}
                 className="w-full flex items-center gap-2.5 px-3 py-2.5 text-left cursor-pointer hover:bg-zinc-100/60 dark:hover:bg-zinc-800/40 transition-colors"
               >
-                <span className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/15">
+                <span className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-indigo-500/10 text-primary border border-indigo-500/15">
                   <Icon className="w-4 h-4" />
                 </span>
                 <div className="min-w-0 flex-1">
@@ -132,13 +130,13 @@ export default function SyncCadenceGuide() {
                   </div>
                   <p className="text-xs text-zinc-500 dark:text-zinc-500 truncate mt-0.5">{tier.description}</p>
                 </div>
-                <span className="text-xs font-medium text-zinc-400 dark:text-zinc-500 shrink-0 tabular-nums">
+                <span className="text-xs font-medium text-text-muted shrink-0 tabular-nums">
                   {due === "never" ? "" : `synced ${due}`}
                 </span>
               </button>
 
               {open && (
-                <div className="border-t border-zinc-100 dark:border-zinc-800/80 px-3 py-2 space-y-1">
+                <div className="border-t border-border-muted/80 px-3 py-2 space-y-1">
                   {tier.steps.map((step) => {
                     const enabled = overrides[step.op] !== false;
                     return (
@@ -148,10 +146,8 @@ export default function SyncCadenceGuide() {
                         className="flex items-center gap-2 py-1.5 px-2 rounded-lg hover:bg-zinc-100/70 dark:hover:bg-zinc-800/50 transition-colors"
                       >
                         <div className="min-w-0 flex-1">
-                          <p className="text-xs font-bold text-zinc-700 dark:text-zinc-300 truncate">
-                            {getOpLabel(step.op)}
-                          </p>
-                          <p className="text-xs text-zinc-400 dark:text-zinc-500">
+                          <p className="text-xs font-bold text-text-primary truncate">{getOpLabel(step.op)}</p>
+                          <p className="text-xs text-text-muted">
                             {step.every ? `every ${step.every}d` : "every run"} · synced {lastSynced(step.op)}
                           </p>
                         </div>
@@ -177,7 +173,7 @@ export default function SyncCadenceGuide() {
                       </div>
                     );
                   })}
-                  <p className="text-xs text-zinc-400 dark:text-zinc-500 pt-1">
+                  <p className="text-xs text-text-muted pt-1">
                     Unchecking removes the op from <span className="font-bold">every</span> tier. Custom modes are
                     unaffected.
                   </p>
