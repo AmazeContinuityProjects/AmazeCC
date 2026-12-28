@@ -181,3 +181,9 @@
 - NavigationTabs already resolves sidebar style from engine UX pattern when explicitly set (fallback to feature variant). This provides a real P4/P5 settings surface.
 - Gates: tsc PASS; vitest 3 files/12 PASS.
 - Remaining: per-screen pattern overrides UI, other UX pattern slots wired, full registry-driven override matrix, P2/P6.
+
+## 2026-12-28 (D71/P5 - per-screen UX pattern override UI)
+
+- Added per-screen sidebar UX pattern override control (engine config screens[screen].ux.sidebar) in Design & UX settings, alongside existing per-screen DS override.
+- Gates: tsc PASS; vitest 3 files/12 PASS.
+- Remaining: broader registry-driven override matrix, per-component UX pattern overrides, P2/P3/P4/P6.
