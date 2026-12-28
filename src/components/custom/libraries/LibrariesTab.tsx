@@ -168,9 +168,7 @@ function PatronSections({ pages }: { pages: PatronPages }) {
 
             {isEmpty ? (
               <div className={EMPTY_STATE}>
-                <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
-                  Nothing in {s.label.toLowerCase()} yet
-                </p>
+                <p className="text-xs font-bold text-text-muted">Nothing in {s.label.toLowerCase()} yet</p>
               </div>
             ) : (
               (page.tables || [])
@@ -180,7 +178,7 @@ function PatronSections({ pages }: { pages: PatronPages }) {
                   return (
                     <div key={ti} className={LIST_SHELL}>
                       {table.caption && (
-                        <p className="px-4 pt-3 text-xs font-bold uppercase tracking-wider text-zinc-400">
+                        <p className="px-4 pt-3 text-xs font-bold uppercase tracking-wider text-text-muted">
                           {table.caption}
                         </p>
                       )}
@@ -211,13 +209,9 @@ function PatronSections({ pages }: { pages: PatronPages }) {
                                   </span>
                                   {paid && <span className={`${BADGE_SM} border ${TONE_BADGE.emerald}`}>Paid</span>}
                                 </div>
-                                {desc && (
-                                  <p className="text-xs font-bold text-zinc-800 dark:text-zinc-200 mt-1 truncate">
-                                    {desc}
-                                  </p>
-                                )}
+                                {desc && <p className="text-xs font-bold text-text-primary mt-1 truncate">{desc}</p>}
                                 {(created || updated) && (
-                                  <p className="text-xs text-zinc-400 dark:text-zinc-500 font-medium mt-0.5">
+                                  <p className="text-xs text-text-muted font-medium mt-0.5">
                                     {[created, updated !== created ? `updated ${updated}` : ""]
                                       .filter(Boolean)
                                       .join(" · ")}
@@ -259,7 +253,7 @@ function PatronSections({ pages }: { pages: PatronPages }) {
                                 <BookOpen className="w-4 h-4" />
                               </span>
                               <div className={TEXT_BLOCK}>
-                                <p className="text-sm font-bold text-zinc-900 dark:text-white truncate font-outfit leading-tight">
+                                <p className="text-sm font-bold text-text-heading truncate font-outfit leading-tight">
                                   {title}
                                 </p>
                                 {author && <p className={`${TEXT_CAPTION} font-medium mt-0.5 truncate`}>by {author}</p>}
@@ -267,9 +261,7 @@ function PatronSections({ pages }: { pages: PatronPages }) {
                                   {callNumber && <span className={`${CHIP} font-mono`}>{callNumber}</span>}
                                   {itemType && <span className={CHIP}>{itemType}</span>}
                                   {returned && (
-                                    <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500">
-                                      Returned {returned}
-                                    </span>
+                                    <span className="text-xs font-bold text-text-muted">Returned {returned}</span>
                                   )}
                                 </div>
                               </div>
@@ -289,7 +281,7 @@ function PatronSections({ pages }: { pages: PatronPages }) {
                               <Search className="w-4 h-4" />
                             </span>
                             <div className={TEXT_BLOCK}>
-                              <p className="text-sm font-bold text-zinc-900 dark:text-white truncate font-outfit leading-tight">
+                              <p className="text-sm font-bold text-text-heading truncate font-outfit leading-tight">
                                 {query || "Unknown search"}
                               </p>
                               {date && <p className={`${TEXT_CAPTION} font-medium mt-0.5 truncate`}>{date}</p>}
@@ -621,7 +613,7 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
             </div>
             <div className="flex items-center justify-between gap-2">
               <p className={`${TEXT_CAPTION} font-medium truncate`}>outstanding</p>
-              <ChevronRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+              <ChevronRight className="w-3.5 h-3.5 text-text-muted shrink-0" />
             </div>
           </button>
         ) : null}
@@ -660,14 +652,14 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
                     {count} {sectionSuffix(s.id)}
                   </span>
                 )}
-                <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+                <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
               </button>
             );
           })}
         </div>
       </div>
 
-      <p className="text-pretty px-1 -mt-3 text-xs leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
+      <p className="text-pretty px-1 -mt-3 text-xs leading-relaxed text-text-muted font-medium">
         Library keys, scanning and book recommendations are not supported.
       </p>
     </>
@@ -683,7 +675,7 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
               <User className="w-4.5 h-4.5" />
             </span>
             <div className="min-w-0">
-              <p className="font-bold text-sm text-zinc-900 dark:text-white truncate font-outfit leading-tight">
+              <p className="font-bold text-sm text-text-heading truncate font-outfit leading-tight">
                 {patronInfo?.name || "Library account"}
               </p>
               <p className={`${TEXT_CAPTION} font-medium truncate`}>
@@ -694,7 +686,7 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
           <button
             type="button"
             onClick={logout}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors cursor-pointer shrink-0`}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-secondary text-text-muted hover:bg-surface-secondary/80 transition-colors cursor-pointer shrink-0`}
           >
             <LogOut className="w-3.5 h-3.5" />
             Log out
@@ -705,9 +697,7 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
           <PatronSections pages={patronPages} />
         ) : (
           <div className={EMPTY_STATE}>
-            <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400">
-              Nothing cached yet — log in to load your record.
-            </p>
+            <p className="text-xs font-bold text-text-muted">Nothing cached yet — log in to load your record.</p>
           </div>
         )}
       </div>
@@ -725,7 +715,7 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
             </p>
           )}
           {loginBusy ? (
-            <p className="flex items-center gap-2 text-xs font-bold text-zinc-500 dark:text-zinc-400">
+            <p className="flex items-center gap-2 text-xs font-bold text-text-muted">
               <Loader2 className={SPINNER_ICON} />
               Signing in…
             </p>
