@@ -169,3 +169,8 @@
 
 - Conservative DS tokenization pass (zinc/gray -> DS semantic tokens) on DayDetailSheet and DesktopCourseDetail.
 - No logic/hooks changes. Gates: tsc PASS; vitest 3 files/15 PASS.
+
+## 2026-12-28 (D70/P2k - CommandPalette token pass)
+
+- Conservative DS tokenization pass on shared CommandPalette (zinc/indigo -> semantic/primary tokens).
+- No logic/hooks changes. Gates: tsc PASS; vitest 3 files/15 PASS.
