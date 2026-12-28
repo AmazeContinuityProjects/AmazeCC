@@ -104,6 +104,31 @@ export function UiEngineRegistryPanel() {
         <p className="text-xs font-semibold text-text-primary">
           Component implementation overrides (global, engine-driven)
         </p>
+        <label className="text-xs text-text-muted flex items-center gap-2">
+          <span className="min-w-[96px]">button provider</span>
+          <select
+            className="rounded-md border border-border-muted bg-surface px-2 py-1 text-xs text-text-primary"
+            value={(engine.global.providers as any)?.button || "__default__"}
+            onChange={(e) =>
+              setEngine((prev) => {
+                const next = structuredClone(prev);
+                next.global = { ...next.global, providers: { ...(next.global.providers || {}) } } as any;
+                if (e.target.value === "__default__") delete (next.global as any).providers.button;
+                else (next.global as any).providers.button = e.target.value;
+                return next;
+              })
+            }
+          >
+            <option value="__default__">Use DS/default resolution</option>
+            {providers
+              .filter((p) => (p.supportedContracts || []).includes("button"))
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.id}
+                </option>
+              ))}
+          </select>
+        </label>
         {(["button", "badge", "dialog", "tabs", "toggle-group"] as const).map((contract) => {
           const opts = components.filter((c) => c.contract === contract);
           if (!opts.length) return null;
