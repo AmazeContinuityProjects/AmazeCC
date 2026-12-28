@@ -153,3 +153,9 @@ Format: **[n | YYYY-MM-DD] KIND → to — author (subject)**
 - Added Design & UX MixedProviderProof (apply/reset demo slots). Verified on localhost:3001 (browse CLI): same screen showed Slot A amazecc/neobrutalism.button and Slot B plain/plain.button after apply; reset restored amazecc.
 - Gates: tsc PASS; vitest 4 files/17 tests PASS (uiEngineResolver/uiEngineRegistry/uiEngineMixedProvider/navHidingContract).
 - Remaining: real Radix/Base-UI adapters, per-surface Anas/minimalist parity, full settings matrix, P4 UX pattern modules, full visual matrix + council audits.
+
+### 2026-12-28 D70/P2 SimplifiedMobileHome header parity (mother)
+
+- DS-tokenized/Anas-aligned SimplifiedMobileHome top app bar (avatar/greeting/actions) using semantic DS tokens (border-border-ink/bg-surface/text-text-heading/shadow-brutal-sm/font-display-label); preserved handlers/gating.
+- Gates: tsc PASS; vitest 3 files/15 PASS; localhost:3001 HTTP 200.
+- Remaining: full SimplifiedMobileHome section parity + other surfaces/nav/dashboard; P4/P5/P6 audits.

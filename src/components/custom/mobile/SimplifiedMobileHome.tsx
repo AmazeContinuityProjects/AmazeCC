@@ -1385,18 +1385,18 @@ export default function SimplifiedMobileHome({
       <div className="flex flex-col lg:flex-row items-start gap-6 xl:gap-8 w-full">
         {/* Left Column: Feed, Stats, Timetable, Shortcuts */}
         <div className="w-full lg:flex-1 lg:min-w-0 space-y-6 text-left">
-          {/* ── TOP APP BAR: AVATAR / ICON ABOVE GREETING & CONTROLS ── */}
-          <div className="flex items-start justify-between px-1">
-            <div className="flex flex-col items-start min-w-0 text-left">
+          {/* ── TOP APP BAR: AVATAR / ICON ABOVE GREETING & CONTROLS (DS-tokenized / Anas neobrutalism parity) ── */}
+          <div className="flex flex-wrap items-start justify-between gap-3 px-1">
+            <div className="flex min-w-0 flex-1 flex-col items-start text-left">
               {/* Avatar or AmazeCC Icon Above */}
-              <div className="mb-3">
+              <div className="mb-2" data-private={shouldDisplayProfilePhoto && profileImage ? "identity" : undefined}>
                 {shouldDisplayProfilePhoto && profileImage ? (
                   <img
                     loading="lazy"
                     src={profileImage}
                     alt=""
                     decoding="async"
-                    className="h-10 w-10 sm:h-11 sm:w-11 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 object-cover shadow-xs"
+                    className="h-11 w-11 rounded-[10px] border-2 border-border-ink object-cover shadow-brutal-sm"
                   />
                 ) : (
                   <img
@@ -1410,23 +1410,23 @@ export default function SimplifiedMobileHome({
               </div>
 
               {/* Multiline Greeting & Name Below */}
-              <p className="text-xs font-semibold text-zinc-400 dark:text-zinc-500 leading-none mb-1">
+              <p className="font-label text-xs font-semibold text-text-muted leading-none mb-1">
                 <TimeBasedGreeting />,
               </p>
-              <h1 className="text-xl sm:text-2xl font-black text-zinc-900 dark:text-white tracking-tight leading-tight font-outfit truncate">
+              <h1 className="font-display text-xl sm:text-2xl font-bold text-text-heading tracking-tight leading-tight truncate">
                 {profileName}
               </h1>
             </div>
 
             {/* Action Controls */}
-            <div className="flex items-center gap-2 pt-0.5">
+            <div className="ml-auto flex items-center gap-2 pt-0.5">
               {/* Sync Button */}
               <button
                 onClick={handleSyncClick}
-                className={`relative hit-expand px-2.5 py-2.5 rounded-xl transition-all active:scale-95 cursor-pointer shadow-2xs flex items-center gap-1.5 text-xs font-bold ${
+                className={`relative hit-expand px-2.5 py-2.5 rounded-[10px] border-2 border-border-ink shadow-brutal-sm transition-all active:scale-95 cursor-pointer flex items-center gap-1.5 text-xs font-bold ${
                   isOffline
-                    ? "bg-amber-50 hover:bg-amber-100/80 dark:bg-amber-950/30 dark:hover:bg-amber-900/30 border border-amber-200/70 dark:border-amber-500/30 text-amber-700 dark:text-amber-400"
-                    : "bg-zinc-100 hover:bg-zinc-200/80 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300"
+                    ? "bg-amber-50 hover:bg-amber-100/80 dark:bg-amber-950/30 dark:hover:bg-amber-900/30 text-amber-700 dark:text-amber-400"
+                    : "bg-surface hover:bg-surface-secondary text-text-primary"
                 }`}
                 title={isOffline ? "You're offline — tap for details" : "Sync Data from VTOP"}
                 aria-label={isOffline ? "Offline — tap for details" : "Sync Data from VTOP"}
@@ -1444,7 +1444,7 @@ export default function SimplifiedMobileHome({
               {/* Spotlight Search */}
               <button
                 onClick={onOpenCommandPalette}
-                className="p-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200/80 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 transition-all active:scale-95 cursor-pointer shadow-2xs"
+                className="p-2.5 rounded-[10px] border-2 border-border-ink bg-surface hover:bg-surface-secondary text-text-primary transition-all active:scale-95 cursor-pointer shadow-brutal-sm"
                 title="Search (Cmd+K)"
               >
                 <Search className="w-4 h-4" />
@@ -1456,7 +1456,7 @@ export default function SimplifiedMobileHome({
                   setFeedbackCategory("bug");
                   setIsFeedbackOpen(true);
                 }}
-                className="p-2.5 rounded-xl bg-zinc-100 hover:bg-rose-50 dark:bg-zinc-900 dark:hover:bg-rose-950/30 border border-zinc-200/80 hover:border-rose-200 dark:border-zinc-800 dark:hover:border-rose-900/50 text-zinc-700 hover:text-rose-600 dark:text-zinc-300 dark:hover:text-rose-400 transition-all active:scale-95 cursor-pointer shadow-2xs"
+                className="p-2.5 rounded-[10px] border-2 border-border-ink bg-surface hover:bg-rose-50 dark:hover:bg-rose-950/30 text-text-primary hover:text-rose-600 dark:hover:text-rose-400 transition-all active:scale-95 cursor-pointer shadow-brutal-sm"
                 title="Report a Bug / Glitch"
                 aria-label="Report a Bug / Glitch"
               >

@@ -95,3 +95,11 @@
   - after reset: both back to amazecc/neobrutalism.
 - Gates: pnpm exec tsc --noEmit PASS; vitest uiEngineResolver + uiEngineRegistry + uiEngineMixedProvider + navHidingContract PASS (4 files/17 tests).
 - Remaining (honest): full Radix/Base-UI runtime adapters, per-surface Anas/minimalist parity, full settings matrix, P4 UX pattern modules, full visual matrix QA + council audits/register formal evidence.
+
+## 2026-12-28 (D70/P2 - SimplifiedMobileHome header DS-token/Anas parity)
+
+- Tokenized SimplifiedMobileHome top app bar (avatar/greeting/name/action controls) from hardcoded zinc classes to DS semantic tokens / Anas neobrutalism-aligned structure: order-border-ink, g-surface, ext-text-heading/muted, shadow-brutal-sm,
+  ounded-[10px], ont-display/label, data-private on avatar wrapper; preserved all handlers/state/gating (handleSyncClick, command palette, feedback, profile image logic, quickActionsEnabled/stats/timetable gates untouched).
+- Rationale: DS-composable (tokens are per-DS in brand.css; minimalist brutal-shadow guardrail already present) and matches Anas neobrutalism visual direction for the header.
+- Gates: pnpm exec tsc --noEmit PASS; vitest navHidingContract+uiEngineResolver+uiEngineRegistry PASS (3 files/15 tests); curl https://localhost:3001 => 200.
+- Remaining (honest): full SimplifiedMobileHome per-section parity (now/next, timetable blocks, cards, exam/week panels) still needs DS-gated pass; other screens/dashboard subpages/nav inner layout parity pending; P3/P4/P5/P6 DoD items remain.
