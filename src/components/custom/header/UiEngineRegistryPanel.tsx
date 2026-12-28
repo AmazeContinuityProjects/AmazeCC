@@ -100,6 +100,44 @@ export function UiEngineRegistryPanel() {
           Source: engine global.ux.sidebar/mobile-nav/dialog/feedback (falls back when unset).
         </p>
       </div>
+      <div className="rounded-xl border border-border-muted p-3 space-y-2">
+        <p className="text-xs font-semibold text-text-primary">
+          Component implementation overrides (global, engine-driven)
+        </p>
+        {(["button", "badge", "dialog", "tabs", "toggle-group"] as const).map((contract) => {
+          const opts = components.filter((c) => c.contract === contract);
+          if (!opts.length) return null;
+          const value = (engine.global.components as any)?.[contract] || "__default__";
+          return (
+            <label key={contract} className="text-xs text-text-muted flex items-center gap-2">
+              <span className="min-w-[96px]">{contract}</span>
+              <select
+                className="rounded-md border border-border-muted bg-surface px-2 py-1 text-xs text-text-primary"
+                value={value}
+                onChange={(e) =>
+                  setEngine((prev) => {
+                    const next = structuredClone(prev);
+                    next.global = { ...next.global, components: { ...(next.global.components || {}) } } as any;
+                    if (e.target.value === "__default__") delete (next.global as any).components[contract];
+                    else (next.global as any).components[contract] = e.target.value;
+                    return next;
+                  })
+                }
+              >
+                <option value="__default__">Use DS/default resolution</option>
+                {opts.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.provider}:{o.id}
+                  </option>
+                ))}
+              </select>
+            </label>
+          );
+        })}
+        <p className="text-[11px] text-text-muted">
+          Source: engine global.components[contract] (resolver precedence still applies).
+        </p>
+      </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
         <div className="rounded-xl border border-border-muted p-3">
           <p className="font-semibold text-text-primary mb-2">Providers</p>
