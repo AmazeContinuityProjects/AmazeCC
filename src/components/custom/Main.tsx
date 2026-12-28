@@ -523,7 +523,7 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
             for anyone not on the allowlist, and not even an <audio> element for
             them. Mounted at the root so it survives sub-tab navigation. */}
         <IntroSong authorizedId={authorizedID} />
-        <m.div className="min-h-screen bg-gray-50  dark:bg-black flex flex-col text-gray-900  dark:text-zinc-100 transition-colors">
+        <m.div className="min-h-screen bg-background flex flex-col text-text-primary transition-colors">
           {!appHydrated && <BootStatus />}
           <SyncSessionHost
             activeModeId={activeModeId}
@@ -681,22 +681,20 @@ function GlobalShortcutsModal({ onClose }: { onClose: () => void }) {
         <div className="space-y-5">
           {categories.map((cat, idx) => (
             <div key={idx} className="space-y-2">
-              <h4 className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
-                {cat.title}
-              </h4>
-              <div className="divide-y divide-gray-100 dark:divide-gray-800/40 border border-gray-100 dark:border-gray-800/80 rounded-xl overflow-hidden bg-white/40 dark:bg-slate-900/10">
+              <h4 className="text-xs font-bold text-text-muted uppercase tracking-wider">{cat.title}</h4>
+              <div className="divide-y divide-border-muted/40 border border-border-muted rounded-xl overflow-hidden bg-surface/60">
                 {cat.items.map((item, iIdx) => (
                   <div key={iIdx} className="flex items-center justify-between px-3.5 py-2.5 text-sm">
-                    <span className="text-gray-700 dark:text-gray-300 font-medium">{item.desc}</span>
+                    <span className="text-text-primary font-medium">{item.desc}</span>
                     <div className="flex items-center gap-1">
                       {item.keys.map((k, kIdx) => (
                         <span key={kIdx} className="flex items-center gap-1">
                           {kIdx > 0 && (
-                            <span className="text-xs text-gray-400 font-bold px-0.5">
+                            <span className="text-xs text-text-muted font-bold px-0.5">
                               {"joiner" in item ? item.joiner : "+"}
                             </span>
                           )}
-                          <kbd className="px-1.5 py-0.5 bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-gray-700 rounded-md font-mono text-xs font-bold text-gray-800 dark:text-gray-200 shadow-xs">
+                          <kbd className="px-1.5 py-0.5 bg-surface-secondary border border-border-muted rounded-md font-mono text-xs font-bold text-text-primary shadow-xs">
                             {k}
                           </kbd>
                         </span>
@@ -708,7 +706,7 @@ function GlobalShortcutsModal({ onClose }: { onClose: () => void }) {
             </div>
           ))}
         </div>
-        <div className="pt-3 border-t border-zinc-200/70 dark:border-zinc-800/70 flex justify-end">
+        <div className="pt-3 border-t border-border-muted flex justify-end">
           <button
             onClick={onClose}
             className="px-5 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold rounded-xl transition-all cursor-pointer active:scale-95"
