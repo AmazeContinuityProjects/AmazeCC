@@ -1429,7 +1429,7 @@ export default function SimplifiedMobileHome({
                 className={`relative hit-expand px-2.5 py-2.5 rounded-[10px] border-2 border-border-ink shadow-brutal-sm transition-all active:scale-95 cursor-pointer flex items-center gap-1.5 text-xs font-bold ${
                   isOffline
                     ? "bg-amber-50 hover:bg-amber-100/80 dark:bg-amber-950/30 dark:hover:bg-amber-900/30 text-amber-700 dark:text-amber-400"
-                    : "bg-surface hover:bg-surface-secondary text-text-primary"
+                    : "bg-surface hover:bg-surface-secondary text-text-primary md:hidden"
                 }`}
                 title={isOffline ? "You're offline — tap for details" : "Sync Data from VTOP"}
                 aria-label={isOffline ? "Offline — tap for details" : "Sync Data from VTOP"}
@@ -1444,10 +1444,10 @@ export default function SimplifiedMobileHome({
                 )}
               </button>
 
-              {/* Spotlight Search */}
+              {/* Spotlight Search (mobile; sidebar owns search on md+) */}
               <button
                 onClick={onOpenCommandPalette}
-                className="p-2.5 rounded-[10px] border-2 border-border-ink bg-surface hover:bg-surface-secondary text-text-primary transition-all active:scale-95 cursor-pointer shadow-brutal-sm"
+                className="p-2.5 rounded-[10px] border-2 border-border-ink bg-surface hover:bg-surface-secondary text-text-primary transition-all active:scale-95 cursor-pointer shadow-brutal-sm md:hidden"
                 title="Search (Cmd+K)"
               >
                 <Search className="w-4 h-4" />
