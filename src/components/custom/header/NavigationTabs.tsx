@@ -216,7 +216,8 @@ function NavigationTabs({
 
   const designSystemId = useDesignSystemId();
   const featureDecisions = useFeatureDecisions();
-  const sidebarStyleFeature = useFeatureVariant("sidebar-style") ?? "rounded";
+  const sidebarStyleFeature =
+    useFeatureVariant("sidebar-style") ?? (designSystemId === "minimalist" ? "modern" : "rounded");
   const sidebarUx = useResolvedUxPattern("sidebar", sidebarStyleFeature);
   const sidebarUxValue =
     sidebarUx.value === "sidebar.modern"
