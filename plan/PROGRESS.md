@@ -244,3 +244,4 @@
 - 2026-12-28 (D71/P4-P5d): Added alternate real UX pattern variants (dialog.compact, feedback.compact) in registry; exposed in global/per-screen settings; runtime-consumed by DialogContent (compact padding/radius) and FeedbackModal (compact padding) with data-ux-pattern attributes. tsc PASS; vitest 4 files/17 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2ak): BookCover DS token pass (zinc neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2al): TimetableGridShell DS token pass (zinc/white neutrals -> DS semantic tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
+- 2026-12-28 (D70/P2am): SlotDetailSheet DS token pass (zinc/gray neutrals -> DS semantic tokens; kept 1 context-sensitive course-color text). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
