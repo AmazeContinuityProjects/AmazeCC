@@ -376,7 +376,7 @@ export default function SearchTrips({ cabShareUser }: { cabShareUser: CabShareUs
               <button
                 type="button"
                 onClick={() => setShowPendingModal(false)}
-                className="mt-6 w-full rounded-2xl bg-zinc-900 px-4 py-3 text-sm font-black text-white transition-colors hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200 cursor-pointer active:scale-[0.98]"
+                className="mt-6 w-full rounded-2xl bg-primary px-4 py-3 text-sm font-black text-primary-foreground transition-colors hover:opacity-90 cursor-pointer active:scale-[0.98]"
               >
                 Got it
               </button>

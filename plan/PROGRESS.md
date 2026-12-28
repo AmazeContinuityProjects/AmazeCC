@@ -228,3 +228,4 @@
 - 2026-12-28 (D70/P2u): ClubDetailsModal DS token pass (zinc/gray neutrals + link colors -> DS semantic tokens; kept prose-zinc typography plugin class). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2v): MessDisplay DS token pass (zinc/gray neutrals -> DS semantic/primary tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
 - 2026-12-28 (D70/P2w): DashboardHostelFeature DS token pass (gray -> text-text-heading). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
+- 2026-12-28 (D70/P2x): SearchTrips DS token pass (hardcoded dark/light button -> primary DS tokens). tsc PASS; vitest 3 files/15 PASS; smoke localhost:3001 HTTP 200.
