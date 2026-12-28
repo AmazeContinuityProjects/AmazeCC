@@ -139,3 +139,10 @@ Format: **[n | YYYY-MM-DD] KIND → to — author (subject)**
 - Gates: tsc pass; vitest 4 files/25 tests (uiEngineResolver+designSystem suites).
 - Commits: 3979c591, 62d52811.
 - Risk: per-surface neobrutalism parity and provider/component override UI still pending.
+
+### 2026-12-28 D68/P2-P6 partial audit (mother)
+
+- Completed: plan north star; minimalist DS tokens/registry/decisions; engine config/resolver/registry/bootstrap/context; screen DS override; button/badge engine-aware resolution; per-screen component variant override controls; registry panel; mixed-provider resolver proof.
+- Gates: pnpm exec tsc --noEmit PASS; vitest targeted suites PASS (resolver/registry/variants/features/engine/scoping/hooks/nav = 8 files/39 tests; mixed-provider proof 1/1). Smoke: https://localhost:3001 => 200.
+- NOT DONE (DoD gaps): Anas per-surface parity across screens/subpages; Minimalist per-surface tuning; real pluggable Radix/Base UI adapters + rendered mixed-provider same-screen proof; full registry-driven override matrix; P4 UX pattern module system; full visual matrix audit (3 DS x light/dark/midnight) with screenshots; council-chairman formal audits for each D.
+- Blocked on user decision: profile->settings nav/command mapping; clubs events/registration no defensible real surface.
