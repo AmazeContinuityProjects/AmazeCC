@@ -83,7 +83,9 @@ export function createDefaultUiEngineRegistry() {
   registerUxPattern(reg, { id: "mobile-nav.rounded", kind: "navigation", label: "Rounded mobile nav" });
   registerUxPattern(reg, { id: "mobile-nav.modern", kind: "navigation", label: "Modern mobile nav" });
   registerUxPattern(reg, { id: "dialog.default", kind: "dialog", label: "Default dialog" });
+  registerUxPattern(reg, { id: "dialog.compact", kind: "dialog", label: "Compact dialog" });
   registerUxPattern(reg, { id: "feedback.default", kind: "feedback", label: "Default feedback" });
+  registerUxPattern(reg, { id: "feedback.compact", kind: "feedback", label: "Compact feedback" });
   return reg;
 }
 

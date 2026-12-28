@@ -2956,6 +2956,7 @@ export default function ProfilePage({
               options={[
                 { value: "__global__", label: "Use global" },
                 { value: "dialog.default", label: "dialog.default" },
+                { value: "dialog.compact", label: "dialog.compact" },
               ]}
               className="shrink-0 min-w-[220px]"
             />
@@ -3008,6 +3009,7 @@ export default function ProfilePage({
               options={[
                 { value: "__global__", label: "Use global" },
                 { value: "feedback.default", label: "feedback.default" },
+                { value: "feedback.compact", label: "feedback.compact" },
               ]}
               className="shrink-0 min-w-[220px]"
             />
