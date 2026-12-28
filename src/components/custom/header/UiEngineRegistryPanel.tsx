@@ -1,11 +1,24 @@
 "use client";
 
 import { defaultUiEngineRegistry } from "@/lib/ui-engine/core/bootstrap";
+import { useEngineConfig, useSetEngineConfig } from "@/lib/designSystem/useDesignSystem";
 
 export function UiEngineRegistryPanel() {
   const providers = [...defaultUiEngineRegistry.providers.values()];
   const components = [...defaultUiEngineRegistry.components.values()];
   const ux = [...defaultUiEngineRegistry.uxPatterns.values()];
+  const engine = useEngineConfig();
+  const setEngine = useSetEngineConfig();
+  const sidebarUx = engine.global.ux?.sidebar || "sidebar.rounded";
+
+  const setSidebarUx = (value: string) => {
+    setEngine((prev) => {
+      const next = structuredClone(prev);
+      next.global = { ...next.global, ux: { ...(next.global.ux || {}), sidebar: value } };
+      return next;
+    });
+  };
+
   return (
     <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
       <div>
@@ -13,8 +26,30 @@ export function UiEngineRegistryPanel() {
           Engine registry (real, declared capabilities)
         </h3>
         <p className="text-xs text-text-muted">
-          Registry-driven view. Only AmazeCC button/badge adapters are wired; Radix/Base UI are declared pending (no
-          fake runtime support).
+          Registry-driven view. Real runtime adapters: AmazeCC (button/badge/cards+), Plain (button/badge), Radix
+          (dialog). Base UI declared pending (not installed).
+        </p>
+      </div>
+      <div className="rounded-xl border border-border-muted p-3 space-y-2">
+        <p className="text-xs font-semibold text-text-primary">UX pattern (engine-driven)</p>
+        <label className="text-xs text-text-muted flex items-center gap-2">
+          <span>Sidebar pattern</span>
+          <select
+            className="rounded-md border border-border-muted bg-surface px-2 py-1 text-xs text-text-primary"
+            value={sidebarUx}
+            onChange={(e) => setSidebarUx(e.target.value)}
+          >
+            {ux
+              .filter((p) => p.kind === "navigation")
+              .map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.label} ({p.id})
+                </option>
+              ))}
+          </select>
+        </label>
+        <p className="text-[11px] text-text-muted">
+          Source: engine global.ux.sidebar (falls back to feature variant when unset).
         </p>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">

@@ -174,3 +174,10 @@
 
 - Conservative DS tokenization pass on shared CommandPalette (zinc/indigo -> semantic/primary tokens).
 - No logic/hooks changes. Gates: tsc PASS; vitest 3 files/15 PASS.
+
+## 2026-12-28 (D71/P4-P5 - UX pattern selector wired to engine config)
+
+- UiEngineRegistryPanel now shows honest adapter status (AmazeCC/plain/radix dialog real, Base UI pending/not installed) and includes an engine-driven sidebar UX pattern selector (global.ux.sidebar) backed by registered UX patterns.
+- NavigationTabs already resolves sidebar style from engine UX pattern when explicitly set (fallback to feature variant). This provides a real P4/P5 settings surface.
+- Gates: tsc PASS; vitest 3 files/12 PASS.
+- Remaining: per-screen pattern overrides UI, other UX pattern slots wired, full registry-driven override matrix, P2/P6.
