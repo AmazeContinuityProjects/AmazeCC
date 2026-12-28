@@ -235,18 +235,16 @@ export default function PushNotificationManager() {
   return (
     <div className="space-y-5">
       {/* Master Push Switch Header */}
-      <div className="flex items-center justify-between p-4 rounded-2xl bg-white/60 dark:bg-slate-900/60 border border-gray-200/80 dark:border-gray-800 shadow-xs">
+      <div className="flex items-center justify-between p-4 rounded-2xl bg-surface/80 border border-border-muted shadow-xs">
         <div className="flex items-center gap-3">
           <div
-            className={`w-10 h-10 rounded-xl flex items-center justify-center ${isEnabled ? "bg-info-surface text-info" : "bg-gray-100 dark:bg-slate-800 text-gray-400"}`}
+            className={`w-10 h-10 rounded-xl flex items-center justify-center ${isEnabled ? "bg-info-surface text-info" : "bg-surface-secondary text-text-muted"}`}
           >
             <Bell size={20} />
           </div>
           <div>
-            <h4 className="text-sm font-bold text-gray-900 dark:text-white">Push Notifications (VAPID)</h4>
-            <p className="text-xs text-gray-500 dark:text-gray-400">
-              Receive real-time campus reminders on this device
-            </p>
+            <h4 className="text-sm font-bold text-text-heading">Push Notifications (VAPID)</h4>
+            <p className="text-xs text-text-muted">Receive real-time campus reminders on this device</p>
           </div>
         </div>
 
@@ -268,12 +266,12 @@ export default function PushNotificationManager() {
       {isEnabled && (
         <div className="space-y-4 animate-fadeIn">
           {/* Test Push Button */}
-          <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="p-4 rounded-2xl bg-surface-secondary/60 border border-border-muted flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
-              <p className="text-xs font-bold text-gray-900 dark:text-white flex items-center gap-1.5">
+              <p className="text-xs font-bold text-text-heading flex items-center gap-1.5">
                 <Sparkles size={13} className="text-info" /> Test Notification System
               </p>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+              <p className="text-xs text-text-muted mt-0.5">
                 Send an instant VAPID push notification to verify permissions
               </p>
             </div>
@@ -288,16 +286,16 @@ export default function PushNotificationManager() {
           </div>
 
           {/* Trigger Categories */}
-          <div className="p-4 rounded-2xl bg-white/60 dark:bg-slate-900/60 border border-gray-200/80 dark:border-gray-800 space-y-3">
+          <div className="p-4 rounded-2xl bg-surface/80 border border-border-muted space-y-3">
             <div className="flex items-center justify-between">
-              <h5 className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 font-outfit">
+              <h5 className="text-xs font-bold uppercase tracking-wider text-text-muted font-outfit">
                 Notification Triggers
               </h5>
 
               {/* Class Reminder Lead Time Selector */}
-              <div className="flex items-center gap-1.5 bg-gray-100 dark:bg-black/50 px-2.5 py-1 rounded-xl border border-gray-200/60 dark:border-gray-800">
+              <div className="flex items-center gap-1.5 bg-surface-secondary px-2.5 py-1 rounded-xl border border-border-muted">
                 <Clock size={12} className="text-info" />
-                <span className="text-xs font-bold text-gray-500">Class Alert:</span>
+                <span className="text-xs font-bold text-text-muted">Class Alert:</span>
                 <SelectField
                   value={String(settings?.classReminderLeadMinutes || 15)}
                   onChange={(val) => updateSettingField("classReminderLeadMinutes", Number(val))}
@@ -393,13 +391,13 @@ export default function PushNotificationManager() {
                 return (
                   <div
                     key={item.key}
-                    className="flex items-center justify-between p-2.5 rounded-xl bg-gray-50/70 dark:bg-black/40 border border-gray-100 dark:border-gray-800/60"
+                    className="flex items-center justify-between p-2.5 rounded-xl bg-surface-secondary/60 border border-border-muted"
                   >
                     <div className="flex items-center gap-2.5">
                       <ItemIcon size={15} className={item.color} />
                       <div>
-                        <p className="text-xs font-semibold text-gray-800 dark:text-gray-200">{item.label}</p>
-                        <p className="text-xs text-gray-500 dark:text-gray-400">{item.desc}</p>
+                        <p className="text-xs font-semibold text-text-primary">{item.label}</p>
+                        <p className="text-xs text-text-muted">{item.desc}</p>
                       </div>
                     </div>
                     <Switch checked={active} onCheckedChange={(val) => updateSettingField(item.key as any, val)} />
@@ -410,18 +408,18 @@ export default function PushNotificationManager() {
           </div>
 
           {/* Sound & Quiet Hours */}
-          <div className="p-4 rounded-2xl bg-white/60 dark:bg-slate-900/60 border border-gray-200/80 dark:border-gray-800 space-y-3">
-            <h5 className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 font-outfit">
+          <div className="p-4 rounded-2xl bg-surface/80 border border-border-muted space-y-3">
+            <h5 className="text-xs font-bold uppercase tracking-wider text-text-muted font-outfit">
               Sound & Quiet Hours
             </h5>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="flex items-center justify-between p-3 rounded-xl bg-gray-50/70 dark:bg-black/40 border border-gray-100 dark:border-gray-800/60">
+              <div className="flex items-center justify-between p-3 rounded-xl bg-surface-secondary/60 border border-border-muted">
                 <div className="flex items-center gap-2">
                   <Volume2 size={15} className="text-info" />
                   <div>
-                    <p className="text-xs font-semibold text-gray-800 dark:text-gray-200">Alert Sound</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">Play notification sound</p>
+                    <p className="text-xs font-semibold text-text-primary">Alert Sound</p>
+                    <p className="text-xs text-text-muted">Play notification sound</p>
                   </div>
                 </div>
                 <Switch
@@ -430,12 +428,12 @@ export default function PushNotificationManager() {
                 />
               </div>
 
-              <div className="flex items-center justify-between p-3 rounded-xl bg-gray-50/70 dark:bg-black/40 border border-gray-100 dark:border-gray-800/60">
+              <div className="flex items-center justify-between p-3 rounded-xl bg-surface-secondary/60 border border-border-muted">
                 <div className="flex items-center gap-2">
                   <Moon size={15} className="text-info" />
                   <div>
-                    <p className="text-xs font-semibold text-gray-800 dark:text-gray-200">Quiet Hours Mode</p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400">Mute alerts during night</p>
+                    <p className="text-xs font-semibold text-text-primary">Quiet Hours Mode</p>
+                    <p className="text-xs text-text-muted">Mute alerts during night</p>
                   </div>
                 </div>
                 <Switch
@@ -446,21 +444,21 @@ export default function PushNotificationManager() {
             </div>
 
             {settings?.pushQuietHoursEnabled && (
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-100 dark:bg-black/60 border border-gray-200 dark:border-gray-800">
-                <span className="text-xs font-bold text-gray-700 dark:text-gray-300">Quiet Hours Range:</span>
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-surface-secondary border border-border-muted">
+                <span className="text-xs font-bold text-text-primary">Quiet Hours Range:</span>
                 <div className="flex items-center gap-2">
                   <input
                     type="time"
                     value={settings?.pushQuietHoursStart || "22:00"}
                     onChange={(e) => updateSettingField("pushQuietHoursStart", e.target.value)}
-                    className="px-2 py-1 rounded bg-white dark:bg-slate-800 border border-gray-300 dark:border-gray-700 text-xs font-medium text-gray-900 dark:text-white"
+                    className="px-2 py-1 rounded bg-surface border border-border-muted text-xs font-medium text-text-heading"
                   />
-                  <span className="text-xs font-bold text-gray-400">to</span>
+                  <span className="text-xs font-bold text-text-muted">to</span>
                   <input
                     type="time"
                     value={settings?.pushQuietHoursEnd || "07:00"}
                     onChange={(e) => updateSettingField("pushQuietHoursEnd", e.target.value)}
-                    className="px-2 py-1 rounded bg-white dark:bg-slate-800 border border-gray-300 dark:border-gray-700 text-xs font-medium text-gray-900 dark:text-white"
+                    className="px-2 py-1 rounded bg-surface border border-border-muted text-xs font-medium text-text-heading"
                   />
                 </div>
               </div>
@@ -468,9 +466,9 @@ export default function PushNotificationManager() {
           </div>
 
           {/* Optional VAPID Key Customization */}
-          <div className="p-4 rounded-2xl bg-white/60 dark:bg-slate-900/60 border border-gray-200/80 dark:border-gray-800 space-y-2">
+          <div className="p-4 rounded-2xl bg-surface/80 border border-border-muted space-y-2">
             <div className="flex items-center justify-between">
-              <h5 className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 font-outfit flex items-center gap-1.5">
+              <h5 className="text-xs font-bold uppercase tracking-wider text-text-muted font-outfit flex items-center gap-1.5">
                 <Key size={13} className="text-info" /> VAPID Server Public Key
               </h5>
               {settings?.customVapidKey && (
@@ -487,7 +485,7 @@ export default function PushNotificationManager() {
               placeholder="System Default Key active (Paste custom VAPID public key if self-hosting)"
               value={settings?.customVapidKey || ""}
               onChange={(e) => updateSettingField("customVapidKey", e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-gray-50 dark:bg-black/50 border border-gray-200 dark:border-gray-800 text-xs font-mono text-gray-900 dark:text-white placeholder-gray-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+              className="w-full px-3 py-2 rounded-xl bg-surface-secondary border border-border-muted text-xs font-mono text-text-heading placeholder:text-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             />
           </div>
         </div>
