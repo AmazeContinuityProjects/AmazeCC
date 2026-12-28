@@ -17,7 +17,8 @@ export function createDefaultUiEngineRegistry() {
     label: "AmazeCC (native)",
     supportedContracts: ["button", "badge", "card", "input", "dialog", "sheet", "tabs"],
   });
-  registerProvider(reg, { id: "radix", label: "Radix Primitives (adapter pending)", supportedContracts: [] });
+  // Declared adapters: contract shape only, not a full runtime adapter.
+  registerProvider(reg, { id: "radix", label: "Radix Primitives (adapter pending)", supportedContracts: ["dialog"] });
   registerProvider(reg, { id: "base-ui", label: "Base UI (adapter pending)", supportedContracts: [] });
 
   for (const ds of ["classic", "neobrutalism", "minimalist"] as const) {
@@ -29,7 +30,19 @@ export function createDefaultUiEngineRegistry() {
         label: `${ds} ${contract}`,
       });
     }
+    registerComponentImplementation(reg, {
+      id: `${ds}.dialog`,
+      contract: "dialog",
+      provider: "radix",
+      label: `${ds} dialog (radix-backed)`,
+    });
   }
+  registerComponentImplementation(reg, {
+    id: "amazecc.dialog",
+    contract: "dialog",
+    provider: "amazecc",
+    label: "AmazeCC dialog (fallback)",
+  });
 
   registerUxPattern(reg, { id: "sidebar.rounded", kind: "navigation", label: "Rounded sidebar" });
   registerUxPattern(reg, { id: "sidebar.modern", kind: "navigation", label: "Modern sidebar" });
