@@ -55,6 +55,7 @@ import AddAssessmentSheet from "./AddAssessmentSheet";
 import GradeLadderChart, { type LadderBand } from "./GradeLadderChart";
 import SubjectMeterCard from "./SubjectMeterCard";
 import AssessmentRegimenEditor from "./AssessmentRegimenEditor";
+import ReleasedGradePanel from "./ReleasedGradePanel";
 import TargetGradeSolver from "./TargetGradeSolver";
 
 /**
@@ -267,6 +268,7 @@ function CoursePredictorPageInner({
   /** The breakdown sheet, opened by either summary card. */
   const [detailsOpen, setDetailsOpen] = useState(false);
 
+  if (course.releasedGrade) return <ReleasedGradePanel course={course} released={course.releasedGrade} />;
   if (!prediction) return null;
 
   // The page's square controls — rendered inline in the header line, or
