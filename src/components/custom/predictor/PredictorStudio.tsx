@@ -49,6 +49,8 @@ const SEMESTER = PREDICTOR_PUBLIC_SEMESTER;
 export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void }) {
   const [marksData, setMarksData] = useState<object>({});
   const [attendance, setAttendance] = useState<unknown[]>([]);
+  /** Every semester's grades live in one key, so this needs no Fall copy. */
+  const [allGradesData, setAllGradesData] = useState<{ grades?: unknown } | null>(null);
   const [hasData, setHasData] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const syncSession = useSyncSession();
@@ -77,6 +79,7 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
     const att = predictorData.attendance.get(SEMESTER.vtopId);
     setMarksData(marks ?? {});
     setAttendance(att?.attendance ?? []);
+    setAllGradesData(storage.allGrades.get() as { grades?: unknown } | null);
     setHasData(predictorData.has(SEMESTER.vtopId));
   }, []);
 
@@ -84,7 +87,7 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
     hydrate();
     // Another tab may sync; predictor keys are the shared context this page owns.
     const onStorage = (event: StorageEvent) => {
-      if (predictorData.owns(event.key)) hydrate();
+      if (predictorData.owns(event.key) || event.key === "allGrades") hydrate();
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
@@ -95,7 +98,8 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
    *
    * One purpose-built op (`predictor`), not the `attendanceMarks` op: that one
    * persists into the app's `marks` / `attendance` keys and would replace the
-   * student's selected semester with Fall data.
+   * student's selected semester with Fall data. Grades are the exception: the
+   * app keeps every semester's under one key, so refreshing it is safe.
    */
   const handleSync = useCallback(async () => {
     if (isSyncing) return;
@@ -107,8 +111,21 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
         semesterId: SEMESTER.vtopId,
       });
       appendSyncLine(`Saved ${result?.courses ?? 0} courses to the predictor's own data.`, "success");
-      closeSyncSession(1200, "success");
       hydrate();
+
+      // NPTEL / online results are published in VTOP's grade view, not on the
+      // marks page. Marks are already saved, so a failure here only costs those.
+      appendSyncLine("Checking for released grades…", "loading");
+      try {
+        await syncEngine.sync("all-grades", { semesterId: SEMESTER.vtopId });
+        appendSyncLine("Released grades are up to date.", "success");
+        hydrate();
+        closeSyncSession(1200, "success");
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err);
+        appendSyncLine(`Marks saved, but grades could not be fetched: ${reason}`, "error");
+        closeSyncSession(3000, "error");
+      }
     } catch (err) {
       if (isAuthError(err)) {
         sessionBeforeLogin.current = storage.vtopSession.get()?.fetchedAt ?? 0;
@@ -165,6 +182,8 @@ export default function PredictorStudio({ onSignOut }: { onSignOut?: () => void 
       <MarksPredictorTab
         marksData={marksData}
         attendance={attendance}
+        allGradesData={allGradesData}
+        semesterId={SEMESTER.vtopId}
         fullWidth
         standaloneLogo
         statsSemesterId={SEMESTER.vtopId}

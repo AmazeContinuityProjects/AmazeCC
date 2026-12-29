@@ -127,6 +127,8 @@ export default function DashboardAcademicsFeature({
           marksData={marksData}
           marksStats={marksStats}
           attendance={effectiveAttendance}
+          allGradesData={allGradesData}
+          semesterId={attendanceData?.semester || attendanceData?.semesterId || settings.currSemesterID}
           setActiveSubTab={setActiveSubTab}
         />
       )}

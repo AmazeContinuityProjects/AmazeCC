@@ -97,6 +97,7 @@ import dynamic from "next/dynamic";
 import CourseQBankTab from "./CourseQBankTab";
 import CoursePredictorPage from "./marks-predictor/CoursePredictorPage";
 import CourseGradeInsightCard from "./marks-predictor/CourseGradeInsightCard";
+import { findReleasedOnlineGrade } from "@/lib/onlineCourseGrades";
 import { getTargetAttendancePct } from "@/store/settingsAtoms";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import { ATT_DOT, ATT_TONE, historyLetter, historyScore, historyTermLabel, scoreBarTone } from "./courseDetailHelpers";
@@ -1555,6 +1556,13 @@ export default function CourseDetailSubpage({
     [ovMarksSlides, ovGo],
   );
 
+  const releasedGrade =
+    findReleasedOnlineGrade(allGradesData?.grades, getVtopSemesterSubId(), {
+      courseCode: selectedGroup?.courseCode ?? selectedCode,
+      courseType: mainCourse?.courseType,
+      courseTitle: mainCourse?.courseTitle,
+    }) ?? undefined;
+
   const totalCredits = useMemo(() => {
     const thCreds = selectedGroup?.theory
       ? getCourseCredits(selectedGroup.theory)
@@ -2454,22 +2462,24 @@ export default function CourseDetailSubpage({
             />
           )}
 
-          {/* Grade Insights */}
-          <div className="space-y-3">
-            <SectionHeader icon={Gauge} title="Grade insights" right={<ToneBadge tone="blue">Beta</ToneBadge>} />
-            <CourseGradeInsightCard
-              course={{
-                courseCode: selectedGroup?.courseCode ?? selectedCode,
-                courseTitle: selectedGroup?.courseTitle ?? "",
-                courseType: mainCourse?.courseType ?? "Theory Only",
-                credits: Number(mainCourse?.credits ?? 0) || (isEmbedded ? 4 : 3),
-                courseSystem: mainCourse?.courseSystem,
-                theoryCourse: selectedGroup?.theory,
-                labCourse: selectedGroup?.lab,
-              }}
-              baseStats={allStats}
-            />
-          </div>
+          {/* Grade Insights - a prediction, so it goes once the grade is out */}
+          {releasedGrade ? null : (
+            <div className="space-y-3">
+              <SectionHeader icon={Gauge} title="Grade insights" right={<ToneBadge tone="blue">Beta</ToneBadge>} />
+              <CourseGradeInsightCard
+                course={{
+                  courseCode: selectedGroup?.courseCode ?? selectedCode,
+                  courseTitle: selectedGroup?.courseTitle ?? "",
+                  courseType: mainCourse?.courseType ?? "Theory Only",
+                  credits: Number(mainCourse?.credits ?? 0) || (isEmbedded ? 4 : 3),
+                  courseSystem: mainCourse?.courseSystem,
+                  theoryCourse: selectedGroup?.theory,
+                  labCourse: selectedGroup?.lab,
+                }}
+                baseStats={allStats}
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -2489,6 +2499,7 @@ export default function CourseDetailSubpage({
             courseSystem: mainCourse?.courseSystem,
             theoryCourse: selectedGroup.theory,
             labCourse: selectedGroup.lab,
+            releasedGrade,
           }}
           marksStats={allStats}
           actionsSlotRef={courseActionsRef}
