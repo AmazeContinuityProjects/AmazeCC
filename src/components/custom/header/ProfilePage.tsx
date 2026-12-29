@@ -44,12 +44,25 @@ import {
   type FontPresetId,
 } from "@/lib/designSystem";
 import { listShellExperiences } from "@/lib/ui-engine/core/shells";
+import { defaultUiEngineRegistry } from "@/lib/ui-engine/core/bootstrap";
+import { resolveUxPattern } from "@/lib/ui-engine/core/resolver";
+import {
+  hasDesignUxOverrides,
+  resetDesignUxOverrides,
+  setScreenDesignSystem,
+  setScreenUxOverride,
+  setScreenVariantOverride,
+  uxPatternOptionsForSlot,
+  type UxSlotKind,
+} from "@/lib/ui-engine/core/settingsHelpers";
 import {
   useDesignSystemId,
   useFeatureDecisions,
   useSetDesignSystem,
   useSetFeatureDecision,
   useResolvedScreen,
+  useEngineConfig,
+  useSetEngineConfig,
   useFontPreset,
   useSetFontPreset,
 } from "@/lib/designSystem/useDesignSystem";
@@ -234,6 +247,9 @@ export default function ProfilePage({
   const setFeatureDecisionState = useSetFeatureDecision();
   const resolvedSettingsScreen = useResolvedScreen("settings");
   const [featureScreenId, setFeatureScreenId] = useState<ScreenId>("settings");
+  const engineConfig = useEngineConfig();
+  const setEngineConfig = useSetEngineConfig();
+  const [designUxResetStatus, setDesignUxResetStatus] = useState<string | null>(null);
   const fontPreset = useFontPreset();
   const setFontPreset = useSetFontPreset();
 
@@ -2687,6 +2703,30 @@ export default function ProfilePage({
   const renderDesignUxContent = () => {
     const resolved = resolvedSettingsScreen;
     const enabled = resolved?.enabledFeatures.includes("design-system") ?? true;
+    const screenUxOptions = (slot: UxSlotKind) => [
+      { value: "__global__", label: "Use global" },
+      ...uxPatternOptionsForSlot(defaultUiEngineRegistry, slot),
+    ];
+    const resolvedSidebarUx = resolveUxPattern(engineConfig, "sidebar", {
+      screenId: featureScreenId,
+      fallback: "sidebar.rounded",
+      registry: defaultUiEngineRegistry,
+    });
+    const resolvedMobileNavUx = resolveUxPattern(engineConfig, "mobile-nav", {
+      screenId: featureScreenId,
+      fallback: "mobile-nav.rounded",
+      registry: defaultUiEngineRegistry,
+    });
+    const resolvedDialogUx = resolveUxPattern(engineConfig, "dialog", {
+      screenId: featureScreenId,
+      fallback: "dialog.default",
+      registry: defaultUiEngineRegistry,
+    });
+    const resolvedFeedbackUx = resolveUxPattern(engineConfig, "feedback", {
+      screenId: featureScreenId,
+      fallback: "feedback.default",
+      registry: defaultUiEngineRegistry,
+    });
     return (
       <div className="space-y-6">
         <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-5">
@@ -2793,6 +2833,34 @@ export default function ProfilePage({
           </div>
         </div>
 
+        <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-extrabold text-text-heading font-outfit">Design &amp; UX overrides</h3>
+              <p className={TEXT_META}>
+                Reset provider, component, variant, UX, design-system, screen, and component-slot overrides to the
+                active design system defaults. Your design system, theme, and font preset stay as they are.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setEngineConfig((prev) => resetDesignUxOverrides(prev));
+                setDesignUxResetStatus("Overrides reset to design-system defaults.");
+              }}
+              disabled={!hasDesignUxOverrides(engineConfig)}
+              className="shrink-0 rounded-xl border border-border-muted bg-surface px-3 py-2 text-xs font-bold text-text-primary disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+              Reset Design &amp; UX overrides
+            </button>
+          </div>
+          {designUxResetStatus ? (
+            <p role="status" className="text-[11px] text-text-muted">
+              {designUxResetStatus}
+            </p>
+          ) : null}
+        </div>
+
         {resolved?.enabledFeatures.includes("status-page") ? <StatusPanel /> : null}
         {resolved?.enabledFeatures.includes("app-lock") ? <AppLockPanel /> : null}
 
@@ -2807,34 +2875,12 @@ export default function ProfilePage({
               </p>
             </div>
             <SelectField
-              value={(() => {
-                try {
-                  const cfg = JSON.parse(localStorage.getItem("uiEngine.config.v1") || "{}");
-                  return cfg?.screens?.[featureScreenId]?.designSystem || "__global__";
-                } catch {
-                  return "__global__";
-                }
-              })()}
-              onChange={(val) => {
-                try {
-                  const raw = localStorage.getItem("uiEngine.config.v1");
-                  const cfg = raw
-                    ? JSON.parse(raw)
-                    : {
-                        version: 1,
-                        global: { designSystem: designSystemId },
-                        screens: {},
-                        components: {},
-                        designSystems: {},
-                      };
-                  cfg.screens = cfg.screens || {};
-                  cfg.screens[featureScreenId] = cfg.screens[featureScreenId] || {};
-                  if (val === "__global__") delete cfg.screens[featureScreenId].designSystem;
-                  else cfg.screens[featureScreenId].designSystem = val;
-                  localStorage.setItem("uiEngine.config.v1", JSON.stringify(cfg));
-                  window.dispatchEvent(new Event("ui-engine:config"));
-                } catch {}
-              }}
+              value={engineConfig.screens?.[featureScreenId]?.designSystem || "__global__"}
+              onChange={(val) =>
+                setEngineConfig((prev) =>
+                  setScreenDesignSystem(prev, featureScreenId, val === "__global__" ? undefined : val),
+                )
+              }
               options={[
                 { value: "__global__", label: "Use global" },
                 ...listDesignSystems().map((s) => ({ value: s.id, label: s.label })),
@@ -2860,46 +2906,24 @@ export default function ProfilePage({
               </p>
             </div>
             <SelectField
-              value={(() => {
-                try {
-                  const cfg = JSON.parse(localStorage.getItem("uiEngine.config.v1") || "{}");
-                  return cfg?.screens?.[featureScreenId]?.ux?.sidebar || "__global__";
-                } catch {
-                  return "__global__";
-                }
-              })()}
-              onChange={(val) => {
-                try {
-                  const raw = localStorage.getItem("uiEngine.config.v1");
-                  const cfg = raw
-                    ? JSON.parse(raw)
-                    : {
-                        version: 1,
-                        global: { designSystem: designSystemId },
-                        screens: {},
-                        components: {},
-                        designSystems: {},
-                      };
-                  cfg.screens = cfg.screens || {};
-                  cfg.screens[featureScreenId] = cfg.screens[featureScreenId] || {};
-                  cfg.screens[featureScreenId].ux = cfg.screens[featureScreenId].ux || {};
-                  if (val === "__global__") delete cfg.screens[featureScreenId].ux.sidebar;
-                  else cfg.screens[featureScreenId].ux.sidebar = val;
-                  localStorage.setItem("uiEngine.config.v1", JSON.stringify(cfg));
-                  window.dispatchEvent(new Event("ui-engine:config"));
-                } catch {}
-              }}
-              options={[
-                { value: "__global__", label: "Use global" },
-                { value: "sidebar.rounded", label: "Rounded sidebar" },
-                { value: "sidebar.modern", label: "Modern sidebar" },
-              ]}
+              value={engineConfig.screens?.[featureScreenId]?.ux?.sidebar || "__global__"}
+              onChange={(val) =>
+                setEngineConfig((prev) =>
+                  setScreenUxOverride(prev, featureScreenId, "sidebar", val === "__global__" ? undefined : val),
+                )
+              }
+              options={screenUxOptions("sidebar")}
               className="shrink-0 min-w-[220px]"
             />
           </div>
           <p className="text-[11px] text-text-muted">
             Applies to selected screen: <span className="font-semibold">{featureScreenId}</span>.
           </p>
+          <p
+            className="text-[11px] text-text-muted"
+            data-ux-slot="sidebar"
+            data-ux-source={resolvedSidebarUx.source}
+          >{`Effective: ${resolvedSidebarUx.value} (source: ${resolvedSidebarUx.source})`}</p>
         </div>
 
         <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
@@ -2914,46 +2938,24 @@ export default function ProfilePage({
               </p>
             </div>
             <SelectField
-              value={(() => {
-                try {
-                  const cfg = JSON.parse(localStorage.getItem("uiEngine.config.v1") || "{}");
-                  return cfg?.screens?.[featureScreenId]?.ux?.["mobile-nav"] || "__global__";
-                } catch {
-                  return "__global__";
-                }
-              })()}
-              onChange={(val) => {
-                try {
-                  const raw = localStorage.getItem("uiEngine.config.v1");
-                  const cfg = raw
-                    ? JSON.parse(raw)
-                    : {
-                        version: 1,
-                        global: { designSystem: designSystemId },
-                        screens: {},
-                        components: {},
-                        designSystems: {},
-                      };
-                  cfg.screens = cfg.screens || {};
-                  cfg.screens[featureScreenId] = cfg.screens[featureScreenId] || {};
-                  cfg.screens[featureScreenId].ux = cfg.screens[featureScreenId].ux || {};
-                  if (val === "__global__") delete cfg.screens[featureScreenId].ux["mobile-nav"];
-                  else cfg.screens[featureScreenId].ux["mobile-nav"] = val;
-                  localStorage.setItem("uiEngine.config.v1", JSON.stringify(cfg));
-                  window.dispatchEvent(new Event("ui-engine:config"));
-                } catch {}
-              }}
-              options={[
-                { value: "__global__", label: "Use global" },
-                { value: "mobile-nav.rounded", label: "Rounded mobile nav" },
-                { value: "mobile-nav.modern", label: "Modern mobile nav" },
-              ]}
+              value={engineConfig.screens?.[featureScreenId]?.ux?.["mobile-nav"] || "__global__"}
+              onChange={(val) =>
+                setEngineConfig((prev) =>
+                  setScreenUxOverride(prev, featureScreenId, "mobile-nav", val === "__global__" ? undefined : val),
+                )
+              }
+              options={screenUxOptions("mobile-nav")}
               className="shrink-0 min-w-[220px]"
             />
           </div>
           <p className="text-[11px] text-text-muted">
             Applies to selected screen: <span className="font-semibold">{featureScreenId}</span>.
           </p>
+          <p
+            className="text-[11px] text-text-muted"
+            data-ux-slot="mobile-nav"
+            data-ux-source={resolvedMobileNavUx.source}
+          >{`Effective: ${resolvedMobileNavUx.value} (source: ${resolvedMobileNavUx.source})`}</p>
         </div>
 
         <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
@@ -2967,46 +2969,24 @@ export default function ProfilePage({
               </p>
             </div>
             <SelectField
-              value={(() => {
-                try {
-                  const cfg = JSON.parse(localStorage.getItem("uiEngine.config.v1") || "{}");
-                  return cfg?.screens?.[featureScreenId]?.ux?.["dialog"] || "__global__";
-                } catch {
-                  return "__global__";
-                }
-              })()}
-              onChange={(val) => {
-                try {
-                  const raw = localStorage.getItem("uiEngine.config.v1");
-                  const cfg = raw
-                    ? JSON.parse(raw)
-                    : {
-                        version: 1,
-                        global: { designSystem: designSystemId },
-                        screens: {},
-                        components: {},
-                        designSystems: {},
-                      };
-                  cfg.screens = cfg.screens || {};
-                  cfg.screens[featureScreenId] = cfg.screens[featureScreenId] || {};
-                  cfg.screens[featureScreenId].ux = cfg.screens[featureScreenId].ux || {};
-                  if (val === "__global__") delete cfg.screens[featureScreenId].ux["dialog"];
-                  else cfg.screens[featureScreenId].ux["dialog"] = val;
-                  localStorage.setItem("uiEngine.config.v1", JSON.stringify(cfg));
-                  window.dispatchEvent(new Event("ui-engine:config"));
-                } catch {}
-              }}
-              options={[
-                { value: "__global__", label: "Use global" },
-                { value: "dialog.default", label: "dialog.default" },
-                { value: "dialog.compact", label: "dialog.compact" },
-              ]}
+              value={engineConfig.screens?.[featureScreenId]?.ux?.["dialog"] || "__global__"}
+              onChange={(val) =>
+                setEngineConfig((prev) =>
+                  setScreenUxOverride(prev, featureScreenId, "dialog", val === "__global__" ? undefined : val),
+                )
+              }
+              options={screenUxOptions("dialog")}
               className="shrink-0 min-w-[220px]"
             />
           </div>
           <p className="text-[11px] text-text-muted">
             Applies to selected screen: <span className="font-semibold">{featureScreenId}</span>.
           </p>
+          <p
+            className="text-[11px] text-text-muted"
+            data-ux-slot="dialog"
+            data-ux-source={resolvedDialogUx.source}
+          >{`Effective: ${resolvedDialogUx.value} (source: ${resolvedDialogUx.source})`}</p>
         </div>
 
         <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
@@ -3020,46 +3000,24 @@ export default function ProfilePage({
               </p>
             </div>
             <SelectField
-              value={(() => {
-                try {
-                  const cfg = JSON.parse(localStorage.getItem("uiEngine.config.v1") || "{}");
-                  return cfg?.screens?.[featureScreenId]?.ux?.["feedback"] || "__global__";
-                } catch {
-                  return "__global__";
-                }
-              })()}
-              onChange={(val) => {
-                try {
-                  const raw = localStorage.getItem("uiEngine.config.v1");
-                  const cfg = raw
-                    ? JSON.parse(raw)
-                    : {
-                        version: 1,
-                        global: { designSystem: designSystemId },
-                        screens: {},
-                        components: {},
-                        designSystems: {},
-                      };
-                  cfg.screens = cfg.screens || {};
-                  cfg.screens[featureScreenId] = cfg.screens[featureScreenId] || {};
-                  cfg.screens[featureScreenId].ux = cfg.screens[featureScreenId].ux || {};
-                  if (val === "__global__") delete cfg.screens[featureScreenId].ux["feedback"];
-                  else cfg.screens[featureScreenId].ux["feedback"] = val;
-                  localStorage.setItem("uiEngine.config.v1", JSON.stringify(cfg));
-                  window.dispatchEvent(new Event("ui-engine:config"));
-                } catch {}
-              }}
-              options={[
-                { value: "__global__", label: "Use global" },
-                { value: "feedback.default", label: "feedback.default" },
-                { value: "feedback.compact", label: "feedback.compact" },
-              ]}
+              value={engineConfig.screens?.[featureScreenId]?.ux?.["feedback"] || "__global__"}
+              onChange={(val) =>
+                setEngineConfig((prev) =>
+                  setScreenUxOverride(prev, featureScreenId, "feedback", val === "__global__" ? undefined : val),
+                )
+              }
+              options={screenUxOptions("feedback")}
               className="shrink-0 min-w-[220px]"
             />
           </div>
           <p className="text-[11px] text-text-muted">
             Applies to selected screen: <span className="font-semibold">{featureScreenId}</span>.
           </p>
+          <p
+            className="text-[11px] text-text-muted"
+            data-ux-slot="feedback"
+            data-ux-source={resolvedFeedbackUx.source}
+          >{`Effective: ${resolvedFeedbackUx.value} (source: ${resolvedFeedbackUx.source})`}</p>
         </div>
 
         <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
@@ -3074,14 +3032,7 @@ export default function ProfilePage({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {(["button", "badge"] as const).map((contract) => {
-              const val = (() => {
-                try {
-                  const cfg = JSON.parse(localStorage.getItem("uiEngine.config.v1") || "{}");
-                  return cfg?.screens?.[featureScreenId]?.variants?.[contract] || "__default__";
-                } catch {
-                  return "__default__";
-                }
-              })();
+              const val = engineConfig.screens?.[featureScreenId]?.variants?.[contract] || "__default__";
               const opts =
                 contract === "button"
                   ? ["__default__", "default", "secondary", "outline", "ghost", "destructive", "link"]
@@ -3093,27 +3044,16 @@ export default function ProfilePage({
                   </p>
                   <SelectField
                     value={val}
-                    onChange={(next) => {
-                      try {
-                        const raw = localStorage.getItem("uiEngine.config.v1");
-                        const cfg = raw
-                          ? JSON.parse(raw)
-                          : {
-                              version: 1,
-                              global: { designSystem: designSystemId },
-                              screens: {},
-                              components: {},
-                              designSystems: {},
-                            };
-                        cfg.screens = cfg.screens || {};
-                        cfg.screens[featureScreenId] = cfg.screens[featureScreenId] || {};
-                        cfg.screens[featureScreenId].variants = cfg.screens[featureScreenId].variants || {};
-                        if (next === "__default__") delete cfg.screens[featureScreenId].variants[contract];
-                        else cfg.screens[featureScreenId].variants[contract] = next;
-                        localStorage.setItem("uiEngine.config.v1", JSON.stringify(cfg));
-                        window.dispatchEvent(new Event("ui-engine:config"));
-                      } catch {}
-                    }}
+                    onChange={(next) =>
+                      setEngineConfig((prev) =>
+                        setScreenVariantOverride(
+                          prev,
+                          featureScreenId,
+                          contract,
+                          next === "__default__" ? undefined : next,
+                        ),
+                      )
+                    }
                     options={opts.map((o) => ({ value: o, label: o === "__default__" ? "Use default" : o }))}
                   />
                 </div>

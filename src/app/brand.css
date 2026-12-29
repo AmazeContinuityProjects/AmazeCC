@@ -380,8 +380,10 @@
 /* Sidebar = a solid brand-teal panel (user: "add something of colours in
    sidebars, it looks barren"). Tokens are redefined inside it, so every
    card, field, chip and item in the sidebar follows without per-element
-   classes. Active item = ochre (see NavigationTabs SIDEBAR_ITEM_BRAND). */
-.brand-sidebar {
+   classes. Active item = ochre (see NavigationTabs SIDEBAR_ITEM_BRAND).
+   Scoped to neobrutalism so Classic/other design systems keep their own
+   sidebar token context. */
+[data-design-system="neobrutalism"] .brand-sidebar {
   --background: #004643;
   --sidebar: #004643;
   --surface: #00534f;
@@ -406,10 +408,17 @@
   background-color: #004643;
   color: #f7f1e6;
 }
-.dark .brand-sidebar {
+.dark[data-design-system="neobrutalism"] .brand-sidebar {
   /* Same vibrant teal panel as light (user: dark sidebar looked barren);
      against the obsidian page it is the colour anchor of the layout. Only
      the shadow goes darker so it still reads on the deeper page. */
+  --shadow-ink: #000807;
+  --surface-secondary: #00332f;
+  --surface-tertiary: #002a27;
+}
+.dark.night[data-design-system="neobrutalism"] .brand-sidebar {
+  /* Midnight (pitch-black) keeps the same teal panel as dark neobrutalism so
+     the sidebar stays the colour anchor; shadow stays deep for the black page. */
   --shadow-ink: #000807;
   --surface-secondary: #00332f;
   --surface-tertiary: #002a27;

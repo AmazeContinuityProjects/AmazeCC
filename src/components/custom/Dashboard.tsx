@@ -27,6 +27,7 @@ import type { UnifiedUserIdentity } from "@/types";
 import dynamic from "next/dynamic";
 import { AnimatePresence } from "framer-motion";
 import { useDesignSystemId } from "@/lib/designSystem/useDesignSystem";
+import { resolveRouteScreenId } from "@/lib/designSystem/routeScreens";
 import { getShellExperience } from "@/lib/ui-engine/core/shells";
 import { shouldShowGpa } from "@/lib/settingsVisibility";
 
@@ -93,11 +94,11 @@ function DashboardContent({
   const designSystemId = useDesignSystemId();
   const shellId = getShellExperience(designSystemId).shellId;
   const contentFrameSpacingClass =
-    shellId === "classic"
-      ? `${settings.isSidebarCollapsed ? "md:pl-24" : "md:pl-24 lg:pl-80"} pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-0`
+    shellId === "unicc"
+      ? "pb-0"
       : shellId === "anas"
         ? `${settings.isSidebarCollapsed ? "md:pl-[72px]" : "md:pl-[72px] lg:pl-[280px]"} pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-0`
-        : "pb-0";
+        : `${settings.isSidebarCollapsed ? "md:pl-24" : "md:pl-24 lg:pl-80"} pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-0`;
   const [ODhoursData] = useAtom(odHoursDataAtom);
   const [ODhoursIsOpen, setODhoursIsOpen] = useAtom(odHoursIsOpenAtom);
   const [GradesDisplayIsOpen, setGradesDisplayIsOpen] = useAtom(gradesDisplayIsOpenAtom);
@@ -349,6 +350,7 @@ function DashboardContent({
     >
       <NavigationTabs
         activeTab={activeTab}
+        activeScreenId={resolveRouteScreenId(activeTab)}
         onCollapseScreenChange={onCollapseScreenChange}
         setActiveTab={selectTab}
         handleLogOutRequest={handleLogOutRequest}

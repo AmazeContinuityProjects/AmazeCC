@@ -22,6 +22,7 @@ import {
 } from "@/lib/posthog";
 import { useDashboardNavigator } from "../dashboard/DashboardNavigator";
 import { useResolvedUxPattern } from "@/lib/designSystem/useResolvedComponent";
+import { feedbackContainerPaddingClass, isCompactFeedbackPattern } from "@/lib/ui-engine/core/uxPatterns";
 import { getActiveDisplayName } from "@/lib/social/identity";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import buildInfo from "@/data/buildInfo.json";
@@ -251,6 +252,7 @@ export default function FeedbackModal() {
   };
 
   const feedbackPattern = useResolvedUxPattern("feedback", "feedback.default");
+  const compactFeedback = isCompactFeedbackPattern(feedbackPattern.value);
   return (
     <BottomSheet
       overlayId="feedback-sheet"
@@ -275,9 +277,10 @@ export default function FeedbackModal() {
       }
     >
       <div
-        className="p-4 sm:p-5"
+        className={feedbackContainerPaddingClass(compactFeedback)}
         data-ux-pattern={feedbackPattern.value}
         data-ux-pattern-source={feedbackPattern.source}
+        data-density={compactFeedback ? "compact" : "default"}
       >
         {isSubmitted ? (
           <div className="py-8 text-center space-y-4">

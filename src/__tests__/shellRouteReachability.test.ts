@@ -4,6 +4,7 @@ import { getShellExperience, listShellExperiences } from "@/lib/ui-engine/core/s
 
 const ctx = {
   setActiveTab: () => {},
+  selectTab: () => {},
   setSettingsOpen: () => {},
   setActiveProfileSubTab: () => {},
 };

@@ -63,19 +63,19 @@ describe("ChangelogModal Live Changelog Icon Redesign", () => {
     const featureIcon = screen.getByTitle("Feature");
     expect(featureIcon).toBeDefined();
     expect(featureIcon.className).toContain("rounded-xl");
-    expect(featureIcon.className).toContain("border-zinc-500/20");
+    expect(featureIcon.className).toContain("border-border-muted");
 
     const fixIcon = screen.getByTitle("Bug Fix");
     expect(fixIcon).toBeDefined();
-    expect(fixIcon.className).toContain("border-zinc-500/20");
+    expect(fixIcon.className).toContain("border-border-muted");
 
     const perfIcon = screen.getByTitle("Performance");
     expect(perfIcon).toBeDefined();
-    expect(perfIcon.className).toContain("border-zinc-500/20");
+    expect(perfIcon.className).toContain("border-border-muted");
 
     // Verify author names and commit hashes are present and readable
-    expect(screen.getByText(/Sugeeth/i)).toBeDefined();
-    expect(screen.getByText(/Anas/i)).toBeDefined();
+    expect(screen.getAllByText("Sugeeth").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Anas").length).toBeGreaterThan(0);
     expect(screen.getByText("a1b2c3d")).toBeDefined();
     expect(screen.getByText("b2c3d4e")).toBeDefined();
   });

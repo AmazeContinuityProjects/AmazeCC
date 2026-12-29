@@ -862,7 +862,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Navigation",
     paletteIcon: "➕",
     target: { kind: "tab", tab: "more" },
-    surfaces: { commandPalette: true },
+    surfaces: { appLibrarySearch: true, commandPalette: true },
     pinnable: true,
     pinLabel: "More",
     railLabel: "More",
@@ -876,7 +876,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Help & Feedback",
     paletteIcon: "⚡",
     target: { kind: "tab", tab: "feedback" },
-    surfaces: { commandPalette: true },
+    surfaces: { appLibrarySearch: true, commandPalette: true },
   },
   {
     id: "logout",

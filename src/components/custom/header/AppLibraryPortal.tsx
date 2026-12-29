@@ -11,7 +11,7 @@ import { createPortal } from "react-dom";
 import SelectField from "../shared/primitives/SelectField";
 import { DEFAULT_SEMESTER_ID } from "@/store";
 import { formatSemesterName } from "@/lib/formatSemesterName";
-import { ChevronRight, ExternalLink, Home, Lightbulb, Pin, Sun } from "lucide-react";
+import { ChevronRight, ExternalLink, Home, Lightbulb, Moon, Pin, Sun } from "lucide-react";
 import { BrandSheet as AppLibrary } from "../shared/primitives/BrandSheet";
 import { acquireBodyScrollLock } from "@/lib/bodyScrollLock";
 import { useOverlayBack } from "@/lib/overlayStack";
@@ -404,7 +404,7 @@ const AppLibraryPortal = memo(
             Interface Theme
           </h4>
           <div className="flex w-full gap-1.5 rounded-xl border border-gray-200/20 bg-gray-200/50 p-1 dark:border-gray-800/50 dark:bg-gray-900/50">
-            {["light", "dark"].map((t) => (
+            {["light", "dark", "midnight"].map((t) => (
               <button
                 key={t}
                 onClick={(e) => handleThemeChange(t, e)}
@@ -416,6 +416,7 @@ const AppLibraryPortal = memo(
               >
                 {t === "light" && <Sun className="h-3.5 w-3.5 text-info" />}
                 {t === "dark" && <Lightbulb className="h-3.5 w-3.5 text-info" />}
+                {t === "midnight" && <Moon className="h-3.5 w-3.5 text-info" />}
                 <span>{t}</span>
               </button>
             ))}

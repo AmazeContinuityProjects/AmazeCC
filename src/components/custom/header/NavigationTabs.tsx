@@ -77,10 +77,17 @@ import {
   type ModuleEntry,
 } from "@/lib/navigation/registry";
 
-import { useDesignSystemId, useFeatureDecisions } from "@/lib/designSystem/useDesignSystem";
-import { useResolvedUxPattern } from "@/lib/designSystem/useResolvedComponent";
+import { useDesignSystemId, useEngineConfig, useFeatureDecisions } from "@/lib/designSystem/useDesignSystem";
 import { isNavEntryEnabled } from "@/lib/navigation/navGating";
 import { getShellExperience } from "@/lib/ui-engine/core/shells";
+import { defaultUiEngineRegistry } from "@/lib/ui-engine/core/bootstrap";
+import { resolveUxPattern } from "@/lib/ui-engine/core/resolver";
+import { useUiScreenId } from "@/lib/ui-engine/core/screenContext";
+import {
+  normalizeMobileNavPattern,
+  normalizeSidebarPattern,
+  type NavPatternStyle,
+} from "@/lib/ui-engine/core/uxPatterns";
 
 type NavItem = {
   id: string;
@@ -154,8 +161,19 @@ const MobileBottomNav = memo(function MobileBottomNav({
 
 const navButtonBase = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/40";
 
+function useScreenUxPattern(slot: "sidebar" | "mobile-nav", screenIdOverride: string | undefined, fallback: string) {
+  const engine = useEngineConfig();
+  const contextScreenId = useUiScreenId();
+  return resolveUxPattern(engine, slot, {
+    screenId: screenIdOverride ?? contextScreenId,
+    fallback,
+    registry: defaultUiEngineRegistry,
+  });
+}
+
 function NavigationTabs({
   activeTab,
+  activeScreenId,
   setActiveTab,
   handleLogOutRequest,
   handleReloadRequest,
@@ -222,22 +240,13 @@ function NavigationTabs({
   const sidebarStyleFeature =
     featureDecisions["sidebar-style"]?.variant ??
     (shellExperience.navigationLayout === "sidebar-modern" ? "modern" : "rounded");
-  const sidebarUx = useResolvedUxPattern("sidebar", sidebarStyleFeature);
-  const sidebarUxValue =
-    sidebarUx.value === "sidebar.modern"
-      ? "modern"
-      : sidebarUx.value === "sidebar.rounded"
-        ? "rounded"
-        : sidebarUx.value;
-  const sidebarStyle = (sidebarUx.source === "fallback" ? sidebarStyleFeature : sidebarUxValue) as "rounded" | "modern";
-  const mobileNavUx = useResolvedUxPattern("mobile-nav", sidebarStyle);
-  const mobileNavUxValue =
-    mobileNavUx.value === "mobile-nav.modern"
-      ? "modern"
-      : mobileNavUx.value === "mobile-nav.rounded"
-        ? "rounded"
-        : mobileNavUx.value;
-  const mobileNavStyle = (mobileNavUx.source === "fallback" ? sidebarStyle : mobileNavUxValue) as "rounded" | "modern";
+  const sidebarFallback: NavPatternStyle = normalizeSidebarPattern(sidebarStyleFeature, "rounded");
+  const sidebarUx = useScreenUxPattern("sidebar", activeScreenId, sidebarFallback);
+  const sidebarStyle: NavPatternStyle =
+    sidebarUx.source === "fallback" ? sidebarFallback : normalizeSidebarPattern(sidebarUx.value, sidebarFallback);
+  const mobileNavUx = useScreenUxPattern("mobile-nav", activeScreenId, sidebarStyle);
+  const mobileNavStyle: NavPatternStyle =
+    mobileNavUx.source === "fallback" ? sidebarStyle : normalizeMobileNavPattern(mobileNavUx.value, sidebarStyle);
   const isScreenNavEnabled = useCallback(
     (tabId: string) => isNavEntryEnabled(tabId, designSystemId, featureDecisions),
     [designSystemId, featureDecisions],
