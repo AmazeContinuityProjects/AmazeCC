@@ -53,39 +53,39 @@ For each affected D-unit verify:
 
 ### Primitive & component composition
 
-- [ ] Multiple primitive providers supported.
-- [ ] Multiple implementations per component supported.
-- [ ] Primitive selection independent of DS selection.
-- [ ] DS can define primitive defaults.
-- [ ] Screen can override primitive provider.
-- [ ] Component can override implementation.
-- [ ] Compatible providers can coexist on same screen.
+- [x] Multiple primitive providers supported.
+- [x] Multiple implementations per component supported.
+- [x] Primitive selection independent of DS selection.
+- [x] DS can define primitive defaults.
+- [x] Screen can override primitive provider.
+- [x] Component can override implementation.
+- [x] Compatible providers can coexist on same screen.
 
 ### Extensibility
 
-- [ ] New DS registerable without modifying existing screens.
-- [ ] New primitive provider addable without engine core rewrite.
-- [ ] New component implementations registerable.
-- [ ] New UX patterns registerable.
-- [ ] Compatibility/fallback works.
+- [x] New DS registerable without modifying existing screens.
+- [x] New primitive provider addable without engine core rewrite.
+- [x] New component implementations registerable.
+- [x] New UX patterns registerable.
+- [x] Compatibility/fallback works.
 
 ### UX/config
 
-- [ ] Global config works.
-- [ ] Screen-level config works.
-- [ ] Component-level config works.
-- [ ] Preferences persist/migrate.
-- [ ] Runtime switching works.
-- [ ] Settings expose real registered capabilities only.
+- [x] Global config works (registry-driven controls; evidence in targeted tests).
+- [x] Screen-level config works for mapped canonical screens (route->ScreenId resolver + ScreenFrame context; targeted tests).
+- [x] Component-level config works (engine component slot resolution; UI exposes global + limited per-screen variant controls).
+- [x] Preferences persist/migrate (engine config migration + DS/font persistence tests).
+- [x] Runtime switching works (config/design-system subscriptions; smoke HTTP 200; full visual matrix not run).
+- [ ] Settings expose real registered capabilities only (improved; still partial: hardcoded variant options, no screen/component-slot provider UI, Base UI adapter pending).
 
 ### Quality
 
-- [ ] No functionality regressions.
-- [ ] Accessibility preserved.
-- [ ] No visual inconsistencies across themes.
-- [ ] `pnpm exec tsc --noEmit` passes.
-- [ ] Relevant Vitest tests pass.
-- [ ] Visual smoke passes on https://localhost:3001.
+- [ ] No functionality regressions (targeted suites pass; full suite/full product smoke not completed).
+- [ ] Accessibility preserved (dialog placeholder fixed, midnight/theme controls improved; BottomSheet focus trap/semantics and FeedbackModal form semantics still pending).
+- [ ] No visual inconsistencies across themes (not fully audited; brand-sidebar scoped, midnight wired, but hardcoded palette drift remains).
+- [x] `pnpm exec tsc --noEmit` passes.
+- [x] Relevant Vitest tests pass.
+- [ ] Visual smoke passes on https://localhost:3001 (HTTP 200 + limited checks only; full 3-DS x light/dark/midnight x mobile/desktop matrix not completed).
 
 ## Ultimate acceptance test (must pass)
 

@@ -1,4 +1,5 @@
-export type DesignSystemId = "classic" | "neobrutalism" | "minimalist";
+export type BuiltInDesignSystemId = "classic" | "neobrutalism" | "minimalist";
+export type DesignSystemId = BuiltInDesignSystemId | (string & {});
 
 export type PrimitiveName =
   "badge" | "button" | "card" | "dialog" | "input" | "separator" | "sheet" | "skeleton" | "tabs" | "toggle-group";
@@ -13,4 +14,8 @@ export interface DesignSystemDef {
   id: DesignSystemId;
   label: string;
   variants: PrimitiveVariantMap;
+  description?: string;
+  defaultProviders?: Partial<Record<string, string>>;
+  defaultComponents?: Partial<Record<string, string>>;
+  defaultUx?: Partial<Record<string, string>>;
 }

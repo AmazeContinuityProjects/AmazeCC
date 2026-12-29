@@ -59,4 +59,10 @@ describe("design system scoping (D7)", () => {
     expect(applyEarlyDesignSystem({ designSystem: "classic", "uiEngine.config.v1": config })).toBe("classic");
     expect(applyEarlyDesignSystem({})).toBeUndefined();
   });
+
+  it("accepts runtime-registered custom design-system ids by format", () => {
+    expect(applyEarlyDesignSystem({ designSystem: "aurora" })).toBe("aurora");
+    const config = JSON.stringify({ version: 1, global: { designSystem: "aurora" } });
+    expect(applyEarlyDesignSystem({ "uiEngine.config.v1": config })).toBe("aurora");
+  });
 });

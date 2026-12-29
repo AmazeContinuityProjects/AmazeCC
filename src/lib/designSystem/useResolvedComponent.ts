@@ -2,6 +2,7 @@
 
 import { useDesignSystemId, useEngineConfig } from "@/lib/designSystem/useDesignSystem";
 import { resolveVariant as resolveDsVariant } from "@/lib/designSystem/registry";
+import { defaultUiEngineRegistry } from "@/lib/ui-engine/core/bootstrap";
 import {
   resolveImplementation,
   resolveProvider,
@@ -30,8 +31,16 @@ export function useResolvedComponentMeta(contract: ContractId, componentId?: str
   const screenId = useUiScreenId();
   return {
     screenId,
-    provider: resolveProvider(engine, contract, { screenId, componentId }),
-    implementation: resolveImplementation(engine, contract, { screenId, componentId }),
+    provider: resolveProvider(engine, contract, {
+      screenId,
+      componentId,
+      registry: defaultUiEngineRegistry,
+    }),
+    implementation: resolveImplementation(engine, contract, {
+      screenId,
+      componentId,
+      registry: defaultUiEngineRegistry,
+    }),
     variant: resolveVariant(engine, contract, { screenId, componentId }),
   };
 }
@@ -39,5 +48,10 @@ export function useResolvedComponentMeta(contract: ContractId, componentId?: str
 export function useResolvedUxPattern(slot: string, fallback = "default", componentId?: string) {
   const engine = useEngineConfig();
   const screenId = useUiScreenId();
-  return resolveUxPattern(engine, slot, { screenId, componentId, fallback });
+  return resolveUxPattern(engine, slot, {
+    screenId,
+    componentId,
+    fallback,
+    registry: defaultUiEngineRegistry,
+  });
 }

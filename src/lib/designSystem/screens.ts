@@ -5,6 +5,7 @@ export type ScreenId =
   | "attendance"
   | "exams"
   | "settings"
+  | "tools"
   | "hostel"
   | "clubs"
   | "events"
@@ -56,6 +57,12 @@ export const SCREEN_DEFINITIONS: ScreenDefinition[] = [
     label: "Settings",
     primitives: ["card", "button", "badge", "input", "separator", "sheet", "dialog", "tabs", "toggle-group"],
     features: ["appearance", "design-system", "sync", "account", "data-export", "status-page", "app-lock"],
+  },
+  {
+    id: "tools",
+    label: "Tools",
+    primitives: ["card", "button", "badge", "tabs", "sheet"],
+    features: ["tools-hub"],
   },
   {
     id: "hostel",

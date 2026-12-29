@@ -15,10 +15,6 @@ describe("ui-engine registry bootstrap", () => {
       "input",
       "separator",
       "skeleton",
-      "dialog",
-      "sheet",
-      "tabs",
-      "toggle-group",
     ]);
     // plain is a real native HTML runtime adapter for button/badge (mixed-provider proof)
     expect(defaultUiEngineRegistry.providers.get("plain")?.supportedContracts).toEqual(["button", "badge"]);
@@ -42,7 +38,9 @@ describe("ui-engine registry bootstrap", () => {
     expect(defaultUiEngineRegistry.components.get("badge:minimalist.badge")?.provider).toBe("amazecc");
     expect(defaultUiEngineRegistry.components.get("dialog:neobrutalism.dialog")?.provider).toBe("radix");
     expect(defaultUiEngineRegistry.components.get("sheet:classic.sheet")?.provider).toBe("radix");
-    expect(defaultUiEngineRegistry.components.get("sheet:amazecc.sheet")?.provider).toBe("amazecc");
+    // AmazeCC does not claim dialog/sheet runtime support; no misleading amazecc.dialog/sheet impls.
+    expect(defaultUiEngineRegistry.components.get("dialog:amazecc.dialog")).toBeUndefined();
+    expect(defaultUiEngineRegistry.components.get("sheet:amazecc.sheet")).toBeUndefined();
     expect(defaultUiEngineRegistry.components.get("button:plain.button")?.provider).toBe("plain");
     expect(defaultUiEngineRegistry.components.get("badge:plain.badge")?.provider).toBe("plain");
   });

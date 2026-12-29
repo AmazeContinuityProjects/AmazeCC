@@ -24,13 +24,21 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null;
 }
 
+/** Accept any persisted design-system id (built-in or runtime-registered), rejecting malformed strings. */
+function normalizeDesignSystemId(value: unknown): DesignSystemId | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  if (!/^[a-z0-9][a-z0-9_-]{0,63}$/i.test(trimmed)) return undefined;
+  return trimmed as DesignSystemId;
+}
+
 export function migrateLegacyToEngineConfig(raw: unknown): EngineConfigV1 {
   const base = defaultEngineConfig();
   if (!isRecord(raw)) return base;
   // accept already-shaped v1
   if (raw.version === 1 && isRecord(raw.global)) {
     const g = raw.global as Record<string, unknown>;
-    const ds = g.designSystem;
+    const ds = normalizeDesignSystemId(g.designSystem);
     return {
       ...base,
       ...raw,
@@ -38,10 +46,7 @@ export function migrateLegacyToEngineConfig(raw: unknown): EngineConfigV1 {
       global: {
         ...base.global,
         ...g,
-        designSystem:
-          ds === "classic" || ds === "neobrutalism" || ds === "minimalist"
-            ? (ds as DesignSystemId)
-            : base.global.designSystem,
+        designSystem: ds ?? base.global.designSystem,
       },
       designSystems: isRecord(raw.designSystems) ? (raw.designSystems as EngineConfigV1["designSystems"]) : {},
       screens: isRecord(raw.screens) ? (raw.screens as EngineConfigV1["screens"]) : {},
@@ -49,8 +54,8 @@ export function migrateLegacyToEngineConfig(raw: unknown): EngineConfigV1 {
     } as EngineConfigV1;
   }
   // legacy: {designSystem:"..."}
-  const legacyDs = raw.designSystem;
-  if (legacyDs === "classic" || legacyDs === "neobrutalism" || legacyDs === "minimalist") {
+  const legacyDs = normalizeDesignSystemId(raw.designSystem);
+  if (legacyDs) {
     base.global.designSystem = legacyDs;
   }
   return base;
@@ -65,9 +70,8 @@ export function loadEngineConfig(
     if (raw) return migrateLegacyToEngineConfig(JSON.parse(raw));
     // seed from legacy keys (backward compatible)
     const seeded = defaultEngineConfig();
-    const legacyDs = storage.getItem("designSystem");
-    if (legacyDs === "classic" || legacyDs === "neobrutalism" || legacyDs === "minimalist")
-      seeded.global.designSystem = legacyDs;
+    const legacyDs = normalizeDesignSystemId(storage.getItem("designSystem"));
+    if (legacyDs) seeded.global.designSystem = legacyDs;
     const legacyFont = storage.getItem("designSystem.fontPreset");
     if (legacyFont === "default" || legacyFont === "geist" || legacyFont === "system")
       seeded.global.fontPreset = legacyFont;

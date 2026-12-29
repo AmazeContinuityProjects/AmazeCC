@@ -1,3 +1,4 @@
+import type { ContractId, ProviderId } from "./contracts";
 import {
   createRegistry,
   registerComponentImplementation,
@@ -6,27 +7,41 @@ import {
   registerUxPattern,
 } from "./registry";
 
+const defaultProviders: Partial<Record<ContractId, ProviderId>> = {
+  button: "amazecc",
+  badge: "amazecc",
+  card: "amazecc",
+  input: "amazecc",
+  separator: "amazecc",
+  skeleton: "amazecc",
+  dialog: "radix",
+  sheet: "radix",
+  tabs: "radix",
+  "toggle-group": "radix",
+};
+
 export function createDefaultUiEngineRegistry() {
   const reg = createRegistry();
-  registerDesignSystem(reg, { id: "classic", label: "Classic" });
-  registerDesignSystem(reg, { id: "neobrutalism", label: "Neobrutalism" });
-  registerDesignSystem(reg, { id: "minimalist", label: "Minimalist / Nostalgic" });
+  registerDesignSystem(reg, {
+    id: "classic",
+    label: "Classic",
+    defaultProviders: { ...defaultProviders },
+  });
+  registerDesignSystem(reg, {
+    id: "neobrutalism",
+    label: "Neobrutalism",
+    defaultProviders: { ...defaultProviders },
+  });
+  registerDesignSystem(reg, {
+    id: "minimalist",
+    label: "Minimalist / Nostalgic",
+    defaultProviders: { ...defaultProviders },
+  });
 
   registerProvider(reg, {
     id: "amazecc",
     label: "AmazeCC (native)",
-    supportedContracts: [
-      "button",
-      "badge",
-      "card",
-      "input",
-      "separator",
-      "skeleton",
-      "dialog",
-      "sheet",
-      "tabs",
-      "toggle-group",
-    ],
+    supportedContracts: ["button", "badge", "card", "input", "separator", "skeleton"],
   });
   // Real minimal runtime adapter (plain/native HTML) for composition proof.
   registerProvider(reg, {
@@ -72,18 +87,6 @@ export function createDefaultUiEngineRegistry() {
       });
     }
   }
-  registerComponentImplementation(reg, {
-    id: "amazecc.dialog",
-    contract: "dialog",
-    provider: "amazecc",
-    label: "AmazeCC dialog (fallback)",
-  });
-  registerComponentImplementation(reg, {
-    id: "amazecc.sheet",
-    contract: "sheet",
-    provider: "amazecc",
-    label: "AmazeCC sheet (fallback)",
-  });
   registerComponentImplementation(reg, {
     id: "plain.button",
     contract: "button",

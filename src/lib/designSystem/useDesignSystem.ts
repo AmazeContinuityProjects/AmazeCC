@@ -6,6 +6,7 @@ import {
   applyFontPreset,
   getDesignSystem,
   getFontPreset,
+  isDesignSystemId,
   setDesignSystem,
   setFontPreset,
   type FontPresetId,
@@ -121,10 +122,7 @@ export function useResolvedScreen(screenId: ScreenId) {
   const decisions = useFeatureDecisions();
   const engine = useEngineConfig();
   const screenOverride = engine.screens?.[screenId]?.designSystem;
-  const effectiveDs =
-    screenOverride && ["classic", "neobrutalism", "minimalist"].includes(screenOverride)
-      ? (screenOverride as DesignSystemId)
-      : ds;
+  const effectiveDs = isDesignSystemId(screenOverride) ? screenOverride : ds;
   return resolveScreen(screenId, effectiveDs, decisions);
 }
 

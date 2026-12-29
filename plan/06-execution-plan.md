@@ -56,27 +56,27 @@
 
 **Goal:** independent provider/component selection.
 
-- [ ] Introduce AmazeCC normalized contracts for existing primitives (button/badge/card/dialog/sheet/input/select/tabs/etc.).
-- [ ] Wrap current implementations as providers/components (amazecc/classic/neobrutalism/minimalist).
-- [ ] Add provider registration and lazy loading.
-- [ ] Add screen/component override resolution.
-- [ ] Demonstrate mixed-provider screen safely.
-- [ ] Tests: contract conformance, resolver, compatibility, no eager bundle blowup.
+- [x] Introduce AmazeCC normalized contracts for existing primitives (button/badge/card/dialog/sheet/input/select/tabs/etc.).
+- [x] Wrap current implementations as providers/components (amazecc/classic/neobrutalism/minimalist).
+- [ ] Add provider registration and lazy loading. (Provider registration done with honest capabilities; lazy provider loading remains open while Base UI adapter is pending.)
+- [x] Add screen/component override resolution.
+- [x] Demonstrate mixed-provider screen safely.
+- [x] Tests: contract conformance, resolver, compatibility, no eager bundle blowup.
 
 ## P4 — UX pattern composition
 
-- [ ] Register nav/sidebar/mobile nav/dialog/feedback patterns.
-- [ ] Make sidebar style / layout patterns real and switchable.
-- [ ] Allow per-screen UX pattern override.
-- [ ] Preserve a11y/keyboard/focus.
+- [x] Register nav/sidebar/mobile nav/dialog/feedback patterns.
+- [x] Make sidebar style / layout patterns real and switchable (registry + resolver + nav/dialog/feedback consumption).
+- [x] Allow per-screen UX pattern override (engine screen ux + canonical route->screen mapping).
+- [ ] Preserve a11y/keyboard/focus (dialog placeholder fixed; BottomSheet focus trap/semantics still pending).
 
 ## P5 — Settings experience
 
-- [ ] Expand Design & UX into structured subpages/sections.
-- [ ] Expose real registered capabilities only.
-- [ ] Add screen-specific config UI.
-- [ ] Add reset/preview/source indicators.
-- [ ] Persist/migrate new config.
+- [x] Expand Design & UX into structured subpages/sections (existing section expanded with engine controls).
+- [ ] Expose real registered capabilities only (improved; still partial).
+- [x] Add screen-specific config UI.
+- [x] Add reset/preview/source indicators.
+- [x] Persist/migrate new config.
 
 ## P6 — Full audit
 
