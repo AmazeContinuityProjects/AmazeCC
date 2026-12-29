@@ -73,7 +73,10 @@ export default function DashboardAcademicsFeature({
 
   return (
     <div className="animate-fadeIn">
-      {(activeSubTab === "courses-simplified" || activeSubTab === "simplified-academics" || activeSubTab === "overview" || activeSubTab === "course-dashboard") && (
+      {(activeSubTab === "courses-simplified" ||
+        activeSubTab === "simplified-academics" ||
+        activeSubTab === "overview" ||
+        activeSubTab === "course-dashboard") && (
         <CourseDashboard
           marksData={marksData}
           allGradesData={allGradesData}
@@ -128,6 +131,8 @@ export default function DashboardAcademicsFeature({
           marksData={marksData}
           marksStats={marksStats}
           attendance={effectiveAttendance}
+          allGradesData={allGradesData}
+          semesterId={attendanceData?.semester || attendanceData?.semesterId || settings.currSemesterID}
           setActiveSubTab={setActiveSubTab}
         />
       )}

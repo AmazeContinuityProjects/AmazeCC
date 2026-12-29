@@ -38,7 +38,9 @@ export default function GpaBreakdownSheet({
   const delta = gpa.optimalCgpa === null ? null : gpa.optimalCgpa - (hasAnchor ? anchorCgpa : gpa.optimalCgpa);
 
   const counted = courses.filter(
-    (item) => !item.ignored && (isSgpa ? item.prediction.optimalGrade : item.prediction.maximisableGrade),
+    (item) =>
+      !item.ignored &&
+      (item.course.releasedGrade || (isSgpa ? item.prediction.optimalGrade : item.prediction.maximisableGrade)),
   );
 
   const keyRows = isSgpa
@@ -51,7 +53,7 @@ export default function GpaBreakdownSheet({
     : [
         { label: "Anchor (VTOP)", value: hasAnchor ? anchorCgpa.toFixed(2) : "—" },
         { label: "Anchor credits", value: String(gpa.cumulativeCredits) },
-        { label: "Semester graded", value: `${gpa.optimalCredits} cr · ${gpa.optimalSgpa.toFixed(2)}` },
+        { label: "Semester graded", value: `${gpa.cgpaCredits} cr · ${gpa.cgpaSgpa.toFixed(2)}` },
         { label: "Most desirable", value: gpa.desirableCgpa === null ? "—" : gpa.desirableCgpa.toFixed(2) },
         {
           label: "Move from anchor",
@@ -107,13 +109,13 @@ export default function GpaBreakdownSheet({
           </p>
           {!isSgpa && hasAnchor && gpa.optimalCgpa !== null ? (
             <p className="text-xs font-bold text-text-heading dark:text-zinc-200 tabular-nums break-words">
-              ({gpa.cumulativeCredits} × {anchorCgpa.toFixed(2)} + {gpa.optimalCredits} × {gpa.optimalSgpa.toFixed(2)})
-              / {gpa.cumulativeCredits + gpa.optimalCredits} = {gpa.optimalCgpa.toFixed(2)}
+              ({gpa.cumulativeCredits} × {anchorCgpa.toFixed(2)} + {gpa.cgpaCredits} × {gpa.cgpaSgpa.toFixed(2)}) /{" "}
+              {gpa.cumulativeCredits + gpa.cgpaCredits} = {gpa.optimalCgpa.toFixed(2)}
             </p>
           ) : null}
           {!isSgpa && gpa.optimalCgpaIsAnchor ? (
             <p className="text-xs font-medium text-text-muted dark:text-zinc-500">
-              The anchor is shown untouched — no subject has a pace grade yet.
+              The anchor is shown untouched — no subject outside it has a grade yet.
             </p>
           ) : null}
         </div>
@@ -125,8 +127,9 @@ export default function GpaBreakdownSheet({
               // Both readings of the subject: where the pace lands now, and
               // the ceiling; the points are the ceiling's, the pair the tiles
               // aggregate.
-              const pace = prediction.optimalGrade?.letter ?? "–";
-              const ceiling = prediction.maximisableGrade.letter;
+              const released = course.releasedGrade?.letter;
+              const pace = released ?? prediction.optimalGrade?.letter ?? "–";
+              const ceiling = released ?? prediction.maximisableGrade.letter;
               const points = gradePoints(ceiling);
               return (
                 <div
@@ -141,7 +144,7 @@ export default function GpaBreakdownSheet({
                       </ToneBadge>
                     ) : null}
                     <ToneBadge tone={toneForGrade(ceiling)} size="sm">
-                      {pace} → {ceiling}
+                      {released ? `Released ${released}` : `${pace} → ${ceiling}`}
                       {points === null ? "" : ` · ${points}`}
                     </ToneBadge>
                   </span>

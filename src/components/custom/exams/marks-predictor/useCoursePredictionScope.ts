@@ -10,6 +10,14 @@ import {
   type CoursePredictionResult,
 } from "@/lib/marksPredictor";
 import {
+  baseCourseCode,
+  cleanOnlineCourseTitle,
+  findReleasedOnlineGrade,
+  isOnlineCourse,
+  releasedOnlineCourses,
+  type ReleasedGrade,
+} from "@/lib/onlineCourseGrades";
+import {
   getCoursePredictorState,
   resetCoursePredictorState,
   saveCoursePredictorState,
@@ -44,6 +52,8 @@ export interface EnrolledCourseItem {
   /** Explicit component credit split (used for custom courses / known splits). */
   theoryCredits?: number;
   labCredits?: number;
+  /** Set once VTOP publishes an online (NPTEL) course's grade; it replaces the prediction. */
+  releasedGrade?: ReleasedGrade;
 }
 
 export interface CourseConfig {
@@ -217,11 +227,6 @@ export const freezeFinalExamMarks = <T extends { title: string; scoredMark: numb
       )
     : [...list];
 
-const stripComponentMarker = (code: unknown): string =>
-  String(code ?? "")
-    .replace(/\s*\([LPT]\)$/i, "")
-    .trim();
-
 /**
  * One definition of "embedded" for the predictor's surfaces.
  *
@@ -303,11 +308,16 @@ export function buildCourseConfig(course: EnrolledCourseItem | null, saved?: Sto
  * Merged items also carry the summed credits — theory 3 + lab 1 = 4 — so the
  * SGPA aggregation weights the course once at full mass instead of only the
  * half that happened to arrive first.
+ *
+ * `released` carries VTOP's grade history and the semester being shown. An
+ * online course graded there gets its `releasedGrade`, and one that appears
+ * only there still joins the roster.
  */
 export function buildEnrolledCourses(
   marksData: any,
   attendance: readonly any[] | undefined,
   customCourses: readonly CustomCourseMock[],
+  released?: { grades: unknown; semesterId?: string | null },
 ): EnrolledCourseItem[] {
   const map = new Map<string, EnrolledCourseItem>();
 
@@ -319,7 +329,7 @@ export function buildEnrolledCourses(
   };
 
   const upsert = (rawCode: string, payload: any, sourceTitle: string, fromAttendance = false) => {
-    const baseCode = stripComponentMarker(rawCode) || stripComponentMarker(sourceTitle);
+    const baseCode = baseCourseCode(rawCode) || baseCourseCode(sourceTitle);
     if (!baseCode) return;
 
     const rawTitle = String(sourceTitle ?? "").trim();
@@ -331,10 +341,12 @@ export function buildEnrolledCourses(
         .includes("lab") || slotText.toLowerCase().startsWith("l");
 
     if (!map.has(baseCode)) {
+      const isOnline = isOnlineCourse(payload?.courseType, rawTitle);
+      const fallbackType = isOnline ? "Online Course" : isLab ? "Lab Only" : "Theory Only";
       map.set(baseCode, {
         courseCode: baseCode,
-        courseTitle,
-        courseType: String(payload?.courseType ?? "").trim() || (isLab ? "Lab Only" : "Theory Only"),
+        courseTitle: isOnline ? cleanOnlineCourseTitle(courseTitle, baseCode) : courseTitle,
+        courseType: String(payload?.courseType ?? "").trim() || fallbackType,
         credits: componentCreditsFor(payload, isLab),
         courseSystem: String(payload?.courseSystem ?? "").trim() || undefined,
         theoryCourse: !isLab ? payload : undefined,
@@ -399,6 +411,27 @@ export function buildEnrolledCourses(
       if (!att?.courseCode) return;
       upsert(String(att.courseCode), att, String(att.courseTitle || "").trim(), true);
     });
+  }
+
+  if (released) {
+    for (const item of map.values()) {
+      const grade = findReleasedOnlineGrade(released.grades, released.semesterId, item);
+      if (!grade) continue;
+      item.releasedGrade = grade;
+      if (grade.credits !== null) item.credits = grade.credits;
+    }
+    for (const row of releasedOnlineCourses(released.grades, released.semesterId)) {
+      if (map.has(row.courseCode)) continue;
+      map.set(row.courseCode, {
+        courseCode: row.courseCode,
+        courseTitle: row.courseTitle,
+        courseType: "Online Course",
+        // Unknown credits stay 0, which keeps the course out of the GPA
+        // instead of weighting it by a guess.
+        credits: row.released.credits ?? 0,
+        releasedGrade: row.released,
+      });
+    }
   }
 
   customCourses.forEach((custom) => {
