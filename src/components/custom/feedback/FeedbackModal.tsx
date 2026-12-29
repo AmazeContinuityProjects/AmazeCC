@@ -317,16 +317,20 @@ export default function FeedbackModal() {
                 {CATEGORIES.map((cat) => {
                   const Icon = cat.icon;
                   const isSelected = category === cat.id;
+                  const id = `feedback-category-${cat.id}`;
                   return (
                     <button
                       key={cat.id}
                       type="button"
                       onClick={() => setCategory(cat.id)}
+                      id={id}
                       className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                         isSelected
                           ? "border-indigo-500/60 bg-indigo-500/5 ring-1 ring-indigo-500/30"
                           : "border-border-muted bg-surface-secondary/50 hover:bg-surface-secondary"
                       }`}
+                      role="radio"
+                      aria-pressed={isSelected}
                     >
                       <div className={`p-1.5 rounded-lg border ${cat.badgeClass}`}>
                         <Icon className="w-3.5 h-3.5" />
@@ -349,17 +353,21 @@ export default function FeedbackModal() {
               <div className="flex items-center justify-between gap-1.5 p-1.5 rounded-xl bg-surface-secondary/70 border border-border-muted">
                 {RATINGS.map((r) => {
                   const isSelected = rating === r.value;
+                  const id = `feedback-rating-${r.value}`;
                   return (
                     <button
                       key={r.value}
                       type="button"
                       onClick={() => setRating(r.value)}
+                      id={id}
                       title={r.label}
                       className={`min-h-11 flex-1 py-1.5 rounded-lg flex flex-col items-center gap-0.5 transition-all cursor-pointer ${
                         isSelected
                           ? "bg-surface-primary text-text-primary shadow-sm scale-105 border border-border-muted"
                           : "text-text-muted hover:text-text-secondary opacity-80"
                       }`}
+                      role="radio"
+                      aria-pressed={isSelected}
                     >
                       <span className="text-base leading-none">{r.emoji}</span>
                       <span className="text-xs font-semibold">{r.value}</span>
@@ -478,6 +486,14 @@ export default function FeedbackModal() {
                 Diagnostics: App #{buildInfo.commitHash} · Screen: {activeTab}
               </span>
             </div>
+
+            {/* Error status live region */}
+            <div
+              role="status"
+              aria-live="polite"
+              className="mt-2 text-sm text-text-muted"
+              id="feedback-error-region"
+            ></div>
 
             {/* Submit */}
             <button

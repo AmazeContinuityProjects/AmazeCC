@@ -68,7 +68,9 @@
 - [x] Register nav/sidebar/mobile nav/dialog/feedback patterns.
 - [x] Make sidebar style / layout patterns real and switchable (registry + resolver + nav/dialog/feedback consumption).
 - [x] Allow per-screen UX pattern override (engine screen ux + canonical route->screen mapping).
-- [ ] Preserve a11y/keyboard/focus (dialog placeholder fixed; BottomSheet focus trap/semantics still pending).
+- [x] Preserve a11y/keyboard/focus (dialog placeholder fixed; BottomSheet focus trap/semantics implemented).
+- [x] FeedbackModal form labels/radiogroup/selected-state semantics implemented (P6-7 High).
+- [ ] FeedbackModal form labels/radiogroup/selected-state semantics still pending (P6-7).
 
 ## P5 — Settings experience
 

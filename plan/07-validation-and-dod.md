@@ -81,7 +81,7 @@ For each affected D-unit verify:
 ### Quality
 
 - [ ] No functionality regressions (targeted suites pass; full suite/full product smoke not completed).
-- [ ] Accessibility preserved (dialog placeholder fixed, midnight/theme controls improved; BottomSheet focus trap/semantics and FeedbackModal form semantics still pending).
+- [x] Accessibility preserved (dialog placeholder fixed, midnight/theme controls improved; BottomSheet focus trap/semantics implemented; FeedbackModal form semantics implemented).
 - [ ] No visual inconsistencies across themes (not fully audited; brand-sidebar scoped, midnight wired, but hardcoded palette drift remains).
 - [x] `pnpm exec tsc --noEmit` passes.
 - [x] Relevant Vitest tests pass.

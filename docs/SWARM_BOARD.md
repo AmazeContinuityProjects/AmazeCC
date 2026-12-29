@@ -159,3 +159,10 @@ Format: **[n | YYYY-MM-DD] KIND → to — author (subject)**
 - DS-tokenized/Anas-aligned SimplifiedMobileHome top app bar (avatar/greeting/actions) using semantic DS tokens (border-border-ink/bg-surface/text-text-heading/shadow-brutal-sm/font-display-label); preserved handlers/gating.
 - Gates: tsc PASS; vitest 3 files/15 PASS; localhost:3001 HTTP 200.
 - Remaining: full SimplifiedMobileHome section parity + other surfaces/nav/dashboard; P4/P5/P6 audits.
+
+### 2026-12-29 D73/P3-P6 shell + engine extension port (mother)
+
+- D73: three selectable shell experiences (Classic, Anas Neobrutalism, UniCC Minimalist) via persisted design-system ID + shell registry; accessible picker; DashboardRoute/GatedScreen/lazy loading preserved.
+- D74-D80 batch: engine extension seam (register/unregister custom DS, registry-aware resolver compatibility/fallback), settings helpers (UX options, screen DS/UX/variant overrides, reset), route->canonical ScreenId resolver, midnight theme runtime wiring, brand-sidebar teal scoped to neobrutalism, dialog empty title/description placeholder removal, more/feedback exposed to App Library search, App Library midnight option.
+- Gates (parent commits): tsc PASS; targeted vitest PASS (23 files/131 tests + themeMidnight/routeReachability/dialogA11y/shellRouteReachability suites); curl https://localhost:3001 => HTTP 200.
+- Remaining: BottomSheet modal semantics/focus trap, FeedbackModal form labels/radiogroup, settings variant option derivation, full 3 DS x light/dark/midnight x mobile/desktop visual matrix, Base UI adapter/lazy provider loading, broad palette drift, clubs events/registration, nav/command mapping ambiguities.

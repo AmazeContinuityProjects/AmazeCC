@@ -447,3 +447,22 @@ Mother-owned register. One D per worker. No worker builds/commits. Mother runs g
   - Decision: NO fake gate added. Features remain declared but ungated in ClubHubTab until a real product/UX surface exists. This is an explicit unresolved product-surface gap, not a hidden one.
   - Status: DONE (closure documented). Council-chairman review requested.
   - Open gaps: a real clubs events/registration surface must be designed/implemented before gating; nav/command `profile->settings` needs explicit confirmation; credentials/other IDs remain fail-open (no defensible DS mapping); app-lock home-only/local-only.
+
+## P3-P6 + D73/D74-D80 (done)
+
+- **D73 (HIGH, DONE)** Three selectable shell experiences (Classic, Anas Neobrutalism, UniCC Minimalist) via persisted design-system ID + shell registry; accessible picker; `DashboardRoute`, `GatedScreen`, and lazy feature loading preserved; no duplicate shell preference key.
+  - Owner: mother (multi-subagent port).
+  - Files: `src/components/custom/header/ProfilePage.tsx`, `src/lib/ui-engine/core/shells.ts`, shell renderers, `src/__tests__/shellExperienceRegistry.test.ts`, `src/__tests__/profilePage.navigation.test.tsx`.
+  - Status: DONE (gates: tsc exit 0; targeted vitest suites pass; smoke HTTP 200).
+
+- **D74-D80 batch (P3 extension + P6 audit remediation)** Engine extension seam (`registerDesignSystemDef`/unregister, custom design-system ids with safe fallback, registry-aware resolver with compatibility/fallback reasons, DS module defaultProviders), settings helpers (`uxPatternOptionsForSlot`, screen DS/UX/variant override setters, reset), route->canonical ScreenId resolver (`routeScreens.ts`), midnight theme runtime wiring, brand-sidebar teal scoped to neobrutalism only, dialog empty Title/Description placeholder removal, `more`/`feedback` exposed to App Library search, App Library midnight option, targeted new tests (uiEngineExtension, designSystemExtension, providerImplementationCompatibility, routeScreenMapping, themeMidnight, sidebarTokenScoping, shellRouteReachability, settingsExperience, uxPatternComposition) and stale tokenized-test updates.
+  - Owner: mother (multi-subagent remediation; subagents: D74 midnight, D75 sidebar tokens, D76 resolver/capability honesty, D77 route->screen mapping, D79 dialog a11y, D80 reachability/App Library).
+  - Status: DONE with remaining gaps: BottomSheet modal semantics/focus trap, FeedbackModal form labels/radiogroup, settings variant option derivation, full visual matrix (3 DS x light/dark/midnight x mobile/desktop), Base UI real adapter, lazy provider loading.
+
+## Known remaining gaps (tracked)
+
+- Broad hardcoded palette/token drift remains (P6-9).
+- Clubs `events`/`registration` declared but no defensible real surface (no fake gate).
+- `profile->settings`, `credentials`, nav/command mapping ambiguities remain.
+- Base UI real runtime adapter and lazy provider loading pending.
+- BottomSheet focus trap/semantics and FeedbackModal form semantics pending.
