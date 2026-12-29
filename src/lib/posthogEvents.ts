@@ -15,9 +15,12 @@
  * | `settings_changed` | a setting is changed | `key` |
  * | `sync_finished` | a sync the student sees ends | `result` |
  *
+ * Once our Umami server is set up, all five go there instead (lib/umami.ts).
+ *
  * No import from `posthog.ts` here: that module starts PostHog.
  */
 import { stripAddressDetails } from "./posthogPrivacy";
+import { isUsageEvent, sendToUmami, umamiConfigured } from "./umami";
 
 /** One page load in ten reports its speed: plenty for a median. */
 export const WEB_VITALS_SHARE = 0.1;
@@ -45,6 +48,14 @@ export function prepareEvent<T extends PostHogEvent>(
   if (!event || isDevHost(host)) return null;
   if (DROPPED.has(event.event ?? "")) return null;
   if (event.event === "$web_vitals" && !vitals) return null;
+  if (umamiConfigured()) {
+    // Without page views, PostHog has nothing to match a page being left to.
+    if (event.event === "$pageleave") return null;
+    if (isUsageEvent(event.event ?? "")) {
+      void sendToUmami(event);
+      return null;
+    }
+  }
   return stripAddressDetails(event);
 }
 
