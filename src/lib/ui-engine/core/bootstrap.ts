@@ -15,7 +15,18 @@ export function createDefaultUiEngineRegistry() {
   registerProvider(reg, {
     id: "amazecc",
     label: "AmazeCC (native)",
-    supportedContracts: ["button", "badge", "card", "input", "dialog", "sheet", "tabs", "toggle-group"],
+    supportedContracts: [
+      "button",
+      "badge",
+      "card",
+      "input",
+      "separator",
+      "skeleton",
+      "dialog",
+      "sheet",
+      "tabs",
+      "toggle-group",
+    ],
   });
   // Real minimal runtime adapter (plain/native HTML) for composition proof.
   registerProvider(reg, {
@@ -27,12 +38,12 @@ export function createDefaultUiEngineRegistry() {
   registerProvider(reg, {
     id: "radix",
     label: "Radix Primitives (runtime)",
-    supportedContracts: ["dialog", "tabs", "toggle-group"],
+    supportedContracts: ["dialog", "sheet", "tabs", "toggle-group"],
   });
   registerProvider(reg, { id: "base-ui", label: "Base UI (adapter pending)", supportedContracts: [] });
 
   for (const ds of ["classic", "neobrutalism", "minimalist"] as const) {
-    for (const contract of ["button", "badge"] as const) {
+    for (const contract of ["button", "badge", "card", "input", "separator", "skeleton"] as const) {
       registerComponentImplementation(reg, {
         id: `${ds}.${contract}`,
         contract,
@@ -46,12 +57,32 @@ export function createDefaultUiEngineRegistry() {
       provider: "radix",
       label: `${ds} dialog (radix-backed)`,
     });
+    registerComponentImplementation(reg, {
+      id: `${ds}.sheet`,
+      contract: "sheet",
+      provider: "radix",
+      label: `${ds} sheet (radix-backed)`,
+    });
+    for (const contract of ["tabs", "toggle-group"] as const) {
+      registerComponentImplementation(reg, {
+        id: `${ds}.${contract}`,
+        contract,
+        provider: "radix",
+        label: `${ds} ${contract} (radix-backed)`,
+      });
+    }
   }
   registerComponentImplementation(reg, {
     id: "amazecc.dialog",
     contract: "dialog",
     provider: "amazecc",
     label: "AmazeCC dialog (fallback)",
+  });
+  registerComponentImplementation(reg, {
+    id: "amazecc.sheet",
+    contract: "sheet",
+    provider: "amazecc",
+    label: "AmazeCC sheet (fallback)",
   });
   registerComponentImplementation(reg, {
     id: "plain.button",

@@ -26,8 +26,8 @@ export function UiEngineRegistryPanel() {
           Engine registry (real, declared capabilities)
         </h3>
         <p className="text-xs text-text-muted">
-          Registry-driven view. Real runtime adapters: AmazeCC (button/badge/cards+), Plain (button/badge), Radix
-          (dialog). Base UI declared pending (not installed).
+          Registry-driven view. Real runtime adapters: AmazeCC (native primitives), Plain (button/badge), Radix
+          (dialog/sheet/tabs/toggle-group). Base UI declared pending (not installed).
         </p>
       </div>
       <div className="rounded-xl border border-border-muted p-3 space-y-2">
@@ -104,57 +104,36 @@ export function UiEngineRegistryPanel() {
         <p className="text-xs font-semibold text-text-primary">
           Component implementation overrides (global, engine-driven)
         </p>
-        <label className="text-xs text-text-muted flex items-center gap-2">
-          <span className="min-w-[96px]">button provider</span>
-          <select
-            className="rounded-md border border-border-muted bg-surface px-2 py-1 text-xs text-text-primary"
-            value={(engine.global.providers as any)?.button || "__default__"}
-            onChange={(e) =>
-              setEngine((prev) => {
-                const next = structuredClone(prev);
-                next.global = { ...next.global, providers: { ...(next.global.providers || {}) } } as any;
-                if (e.target.value === "__default__") delete (next.global as any).providers.button;
-                else (next.global as any).providers.button = e.target.value;
-                return next;
-              })
-            }
-          >
-            <option value="__default__">Use DS/default resolution</option>
-            {providers
-              .filter((p) => (p.supportedContracts || []).includes("button"))
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.id}
-                </option>
-              ))}
-          </select>
-        </label>
-        <label className="text-xs text-text-muted flex items-center gap-2">
-          <span className="min-w-[96px]">badge provider</span>
-          <select
-            className="rounded-md border border-border-muted bg-surface px-2 py-1 text-xs text-text-primary"
-            value={(engine.global.providers as any)?.badge || "__default__"}
-            onChange={(e) =>
-              setEngine((prev) => {
-                const next = structuredClone(prev);
-                next.global = { ...next.global, providers: { ...(next.global.providers || {}) } } as any;
-                if (e.target.value === "__default__") delete (next.global as any).providers.badge;
-                else (next.global as any).providers.badge = e.target.value;
-                return next;
-              })
-            }
-          >
-            <option value="__default__">Use DS/default resolution</option>
-            {providers
-              .filter((p) => (p.supportedContracts || []).includes("badge"))
-              .map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.id}
-                </option>
-              ))}
-          </select>
-        </label>
-        {(["button", "badge", "dialog", "tabs", "toggle-group"] as const).map((contract) => {
+        {[...new Set(components.map((c) => c.contract))].map((contract) => {
+          const compatibleProviders = providers.filter((p) => (p.supportedContracts || []).includes(contract));
+          if (compatibleProviders.length < 2) return null;
+          return (
+            <label key={`${contract}-provider`} className="text-xs text-text-muted flex items-center gap-2">
+              <span className="min-w-[96px]">{contract} provider</span>
+              <select
+                className="rounded-md border border-border-muted bg-surface px-2 py-1 text-xs text-text-primary"
+                value={(engine.global.providers as any)?.[contract] || "__default__"}
+                onChange={(e) =>
+                  setEngine((prev) => {
+                    const next = structuredClone(prev);
+                    next.global = { ...next.global, providers: { ...(next.global.providers || {}) } } as any;
+                    if (e.target.value === "__default__") delete (next.global as any).providers[contract];
+                    else (next.global as any).providers[contract] = e.target.value;
+                    return next;
+                  })
+                }
+              >
+                <option value="__default__">Use DS/default resolution</option>
+                {compatibleProviders.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.id}
+                  </option>
+                ))}
+              </select>
+            </label>
+          );
+        })}
+        {[...new Set(components.map((c) => c.contract))].map((contract) => {
           const opts = components.filter((c) => c.contract === contract);
           if (!opts.length) return null;
           const value = (engine.global.components as any)?.[contract] || "__default__";
