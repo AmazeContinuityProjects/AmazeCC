@@ -2442,7 +2442,7 @@ export default function CourseDetailSubpage({
                 courseCode: selectedGroup?.courseCode ?? selectedCode,
                 courseTitle: selectedGroup?.courseTitle ?? "",
                 courseType: mainCourse?.courseType ?? "Theory Only",
-                credits: Number(mainCourse?.credits ?? 0) || (isEmbedded ? 4 : 3),
+                credits: totalCredits || (isEmbedded ? 4 : 3),
                 courseSystem: mainCourse?.courseSystem,
                 theoryCourse: selectedGroup?.theory,
                 labCourse: selectedGroup?.lab,
@@ -2461,7 +2461,7 @@ export default function CourseDetailSubpage({
             courseCode: selectedGroup.courseCode ?? selectedCode,
             courseTitle: selectedGroup.courseTitle ?? "",
             courseType: mainCourse?.courseType ?? "Theory Only",
-            credits: Number(mainCourse?.credits ?? 0) || (isEmbedded ? 4 : 3),
+            credits: totalCredits || (isEmbedded ? 4 : 3),
             // The engine curves the ladder around `courseSystem`; omitting it
             // read ACE-embedded courses as absolute, so the predictor showed
             // the fixed ladder where marks curved the same course's bands.
