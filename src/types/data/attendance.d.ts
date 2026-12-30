@@ -33,11 +33,23 @@ export type attendanceItem = {
   category?: string | null;
 };
 
+export type BioMetricPunch = {
+  venue: string;
+  time: string;
+  status: string;
+};
+
+export type BioMetricItem = {
+  date: string;
+  biometric: BioMetricPunch[];
+};
+
 export type attendanceRes = {
   semesterId?: string;
   /** The API returns `semester` inside attRes; `semesterId` is kept for older cached payloads. */
   semester?: string;
   attendance?: attendanceItem[];
+  BioMetricData?: BioMetricItem[];
   error?: string;
 };
 
