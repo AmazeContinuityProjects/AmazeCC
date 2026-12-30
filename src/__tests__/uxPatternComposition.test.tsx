@@ -411,7 +411,7 @@ describe("FeedbackModal UX pattern behavior", () => {
     expect(content?.getAttribute("data-ux-pattern-source")).toBe("global");
     expect(content?.getAttribute("data-density")).toBe("compact");
     expect(content?.className).toBe("p-3 sm:p-4");
-    expect(screen.getByText("Share Feedback")).toBeTruthy();
+    expect(screen.getByText("Feedback")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Submit to PostHog/i })).toBeTruthy();
   });
 

@@ -1,4 +1,4 @@
-import { storage } from "../storage";
+import { setTypedStorageItem, storage } from "../storage";
 import { predictorData } from "../predictorData";
 import { credentialManager } from "./credential-manager";
 import { apiRequest } from "./request-layer";
@@ -905,8 +905,8 @@ defineOp({
   name: "pastAttendance",
   auth: "vtop",
   meta: {
-    label: "Past semester attendance",
-    description: "Freezes attendance for every older semester.",
+    label: "Past semesters",
+    description: "Attendance and marks of every older semester.",
     category: "profile",
     cost: "heavy",
     needsSemester: true,
@@ -917,16 +917,19 @@ defineOp({
     const currSemesterID = args?.semesterId as string;
     const pastSemesters = Object.keys(allGradesRes?.grades || {}).filter((s) => s !== currSemesterID);
     if (pastSemesters.length === 0) return;
-    await Promise.allSettled(
-      pastSemesters.map((sem) =>
-        ctx
-          .request("attendance", { semesterId: sem }, { auth: "vtop", retry: { max: 0 } })
-          .then((d: any) => {
-            if (d?.attendance) storage.frozenAttendance.set(sem, d);
-          })
-          .catch(() => {}),
-      ),
-    );
+    // One at a time: a finished semester never changes, so each is asked for once and then kept.
+    for (const sem of pastSemesters) {
+      const attKey = `frozen_att_${sem}` as const;
+      const marksKey = `frozen_marks_${sem}` as const;
+      if (localStorage.getItem(attKey) && localStorage.getItem(marksKey)) continue;
+      try {
+        const d: any = await ctx.request("attendance", { semesterId: sem }, { auth: "vtop", retry: { max: 0 } });
+        if (d?.attRes?.attendance?.length) setTypedStorageItem(attKey, d.attRes);
+        if (d?.marksRes?.courses?.length) setTypedStorageItem(marksKey, d.marksRes);
+      } catch {
+        // The next sync asks again for the ones that are missing.
+      }
+    }
   },
 });
 

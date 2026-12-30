@@ -93,7 +93,7 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
     },
     {
       id: "free-class",
-      title: "Free Classrooms",
+      title: "Free Classroom",
       subtitle: "Find empty classrooms & quiet study spots",
       category: "campus",
       icon: DoorOpen,

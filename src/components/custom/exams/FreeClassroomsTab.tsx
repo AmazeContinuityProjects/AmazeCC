@@ -716,7 +716,7 @@ export default function FreeClassroomsTab({
   return (
     <PageShell
       onBack={onBack}
-      eyebrow="Free Classrooms"
+      eyebrow="Free Classroom"
       title="Find an empty room"
       subtitle="Every room on campus, from the FFCS report and the live timetable."
       actions={

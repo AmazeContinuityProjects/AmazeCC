@@ -114,7 +114,7 @@ export const SCREEN_DEFINITIONS: ScreenDefinition[] = [
   },
   {
     id: "free-classrooms",
-    label: "Free Classrooms",
+    label: "Free Classroom",
     primitives: ["card", "button", "badge", "input"],
     features: ["free-classrooms"],
   },

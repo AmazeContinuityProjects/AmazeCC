@@ -33,13 +33,13 @@ describe("DashboardFreeClassroomsRoute (heavy real mount, no dynamic-child mock)
   it("mounts real route + real FreeClassroomsTab and renders gated content", () => {
     const { container } = render(<DashboardFreeClassroomsRoute Component={FreeClassroomsTab} onBack={() => {}} />);
     expect(container.querySelector('[data-screen="free-classrooms"]')).toBeTruthy();
-    expect(screen.getAllByText(/Free Classrooms/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Free Classroom/i).length).toBeGreaterThan(0);
   });
 
   it("hides real route content when free-classrooms feature is disabled", () => {
     setFeatureDecision("free-classrooms", { enabled: false }, "neobrutalism");
     const { container } = render(<DashboardFreeClassroomsRoute Component={FreeClassroomsTab} onBack={() => {}} />);
-    expect(screen.queryByText(/Free Classrooms/i)).toBeNull();
+    expect(screen.queryByText(/Free Classroom/i)).toBeNull();
     expect(
       container.querySelector('[data-screen="free-classrooms"]')?.getAttribute("data-features") || "",
     ).not.toContain("free-classrooms");

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { ArrowLeft, ShieldCheck, FileText } from "lucide-react";
 import Link from "next/link";
+import { umamiConfigured } from "@/lib/umami";
 import ThemeToggle from "@/components/custom/ThemeToggle";
 
 export default function PrivacyPolicyPage() {
@@ -131,19 +132,38 @@ export default function PrivacyPolicyPage() {
             <section className="space-y-2">
               <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">Cookies & Analytics</h2>
               <p>
-                <strong>AmazeCC</strong> uses <strong>Posthog via shoot.amazecc.com</strong> and{" "}
-                <strong>Google Analytics</strong> to gather <em>anonymous, aggregate data</em> such as page visits,
-                device types, and general interaction information. These analytics help improve the app’s performance
-                and user experience.
+                {umamiConfigured() ? (
+                  <>
+                    <strong>AmazeCC</strong> uses <strong>Umami</strong>, running on our own server, to count which
+                    pages and features are used. <strong>Posthog via shoot.amazecc.com</strong> and{" "}
+                    <strong>Google Analytics</strong> also gather <em>anonymous, aggregate data</em> such as page
+                    visits, device types, and general interaction information. These analytics help improve the app’s
+                    performance and user experience.
+                  </>
+                ) : (
+                  <>
+                    <strong>AmazeCC</strong> uses <strong>Posthog via shoot.amazecc.com</strong> and{" "}
+                    <strong>Google Analytics</strong> to gather <em>anonymous, aggregate data</em> such as page visits,
+                    device types, and general interaction information. These analytics help improve the app’s
+                    performance and user experience.
+                  </>
+                )}
               </p>
               <p>
                 This data does <strong>not</strong> include any privately identifiable information such as login
-                credentials, or academic records. The analytics cookies are handled entirely by <strong>Google</strong>{" "}
-                and <strong>Posthog</strong> under their respective privacy policies. Posthog is configured to track
-                user interactions to help track down errors and analyse features as a part of an extended experiment to
-                optimise the app. Errors are tracked by associating the error with your profile, which contains minimal
-                identifiable info to track down errors for your particular configuration. The data is not shared with
-                any third party and is used purely for debugging and improving the app.
+                credentials, or academic records. The analytics data is handled by <strong>Google</strong>,{" "}
+                <strong>Posthog</strong>
+                {umamiConfigured() ? (
+                  <>
+                    {" "}
+                    and <strong>Umami</strong> (on our own server)
+                  </>
+                ) : null}{" "}
+                under their respective privacy policies. Posthog is configured to track user interactions to help track
+                down errors and analyse features as a part of an extended experiment to optimise the app. Errors are
+                tracked by associating the error with your profile, which contains minimal identifiable info to track
+                down errors for your particular configuration. The data is not shared with any third party and is used
+                purely for debugging and improving the app.
               </p>
               <p>
                 AmazeCC does not sell data, or share analytics with any third party. These analytics are used purely for{" "}

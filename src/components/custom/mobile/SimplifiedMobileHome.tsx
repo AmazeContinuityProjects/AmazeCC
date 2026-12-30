@@ -590,6 +590,7 @@ export default function SimplifiedMobileHome({
         courseCode: c.code,
         courseTitle: c.title,
         slotName: c.slotDisplay,
+        slotVenue: c.venue ?? undefined,
         totalClasses: c.attendance?.totalClasses ?? 0,
         attendedClasses: c.attendance?.attendedClasses ?? 0,
         attendancePercentage: String(c.attendance?.attendancePercentage ?? 0),
@@ -598,6 +599,20 @@ export default function SimplifiedMobileHome({
     }
     return [];
   }, [attendanceData?.attendance, unifiedAcademics?.courses]);
+
+  // Courses for the biometric log: slot tokens, venue and title per course.
+  // VTOP punches carry a venue (the slot's room) and a wall-clock time, so
+  // the subject is the one course whose slots cover that time in that venue.
+  const biometricCourses = useMemo(
+    () =>
+      (Array.isArray(attendanceList) ? attendanceList : []).map((c: any) => ({
+        ...c,
+        courseTitle: c.courseTitle ?? c.title ?? "",
+        slotName: c.slotName ?? c.slotDisplay ?? "",
+        slotVenue: c.slotVenue ?? c.venue ?? undefined,
+      })),
+    [attendanceList],
+  );
 
   // Overall attendance — the app's one formula, shared with the calendar page so
   // two screens can never show different percentages for the same student.
@@ -1297,7 +1312,13 @@ export default function SimplifiedMobileHome({
   const stillOnCount = dayRows.filter((row) => row.kind === "class").length;
 
   if (showBiometricLog) {
-    return <BiometricLogSubpage onBack={() => setShowBiometricLog(false)} />;
+    return (
+      <BiometricLogSubpage
+        onBack={() => setShowBiometricLog(false)}
+        courses={biometricCourses}
+        calendars={analyzedCalendarResults}
+      />
+    );
   }
 
   /**
@@ -1892,7 +1913,7 @@ export default function SimplifiedMobileHome({
                     <div className="flex justify-center gap-2 pt-1">
                       <button
                         onClick={() => {
-                          // Free Classrooms lives in Tools, so it is opened there
+                          // Free Classroom lives in Tools, so it is opened there
                           // directly rather than through an Academics value that
                           // Dashboard used to translate into a Tools section switch.
                           setActiveTab("tools");
@@ -1900,7 +1921,7 @@ export default function SimplifiedMobileHome({
                         }}
                         className="inline-flex items-center gap-1.5 text-xs font-bold text-primary bg-primary/10 border border-border-muted px-3.5 py-2 rounded-[10px] active:scale-95 transition-all cursor-pointer"
                       >
-                        Free Classrooms <ChevronRight className="w-3.5 h-3.5" />
+                        Free Classroom <ChevronRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
@@ -2381,7 +2402,7 @@ export default function SimplifiedMobileHome({
                 {/*
                 The sheet's own floating X is off (`showClose={false}`) so the
                 close affordance lives in this box, next to the thing it closes.
-                "Free Classrooms" and "Attendance" are reachable from the home
+                "Free Classroom" and "Attendance" are reachable from the home
                 screen, and links inside a dismissible overlay that only swap the
                 surface out from under it are a trap to tap by accident.
               */}

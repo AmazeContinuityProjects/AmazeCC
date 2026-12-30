@@ -1,450 +1,259 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { CalendarDays, RefreshCcw } from "lucide-react";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
-import { RefreshCcw, Sparkles, Info, Clock, CheckCircle2, Search, CalendarDays } from "lucide-react";
 import { WORKER_BASE } from "@/lib/workerBase";
-import { FIELD_INPUT, FOCUS_RING, MICRO_LABEL, PRIMARY_BUTTON, SEARCH_ICON, TILE_CARD } from "@/lib/uiTokens";
+import { FOCUS_RING } from "@/lib/uiTokens";
+import { comingLaundryDays, roomInRange, roomNumber, type LaundryRow } from "@/lib/laundryDays";
+import { SegmentedControl } from "../shared/primitives";
 
 /**
- * Laundry slots, served by the AmazeCC worker instead of unmessify's GitHub
- * Pages. Same reason as the mess menus: the worker caches each file for six
- * hours, so one upstream fetch covers the campus.
+ * Laundry days, served by the AmazeCC worker instead of unmessify's GitHub
+ * Pages: the worker caches each file for six hours, so one upstream fetch
+ * covers the campus.
  *
- * Note the filenames here differ from the bundled fallbacks in
- * `public/data/laundry/` — the remote files are not gender-suffixed and use
- * `CB`/`CG` for the combined blocks. The map is the source of truth for the
- * remote names; the local copies keep their own naming.
+ * The remote names differ from the bundled copies in `public/data/laundry/`:
+ * they are not gender-suffixed and use `CB`/`CG` for the combined blocks.
  */
-const LaundryLinks: Record<string, Record<string, string>> = {
-  Male: {
-    A: `${WORKER_BASE}/unmessify/VITC-A-L.json`,
-    C: `${WORKER_BASE}/unmessify/VITC-CB-L.json`,
-    D1: `${WORKER_BASE}/unmessify/VITC-D1-L.json`,
-    D2: `${WORKER_BASE}/unmessify/VITC-D2-L.json`,
-    E: `${WORKER_BASE}/unmessify/VITC-E-L.json`,
-  },
-  Female: {
-    B: `${WORKER_BASE}/unmessify/VITC-B-L.json`,
-    C: `${WORKER_BASE}/unmessify/VITC-CG-L.json`,
-  },
+const REMOTE: Record<Gender, Record<string, string>> = {
+  Male: { A: "A", C: "CB", D1: "D1", D2: "D2", E: "E" },
+  Female: { B: "B", C: "CG" },
 };
+
+type Gender = "Male" | "Female";
+interface Place {
+  gender: Gender;
+  block: string;
+  room: string;
+}
+
+/** What the student picked themselves, kept so they pick only once. */
+const PICK_KEY = "laundry_place";
+
+const dayLabel = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
 export default function LaundrySchedule({ hostelData, handleHostelDetailsFetch }: any) {
   if (!hostelData?.hostelInfo?.isHosteller) {
     return (
       <div className="flex flex-col items-center justify-center p-8 text-center text-text-muted">
         <p className="text-sm font-medium">You are not registered as a Hosteller.</p>
-        <button onClick={handleHostelDetailsFetch} className={`mt-4 ${PRIMARY_BUTTON} text-xs`}>
-          <RefreshCcw className="w-4 h-4" /> Reload Data
+        <button
+          onClick={handleHostelDetailsFetch}
+          className="mt-4 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-white cursor-pointer"
+        >
+          <RefreshCcw className="mr-1 inline h-4 w-4" /> Reload Data
         </button>
       </div>
     );
   }
+  return <LaundryDays info={hostelData.hostelInfo} />;
+}
 
-  const [gender, setGender] = useState("");
-  const [hostel, setHostel] = useState("");
-  const [schedule, setSchedule] = useState<any[]>([]);
-  const [searchRoom, setSearchRoom] = useState("");
+function LaundryDays({ info }: { info: { gender?: string; blockName?: string; roomNo?: string } }) {
+  const fromVtop = useMemo<Place>(
+    () => ({
+      gender: info.gender?.toLowerCase() === "female" ? "Female" : "Male",
+      block: info.blockName?.split(" ")[0] ?? "",
+      room: String(info.roomNo ?? ""),
+    }),
+    [info.gender, info.blockName, info.roomNo],
+  );
+  const [picked, setPicked] = useState<Place | null>(() => {
+    const saved = getTypedStorageItem(PICK_KEY) as Place | null;
+    return saved && REMOTE[saved.gender] ? saved : null;
+  });
+  const [picking, setPicking] = useState(false);
+  const [rows, setRows] = useState<LaundryRow[]>([]);
+  const [openDay, setOpenDay] = useState<number | null>(null);
 
-  // Interactive calendar selection state
-  const today = new Date().getDate();
-  const [selectedDay, setSelectedDay] = useState<number | null>(today);
-
-  const hostelOptions: Record<string, string[]> = {
-    Male: ["A", "C", "D1", "D2", "E"],
-    Female: ["B", "C"],
+  const { gender, block, room } = picked ?? fromVtop;
+  const known = Boolean(REMOTE[gender][block]);
+  const pick = (change: Partial<Place>) => {
+    const next = { gender, block, room, ...change };
+    if (!REMOTE[next.gender][next.block]) next.block = change.gender ? Object.keys(REMOTE[next.gender])[0] : next.block;
+    setPicked(next);
+    setTypedStorageItem(PICK_KEY, next);
+    // Without this, choosing a block would close the pickers before the room.
+    setPicking(true);
   };
 
   useEffect(() => {
-    if (!hostelData.hostelInfo) return;
-
-    const normalizedGender = hostelData.hostelInfo.gender?.toLowerCase() === "female" ? "Female" : "Male";
-    const blockName = hostelData.hostelInfo.blockName?.split(" ")[0] || "A";
-    const roomNo = hostelData.hostelInfo.roomNo || "";
-
-    setGender(normalizedGender);
-    setHostel(blockName);
-    setSearchRoom(roomNo);
-  }, [hostelData.hostelInfo]);
-
-  async function fetchLaundryWithCache(g: string, h: string) {
-    if (!LaundryLinks[g] || !LaundryLinks[g][h]) return;
-
-    const fileName = `VITC-${h}-${g[0]}-L.json`;
-    const localUrl = `/data/laundry/${fileName}`;
-    const remoteUrl = LaundryLinks[g][h];
-
-    try {
-      const cached = getTypedStorageItem(fileName) as { list?: any[] } | null;
-      if (cached?.list) setSchedule(cached.list);
-    } catch (err) {
-      console.warn("Storage read failed:", err);
-    }
-
-    if (!getTypedStorageItem(fileName)) {
-      try {
-        const res = await fetch(localUrl);
-        const data = await res.json();
-        setSchedule(data.list || []);
-        setTypedStorageItem(fileName, data);
-      } catch (err) {
-        console.error("Error loading laundry from public folder:", err);
-      }
-    }
-
-    fetch(remoteUrl, { cache: "no-store" })
+    setRows([]);
+    setOpenDay(null);
+    const remote = REMOTE[gender][block];
+    if (!remote) return;
+    const file = `VITC-${block}-${gender[0]}-L.json`;
+    // A slow answer for the last block must not replace this one's list.
+    let current = true;
+    let fresh = false;
+    const show = (data: { list?: LaundryRow[] } | null) => {
+      if (current && data?.list?.length) setRows(data.list);
+    };
+    const cached = getTypedStorageItem(file) as { list?: LaundryRow[] } | null;
+    if (cached?.list?.length) show(cached);
+    else
+      fetch(`/data/laundry/${file}`)
+        .then((res) => res.json())
+        .then((data) => {
+          if (!fresh) show(data);
+        })
+        .catch(() => {});
+    fetch(`${WORKER_BASE}/unmessify/VITC-${remote}-L.json`, { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
-        setSchedule(data.list || []);
-        setTypedStorageItem(fileName, data);
+        if (!data?.list?.length) return;
+        fresh = true;
+        show(data);
+        setTypedStorageItem(file, data);
       })
-      .catch((err) => {
-        console.warn("Remote fetch failed, keeping cached:", err);
-      });
-  }
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [gender, block]);
 
-  useEffect(() => {
-    if (!gender || !hostel) return;
-    fetchLaundryWithCache(gender, hostel);
-  }, [gender, hostel]);
+  const now = new Date();
+  const today = now.getDate();
+  const roomNo = roomNumber(room);
+  const coming = comingLaundryDays(rows, roomNo, now);
+  const next = coming[0];
+  const isToday = next && next.date.getMonth() === now.getMonth() && next.date.getDate() === today;
 
-  const cleanSearchRoomNum =
-    searchRoom && typeof searchRoom === "string"
-      ? searchRoom.match(/\d+/)
-        ? parseInt(searchRoom.match(/\d+/)![0], 10)
-        : null
-      : null;
-
-  const isRoomInSlotRange = (roomRangeStr: any) => {
-    if (!cleanSearchRoomNum || !roomRangeStr || typeof roomRangeStr !== "string") return false;
-    const matches = roomRangeStr.match(/\d+/g);
-    if (matches && matches.length >= 2) {
-      const start = parseInt(matches[0], 10);
-      const end = parseInt(matches[1], 10);
-      return cleanSearchRoomNum >= start && cleanSearchRoomNum <= end;
-    }
-    return false;
-  };
-
-  const matchingSlots = schedule.filter((item) => isRoomInSlotRange(item.RoomNumber));
-  const hasSlotToday = matchingSlots.some((slot) => parseInt(slot.Date, 10) === today);
-  const nextSlot = matchingSlots.find((slot) => parseInt(slot.Date, 10) >= today);
-
-  // Calendar calculations
-  const getDaysInMonth = () => {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = now.getMonth();
-
-    const rawFirstDay = new Date(year, month, 1).getDay();
-    const firstDay = rawFirstDay === 0 ? 6 : rawFirstDay - 1; // Monday start
-    const totalDays = new Date(year, month + 1, 0).getDate();
-
-    return { firstDay, totalDays };
-  };
-
-  const { firstDay, totalDays } = getDaysInMonth();
-  const dayPads = Array(firstDay).fill(null);
-  const dayNumbers = Array.from({ length: totalDays }, (_, i) => i + 1);
-  const calendarCells = [...dayPads, ...dayNumbers];
-  const weekDays = ["M", "T", "W", "T", "F", "S", "S"];
-
-  const getDaySchedule = (dayNum: number) => {
-    return schedule.find((item) => parseInt(item.Date, 10) === dayNum);
-  };
-
-  // Details for currently clicked calendar day
-  const selectedSlot = selectedDay ? getDaySchedule(selectedDay) : null;
-  const isSelectedUserSlot = selectedSlot ? isRoomInSlotRange(selectedSlot.RoomNumber) : false;
+  const leadingBlanks = (new Date(now.getFullYear(), now.getMonth(), 1).getDay() + 6) % 7;
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const rangesOn = (day: number) => rows.filter((r) => Number.parseInt(r.Date, 10) === day).map((r) => r.RoomNumber);
 
   return (
-    <div className="space-y-6">
-      {/* Header layout */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-4 border-b border-border-muted">
-        <div>
-          <h1 className="text-xl md:text-3xl font-black font-outfit tracking-tight text-text-heading">Laundry Hub</h1>
-          <div className="flex flex-wrap items-center gap-2 mt-1">
-            <span className="text-xs text-text-secondary font-semibold">Block {hostel} Schedule</span>
-            <span className="text-xs bg-sky-500/10 text-sky-600 dark:text-sky-400 px-2 py-0.5 rounded-md font-extrabold flex items-center gap-1">
-              <Sparkles size={10} /> Data from unmessify
-            </span>
-          </div>
+    <div className="space-y-5">
+      <div>
+        <h1 className="font-title text-[28px] sm:text-[36px] font-extrabold text-text-heading tracking-tight leading-[1.05]">
+          Laundry
+        </h1>
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+          <span className="font-semibold text-text-secondary">
+            {known ? `Block ${block}${room ? ` · Room ${room}` : ""}` : "Pick your block to see your days"}
+          </span>
+          {known ? (
+            <button
+              type="button"
+              onClick={() => setPicking((v) => !v)}
+              aria-expanded={picking}
+              className="hit-expand relative cursor-pointer font-semibold text-primary underline underline-offset-4"
+            >
+              {picking ? "Done" : "Change"}
+            </button>
+          ) : null}
         </div>
-
-        {/* Controls: Segmented toggles */}
-        {gender && (
-          <div className="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
-            {/* Gender Segmented */}
-            <div className="flex rounded-lg bg-surface-secondary p-1 shrink-0">
-              {["Male", "Female"].map((g) => (
-                <button
-                  key={g}
-                  onClick={() => {
-                    setGender(g);
-                    setHostel(hostelOptions[g][0]);
-                  }}
-                  className={`px-3 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer ${
-                    gender === g
-                      ? "bg-white dark:bg-surface text-sky-600 dark:text-sky-400 shadow-xs"
-                      : "text-text-secondary hover:text-text-heading"
-                  }`}
-                >
-                  {g}
-                </button>
-              ))}
-            </div>
-
-            {/* Hostel Block Selector Segmented control */}
-            <div className="flex rounded-lg bg-surface-secondary p-1 shrink-0 overflow-x-auto scrollbar-none">
-              {hostelOptions[gender]?.map((h) => (
-                <button
-                  key={h}
-                  onClick={() => setHostel(h)}
-                  className={`px-3.5 py-1.5 text-xs font-bold rounded-md transition-all cursor-pointer ${
-                    hostel === h
-                      ? "bg-white dark:bg-surface text-sky-600 dark:text-sky-400 shadow-xs"
-                      : "text-text-secondary hover:text-text-heading"
-                  }`}
-                >
-                  {h} Block
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
 
-      {/* Interactive Personalized Slot Checker */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Slot Quick Finder panel */}
-        <div className={`${TILE_CARD} space-y-4`}>
-          <div className="space-y-1">
-            <span className={MICRO_LABEL}>Personal Slot Finder</span>
-            <h3 className="text-sm font-bold text-text-heading">Find slots by Room</h3>
-          </div>
-
-          <div className="relative">
-            <input
-              type="text"
-              placeholder="Enter Room (e.g. 405)"
-              value={searchRoom}
-              onChange={(e) => setSearchRoom(e.target.value)}
-              className={`${FIELD_INPUT} pl-9`}
-            />
-            <Search className={SEARCH_ICON} />
-          </div>
-
-          <div className="space-y-3.5 pt-2">
-            {hasSlotToday ? (
-              <div className="bg-emerald-500/10 border border-emerald-500/20 p-4 rounded-2xl space-y-2 text-xs text-emerald-600 dark:text-emerald-400">
-                <div className="flex items-center gap-2 font-bold">
-                  <CheckCircle2 size={16} />
-                  <span>Laundry Slot is Today!</span>
-                </div>
-                <p className="text-text-secondary">
-                  You can drop off clothes for room range{" "}
-                  {matchingSlots.find((s) => parseInt(s.Date, 10) === today)?.RoomNumber} today.
-                </p>
-              </div>
-            ) : nextSlot ? (
-              <div className="bg-sky-500/10 border border-sky-500/20 p-4 rounded-2xl space-y-2 text-xs text-sky-600 dark:text-sky-400">
-                <div className="flex items-center gap-2 font-bold">
-                  <Clock size={16} />
-                  <span>Next Slot: Day {nextSlot.Date}</span>
-                </div>
-                <p className="text-text-secondary">Scheduled for room range {nextSlot.RoomNumber}.</p>
-              </div>
-            ) : (
-              <div className="bg-surface-secondary border border-border-muted p-4 rounded-2xl space-y-2 text-xs text-text-muted italic">
-                <p>Enter a valid room number to locate your slots in {hostel} Block.</p>
-              </div>
-            )}
-          </div>
+      {picking || !known ? (
+        <div className="space-y-3">
+          <SegmentedControl
+            grow
+            options={[
+              { value: "Male" as Gender, label: "Men's" },
+              { value: "Female", label: "Women's" },
+            ]}
+            value={gender}
+            onChange={(g) => pick({ gender: g })}
+          />
+          <SegmentedControl
+            grow
+            options={Object.keys(REMOTE[gender]).map((b) => ({ value: b, label: b, title: `Block ${b}` }))}
+            value={block}
+            onChange={(b) => pick({ block: b })}
+          />
+          <input
+            type="text"
+            inputMode="numeric"
+            aria-label="Room number"
+            placeholder="Room number, e.g. 405"
+            value={room}
+            onChange={(e) => pick({ room: e.target.value })}
+            className="min-h-11 w-full rounded-xl border border-border-ink bg-surface px-4 text-base text-text-primary focus:outline-none focus:ring-2 focus:ring-border-ink"
+          />
         </div>
+      ) : null}
 
-        {/* Dynamic slots preview */}
-        <div className={`lg:col-span-2 ${TILE_CARD} flex flex-col justify-between`}>
-          <div className="space-y-3">
-            <span className={MICRO_LABEL}>Your Scheduled Dates</span>
-            <h3 className="text-sm font-bold text-text-heading">All matching dates for Room {searchRoom || "—"}</h3>
-
-            {matchingSlots.length > 0 ? (
-              <div className="flex flex-wrap gap-2.5 pt-2">
-                {matchingSlots.map((slot, idx) => {
-                  const isCurrentDay = parseInt(slot.Date, 10) === today;
-                  return (
-                    <div
-                      key={idx}
-                      className={`px-3 py-2 rounded-2xl border text-xs font-bold transition-all ${
-                        isCurrentDay
-                          ? "bg-emerald-500/15 border-emerald-500/25 text-emerald-600 dark:text-emerald-400"
-                          : "bg-surface-secondary border-border-muted text-text-secondary"
-                      }`}
-                    >
-                      <span className="block text-text-muted font-semibold mb-0.5">Date</span>
-                      <span className="tabular-nums text-sm">{slot.Date}</span>
-                      {isCurrentDay && (
-                        <span className="block text-xs uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mt-0.5">
-                          Today
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="text-xs text-text-muted italic pt-2">
-                No matching dates found. Change the block or input a correct room number.
+      {known ? (
+        <div className="rounded-2xl border-2 border-border-ink bg-surface p-5 shadow-brutal-sm">
+          {next ? (
+            <>
+              <p className="text-sm text-text-muted">Your next laundry day</p>
+              <p className="mt-1 font-title text-3xl font-extrabold text-text-heading">
+                {isToday ? "Today" : dayLabel(next.date)}
               </p>
-            )}
-          </div>
-
-          <div className="flex items-center gap-2 text-xs text-text-muted border-t border-border-muted pt-3 mt-4">
-            <Info size={12} className="text-sky-500" />
-            <span>
-              Slots are mapped automatically from block records. Each room range is granted two drop-off days per month.
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Split pane: Compact widget calendar + Day details view */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Left: Compact Monthly Grid */}
-        <div className={`${TILE_CARD} space-y-3`}>
-          <div className="flex items-center justify-between border-b border-border-muted pb-2">
-            <h3 className={`${MICRO_LABEL} flex items-center gap-1.5`}>
-              <CalendarDays size={13} className="text-sky-500" /> Slot Calendar
-            </h3>
-            <div className="flex items-center gap-2 text-xs font-semibold">
-              <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                <span>Today</span>
-              </div>
-              <div className="flex items-center gap-1 text-sky-500">
-                <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
-                <span>Your Slot</span>
-              </div>
-            </div>
-          </div>
-
-          {schedule.length > 0 ? (
-            <div className="space-y-1.5">
-              {/* Day headers */}
-              <div className="grid grid-cols-7 gap-1 text-center text-xs font-bold text-text-muted">
-                {weekDays.map((wd, i) => (
-                  <div key={i} className="py-0.5">
-                    {wd}
-                  </div>
-                ))}
-              </div>
-
-              {/* Day numbers grid */}
-              <div className="grid grid-cols-7 gap-1">
-                {calendarCells.map((cell, idx) => {
-                  if (cell === null) {
-                    return <div key={`pad-${idx}`} className="w-8 h-8 sm:w-10 sm:h-10" />;
-                  }
-
-                  const dayNum = cell;
-                  const slot = getDaySchedule(dayNum);
-                  const isToday = dayNum === today;
-                  const isUserSlot = slot ? isRoomInSlotRange(slot.RoomNumber) : false;
-                  const isClicked = dayNum === selectedDay;
-
-                  let cellStyle = "text-text-secondary hover:bg-surface-secondary";
-                  if (isToday) {
-                    cellStyle =
-                      "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 font-bold";
-                  } else if (isUserSlot) {
-                    cellStyle = "bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20 font-bold";
-                  } else if (slot) {
-                    cellStyle = "bg-surface-secondary text-text-heading border border-border-muted";
-                  }
-
-                  if (isClicked) {
-                    cellStyle += " ring-2 ring-sky-400 ring-offset-2 ring-offset-background scale-105";
-                  }
-
-                  return (
-                    <button
-                      key={`day-${dayNum}`}
-                      onClick={() => setSelectedDay(dayNum)}
-                      className={`w-8 h-8 sm:w-10 sm:h-10 flex flex-col items-center justify-center text-xs transition-all relative hit-expand ${FOCUS_RING} ${cellStyle}`}
-                    >
-                      <span>{dayNum}</span>
-                      {/* Optional slot indicator dot */}
-                      {slot && !isToday && !isUserSlot && (
-                        <span className="absolute bottom-1 h-1 w-1 rounded-full bg-text-muted" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+              <p className="mt-2 text-sm text-text-secondary">Rooms {next.range}. Drop your bag before 5:00 PM.</p>
+              {coming.length > 1 ? (
+                <p className="mt-3 border-t border-border-muted pt-3 text-sm text-text-muted">
+                  Then{" "}
+                  {coming
+                    .slice(1, 4)
+                    .map((c) => dayLabel(c.date))
+                    .join(" · ")}
+                </p>
+              ) : null}
+            </>
           ) : (
-            <p className="text-center text-xs text-text-muted italic py-4">No schedule data cached.</p>
+            <p className="text-sm text-text-secondary">
+              {rows.length === 0
+                ? "This block's list hasn't loaded. Check your connection and open this page again."
+                : roomNo === null
+                  ? "Add your room number to see your days."
+                  : `Room ${room} isn't on Block ${block}'s list. Check the room number.`}
+            </p>
           )}
         </div>
+      ) : null}
 
-        {/* Right: Selected Day details card */}
-        <div className={`${TILE_CARD} flex flex-col justify-between`}>
-          <div className="space-y-4">
-            <span className={MICRO_LABEL}>Selected Slot Details</span>
-
-            {selectedDay ? (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-bold text-text-heading">Date of Month: {selectedDay}</h4>
-                  {selectedDay === today && (
-                    <span className="text-xs bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 px-2.5 py-0.5 rounded-md font-extrabold uppercase">
-                      Today
-                    </span>
-                  )}
-                </div>
-
-                {selectedSlot ? (
-                  <div className="space-y-3">
-                    <div className="bg-surface-secondary border border-border-muted rounded-2xl p-3.5 space-y-2 text-xs">
-                      <div>
-                        <span className={`${MICRO_LABEL} block mb-0.5`}>Room Slot Range</span>
-                        <span className="font-bold text-text-heading text-sm">{selectedSlot.RoomNumber}</span>
-                      </div>
-
-                      <div className="pt-2 border-t border-border-muted flex items-center justify-between text-xs">
-                        <span>Status:</span>
-                        {isSelectedUserSlot ? (
-                          <span className="font-bold text-sky-600 dark:text-sky-400 uppercase">Your Laundry Slot</span>
-                        ) : selectedDay === today ? (
-                          <span className="font-bold text-emerald-600 dark:text-emerald-400 uppercase">
-                            Active Today
-                          </span>
-                        ) : (
-                          <span className="font-semibold text-text-muted uppercase">Other Room Slot</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="bg-surface-secondary border border-border-muted p-4 rounded-2xl text-center text-xs text-text-muted italic">
-                    No active laundry slots scheduled for this date.
-                  </div>
-                )}
-              </div>
-            ) : (
-              <p className="text-xs text-text-muted italic">Click on any date in the calendar grid to inspect slots.</p>
-            )}
+      {known && rows.length > 0 ? (
+        <div className="space-y-3">
+          <h2 className="flex items-center gap-2 font-title text-base font-bold text-text-heading">
+            <CalendarDays size={16} className="text-primary" aria-hidden />
+            {now.toLocaleDateString("en-GB", { month: "long" })}
+          </h2>
+          <div className="grid grid-cols-7 gap-1 text-center text-sm">
+            {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
+              <span key={i} className="py-1 text-xs font-semibold text-text-muted" aria-hidden>
+                {d}
+              </span>
+            ))}
+            {Array.from({ length: leadingBlanks }, (_, i) => (
+              <span key={`blank-${i}`} />
+            ))}
+            {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((day) => {
+              const mine = rangesOn(day).some((r) => roomInRange(roomNo, r));
+              return (
+                <button
+                  key={day}
+                  type="button"
+                  onClick={() => setOpenDay(day === openDay ? null : day)}
+                  aria-pressed={day === openDay}
+                  aria-label={`${day}${mine ? ", your laundry day" : ""}${day === today ? ", today" : ""}`}
+                  className={`min-h-11 cursor-pointer rounded-xl border font-semibold ${FOCUS_RING} ${
+                    mine
+                      ? "border-border-ink bg-secondary text-secondary-foreground"
+                      : day === openDay
+                        ? "border-border-ink text-text-primary"
+                        : "border-transparent text-text-secondary"
+                  } ${day === today ? "underline decoration-2 underline-offset-4" : ""}`}
+                >
+                  {day}
+                </button>
+              );
+            })}
           </div>
-
-          <div className="flex items-start gap-2 text-xs text-text-muted border-t border-border-muted pt-3 mt-4">
-            <Info size={12} className="text-sky-500 shrink-0 mt-0.5" />
-            <span>
-              Select the date matching your room range, take your bag to the laundry drop counter before 5:00 PM.
-            </span>
-          </div>
+          <p className="text-sm text-text-muted" aria-live="polite">
+            {openDay === null
+              ? "Your days are filled in. Tap any day to see its rooms."
+              : rangesOn(openDay).length > 0
+                ? `Day ${openDay}: rooms ${rangesOn(openDay).join(", ")}`
+                : `Day ${openDay}: no laundry`}
+          </p>
+          <p className="text-xs text-text-muted">Data from unmessify</p>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }

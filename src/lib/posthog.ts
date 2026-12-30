@@ -3,6 +3,7 @@
 import posthog from "posthog-js";
 import { getActiveDisplayName, getActiveRegNumber } from "./social/identity";
 import { getCachedRegisterNumber } from "./introSong/gate";
+import { prepareEvent, takeOpenedFrom } from "./posthogEvents";
 
 /**
  * Checks whether PostHog project credentials are present and runtime is client-side.
@@ -40,6 +41,7 @@ export function initPostHogClient(): boolean {
       disable_scroll_properties: true,
       autocapture: false,
       persistence: "localStorage+cookie",
+      before_send: prepareEvent,
     } as any);
     return true;
   } catch (err) {
@@ -609,6 +611,7 @@ export function trackScreenView(screenName: string, subTab?: string, properties?
       sub_tab: subTab || undefined,
       feature_category: featureInfo.feature_category,
       feature_name: featureInfo.feature_name,
+      opened_from: takeOpenedFrom(),
       url: typeof window !== "undefined" ? window.location.href : undefined,
       pathname: typeof window !== "undefined" ? window.location.pathname : undefined,
       ...properties,
@@ -1229,6 +1232,7 @@ export function applyPostHogIdentityVerification(distinctId: string, identityHas
       identity_distinct_id: distinctId,
       identity_hash: identityHash,
       disable_scroll_properties: true,
+      before_send: prepareEvent,
     } as any);
   } catch (err) {
     console.error("[PostHog applyIdentityVerification]", err);

@@ -42,6 +42,7 @@ function FeatureLoading() {
 }
 
 const CourseDashboard = dynamic(() => import("../exams/CourseDashboard"), { loading: FeatureLoading });
+const GradeInsights = dynamic(() => import("../exams/GradeInsights"), { loading: FeatureLoading });
 const MarksHistoryTab = dynamic(() => import("../exams/MarksHistoryTab"), { loading: FeatureLoading });
 const CurriculumPage = dynamic(() => import("../exams/CurriculumPage"), { loading: FeatureLoading });
 const ExamSchedule = dynamic(() => import("../exams/ScheduleDisplay"), { loading: FeatureLoading });
@@ -117,6 +118,10 @@ export default function DashboardAcademicsFeature({
             onClearTarget={onClearCourseTarget}
             resetKey={resetKey}
           />
+        )}
+
+        {activeSubTab === "grade-insights" && (
+          <GradeInsights data={allGradesData} onBack={() => setActiveSubTab("grades")} />
         )}
 
         {marksEnabled && activeSubTab === "grades" && (

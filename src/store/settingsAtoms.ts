@@ -58,20 +58,13 @@ export type Settings = {
    */
   cardSurfaceZinc?: boolean;
   hideHomeSearchBar?: boolean;
-  reloadAllData?: boolean;
   isSidebarCollapsed?: boolean;
   residentialStatus?: "hosteller" | "dayscholar";
   friendlyName?: string;
-  syncProfileData?: boolean;
-  syncAdditionalData?: boolean;
-  syncExcRegistration?: boolean;
-  syncMinorHonour?: boolean;
-  syncCourseCompletion?: boolean;
   defaultSyncMode?: string;
   pinnedNavTabs?: string[];
   defaultAcademicsTab?: string;
   autoSyncInterval?: string;
-  lowDataMode?: boolean;
   soundEnabled?: boolean;
   smartMessFilter?: boolean;
   timetablePillStyle?: "compact" | "detailed";
@@ -150,20 +143,13 @@ export const defaultSettings: Settings = {
     surface: "#ffffff",
   },
   hideHomeSearchBar: false,
-  reloadAllData: false,
   isSidebarCollapsed: false,
   residentialStatus: "hosteller",
   friendlyName: "",
-  syncProfileData: true,
-  syncAdditionalData: true,
-  syncExcRegistration: true,
-  syncMinorHonour: true,
-  syncCourseCompletion: true,
   defaultSyncMode: "quarterly",
   pinnedNavTabs: ["academics", "attendance"],
   defaultAcademicsTab: "overview",
   autoSyncInterval: "off",
-  lowDataMode: false,
   soundEnabled: true,
   smartMessFilter: false,
   timetablePillStyle: "compact",

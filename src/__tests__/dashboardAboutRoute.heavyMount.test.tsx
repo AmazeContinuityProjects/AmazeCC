@@ -38,7 +38,7 @@ describe("DashboardAboutRoute (heavy real mount, no dynamic-child mock)", () => 
       </DashboardNavigatorProvider>,
     );
     expect(container.querySelector('[data-screen="about"]')).toBeTruthy();
-    expect(screen.getByText("About & Resources")).toBeTruthy();
+    expect(screen.getByText("About us")).toBeTruthy();
   });
 
   it("hides real route content when about feature is disabled", () => {
@@ -48,7 +48,7 @@ describe("DashboardAboutRoute (heavy real mount, no dynamic-child mock)", () => 
         <DashboardAboutRoute Component={AboutTab} />
       </DashboardNavigatorProvider>,
     );
-    expect(screen.queryByText("About & Resources")).toBeNull();
+    expect(screen.queryByText("About us")).toBeNull();
     expect(container.querySelector('[data-screen="about"]')?.getAttribute("data-features") || "").not.toContain(
       "about",
     );

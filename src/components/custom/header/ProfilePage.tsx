@@ -127,6 +127,18 @@ import SyncCadenceGuide from "../shared/SyncCadenceGuide";
 import { listModes, loadCustomModes, resolveMode, type SyncMode } from "@/lib/sync-engine/sync-modes";
 import { clearApiCache } from "../exams/GenericApiView";
 import { useTheme } from "next-themes";
+import LookSwitchCard from "../shared/LookSwitchCard";
+import {
+  AppearanceSettings,
+  HomePrivacySettings,
+  SemesterSettings,
+  SyncSettings,
+  CustomSyncSettings,
+  LeaveOutSettings,
+  BottomBarSettings,
+  NotificationSettings,
+  DataSettings,
+} from "./settings/SettingsScreens";
 
 // Descriptive/meta copy sits at the caption step (14px). 12px is reserved for
 // badges, eyebrows and keyboard keys; the shared token still names 12px, so
@@ -776,21 +788,18 @@ export default function ProfilePage({
   }, [profileData]);
 
   // Unified available sections
-  const availableSections = useMemo(() => {
-    return SECTIONS;
-  }, []);
+  // Sync and its modes live inside Advanced, not on the hub; search still finds them.
+  const availableSections = useMemo(() => SECTIONS.filter((s) => s.id !== "sync-modes" && s.id !== "sync-skip"), []);
+  const hubSections = useMemo(() => availableSections.filter((s) => s.id !== "sync"), [availableSections]);
 
   /** Hub headings, in the order the settings groups should read. */
   const GROUP_ORDER = ["Account", "App", "Study", "Data"] as const;
 
   const filteredSections = useMemo(() => {
-    if (!searchQuery.trim()) return availableSections;
+    if (!searchQuery.trim()) return hubSections;
     const q = searchQuery.toLowerCase().trim();
-    return availableSections.filter(
-      (s) =>
-        s.label.toLowerCase().includes(q) || s.subtitle.toLowerCase().includes(q) || s.id.toLowerCase().includes(q),
-    );
-  }, [availableSections, searchQuery]);
+    return availableSections.filter((s) => `${s.label} ${s.subtitle} ${s.words}`.toLowerCase().includes(q));
+  }, [availableSections, hubSections, searchQuery]);
 
   /**
    * The one value that summarises each section, shown on the right of its hub
@@ -827,9 +836,11 @@ export default function ProfilePage({
       "sync-modes": {
         value: `${resolveMode(settings?.defaultSyncMode || "quarterly", customSyncModes)?.label ?? "Quarterly Sync"}${customSyncModes.length > 0 ? ` Â· ${customSyncModes.length} custom` : ""}`,
       },
+      "sync-skip": { value: "Optional" },
       navigation: {
         value: `${(settings?.pinnedNavTabs ?? []).length} pinned`,
       },
+      notifications: { value: "Manage" },
       advanced: {
         value: apiChoice === "backup" ? "Mirror API" : apiChoice === "custom" ? "Custom API" : "Default API",
       },
@@ -1489,6 +1500,7 @@ export default function ProfilePage({
   // 2. Appearance & Theme Section
   const renderPreferencesContent = () => (
     <div className="space-y-6">
+      <LookSwitchCard />
       {/* Theme & Layout Card */}
       <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 p-5 space-y-5">
         <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">Theme & Display Mode</h3>
@@ -3173,6 +3185,14 @@ export default function ProfilePage({
     />
   );
 
+  void renderPreferencesContent;
+  void renderHomePrivacyContent;
+  void renderAcademicContent;
+  void renderSyncModesPage;
+  void renderSyncContent;
+  void renderNavigationContent;
+  void renderAdvancedContent;
+  const base = { settings, update: updateSetting };
   const getSectionContent = (id: SectionId) => {
     switch (id) {
       case "profile":
@@ -3180,21 +3200,38 @@ export default function ProfilePage({
       case "credentials":
         return renderCredentialsContent();
       case "preferences":
-        return renderPreferencesContent();
+        return (
+          <div className="space-y-6">
+            <AppearanceSettings {...base} theme={theme === "light" ? "light" : "dark"} onTheme={handleThemeChange} />
+          </div>
+        );
       case "design-ux":
         return renderDesignUxContent();
       case "home-privacy":
-        return renderHomePrivacyContent();
+        return <HomePrivacySettings {...base} setSettings={setSettings} />;
       case "academic":
-        return renderAcademicContent();
+        return (
+          <SemesterSettings
+            {...base}
+            semester={currSemesterID}
+            selectedSemester={selectedSemester}
+            onSelectSemester={setSelectedSemester}
+            onSwitchSemester={handleSaveSemester}
+            residentialStatus={residentialStatus}
+          />
+        );
       case "sync":
-        return renderSyncContent();
+        return <SyncSettings {...base} customModes={customSyncModes} onOpen={setScreen} />;
       case "sync-modes":
-        return renderSyncModesPage();
+        return <CustomSyncSettings {...base} onChanged={setCustomSyncModes} onRun={onRunSyncMode} />;
+      case "sync-skip":
+        return <LeaveOutSettings />;
+      case "notifications":
+        return <NotificationSettings />;
       case "navigation":
-        return renderNavigationContent();
+        return <BottomBarSettings {...base} />;
       case "advanced":
-        return renderAdvancedContent();
+        return <DataSettings syncValue={sectionSummary.sync.value} onOpen={setScreen} />;
       case "about":
         return renderAboutContent();
       default:

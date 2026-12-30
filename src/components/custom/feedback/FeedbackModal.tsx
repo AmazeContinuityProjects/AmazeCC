@@ -257,8 +257,7 @@ export default function FeedbackModal() {
     <BottomSheet
       overlayId="feedback-sheet"
       onClose={handleClose}
-      title="Share Feedback"
-      subtitle="Help us build a better companion app for VIT"
+      title="Feedback"
       icon={<HeartHandshake className="w-5 h-5 text-indigo-500" />}
       maxWidth="max-w-md"
       trailing={

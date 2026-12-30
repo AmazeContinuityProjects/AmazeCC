@@ -86,13 +86,13 @@ export const GRADE_TINT_CLASS: Record<string, string> = {
  * `N` and `P` keep their neutral tones.
  */
 export const GRADE_TONE: Record<string, string> = {
-  S: "s",
-  A: "a",
-  B: "b",
-  C: "c",
-  D: "d",
-  E: "e",
-  F: "f",
+  S: "violet",
+  A: "blue",
+  B: "emerald",
+  C: "amber",
+  D: "amber",
+  E: "amber",
+  F: "red",
   N: "zinc",
   P: "violet",
 };

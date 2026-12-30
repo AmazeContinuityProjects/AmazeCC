@@ -29,11 +29,12 @@ const AboutTab = dynamic(() => import("../AboutTab"));
 const FeedbackReportPage = dynamic(() => import("../feedback/FeedbackReportPage"));
 const StudentReportPage = dynamic(() => import("../reports/StudentReportPage"));
 
+type DashboardAboutRouteProps = { onBack?: () => void; Component?: ComponentType<{ onBack?: () => void }> };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardAboutRoute({ Component = AboutTab }: { Component?: ComponentType } = {}) {
+export function DashboardAboutRoute({ onBack, Component = AboutTab }: DashboardAboutRouteProps = {}) {
   return (
     <GatedScreen screenId="about" featureId="about" fallback={null}>
-      <Component />
+      <Component onBack={onBack} />
     </GatedScreen>
   );
 }
@@ -336,7 +337,7 @@ export default function DashboardUtilityRoutes({
         />
       </DashboardRoute>
       <DashboardRoute route="about">
-        <DashboardAboutRoute />
+        <DashboardAboutRoute onBack={onSystemBack} />
       </DashboardRoute>
       <DashboardRoute route="feedback">
         <DashboardFeedbackRoute onBack={onSystemBack} />

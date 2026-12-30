@@ -1,0 +1,17 @@
+[
+  {
+    "name": "AmazeCC",
+    "desc": "Attendance, marks and timetable for VIT Chennai",
+    "link": "https://amazecc.com"
+  },
+  {
+    "name": "Go RoBo",
+    "desc": "Robotics and electronics parts, delivered",
+    "link": "https://gorobo.amazecc.com"
+  },
+  {
+    "name": "AmazeUI",
+    "desc": "Our design library, open source",
+    "link": "https://github.com/AmazeContinuityProjects/AmazeUI"
+  }
+]
