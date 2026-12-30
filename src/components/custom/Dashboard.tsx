@@ -99,6 +99,12 @@ function DashboardContent({
       : shellId === "anas"
         ? `${settings.isSidebarCollapsed ? "md:pl-[72px]" : "md:pl-[72px] lg:pl-[280px]"} pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-0`
         : `${settings.isSidebarCollapsed ? "md:pl-24" : "md:pl-24 lg:pl-80"} pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-0`;
+  // UniCC (minimalist) paints its page in the reference's gray/slate/black
+  // chrome instead of the semantic token surface.
+  const contentBackgroundClass =
+    shellId === "unicc"
+      ? "bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100"
+      : "bg-background text-text-primary";
   const [ODhoursData] = useAtom(odHoursDataAtom);
   const [ODhoursIsOpen, setODhoursIsOpen] = useAtom(odHoursIsOpenAtom);
   const [GradesDisplayIsOpen, setGradesDisplayIsOpen] = useAtom(gradesDisplayIsOpenAtom);
@@ -345,7 +351,7 @@ function DashboardContent({
 
   return (
     <div
-      className={`dashboard-shell w-full ${shellId === "unicc" ? "max-w-none" : "max-w-md md:max-w-full"} mx-auto overflow-visible`}
+      className={`dashboard-shell w-full max-w-md md:max-w-full mx-auto ${shellId === "unicc" ? "overflow-hidden" : "overflow-visible"}`}
       data-shell-experience={shellId}
     >
       <NavigationTabs
@@ -388,12 +394,11 @@ function DashboardContent({
         onOpenCommandPalette={onOpenCommandPalette}
       />
 
-      {shellId === "unicc" ? <UniCCStatsStrip cards={uniCCStatsCards} /> : null}
-
       <div
-        className={`dashboard-content relative bg-background min-h-[100dvh] text-text-primary transition-[padding] duration-300 ${contentFrameSpacingClass} w-full overflow-x-clip`}
+        className={`dashboard-content relative ${contentBackgroundClass} min-h-[100dvh] transition-[padding] duration-300 ${contentFrameSpacingClass} w-full overflow-x-clip`}
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
+        {shellId === "unicc" ? <UniCCStatsStrip cards={uniCCStatsCards} /> : null}
         <AnimatePresence>
           {GradesDisplayIsOpen && (
             <GradesModal
@@ -415,7 +420,13 @@ function DashboardContent({
           onClose={() => setShowFeedbackStatus(false)}
           loginToVTOP={loginToVTOP}
         />
-        <div className="px-6 py-4 md:p-6 lg:p-10 max-w-7xl mx-auto w-full">
+        <div
+          className={
+            shellId === "unicc"
+              ? "mx-auto w-full px-4 pb-6 pt-0 md:px-6"
+              : "px-6 py-4 md:p-6 lg:p-10 max-w-7xl mx-auto w-full"
+          }
+        >
           <DashboardRoute route="home">
             <DashboardHomeFeature
               attendanceData={attendanceData}

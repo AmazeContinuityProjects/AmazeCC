@@ -118,6 +118,11 @@ type MobileNavItem = {
 /** Pins beyond this stay reachable in the App Library, not on the narrow rail. */
 const MAX_VISIBLE_RAIL_PINS = 3;
 
+// UniCC (minimalist) horizontal primary bar: equal flat tabs, blue active tab.
+const tabBase = "flex-1 py-3 text-sm font-medium transition-colors";
+const tabActive = "bg-blue-600 text-white";
+const tabInactive = "bg-gray-200 text-gray-700";
+
 const MobileBottomNav = memo(function MobileBottomNav({
   items,
   onItemTap,
@@ -747,15 +752,19 @@ function NavigationTabs({
     [studyItems, campusItems, toolsItems, accountItems],
   );
 
+  const uniccSettingsItem = useMemo<NavItem | undefined>(() => {
+    const item = accountItems.find((entry) => entry.id === "profile");
+    return item ? { ...item, label: "Settings" } : undefined;
+  }, [accountItems]);
+
   const uniccPrimaryItems = useMemo<NavItem[]>(
     () =>
       [
-        { item: accountItems.find((item) => item.id === "profile"), label: "Settings" },
         { item: studyItems.find((item) => item.id === "calendar"), label: "Attendance" },
         { item: studyItems.find((item) => item.id === "academics"), label: "Exams" },
         { item: campusItems.find((item) => item.id === "hostel"), label: "Hostel" },
       ].flatMap(({ item, label }) => (item ? [{ ...item, label }] : [])),
-    [accountItems, studyItems, campusItems],
+    [studyItems, campusItems],
   );
 
   const pinnedItems = useMemo(() => {
@@ -827,7 +836,7 @@ function NavigationTabs({
         },
       },
       "free-class": {
-        label: "Free Classrooms",
+        label: "Free Classroom",
         icon: DoorOpen,
         isActive: activeTab === "free-class" || (activeTab === "tools" && activeToolsSubTab === "free-class"),
         onSelect: () => {
@@ -1204,51 +1213,65 @@ function NavigationTabs({
         <header
           data-shell-experience={shellExperience.shellId}
           data-shell-navigation={shellExperience.navigationLayout}
-          className="sticky top-0 z-30 flex w-full min-w-0 items-center gap-2 border-b border-border-muted bg-surface px-3 py-2 sm:px-4"
+          data-scrollable
+          className="unicc-header sticky top-0 z-30 w-full min-w-0"
         >
-          <nav data-unicc-navigation="true" aria-label="Primary navigation" className="min-w-0 flex-1 overflow-x-auto">
-            <div className="flex min-w-max items-center gap-1">
-              {uniccPrimaryItems.map((item) => {
-                const ItemIcon = item.icon;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    data-unicc-nav-item="true"
-                    onClick={() => handleUniCCTabTap(item)}
-                    onKeyDown={handleUniCCTabKeyDown}
-                    aria-current={item.isActive ? "page" : undefined}
-                    aria-label={
-                      hasSectionHome(item.id === "calendar" ? "attendance" : item.id)
-                        ? `${item.label} — double tap for home`
-                        : item.label
-                    }
-                    className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info ${item.isActive ? "bg-info-surface text-info" : "text-text-muted hover:bg-surface-secondary hover:text-text-primary"}`}
-                  >
-                    <ItemIcon className="h-4 w-4" aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
+          {uniccSettingsItem ? (
+            <button
+              type="button"
+              data-unicc-settings-action="true"
+              onClick={() => handleUniCCTabTap(uniccSettingsItem)}
+              aria-label={uniccSettingsItem.label}
+              title={uniccSettingsItem.label}
+              className="unicc-settings-action flex w-12 items-center justify-center bg-gray-400 text-white text-sm font-medium hover:bg-gray-500"
+            >
+              <Settings className="h-5 w-5" aria-hidden="true" />
+            </button>
+          ) : null}
+          <nav
+            data-unicc-navigation="true"
+            aria-label="Primary navigation"
+            className="unicc-primary-nav min-w-0 flex-1"
+          >
+            <div className="unicc-primary-tabs flex w-full min-w-0">
+              {uniccPrimaryItems.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  data-unicc-nav-item="true"
+                  onClick={() => handleUniCCTabTap(item)}
+                  onKeyDown={handleUniCCTabKeyDown}
+                  aria-current={item.isActive ? "page" : undefined}
+                  aria-label={
+                    hasSectionHome(item.id === "calendar" ? "attendance" : item.id)
+                      ? `${item.label} — double tap for home`
+                      : item.label
+                  }
+                  className={`unicc-tab ${tabBase} ${item.isActive ? tabActive : tabInactive}`}
+                >
+                  {item.label}
+                </button>
+              ))}
             </div>
           </nav>
-          <div role="group" aria-label="Navigation actions" className="flex shrink-0 items-center gap-1">
+          <div role="group" aria-label="Navigation actions" className="flex shrink-0 items-stretch">
             <button
               type="button"
               onClick={openCommandPalette}
               aria-label="Search"
               title="Search"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info"
+              className="unicc-utility-action flex w-9 items-center justify-center"
             >
               <Search className="h-4 w-4" aria-hidden="true" />
             </button>
             <button
               type="button"
+              data-active={isAppLibraryOpen ? "true" : undefined}
               onClick={() => setIsAppLibraryOpen((open) => !open)}
               aria-label={isAppLibraryOpen ? "Close modules" : "Open modules"}
               title="Modules"
               aria-expanded={isAppLibraryOpen}
-              className={`inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info ${isAppLibraryOpen ? "bg-info-surface text-info" : "text-text-muted hover:bg-surface-secondary hover:text-text-primary"}`}
+              className="unicc-utility-action flex w-9 items-center justify-center"
             >
               <Blocks className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -1258,7 +1281,7 @@ function NavigationTabs({
               aria-label={isSpinning ? "Reloading data" : "Reload data"}
               title={isSpinning ? "Reloading..." : "Reload"}
               aria-live="polite"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-info"
+              className="unicc-reload-action flex w-12 items-center justify-center bg-blue-500 text-white text-sm font-medium hover:bg-blue-700"
             >
               <RefreshCcw className={`h-4 w-4 ${isSpinning ? "animate-spin" : ""}`} aria-hidden="true" />
             </button>

@@ -1472,6 +1472,66 @@ html[data-motion="reduced"] .brutal-press {
   background-color: color-mix(in oklab, #5fd194 28%, var(--surface));
 }
 
+/* ...unless it sits on its own status tile (the icon in a selected feedback
+   card): that tile stays dark, so the icon keeps its status colour. */
+:is(
+    [class~="bg-secondary"],
+    [class~="!bg-secondary"],
+    [class~="bg-highlight"],
+    [class~="!bg-highlight"],
+    [class~="bg-primary"]
+  )
+  .bg-success-surface:is(.text-success-foreground),
+:is(
+    [class~="bg-secondary"],
+    [class~="!bg-secondary"],
+    [class~="bg-highlight"],
+    [class~="!bg-highlight"],
+    [class~="bg-primary"]
+  )
+  .bg-success-surface
+  .text-success-foreground {
+  color: var(--success-foreground);
+}
+:is(
+    [class~="bg-secondary"],
+    [class~="!bg-secondary"],
+    [class~="bg-highlight"],
+    [class~="!bg-highlight"],
+    [class~="bg-primary"]
+  )
+  .bg-warning-surface:is(.text-warning-foreground),
+:is(
+    [class~="bg-secondary"],
+    [class~="!bg-secondary"],
+    [class~="bg-highlight"],
+    [class~="!bg-highlight"],
+    [class~="bg-primary"]
+  )
+  .bg-warning-surface
+  .text-warning-foreground {
+  color: var(--warning-foreground);
+}
+:is(
+    [class~="bg-secondary"],
+    [class~="!bg-secondary"],
+    [class~="bg-highlight"],
+    [class~="!bg-highlight"],
+    [class~="bg-primary"]
+  )
+  .bg-danger-surface:is(.text-danger-foreground),
+:is(
+    [class~="bg-secondary"],
+    [class~="!bg-secondary"],
+    [class~="bg-highlight"],
+    [class~="!bg-highlight"],
+    [class~="bg-primary"]
+  )
+  .bg-danger-surface
+  .text-danger-foreground {
+  color: var(--danger-foreground);
+}
+
 /* Classic (flat + glassmorphism) tokens.
    Split per design system so classic is dark-mode compatible and does not
    inherit neobrutalism-only ink/shadow assumptions. */
@@ -1624,7 +1684,7 @@ html[data-motion="reduced"] .brutal-press {
   --font-hand: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
 }
 
-/* Minimalist / Nostalgic (UniCC) tokens. */
+/* Minimalist / Nostalgic (UniCC) tokens: blue accent, gray/slate chrome. */
 :root[data-design-system="minimalist"] {
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -1793,18 +1853,31 @@ html[data-motion="reduced"] .brutal-press {
   border-width: 1px !important;
 }
 
-/* UniCC (minimalist) as-is feel: neutral shadcn-like surfaces, no brutal offsets */
+/* UniCC (minimalist) as-is feel: slate/gray surfaces, soft shadows, no brutal offsets */
 [data-design-system="minimalist"] {
   --radius: 0.625rem;
 }
 [data-design-system="minimalist"] .card-surface {
-  box-shadow: none !important;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05) !important;
   border-width: 1px !important;
 }
 [data-design-system="minimalist"] .shadow-brutal,
 [data-design-system="minimalist"] .shadow-brutal-sm,
 [data-design-system="minimalist"] .shadow-brutal-lg {
   box-shadow: none !important;
+}
+[data-design-system="minimalist"] :is(.shadow-2xs, .shadow-xs, .shadow-sm, .shadow) {
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05) !important;
+}
+[data-design-system="minimalist"] :is(.shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl) {
+  box-shadow:
+    0 4px 6px -1px rgb(0 0 0 / 0.08),
+    0 2px 4px -2px rgb(0 0 0 / 0.06) !important;
+}
+[data-design-system="minimalist"] .hover\:shadow-lg:hover {
+  box-shadow:
+    0 10px 15px -3px rgb(0 0 0 / 0.1),
+    0 4px 6px -4px rgb(0 0 0 / 0.1) !important;
 }
 [data-design-system="minimalist"] .rounded-[32px] {
   border-radius: 1rem !important;
@@ -1840,7 +1913,7 @@ html[data-motion="reduced"] .brutal-press {
   border-radius: 0.875rem !important;
 }
 [data-design-system="minimalist"] .rounded-2xl {
-  border-radius: 0.75rem !important;
+  border-radius: 1rem !important;
 }
 
 /* Anas modern shell: keep the sidebar flat and square, with its brand-token
@@ -1878,70 +1951,245 @@ html[data-motion="reduced"] .brutal-press {
   display: none !important;
 }
 
-[data-shell-experience="unicc"] [data-shell-navigation="horizontal-tabs"] {
+/* UniCC primary bar: square gray Settings gear, equal Attendance/Exams/Hostel
+   tabs, flat utility actions and square blue reload. No rounded pills. */
+[data-shell-navigation="horizontal-tabs"] {
   position: sticky;
   z-index: 40;
   top: 0;
   display: flex;
-  align-items: center;
-  gap: 0.25rem;
+  align-items: stretch;
   width: 100%;
   min-width: 0;
-  min-height: 3.5rem;
   padding-block-start: env(safe-area-inset-top, 0px);
-  padding-inline: max(0.75rem, env(safe-area-inset-left, 0px)) max(0.75rem, env(safe-area-inset-right, 0px));
+  padding-bottom: 1rem;
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  scroll-padding-inline: 0.75rem;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  background: var(--surface);
-  color: var(--text-primary);
-  border-bottom: 1px solid var(--border-muted);
-}
-[data-shell-experience="unicc"] [data-shell-navigation="horizontal-tabs"] :is(a, button, [role="tab"]) {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.75rem;
-  padding: 0.625rem 0.875rem;
+  scrollbar-width: none;
+  background: #f9fafb;
+  color: #111827;
   border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: var(--radius, 0.625rem) var(--radius, 0.625rem) 0 0;
-  background: transparent;
-  color: var(--text-secondary);
+  border-radius: 0;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+[data-shell-navigation="horizontal-tabs"]::-webkit-scrollbar {
+  display: none;
+}
+.dark [data-shell-navigation="horizontal-tabs"] {
+  background: #0f172a;
+  color: #f3f4f6;
+}
+.dark.night [data-shell-navigation="horizontal-tabs"] {
+  background: #000000;
+  color: #f3f4f6;
+}
+[data-shell-navigation="horizontal-tabs"] .unicc-primary-nav {
+  display: flex;
+  flex: 1 1 0%;
+  min-width: 13.5rem;
+}
+[data-shell-navigation="horizontal-tabs"] .unicc-primary-tabs {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+}
+[data-shell-navigation="horizontal-tabs"] .unicc-tab {
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.75rem 0.5rem;
+  border: 0;
+  border-radius: 0;
+  background: #e5e7eb;
+  color: #374151;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
   font-weight: 500;
-  text-decoration: none;
   white-space: nowrap;
+  cursor: pointer;
   transition:
-    background-color 120ms ease-out,
-    color 120ms ease-out,
-    border-color 120ms ease-out;
+    background-color 150ms ease,
+    color 150ms ease;
 }
-[data-shell-experience="unicc"] [data-shell-navigation="horizontal-tabs"] :is(a, button, [role="tab"]):hover {
-  background: var(--surface-hover);
-  color: var(--text-primary);
+[data-shell-navigation="horizontal-tabs"] .unicc-tab:hover {
+  background: #d1d5db;
 }
-[data-shell-experience="unicc"] [data-shell-navigation="horizontal-tabs"] :is(a, button, [role="tab"]):focus-visible {
-  outline: 2px solid var(--ring);
+[data-shell-navigation="horizontal-tabs"] .unicc-tab[aria-current="page"] {
+  background: #2563eb;
+  color: #ffffff;
+}
+.dark [data-shell-navigation="horizontal-tabs"] .unicc-tab {
+  background: #1e293b;
+  color: #d1d5db;
+}
+.dark [data-shell-navigation="horizontal-tabs"] .unicc-tab:hover {
+  background: #334155;
+}
+.dark [data-shell-navigation="horizontal-tabs"] .unicc-tab[aria-current="page"] {
+  background: #3b82f6;
+  color: #f3f4f6;
+}
+.dark.night [data-shell-navigation="horizontal-tabs"] .unicc-tab {
+  background: #000000;
+  color: #f3f4f6;
+}
+.dark.night [data-shell-navigation="horizontal-tabs"] .unicc-tab:hover {
+  background: #1f2937;
+}
+.dark.night [data-shell-navigation="horizontal-tabs"] .unicc-tab[aria-current="page"] {
+  background: #1d4ed8;
+  color: #f3f4f6;
+}
+[data-shell-navigation="horizontal-tabs"] .unicc-settings-action {
+  flex: 0 0 3rem;
+  width: 3rem;
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: 0;
+  background: #9ca3af;
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+[data-shell-navigation="horizontal-tabs"] .unicc-settings-action:hover {
+  background: #6b7280;
+}
+.dark [data-shell-navigation="horizontal-tabs"] .unicc-settings-action {
+  background: #6b7280;
+}
+.dark [data-shell-navigation="horizontal-tabs"] .unicc-settings-action:hover {
+  background: #4b5563;
+}
+.dark.night [data-shell-navigation="horizontal-tabs"] .unicc-settings-action {
+  background: #4b5563;
+}
+.dark.night [data-shell-navigation="horizontal-tabs"] .unicc-settings-action:hover {
+  background: #374151;
+}
+[data-shell-navigation="horizontal-tabs"] .unicc-utility-action {
+  flex: 0 0 2.25rem;
+  width: 2.25rem;
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: 0;
+  background: #e5e7eb;
+  color: #374151;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+[data-shell-navigation="horizontal-tabs"] .unicc-utility-action:hover {
+  background: #d1d5db;
+}
+[data-shell-navigation="horizontal-tabs"] .unicc-utility-action[data-active="true"] {
+  background: #2563eb;
+  color: #ffffff;
+}
+.dark [data-shell-navigation="horizontal-tabs"] .unicc-utility-action {
+  background: #1e293b;
+  color: #d1d5db;
+}
+.dark [data-shell-navigation="horizontal-tabs"] .unicc-utility-action:hover {
+  background: #334155;
+}
+.dark [data-shell-navigation="horizontal-tabs"] .unicc-utility-action[data-active="true"] {
+  background: #3b82f6;
+  color: #f3f4f6;
+}
+.dark.night [data-shell-navigation="horizontal-tabs"] .unicc-utility-action {
+  background: #000000;
+  color: #f3f4f6;
+}
+.dark.night [data-shell-navigation="horizontal-tabs"] .unicc-utility-action:hover {
+  background: #1f2937;
+}
+.dark.night [data-shell-navigation="horizontal-tabs"] .unicc-utility-action[data-active="true"] {
+  background: #1d4ed8;
+  color: #f3f4f6;
+}
+[data-shell-navigation="horizontal-tabs"] .unicc-reload-action {
+  flex: 0 0 3rem;
+  width: 3rem;
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: 0;
+  background: #3b82f6;
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+[data-shell-navigation="horizontal-tabs"] .unicc-reload-action:hover {
+  background: #1d4ed8;
+}
+.dark [data-shell-navigation="horizontal-tabs"] .unicc-reload-action {
+  background: #2563eb;
+}
+.dark [data-shell-navigation="horizontal-tabs"] .unicc-reload-action:hover {
+  background: #1d4ed8;
+}
+.dark.night [data-shell-navigation="horizontal-tabs"] .unicc-reload-action {
+  background: #1e40af;
+}
+.dark.night [data-shell-navigation="horizontal-tabs"] .unicc-reload-action:hover {
+  background: #1d4ed8;
+}
+[data-shell-navigation="horizontal-tabs"]
+  :is(.unicc-tab, .unicc-settings-action, .unicc-utility-action, .unicc-reload-action):focus-visible {
+  outline: 2px solid #3b82f6;
   outline-offset: -2px;
 }
-[data-shell-experience="unicc"]
-  [data-shell-navigation="horizontal-tabs"]
-  :is(a, button, [role="tab"]):is(
-    [aria-current="page"],
-    [aria-selected="true"],
-    [data-state="active"],
-    [data-active="true"]
-  ) {
-  border-bottom-color: var(--primary);
-  background: var(--secondary);
-  color: var(--text-primary);
-  font-weight: 600;
+
+/* UniCC stat cards: p-6 rounded-2xl soft-shadow cards; midnight adds a hairline. */
+.unicc-stat-card {
+  border: 0;
+  border-radius: 1rem;
+  background: #ffffff;
+  color: #111827;
+  box-shadow:
+    0 1px 3px 0 rgb(0 0 0 / 0.1),
+    0 1px 2px -1px rgb(0 0 0 / 0.1);
+  transition:
+    background-color 150ms ease,
+    box-shadow 150ms ease,
+    border-color 150ms ease;
+}
+.unicc-stat-card:hover {
+  box-shadow:
+    0 10px 15px -3px rgb(0 0 0 / 0.1),
+    0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+.unicc-stat-label {
+  color: #4b5563;
+}
+.unicc-stat-value {
+  color: #111827;
+}
+.dark .unicc-stat-card {
+  background: #1e293b;
+  color: #f3f4f6;
+}
+.dark .unicc-stat-label {
+  color: #d1d5db;
+}
+.dark .unicc-stat-value {
+  color: #f3f4f6;
+}
+.dark.night .unicc-stat-card {
+  background: #000000;
+  border: 1px solid #1f2937;
+}
+.dark.night .unicc-stat-label {
+  color: #e5e7eb;
+}
+.dark.night .unicc-stat-value {
+  color: #f3f4f6;
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-shell-experience="unicc"] [data-shell-navigation="horizontal-tabs"] :is(a, button, [role="tab"]) {
+  [data-shell-navigation="horizontal-tabs"]
+    :is(.unicc-tab, .unicc-settings-action, .unicc-utility-action, .unicc-reload-action),
+  .unicc-stat-card {
     transition: none;
   }
 }

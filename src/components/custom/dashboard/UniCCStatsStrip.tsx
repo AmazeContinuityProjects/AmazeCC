@@ -15,7 +15,7 @@ export interface UniCCStatsStripProps {
 }
 
 const CARD_BASE_CLASS =
-  "flex min-h-32 shrink-0 snap-start flex-col items-center justify-center rounded-2xl border border-border-muted bg-surface p-5 text-center shadow-sm transition-[background-color,border-color,box-shadow] duration-200 motion-reduce:transition-none";
+  "unicc-stat-card cursor-pointer p-6 rounded-2xl shadow hover:shadow-lg transition flex-shrink-0 snap-start w-[calc(50%-8px)] md:w-[calc(25%-12px)] flex flex-col items-center justify-center text-center";
 const CARD_FOCUS_CLASS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
@@ -24,7 +24,7 @@ export default function UniCCStatsStrip({ cards }: UniCCStatsStripProps) {
   return (
     <div
       aria-label="Dashboard statistics"
-      className="overflow-x-auto snap-x snap-mandatory px-4"
+      className="mx-4 overflow-x-auto snap-x snap-mandatory"
       data-scrollable
       role="region"
       tabIndex={0}
@@ -33,8 +33,8 @@ export default function UniCCStatsStrip({ cards }: UniCCStatsStripProps) {
         {cards.map((card) => {
           const content = (
             <>
-              <h3 className="text-sm font-semibold text-text-secondary">{card.label}</h3>
-              <p className="mt-2 text-3xl font-bold text-text-heading">{card.value}</p>
+              <h3 className="unicc-stat-label text-lg font-semibold">{card.label}</h3>
+              <p className="unicc-stat-value mt-2 text-3xl font-bold">{card.value}</p>
             </>
           );
           const className = `${CARD_BASE_CLASS} w-[calc(50%-8px)] md:w-[calc(25%-12px)]`;
@@ -43,7 +43,7 @@ export default function UniCCStatsStrip({ cards }: UniCCStatsStripProps) {
             <button
               key={card.id}
               aria-label={card.ariaLabel}
-              className={`${className} ${CARD_FOCUS_CLASS} cursor-pointer hover:border-border-strong hover:bg-surface-secondary`}
+              className={`${className} ${CARD_FOCUS_CLASS} cursor-pointer`}
               onClick={card.onSelect}
               type="button"
             >
