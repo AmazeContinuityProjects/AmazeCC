@@ -58,6 +58,9 @@ import { useSetAtom } from "jotai";
 import { storage, getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import { normalizeCourse } from "@/lib/courseNormalizer";
 import { GRADE_TONE } from "@/lib/gradeColors";
+import { LOW_DATA_POINTS } from "@/lib/gradePrediction";
+import type { CourseItem } from "@/types/data/marks";
+import { useClassEstimateGrades, type CourseEstimate } from "./useClassEstimateGrades";
 import { buildCategoryRows, splitCurriculumRows, num, type CategoryRow } from "@/lib/curriculum";
 
 // ── helpers & constants ──────────────────────────────────────────────
@@ -225,6 +228,22 @@ const VIEW_META: ViewMeta[] = [
 // tokens. They now come from one place, like every other page.
 
 // ── main component ──────────────────────────────────────────────────
+/**
+ * The class-data estimate line under a planner row: the pre-fill for a course
+ * whose marks are complete but which has no published grade yet.
+ */
+function CourseGradeEstimate({ estimate }: { estimate: CourseEstimate }) {
+  if (estimate.loading)
+    return <p className="px-1 -mt-1 text-xs font-medium text-text-muted">Estimating grade from class data...</p>;
+  if (!estimate.grade) return null;
+  return (
+    <p className="px-1 -mt-1 text-xs font-medium text-text-muted">
+      Estimated grade: {estimate.grade} ({estimate.mark}/100, {estimate.dataPoints} datapoints
+      {estimate.dataPoints <= LOW_DATA_POINTS ? ", may be unreliable" : ""})
+    </p>
+  );
+}
+
 export default function CurriculumPage({
   allGradesData,
   gradesData,
@@ -252,6 +271,11 @@ export default function CurriculumPage({
    */
   initialScreen?: Screen;
 }) {
+  // Marks payload for the CGPA predictor pre-fill: complete courses get an
+  // estimated grade from their class statistics.
+  const marksCourses: CourseItem[] = Array.isArray(marksData?.courses) ? marksData.courses : [];
+  const { estimates: classEstimates } = useClassEstimateGrades(marksCourses);
+
   const [curricDetails, setCurricDetails] = useState<CategoryDetail[] | null>(null);
   const [curricCategories, setCurricCategories] = useState<CurriculumCategory[]>([]);
   const [curricTotal, setCurricTotal] = useState(0);
@@ -1235,15 +1259,22 @@ export default function CurriculumPage({
       const next = { ...prev };
       let changed = false;
       for (const c of plannerCourses) {
-        if (next[c.code]) continue;
+        // A published grade or a manual choice already on the plan wins.
+        if (next[c.code] && next[c.code] !== "A") continue;
+        const estimate = classEstimates[c.code] ?? classEstimates[String(c.code).slice(0, 8)];
         const cleared = effectiveGrades.find((g) => String(g.courseCode || "").toUpperCase() === c.code.toUpperCase());
-        const known = cleared?.grade && GRADE_POINTS[cleared.grade] !== undefined ? cleared.grade : "A";
-        next[c.code] = known;
-        changed = true;
+        // The pre-fill: a course with complete marks but no published grade
+        // takes its estimated grade from the class data.
+        const known =
+          cleared?.grade && GRADE_POINTS[cleared.grade] !== undefined ? cleared.grade : estimate?.grade || "A";
+        if (next[c.code] !== known) {
+          next[c.code] = known;
+          changed = true;
+        }
       }
       return changed ? next : prev;
     });
-  }, [plannerCourses, effectiveGrades]);
+  }, [plannerCourses, effectiveGrades, classEstimates]);
 
   // ─ The maths ─
   const currentTotalPoints = currentCgpa * totalEarned;
@@ -1390,25 +1421,31 @@ export default function CurriculumPage({
             {plannerCourses.map((c) => {
               const grade = expectedGrades[c.code] || "A";
               const points = GRADE_POINTS[grade] ?? 0;
+              const estimate = classEstimates[c.code] ?? classEstimates[String(c.code).slice(0, 8)];
               return (
-                <div key={c.code} className={LIST_ROW}>
-                  <ListRowText title={c.code} subtitle={c.title} titleTooltip={c.title} />
-                  <span className="shrink-0 text-xs tabular-nums font-bold text-text-muted w-12 text-right">
-                    {c.credits.toFixed(1)} cr
-                  </span>
-                  <ToneBadge tone={GRADE_TONE[grade] ?? "zinc"}>{grade}</ToneBadge>
-                  <label className="w-20 shrink-0">
-                    <span className="sr-only">Expected grade for {c.code}</span>
-                    <SelectField
-                      value={grade}
-                      options={GRADE_CHOICES.map((g) => ({ value: g, label: `${g} · ${GRADE_POINTS[g]}` }))}
-                      onChange={(g) => setExpectedGrades((prev) => ({ ...prev, [c.code]: g }))}
-                    />
-                  </label>
-                  <span className={`shrink-0 w-8 text-right text-xs tabular-nums font-black font-outfit ${blurGrades}`}>
-                    {points}
-                  </span>
-                </div>
+                <>
+                  <div key={c.code} className={LIST_ROW}>
+                    <ListRowText title={c.code} subtitle={c.title} titleTooltip={c.title} />
+                    <span className="shrink-0 text-xs tabular-nums font-bold text-text-muted w-12 text-right">
+                      {c.credits.toFixed(1)} cr
+                    </span>
+                    <ToneBadge tone={GRADE_TONE[grade] ?? "zinc"}>{grade}</ToneBadge>
+                    <label className="w-20 shrink-0">
+                      <span className="sr-only">Expected grade for {c.code}</span>
+                      <SelectField
+                        value={grade}
+                        options={GRADE_CHOICES.map((g) => ({ value: g, label: `${g} · ${GRADE_POINTS[g]}` }))}
+                        onChange={(g) => setExpectedGrades((prev) => ({ ...prev, [c.code]: g }))}
+                      />
+                    </label>
+                    <span
+                      className={`shrink-0 w-8 text-right text-xs tabular-nums font-black font-outfit ${blurGrades}`}
+                    >
+                      {points}
+                    </span>
+                  </div>
+                  {estimate ? <CourseGradeEstimate estimate={estimate} /> : null}
+                </>
               );
             })}
           </div>
