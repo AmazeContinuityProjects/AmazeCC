@@ -27,7 +27,7 @@ export function SectionHeader({
   return (
     <div className={`flex items-center justify-between gap-2 px-1 ${className}`.trim()}>
       <div className="flex items-center gap-2 min-w-0">
-        {leading ?? (Icon ? <Icon className="w-4 h-4 text-indigo-500 shrink-0" /> : null)}
+        {leading ?? (Icon ? <Icon className="w-4 h-4 text-primary shrink-0" /> : null)}
         <h2 className="text-sm font-black text-text-heading font-outfit tracking-tight truncate">{title}</h2>
         {typeof count === "number" ? <span className={`${SECTION_CHIP} shrink-0`}>{count}</span> : null}
       </div>

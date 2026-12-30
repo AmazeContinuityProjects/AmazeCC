@@ -170,7 +170,7 @@ export function SegmentedControl<T extends string>({
             grow ? "flex-1 px-2.5 py-1.5 text-xs" : "px-2.5 py-1 text-xs",
             opt.icon && "flex items-center justify-center gap-1",
             value === opt.value ? SEG_ACTIVE : SEG_IDLE,
-            value === opt.value && "text-indigo-600 dark:text-indigo-400",
+            value === opt.value && "text-primary",
           )}
         >
           {opt.icon ? <span className="shrink-0 flex items-center">{opt.icon}</span> : null}
@@ -227,7 +227,7 @@ export function ChipTabs<T extends string>({
               "shrink-0 whitespace-nowrap rounded-xl font-black transition-all cursor-pointer",
               sizing,
               active
-                ? "bg-indigo-600 text-white shadow-xs"
+                ? "bg-primary text-primary-foreground shadow-xs"
                 : "bg-surface-tertiary dark:bg-surface-secondary text-text-secondary dark:text-text-muted hover:text-text-heading dark:hover:text-text-heading",
             )}
           >

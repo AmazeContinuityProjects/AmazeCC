@@ -398,7 +398,7 @@ function DashboardContent({
         className={`dashboard-content relative ${contentBackgroundClass} min-h-[100dvh] transition-[padding] duration-300 ${contentFrameSpacingClass} w-full overflow-x-clip`}
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
-        {shellId === "unicc" ? <UniCCStatsStrip cards={uniCCStatsCards} /> : null}
+        {shellId === "unicc" && activeTab !== "profile" ? <UniCCStatsStrip cards={uniCCStatsCards} /> : null}
         <AnimatePresence>
           {GradesDisplayIsOpen && (
             <GradesModal

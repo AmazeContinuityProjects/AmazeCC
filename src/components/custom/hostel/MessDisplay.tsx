@@ -287,7 +287,7 @@ export default function MessDisplay({ hostelData, handleHostelDetailsFetch }: an
       {/* Header Bar */}
       <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 pb-4 border-b border-border-muted">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 mb-2">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-info-surface text-info border border-border-muted mb-2">
             <Utensils size={11} /> Mess Menu
           </div>
           <h1 className="text-balance text-2xl sm:text-3xl font-black text-text-heading leading-tight font-outfit">
@@ -302,7 +302,7 @@ export default function MessDisplay({ hostelData, handleHostelDetailsFetch }: an
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 text-text-muted font-bold">
-                <Sparkles size={11} className="text-indigo-500" /> Standard Menu View
+                <Sparkles size={11} className="text-primary" /> Standard Menu View
               </span>
             )}
           </p>
@@ -317,7 +317,9 @@ export default function MessDisplay({ hostelData, handleHostelDetailsFetch }: an
                 key={g}
                 onClick={() => setGender(g)}
                 className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                  gender === g ? "bg-surface text-primary shadow-xs" : "text-text-muted hover:text-text-heading"
+                  gender === g
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-text-muted hover:text-text-heading"
                 }`}
               >
                 {g === "Male" ? "Mens" : "Womens"}
@@ -336,7 +338,9 @@ export default function MessDisplay({ hostelData, handleHostelDetailsFetch }: an
                 key={t.id}
                 onClick={() => setType(t.id)}
                 className={`px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                  type === t.id ? "bg-surface text-primary shadow-xs" : "text-text-muted hover:text-text-heading"
+                  type === t.id
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-text-muted hover:text-text-heading"
                 }`}
               >
                 {t.label}
@@ -358,7 +362,7 @@ export default function MessDisplay({ hostelData, handleHostelDetailsFetch }: an
               onClick={() => setActiveDay(fullDayName)}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex items-center gap-1.5 ${
                 isSelected
-                  ? "bg-indigo-600 text-white dark:bg-indigo-500 shadow-xs"
+                  ? "bg-primary text-primary-foreground shadow-xs"
                   : "bg-surface/80 text-text-primary border border-border-muted hover:bg-surface-secondary"
               }`}
             >
@@ -399,10 +403,12 @@ export default function MessDisplay({ hostelData, handleHostelDetailsFetch }: an
                       key={meal.name}
                       onClick={() => setActiveMealMobile(meal.name)}
                       className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer ${
-                        isActive ? "bg-surface text-primary shadow-xs" : "text-text-muted hover:text-text-heading"
+                        isActive
+                          ? "bg-primary text-primary-foreground shadow-xs"
+                          : "text-text-muted hover:text-text-heading"
                       }`}
                     >
-                      <MealIcon size={13} className={isActive ? meal.accentColor : "text-text-muted"} />
+                      <MealIcon size={13} className={isActive ? "text-primary-foreground" : "text-text-muted"} />
                       <span>{meal.name}</span>
                       {isCurrentNow && <span className="w-1 h-1 rounded-full bg-emerald-500" />}
                     </button>

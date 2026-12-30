@@ -1408,155 +1408,162 @@ export default function SimplifiedMobileHome({
       <div className="flex flex-col lg:flex-row items-start gap-6 xl:gap-8 w-full">
         {/* Left Column: Feed, Stats, Timetable, Shortcuts */}
         <div className="w-full lg:flex-1 lg:min-w-0 space-y-6 text-left">
-          {/* ── TOP APP BAR: AVATAR / ICON ABOVE GREETING & CONTROLS (DS-tokenized / Anas neobrutalism parity) ── */}
-          <div className="flex flex-wrap items-start justify-between gap-3 px-1">
-            <div className="flex min-w-0 flex-1 flex-col items-start text-left">
-              {/* Avatar or AmazeCC Icon Above */}
-              <div className="mb-2" data-private={shouldDisplayProfilePhoto && profileImage ? "identity" : undefined}>
-                {shouldDisplayProfilePhoto && profileImage ? (
-                  <img
-                    loading="lazy"
-                    src={profileImage}
-                    alt=""
-                    decoding="async"
-                    className="h-11 w-11 rounded-[10px] border-2 border-border-ink object-cover shadow-brutal-sm"
-                  />
-                ) : (
-                  <img
-                    loading="lazy"
-                    src={getAssetPath("/logo.png")}
-                    alt="AmazeCC"
-                    decoding="async"
-                    className="h-10 w-10 sm:h-11 sm:w-11 object-contain md:hidden"
-                  />
-                )}
+          {designSystemId !== "minimalist" && (
+            <>
+              {/* ── TOP APP BAR: AVATAR / ICON ABOVE GREETING & CONTROLS (DS-tokenized / Anas neobrutalism parity) ── */}
+              <div className="flex flex-wrap items-start justify-between gap-3 px-1">
+                <div className="flex min-w-0 flex-1 flex-col items-start text-left">
+                  {/* Avatar or AmazeCC Icon Above */}
+                  <div
+                    className="mb-2"
+                    data-private={shouldDisplayProfilePhoto && profileImage ? "identity" : undefined}
+                  >
+                    {shouldDisplayProfilePhoto && profileImage ? (
+                      <img
+                        loading="lazy"
+                        src={profileImage}
+                        alt=""
+                        decoding="async"
+                        className="h-11 w-11 rounded-[10px] border-2 border-border-ink object-cover shadow-brutal-sm"
+                      />
+                    ) : (
+                      <img
+                        loading="lazy"
+                        src={getAssetPath("/logo.png")}
+                        alt="AmazeCC"
+                        decoding="async"
+                        className="h-10 w-10 sm:h-11 sm:w-11 object-contain md:hidden"
+                      />
+                    )}
+                  </div>
+
+                  {/* Multiline Greeting & Name Below */}
+                  <p
+                    className={
+                      designSystemId === "neobrutalism"
+                        ? "font-hand text-[22px] font-bold text-primary leading-none mb-0.5"
+                        : "font-label text-xs font-semibold text-text-muted leading-none mb-1"
+                    }
+                  >
+                    <TimeBasedGreeting />,
+                  </p>
+                  <h1
+                    data-private="identity"
+                    className={
+                      designSystemId === "neobrutalism"
+                        ? "font-title text-[30px] sm:text-[38px] font-extrabold text-text-heading tracking-tight leading-tight break-words max-w-full"
+                        : "font-display text-xl sm:text-2xl font-bold text-text-heading tracking-tight leading-tight break-words max-w-full"
+                    }
+                  >
+                    {profileName}
+                  </h1>
+                </div>
+
+                {/* Action Controls */}
+                <div className="ml-auto flex items-center gap-2 pt-0.5">
+                  {/* Sync Button */}
+                  <button
+                    onClick={handleSyncClick}
+                    className={`relative hit-expand px-2.5 py-2.5 rounded-[10px] border-2 border-border-ink shadow-brutal-sm transition-all active:scale-95 cursor-pointer flex items-center gap-1.5 text-xs font-bold ${
+                      isOffline
+                        ? "bg-amber-50 hover:bg-amber-100/80 dark:bg-amber-950/30 dark:hover:bg-amber-900/30 text-amber-700 dark:text-amber-400"
+                        : "bg-surface hover:bg-surface-secondary text-text-primary md:hidden"
+                    }`}
+                    title={isOffline ? "You're offline — tap for details" : "Sync Data from VTOP"}
+                    aria-label={isOffline ? "Offline — tap for details" : "Sync Data from VTOP"}
+                  >
+                    {isOffline ? (
+                      <>
+                        <WifiOff className="w-4 h-4 shrink-0" />
+                        <span>Offline</span>
+                      </>
+                    ) : (
+                      <RefreshCcw className={`w-4 h-4 ${isSpinning ? "animate-spin text-indigo-500" : ""}`} />
+                    )}
+                  </button>
+
+                  {/* Spotlight Search (mobile; sidebar owns search on md+) */}
+                  <button
+                    onClick={onOpenCommandPalette}
+                    className="p-2.5 rounded-[10px] border-2 border-border-ink bg-surface hover:bg-surface-secondary text-text-primary transition-all active:scale-95 cursor-pointer shadow-brutal-sm md:hidden"
+                    title="Search (Cmd+K)"
+                  >
+                    <Search className="w-4 h-4" />
+                  </button>
+
+                  {/* Desktop shell search affordance (Anas layout delta) */}
+                  <button
+                    type="button"
+                    onClick={onOpenCommandPalette}
+                    className="hidden min-h-10 cursor-pointer items-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface px-3 text-sm text-text-muted shadow-brutal-sm md:inline-flex xl:min-w-[240px]"
+                    aria-label="Search"
+                    title="Search (Cmd+K)"
+                  >
+                    <Search className="h-4 w-4 shrink-0" aria-hidden />
+                    <span className="flex-1 text-left">Search anything</span>
+                    <kbd className="rounded-[6px] border border-border-muted bg-surface-secondary px-1.5 font-mono text-[10px] font-bold text-text-muted">
+                      Ctrl K
+                    </kbd>
+                  </button>
+                  {!isOffline ? (
+                    <button
+                      type="button"
+                      onClick={handleSyncClick}
+                      aria-label="Sync"
+                      className="hidden min-h-10 cursor-pointer items-center gap-2 rounded-[10px] border-2 border-border-ink bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-brutal-sm md:inline-flex"
+                    >
+                      <RefreshCcw className={`h-4 w-4 ${isSpinning ? "animate-spin" : ""}`} aria-hidden />
+                      Sync
+                    </button>
+                  ) : null}
+
+                  {/* Bug Report Top-Right Button */}
+                  <button
+                    onClick={() => {
+                      setFeedbackCategory("bug");
+                      setIsFeedbackOpen(true);
+                    }}
+                    className="p-2.5 rounded-[10px] border-2 border-border-ink bg-surface hover:bg-rose-50 dark:hover:bg-rose-950/30 text-text-primary hover:text-rose-600 dark:hover:text-rose-400 transition-all active:scale-95 cursor-pointer shadow-brutal-sm"
+                    title="Report a Bug / Glitch"
+                    aria-label="Report a Bug / Glitch"
+                  >
+                    <Bug className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+                  </button>
+                </div>
               </div>
 
-              {/* Multiline Greeting & Name Below */}
-              <p
-                className={
-                  designSystemId === "neobrutalism"
-                    ? "font-hand text-[22px] font-bold text-primary leading-none mb-0.5"
-                    : "font-label text-xs font-semibold text-text-muted leading-none mb-1"
-                }
-              >
-                <TimeBasedGreeting />,
-              </p>
-              <h1
-                data-private="identity"
-                className={
-                  designSystemId === "neobrutalism"
-                    ? "font-title text-[30px] sm:text-[38px] font-extrabold text-text-heading tracking-tight leading-tight break-words max-w-full"
-                    : "font-display text-xl sm:text-2xl font-bold text-text-heading tracking-tight leading-tight break-words max-w-full"
-                }
-              >
-                {profileName}
-              </h1>
-            </div>
-
-            {/* Action Controls */}
-            <div className="ml-auto flex items-center gap-2 pt-0.5">
-              {/* Sync Button */}
-              <button
-                onClick={handleSyncClick}
-                className={`relative hit-expand px-2.5 py-2.5 rounded-[10px] border-2 border-border-ink shadow-brutal-sm transition-all active:scale-95 cursor-pointer flex items-center gap-1.5 text-xs font-bold ${
-                  isOffline
-                    ? "bg-amber-50 hover:bg-amber-100/80 dark:bg-amber-950/30 dark:hover:bg-amber-900/30 text-amber-700 dark:text-amber-400"
-                    : "bg-surface hover:bg-surface-secondary text-text-primary md:hidden"
-                }`}
-                title={isOffline ? "You're offline — tap for details" : "Sync Data from VTOP"}
-                aria-label={isOffline ? "Offline — tap for details" : "Sync Data from VTOP"}
-              >
-                {isOffline ? (
-                  <>
-                    <WifiOff className="w-4 h-4 shrink-0" />
-                    <span>Offline</span>
-                  </>
-                ) : (
-                  <RefreshCcw className={`w-4 h-4 ${isSpinning ? "animate-spin text-indigo-500" : ""}`} />
-                )}
-              </button>
-
-              {/* Spotlight Search (mobile; sidebar owns search on md+) */}
-              <button
-                onClick={onOpenCommandPalette}
-                className="p-2.5 rounded-[10px] border-2 border-border-ink bg-surface hover:bg-surface-secondary text-text-primary transition-all active:scale-95 cursor-pointer shadow-brutal-sm md:hidden"
-                title="Search (Cmd+K)"
-              >
-                <Search className="w-4 h-4" />
-              </button>
-
-              {/* Desktop shell search affordance (Anas layout delta) */}
-              <button
-                type="button"
-                onClick={onOpenCommandPalette}
-                className="hidden min-h-10 cursor-pointer items-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface px-3 text-sm text-text-muted shadow-brutal-sm md:inline-flex xl:min-w-[240px]"
-                aria-label="Search"
-                title="Search (Cmd+K)"
-              >
-                <Search className="h-4 w-4 shrink-0" aria-hidden />
-                <span className="flex-1 text-left">Search anything</span>
-                <kbd className="rounded-[6px] border border-border-muted bg-surface-secondary px-1.5 font-mono text-[10px] font-bold text-text-muted">
-                  Ctrl K
-                </kbd>
-              </button>
-              {!isOffline ? (
-                <button
-                  type="button"
-                  onClick={handleSyncClick}
-                  aria-label="Sync"
-                  className="hidden min-h-10 cursor-pointer items-center gap-2 rounded-[10px] border-2 border-border-ink bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-brutal-sm md:inline-flex"
-                >
-                  <RefreshCcw className={`h-4 w-4 ${isSpinning ? "animate-spin" : ""}`} aria-hidden />
-                  Sync
-                </button>
-              ) : null}
-
-              {/* Bug Report Top-Right Button */}
-              <button
-                onClick={() => {
-                  setFeedbackCategory("bug");
-                  setIsFeedbackOpen(true);
-                }}
-                className="p-2.5 rounded-[10px] border-2 border-border-ink bg-surface hover:bg-rose-50 dark:hover:bg-rose-950/30 text-text-primary hover:text-rose-600 dark:hover:text-rose-400 transition-all active:scale-95 cursor-pointer shadow-brutal-sm"
-                title="Report a Bug / Glitch"
-                aria-label="Report a Bug / Glitch"
-              >
-                <Bug className="w-4 h-4 text-rose-600 dark:text-rose-400" />
-              </button>
-            </div>
-          </div>
-
-          {/* ── STATS: DYNAMIC MULTI-TILE & CAROUSEL GRID ── */}
-          <div
-            ref={statsContainerRef}
-            className="grid gap-3 sm:gap-4 text-left"
-            style={{
-              gridTemplateColumns: `repeat(${statColumnCount}, minmax(0, 1fr))`,
-            }}
-          >
-            {directTiles.map((tile) => (
+              {/* ── STATS: DYNAMIC MULTI-TILE & CAROUSEL GRID ── */}
               <div
-                key={tile.id}
-                {...clickable(tile.onClick)}
-                className={cn("min-w-0", tile.onClick && "cursor-pointer")}
+                ref={statsContainerRef}
+                className="grid gap-3 sm:gap-4 text-left"
+                style={{
+                  gridTemplateColumns: `repeat(${statColumnCount}, minmax(0, 1fr))`,
+                }}
               >
-                <StatTile
-                  label={tile.label}
-                  value={tile.value}
-                  sub={tile.sub}
-                  badge={tile.badge}
-                  tone={tile.tone}
-                  className={cn(
-                    tile.onClick && "transition-all hover:scale-[1.01] active:scale-[0.98] group",
-                    tile.blur,
-                  )}
-                />
-              </div>
-            ))}
+                {directTiles.map((tile) => (
+                  <div
+                    key={tile.id}
+                    {...clickable(tile.onClick)}
+                    className={cn("min-w-0", tile.onClick && "cursor-pointer")}
+                  >
+                    <StatTile
+                      label={tile.label}
+                      value={tile.value}
+                      sub={tile.sub}
+                      badge={tile.badge}
+                      tone={tile.tone}
+                      className={cn(
+                        tile.onClick && "transition-all hover:scale-[1.01] active:scale-[0.98] group",
+                        tile.blur,
+                      )}
+                    />
+                  </div>
+                ))}
 
-            {overflowSlides.length > 0 && <HomeInsightCarousel slides={overflowSlides} />}
-          </div>
+                {overflowSlides.length > 0 && <HomeInsightCarousel slides={overflowSlides} />}
+              </div>
+            </>
+          )}
 
           {/* ── TIMETABLE & INTEGRATED ACADEMIC CALENDAR SECTION ── */}
           <div className="space-y-4 text-left">

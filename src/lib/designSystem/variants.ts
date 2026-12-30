@@ -59,19 +59,19 @@ export const NEOBRUTALISM_VARIANTS: PrimitiveVariantMap = {
 export const MINIMALIST_VARIANTS: PrimitiveVariantMap = {
   badge: {
     ...SHARED_BADGE_VARIANTS,
-    default: "bg-primary text-primary-foreground rounded-md",
-    secondary: "bg-secondary text-secondary-foreground rounded-md",
-    outline: "border border-border-muted bg-surface rounded-md",
-    destructive: "bg-danger text-primary-foreground rounded-md",
+    default: "bg-primary text-primary-foreground rounded-full",
+    secondary: "bg-secondary text-secondary-foreground rounded-full",
+    outline: "border border-border-muted bg-surface text-text-secondary rounded-full",
+    destructive: "bg-red-600 text-white rounded-full",
   },
   button: {
     ...SHARED_BUTTON_VARIANTS,
-    default: "bg-primary text-primary-foreground hover:bg-primary/90 rounded-md shadow-none",
-    outline: "border border-border-muted bg-surface hover:bg-surface-hover text-text-primary rounded-md shadow-none",
-    secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80 rounded-md shadow-none",
-    ghost: "hover:bg-surface-hover text-text-primary rounded-md",
+    default: "bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg font-semibold shadow-none",
+    outline: "border border-border-muted bg-surface hover:bg-surface-hover text-text-primary rounded-lg shadow-none",
+    secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80 rounded-lg shadow-none",
+    ghost: "hover:bg-surface-hover text-text-primary rounded-lg",
     link: "text-primary underline-offset-4 hover:underline rounded-sm",
-    destructive: "bg-danger text-primary-foreground hover:opacity-90 rounded-md shadow-none",
+    destructive: "bg-red-600 text-white hover:bg-red-700 rounded-lg shadow-none",
   },
 };
 
