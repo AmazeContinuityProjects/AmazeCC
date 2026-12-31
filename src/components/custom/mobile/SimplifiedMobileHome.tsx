@@ -815,8 +815,8 @@ export default function SimplifiedMobileHome({
 
     const updateCount = (width: number) => {
       if (width > 0) {
-        // Fits tiles of ~220px + 12px gap
-        const count = Math.max(2, Math.floor((width + 12) / (220 + 12)));
+        // Spacious tiles of ~260px + 20px gap
+        const count = Math.max(2, Math.floor((width + 20) / (260 + 20)));
         setStatTileCount(count);
       }
     };
@@ -1492,7 +1492,7 @@ export default function SimplifiedMobileHome({
               {/* ── STATS: DYNAMIC MULTI-TILE & CAROUSEL GRID ── */}
               <div
                 ref={statsContainerRef}
-                className="grid gap-3 sm:gap-4 text-left"
+                className="grid gap-4 sm:gap-5 text-left"
                 style={{
                   gridTemplateColumns: `repeat(${statColumnCount}, minmax(0, 1fr))`,
                 }}
@@ -1510,6 +1510,7 @@ export default function SimplifiedMobileHome({
                       badge={tile.badge}
                       tone={tile.tone}
                       className={cn(
+                        "p-5 sm:p-6 min-h-[9rem] sm:min-h-[10rem] h-full flex flex-col justify-between gap-3",
                         tile.onClick && "transition-all hover:scale-[1.01] active:scale-[0.98] group",
                         tile.blur,
                       )}
