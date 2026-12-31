@@ -1897,6 +1897,16 @@ html[data-motion="reduced"] .brutal-press {
   --ring: #2563eb;
   --highlight: #eff6ff;
   --highlight-foreground: #1e3a8a;
+  --hero-number: #1d4ed8;
+  --info: #1d4ed8;
+  --info-foreground: #1e3a8a;
+  --info-surface: #dbeafe;
+  --sidebar-primary: #1d4ed8;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eff6ff;
+  --sidebar-accent-foreground: #1e3a8a;
+  --sidebar-ring: #2563eb;
+  --chart-1: #1d4ed8;
   --theme-accent: #1d4ed8;
 }
 .dark[data-design-system="classic"][data-calm-palette="true"] {
@@ -1905,12 +1915,34 @@ html[data-motion="reduced"] .brutal-press {
   --ring: #3b82f6;
   --highlight: #172554;
   --highlight-foreground: #dbeafe;
+  --hero-number: #93c5fd;
+  --info: #60a5fa;
+  --info-foreground: #93c5fd;
+  --info-surface: color-mix(in oklab, #1d4ed8 18%, #111113);
+  --sidebar-primary: #1d4ed8;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #172554;
+  --sidebar-accent-foreground: #dbeafe;
+  --sidebar-ring: #3b82f6;
+  --chart-1: #60a5fa;
   --theme-accent: #1d4ed8;
 }
 .dark.night[data-design-system="classic"][data-calm-palette="true"] {
   --primary: #1e3a8a;
   --primary-foreground: #ffffff;
   --ring: #1d4ed8;
+  --highlight: #0f172a;
+  --highlight-foreground: #dbeafe;
+  --hero-number: #93c5fd;
+  --info: #3b82f6;
+  --info-foreground: #93c5fd;
+  --info-surface: color-mix(in oklab, #1e3a8a 22%, #000000);
+  --sidebar-primary: #1e3a8a;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #0f172a;
+  --sidebar-accent-foreground: #dbeafe;
+  --sidebar-ring: #1d4ed8;
+  --chart-1: #3b82f6;
   --theme-accent: #1e3a8a;
 }
 [data-design-system="classic"][data-calm-palette="true"]
@@ -2193,7 +2225,7 @@ html[data-motion="reduced"] .brutal-press {
 
 /* UniCC primary bar: square gray Settings gear, equal Attendance/Exams/Hostel
    tabs, flat utility actions and square blue reload. No rounded pills. */
-[data-shell-navigation="horizontal-tabs"] {
+:is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"]) {
   position: sticky;
   z-index: 40;
   top: 0;
@@ -2213,32 +2245,32 @@ html[data-motion="reduced"] .brutal-press {
   border-radius: 0;
   box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
 }
-[data-shell-navigation="horizontal-tabs"]::-webkit-scrollbar {
+:is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"])::-webkit-scrollbar {
   display: none;
 }
-.dark [data-shell-navigation="horizontal-tabs"] {
+.dark :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"]) {
   background: #0f172a;
   color: #f3f4f6;
 }
-.dark.night [data-shell-navigation="horizontal-tabs"] {
+.dark.night :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"]) {
   background: #000000;
   color: #f3f4f6;
 }
-[data-shell-navigation="horizontal-tabs"] .unicc-primary-nav {
+:is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"]) .unicc-primary-nav {
   display: flex;
   flex: 1 1 0%;
-  min-width: 13.5rem;
+  min-width: 0;
 }
-[data-shell-navigation="horizontal-tabs"] .unicc-primary-tabs {
+:is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"]) .unicc-primary-tabs {
   display: flex;
   width: 100%;
   min-width: 0;
 }
-[data-shell-navigation="horizontal-tabs"] .unicc-tab {
+:is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"]) .unicc-tab {
   flex: 1 1 0%;
   min-width: 0;
   min-height: 2.75rem;
-  padding: 0.75rem 0.5rem;
+  padding: 0.75rem 0.375rem;
   border: 0;
   border-radius: 0;
   background: #e5e7eb;
@@ -2247,41 +2279,47 @@ html[data-motion="reduced"] .brutal-press {
   line-height: 1.25rem;
   font-weight: 500;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
   transition:
     background-color 150ms ease,
     color 150ms ease;
 }
-[data-shell-navigation="horizontal-tabs"] .unicc-tab:hover {
+:is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"]) .unicc-tab:hover {
   background: #d1d5db;
 }
-[data-shell-navigation="horizontal-tabs"] .unicc-tab[aria-current="page"] {
+:is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"]) .unicc-tab[aria-current="page"] {
   background: #2563eb;
   color: #ffffff;
 }
-.dark [data-shell-navigation="horizontal-tabs"] .unicc-tab {
+.dark :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"]) .unicc-tab {
   background: #1e293b;
   color: #d1d5db;
 }
-.dark [data-shell-navigation="horizontal-tabs"] .unicc-tab:hover {
+.dark :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"]) .unicc-tab:hover {
   background: #334155;
 }
-.dark [data-shell-navigation="horizontal-tabs"] .unicc-tab[aria-current="page"] {
+.dark
+  :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"])
+  .unicc-tab[aria-current="page"] {
   background: #3b82f6;
   color: #f3f4f6;
 }
-.dark.night [data-shell-navigation="horizontal-tabs"] .unicc-tab {
+.dark.night :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"]) .unicc-tab {
   background: #000000;
   color: #f3f4f6;
 }
-.dark.night [data-shell-navigation="horizontal-tabs"] .unicc-tab:hover {
+.dark.night :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"]) .unicc-tab:hover {
   background: #1f2937;
 }
-.dark.night [data-shell-navigation="horizontal-tabs"] .unicc-tab[aria-current="page"] {
+.dark.night
+  :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"])
+  .unicc-tab[aria-current="page"] {
   background: #1d4ed8;
   color: #f3f4f6;
 }
-[data-shell-navigation="horizontal-tabs"] .unicc-settings-action {
+:is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"]) .unicc-settings-action {
   flex: 0 0 3rem;
   width: 3rem;
   min-height: 2.75rem;
@@ -2292,22 +2330,28 @@ html[data-motion="reduced"] .brutal-press {
   cursor: pointer;
   transition: background-color 150ms ease;
 }
-[data-shell-navigation="horizontal-tabs"] .unicc-settings-action:hover {
+:is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"]) .unicc-settings-action:hover {
   background: #6b7280;
 }
-.dark [data-shell-navigation="horizontal-tabs"] .unicc-settings-action {
+.dark :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"]) .unicc-settings-action {
   background: #6b7280;
 }
-.dark [data-shell-navigation="horizontal-tabs"] .unicc-settings-action:hover {
+.dark
+  :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"])
+  .unicc-settings-action:hover {
   background: #4b5563;
 }
-.dark.night [data-shell-navigation="horizontal-tabs"] .unicc-settings-action {
+.dark.night
+  :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"])
+  .unicc-settings-action {
   background: #4b5563;
 }
-.dark.night [data-shell-navigation="horizontal-tabs"] .unicc-settings-action:hover {
+.dark.night
+  :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"])
+  .unicc-settings-action:hover {
   background: #374151;
 }
-[data-shell-navigation="horizontal-tabs"] .unicc-utility-action {
+:is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"]) .unicc-utility-action {
   flex: 0 0 2.25rem;
   width: 2.25rem;
   min-height: 2.75rem;
@@ -2320,36 +2364,47 @@ html[data-motion="reduced"] .brutal-press {
     background-color 150ms ease,
     color 150ms ease;
 }
-[data-shell-navigation="horizontal-tabs"] .unicc-utility-action:hover {
+:is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"]) .unicc-utility-action:hover {
   background: #d1d5db;
 }
-[data-shell-navigation="horizontal-tabs"] .unicc-utility-action[data-active="true"] {
+:is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"])
+  .unicc-utility-action[data-active="true"] {
   background: #2563eb;
   color: #ffffff;
 }
-.dark [data-shell-navigation="horizontal-tabs"] .unicc-utility-action {
+.dark :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"]) .unicc-utility-action {
   background: #1e293b;
   color: #d1d5db;
 }
-.dark [data-shell-navigation="horizontal-tabs"] .unicc-utility-action:hover {
+.dark
+  :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"])
+  .unicc-utility-action:hover {
   background: #334155;
 }
-.dark [data-shell-navigation="horizontal-tabs"] .unicc-utility-action[data-active="true"] {
+.dark
+  :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"])
+  .unicc-utility-action[data-active="true"] {
   background: #3b82f6;
   color: #f3f4f6;
 }
-.dark.night [data-shell-navigation="horizontal-tabs"] .unicc-utility-action {
+.dark.night
+  :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"])
+  .unicc-utility-action {
   background: #000000;
   color: #f3f4f6;
 }
-.dark.night [data-shell-navigation="horizontal-tabs"] .unicc-utility-action:hover {
+.dark.night
+  :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"])
+  .unicc-utility-action:hover {
   background: #1f2937;
 }
-.dark.night [data-shell-navigation="horizontal-tabs"] .unicc-utility-action[data-active="true"] {
+.dark.night
+  :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"])
+  .unicc-utility-action[data-active="true"] {
   background: #1d4ed8;
   color: #f3f4f6;
 }
-[data-shell-navigation="horizontal-tabs"] .unicc-reload-action {
+:is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"]) .unicc-reload-action {
   flex: 0 0 3rem;
   width: 3rem;
   min-height: 2.75rem;
@@ -2360,22 +2415,28 @@ html[data-motion="reduced"] .brutal-press {
   cursor: pointer;
   transition: background-color 150ms ease;
 }
-[data-shell-navigation="horizontal-tabs"] .unicc-reload-action:hover {
+:is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"]) .unicc-reload-action:hover {
   background: #1d4ed8;
 }
-.dark [data-shell-navigation="horizontal-tabs"] .unicc-reload-action {
+.dark :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"]) .unicc-reload-action {
   background: #2563eb;
 }
-.dark [data-shell-navigation="horizontal-tabs"] .unicc-reload-action:hover {
+.dark
+  :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"])
+  .unicc-reload-action:hover {
   background: #1d4ed8;
 }
-.dark.night [data-shell-navigation="horizontal-tabs"] .unicc-reload-action {
+.dark.night
+  :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"])
+  .unicc-reload-action {
   background: #1e40af;
 }
-.dark.night [data-shell-navigation="horizontal-tabs"] .unicc-reload-action:hover {
+.dark.night
+  :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"])
+  .unicc-reload-action:hover {
   background: #1d4ed8;
 }
-[data-shell-navigation="horizontal-tabs"]
+:is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"])
   :is(.unicc-tab, .unicc-settings-action, .unicc-utility-action, .unicc-reload-action):focus-visible {
   outline: 2px solid #3b82f6;
   outline-offset: -2px;
@@ -2427,7 +2488,7 @@ html[data-motion="reduced"] .brutal-press {
   color: #f3f4f6;
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-shell-navigation="horizontal-tabs"]
+  :is([data-shell-navigation="horizontal-tabs"], [data-shell-navigation="unicc-header"])
     :is(.unicc-tab, .unicc-settings-action, .unicc-utility-action, .unicc-reload-action),
   .unicc-stat-card {
     transition: none;

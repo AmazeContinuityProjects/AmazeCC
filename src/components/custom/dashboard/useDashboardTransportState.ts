@@ -76,7 +76,7 @@ export function useDashboardTransportState() {
   const refreshTransportBuses = useCallback(async () => {
     setTransportBusesLoading(true);
     try {
-      const buses = await runPageSync<any[]>({
+      const buses = await runPageSync<BusRoute[]>({
         title: "Bus Routes",
         steps: [{ op: "buses" }],
         doneLine: "Bus routes fetched",

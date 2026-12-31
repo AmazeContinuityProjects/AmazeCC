@@ -1240,26 +1240,6 @@ function NavigationTabs({
           <div role="group" aria-label="Navigation actions" className="flex shrink-0 items-stretch">
             <button
               type="button"
-              onClick={openCommandPalette}
-              aria-label="Search"
-              title="Search"
-              className="unicc-utility-action flex w-9 items-center justify-center"
-            >
-              <Search className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              data-active={isAppLibraryOpen ? "true" : undefined}
-              onClick={() => setIsAppLibraryOpen((open) => !open)}
-              aria-label={isAppLibraryOpen ? "Close modules" : "Open modules"}
-              title="Modules"
-              aria-expanded={isAppLibraryOpen}
-              className="unicc-utility-action flex w-9 items-center justify-center"
-            >
-              <Blocks className="h-4 w-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
               onClick={handleReloadClick}
               aria-label={isSpinning ? "Reloading data" : "Reload data"}
               title={isSpinning ? "Reloading..." : "Reload"}

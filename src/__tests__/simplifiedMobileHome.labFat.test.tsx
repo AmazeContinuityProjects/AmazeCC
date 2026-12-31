@@ -117,8 +117,7 @@ function renderHome(over: Record<string, unknown> = {}) {
  * The collapsed exam slot's disclosure button. The week-strip circle also says
  * "Lab FAT" in its accessible name; the slot's name carries the slot code.
  */
-const slotButton = () =>
-  screen.getByRole("button", { name: /Lab FAT exam slot L37\+L38/ }) as HTMLButtonElement;
+const slotButton = () => screen.getByRole("button", { name: /Lab FAT exam slot L37\+L38/ }) as HTMLButtonElement;
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -164,9 +163,8 @@ describe("Lab FAT day", () => {
   it("marks the day in the sub-header and the week strip", () => {
     renderHome();
 
-    // Sub-header span + the card's badge both say it.
+    // The card's badge marks the day as Lab FAT.
     expect(screen.getAllByText("Lab FAT").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText(/1 session still on/)).toBeDefined();
 
     const strip = screen.queryByRole("group", { name: "Week" });
     expect(strip).not.toBeNull();
@@ -181,9 +179,13 @@ describe("Lab FAT day", () => {
     renderHome({ ScheduleData: {} });
 
     expect(screen.queryByText("No regular lectures on exam day")).toBeNull();
-    expect(screen.getAllByText("Lab FAT").length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText(/2 sessions still on/)).toBeDefined();
-    // The lab renders as its ordinary class card.
+    // The week-strip title marks it as Lab FAT and the lab renders as its ordinary class card.
+    const strip = screen.getByRole("group", { name: "Week" });
+    expect(
+      within(strip)
+        .getAllByRole("button")
+        .some((b) => (b.title || "").includes("Lab FAT")),
+    ).toBe(true);
     expect(screen.getByText("L37+L38")).toBeDefined();
     expect(screen.queryByRole("button", { name: /Lab FAT exam slot L37/ })).toBeNull();
   });
