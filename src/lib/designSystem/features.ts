@@ -193,6 +193,12 @@ function readCurrentDesignSystem(): DesignSystemId {
   try {
     const v = localStorage.getItem("designSystem");
     if (v === "classic" || v === "neobrutalism" || v === "minimalist") return v;
+    if (v === null && typeof document !== "undefined") {
+      // Mirror getDesignSystem: fall back to the root attribute only when
+      // storage has no value at all, never over an explicitly stored one.
+      const attr = document.documentElement.dataset.designSystem;
+      if (attr === "classic" || attr === "neobrutalism" || attr === "minimalist") return attr;
+    }
   } catch {
     // ignore
   }
@@ -298,6 +304,10 @@ export function setFeatureDecision(
     };
     const raw = JSON.stringify(next);
     localStorage.setItem(FEATURE_DECISIONS_STORAGE_KEY, raw);
+    // Notify useSyncExternalStore subscribers; callers that only write
+    // localStorage (tests, direct setFeatureDecision) would otherwise leave
+    // already-mounted gates showing the stale decision.
+    if (typeof window !== "undefined") window.dispatchEvent(new Event("design-system:features"));
     cachedRaw = raw;
     cachedByDs = {
       classic: Object.keys(next.classic ?? {}).length ? (next.classic as FeatureDecisionMap) : EMPTY_DECISIONS,
