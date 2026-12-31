@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import posthog from "posthog-js";
+import posthog from "@/lib/posthogClient";
 import { installLocalStorage } from "./helpers/localStorage";
 import {
   identifyPostHogUser,
@@ -25,7 +25,7 @@ import {
   trackMetricHistogram,
 } from "../lib/posthog";
 
-vi.mock("posthog-js", () => {
+vi.mock("@/lib/posthogClient", () => {
   const ph = {
     identify: vi.fn(),
     reset: vi.fn(),

@@ -1,4 +1,7 @@
-import posthog from "posthog-js";
+// The lazy stand-in, not "posthog-js": a static import put the whole library
+// (115 KB gzip, the largest file) in the first download again. `init` is
+// queued and runs when the library loads in idle time (lib/posthogClient.ts).
+import posthog from "@/lib/posthogClient";
 import { installCredentialVault } from "@/lib/credentialVault";
 
 // Decrypt stored credentials as early as possible, before React hydrates.
