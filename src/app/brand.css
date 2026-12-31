@@ -23,30 +23,17 @@
 @theme {
   /* Display face for titles and hero numbers. `font-outfit` was the old
      heading alias (DM Sans) and is used on ~470 headings, so it follows. */
-  /* Space Mono bold for titles/numbers and Space Mono for labels, as in the
-     user's reference mocks (2026-11-19). Space Grotesk stays loaded as the
-     fallback for glyphs Space Mono lacks. */
-  --font-display: var(--font-space-mono), var(--font-space-grotesk), ui-monospace, monospace;
-  /* Card titles, class names and section headings (font-outfit, ~470
-     uses) are Space Grotesk, not Space Mono: with every heading in the
-     blocky mono, card-heavy screens had no contrast (teammate feedback,
-     2026-11-21). Mono stays for page titles and numbers (font-display),
-     labels, buttons and nav (font-mono). */
-  --font-outfit: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
-  /* Reads as DM Sans, as students have always seen it: the old value named an
-     unset font, so the browser dropped it. Space Mono stays on hero numbers. */
-  --font-mono: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
-  /* Font roles (owner, 2026-11-28: "add more text fonts to keep it from
-     being too monotonous"). Space Mono had every job; now each face has one:
-     - font-title: page titles and the Home greeting (Bricolage Grotesque);
-     - font-display: hero numbers (Space Mono, the brand signature);
-     - font-outfit: card and course titles (Space Grotesk);
-     - font-label: small section and stat labels, sentence case (DM Sans,
-       the reading font, so labels and text match);
-     - font-mono: badges, chips, codes, metadata (Space Mono);
-     - font-hand: handwritten accents, sparingly (Caveat). */
-  --font-title: var(--font-bricolage), var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
-  --font-label: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  /* Two faces plus one accent (owner, 2026-12-28: mono used as decoration
+     and six fonts read as "slop"):
+     - Bricolage Grotesque: titles, card names and big numbers;
+     - DM Sans: everything else, codes and times included (even-width digits);
+     - Caveat: the handwritten greeting only.
+     The older class names stay and point at one of these. */
+  --font-title: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-title);
+  --font-outfit: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-label: var(--font-outfit);
+  --font-mono: var(--font-outfit);
   --font-hand: var(--font-caveat), "Comic Sans MS", cursive;
 
   /* Label floor. Phones use a 13-14px root (Display size), so the stock
@@ -74,6 +61,11 @@
   --shadow-lg: 5px 5px 0 0 var(--shadow-ink);
   --shadow-xl: 7px 7px 0 0 var(--shadow-ink);
   --shadow-2xl: 7px 7px 0 0 var(--shadow-ink);
+  /* Thin edges everywhere (testers, 2026-12-26): `border-2` draws 1px,
+     `border-3` 1.5px. The hard shadows stay. Change it here only. */
+  --border-width-2: 1px;
+  --border-width-3: 1.5px;
+  --divide-width-2: 1px;
   --shadow-brutal-sm: 3px 3px 0 0 var(--shadow-ink);
   --shadow-brutal-md: 5px 5px 0 0 var(--shadow-ink);
   --shadow-brutal-lg: 7px 7px 0 0 var(--shadow-ink);
@@ -122,7 +114,10 @@
   --color-brand-950: #00141a;
 }
 
-@theme inline {
+/* Stock accent scales resolve to the brand teal scale (Anas `@theme inline`).
+   `@theme inline` cannot be attribute-scoped, so the same remap is declared on
+   the neobrutalism root instead: classic and minimalist keep their own palette. */
+:root[data-design-system="neobrutalism"] {
   --color-indigo-50: var(--color-brand-50);
   --color-indigo-100: var(--color-brand-100);
   --color-indigo-200: var(--color-brand-200);
@@ -182,7 +177,7 @@
 
 /* â”€â”€ 1. Semantic tokens â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
-:root:not([data-design-system="classic"]) {
+:root[data-design-system="neobrutalism"] {
   --background: #f7f1e6;
   --foreground: #001e1d;
   --surface: #fffdf8;
@@ -256,37 +251,27 @@
   color-scheme: light;
 }
 
-.dark:not([data-design-system="classic"]) {
-  /* Dark follows the user's reference mock (2026-11-19): obsidian teal page,
-     mid-teal cards, bright teal edges, hard black shadows, and saturated
-     fills doing the talking â€” ochre hero cards and primary buttons, sage
-     chips/selection, coral danger. Earlier attempts (lifted teal, warm
-     charcoal, neutral black) were rejected as bland: the vibrancy comes from
-     the fills, not the page colour. Checked by scripts/redesign/contrast.py. */
-  --background: #001e1d;
-  --foreground: #f7f1e6;
-  /* Cards one clear step above the page (was #002b29, nearly the page
-     colour), like light's white cards on cream. */
-  --surface: #003431;
-  --surface-raised: #003c39;
-  --surface-secondary: #00423e;
-  --surface-tertiary: #004b46;
-  --surface-hover: #003532;
-
-  --text-heading: #f7f1e6;
-  --text-primary: #f2ece0;
-  --text-secondary: #d2e4dd;
-  --text-muted: #8fb5aa;
-  --text-disabled: #5a8279;
-
-  --border-ink: #3f8f84;
-  /* Same colour as the border, like light mode (ink border + ink shadow), so
-     cards read as solid cut-outs. The old near-black (#000807) vanished on
-     the dark page and made dark look flat next to light (user, 2026-11-20). */
-  --shadow-ink: #0e4a44; /* deep teal: visible offset, not glowing (user: too bright) */
-  --border-muted: color-mix(in oklab, #2f7369 55%, transparent);
-  --border-strong: #3f8f84;
-
+/* Dark is a true AMOLED black (owner, 2026-12-28: "people love the full amoled
+   black version"): the page is #000, so those pixels are off. Cards are a step
+   above black with a quiet edge, and colour is kept for things that mean
+   something: the live class, the attendance number, buttons, course colours. */
+.dark[data-design-system="neobrutalism"] {
+  --background: #000000;
+  --foreground: #f4f1ea;
+  --surface: #090c0c;
+  --surface-raised: #0e1212;
+  --surface-secondary: #131818;
+  --surface-tertiary: #1b2221;
+  --surface-hover: #111616;
+  --text-heading: #f7f4ed;
+  --text-primary: #ece8df;
+  --text-secondary: #c3cfca;
+  --text-muted: #93a8a2;
+  --text-disabled: #64756f;
+  --border-ink: #33675f;
+  --shadow-ink: #14302c;
+  --border-muted: #1c2928;
+  --border-strong: #3a8f84;
   --primary: #f9bc60;
   --primary-foreground: #001e1d;
   --secondary: #abd1c6;
@@ -295,40 +280,35 @@
   --highlight-foreground: #001e1d;
   --hero-number: #f9bc60;
   --ring: #f9bc60;
-
   --success: #7fd6a5;
   --success-foreground: #8fe0b3;
-  --success-surface: color-mix(in oklab, #7fd6a5 16%, #003431);
+  --success-surface: color-mix(in oklab, #7fd6a5 13%, #090c0c);
   --warning: #f9bc60;
   --warning-foreground: #f9c97f;
-  --warning-surface: color-mix(in oklab, #f9bc60 18%, #003431);
+  --warning-surface: color-mix(in oklab, #f9bc60 14%, #090c0c);
   --danger: #ff9b8a;
   --danger-foreground: #ffb4a8;
-  --danger-surface: color-mix(in oklab, #ff9b8a 18%, #003431);
+  --danger-surface: color-mix(in oklab, #ff9b8a 15%, #090c0c);
   --info: #abd1c6;
   --info-foreground: #bfe0d6;
-  --info-surface: color-mix(in oklab, #abd1c6 14%, #003431);
-
-  --sidebar: #00211f;
+  --info-surface: color-mix(in oklab, #abd1c6 11%, #090c0c);
+  --sidebar: #000000;
   --sidebar-foreground: #f2ece0;
-  --sidebar-border: #3f8f84;
+  --sidebar-border: #33675f;
   --sidebar-accent: #abd1c6;
   --sidebar-accent-foreground: #001e1d;
   --sidebar-primary: #f9bc60;
   --sidebar-primary-foreground: #001e1d;
   --sidebar-ring: #f9bc60;
-
   --chart-1: #f9bc60;
   --chart-2: #abd1c6;
   --chart-3: #ff9b8a;
   --chart-4: #e66a2c;
   --chart-5: #f7f1e6;
-
-  --color-brand-700: #00443f;
-  --color-brand-800: #003a37;
-  --color-brand-900: #002b29;
-  --color-brand-950: #00211f;
-
+  --color-brand-700: #1c2323;
+  --color-brand-800: #161c1c;
+  --color-brand-900: #0d1010;
+  --color-brand-950: #070909;
   --theme-accent: #f9bc60;
   color-scheme: dark;
 }
@@ -339,7 +319,7 @@
    card tokens. Near-black page, graphite cards, brighter teal edges, and a
    teal shadow (black shadows vanish on black). Fills (ochre, sage, coral,
    mint) and the teal sidebar panel stay as in dark. */
-.dark.night:not([data-design-system="classic"]) {
+.dark.night[data-design-system="neobrutalism"] {
   --background: #000000;
   --foreground: #f7f1e6;
   --surface: #0f1615;
@@ -367,6 +347,42 @@
   --color-brand-950: #070909;
 }
 
+/* A solid ochre slab glows on black: in Dark the loud stat card is black with
+   an ochre number and bar. Red still marks being below the goal. */
+.dark[data-design-system="neobrutalism"] .stat-loud {
+  --highlight-foreground: var(--text-primary);
+  color: var(--text-primary);
+}
+.dark[data-design-system="neobrutalism"] .stat-loud .text-highlight-foreground {
+  color: var(--text-primary);
+}
+.dark[data-design-system="neobrutalism"] .stat-loud .font-display.font-display {
+  color: var(--hero-number);
+}
+.dark[data-design-system="neobrutalism"] .stat-loud [role="meter"] {
+  border-color: var(--border-ink);
+}
+.dark[data-design-system="neobrutalism"] .stat-loud [data-attendance-arc].bg-teal {
+  background-color: var(--hero-number);
+}
+
+/* Labels and buttons in sentence case, digits of even width. The capitals and
+   wide spacing only made sense with the mono face. */
+.font-mono,
+.font-display,
+.brutal-label {
+  font-variant-numeric: tabular-nums;
+}
+:is(.font-mono, .font-display, .font-label).uppercase,
+.brutal-label {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* Search boxes and pickers use a see-through sage, which turns light grey on black. */
+.dark[data-design-system="neobrutalism"] :is(.bg-secondary\/25, .bg-secondary\/40):not(:focus) {
+  background-color: var(--surface-secondary);
+}
 /* Theme switch: no CSS transitions while light/dark swaps (ThemeToggle.tsx),
    so surfaces change in one step under the reveal instead of each fading at
    its own speed afterwards. */
@@ -422,31 +438,6 @@
   --shadow-ink: #000807;
   --surface-secondary: #00332f;
   --surface-tertiary: #002a27;
-}
-/* Use the UniCC midnight blue accent across AmazeCC (neobrutalism) dark & midnight. */
-.dark[data-design-system="neobrutalism"] {
-  --primary: #3b82f6;
-  --primary-foreground: #ffffff;
-  --ring: #60a5fa;
-  --highlight: #1e3a8a;
-  --highlight-foreground: #dbeafe;
-  --hero-number: #93c5fd;
-  --sidebar-primary: #3b82f6;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-ring: #60a5fa;
-  --theme-accent: #3b82f6;
-}
-.dark.night[data-design-system="neobrutalism"] {
-  --primary: #1d4ed8;
-  --primary-foreground: #ffffff;
-  --ring: #3b82f6;
-  --highlight: #1e3a8a;
-  --highlight-foreground: #dbeafe;
-  --hero-number: #93c5fd;
-  --sidebar-primary: #1d4ed8;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-ring: #3b82f6;
-  --theme-accent: #1d4ed8;
 }
 
 /* Text inside a brand fill takes that fill's ink. Selected tiles and chips
@@ -537,19 +528,26 @@
    the page's one loud card, ochre with ink, like Home's attendance card.
    Add `summary-row` to the grid. Children with their own fill (badges,
    carousel dots) keep their colours; all other text takes the ink. */
-.summary-row > :first-child {
+/* Light only: on black the first tile is a plain card with an ochre number. */
+:root[data-design-system="neobrutalism"]:not(.dark) .summary-row > :first-child {
   background-color: var(--highlight) !important;
   color: var(--highlight-foreground);
 }
 /* A tile inside a plain button (Events): the tile is the card, so it takes the
    fill. On the square button it only showed as ochre corners. */
-.summary-row > button:first-child:not([class*="border"]) {
+:root[data-design-system="neobrutalism"]:not(.dark) .summary-row > button:first-child:not([class*="border"]) {
   background-color: transparent !important;
 }
-.summary-row > button:first-child:not([class*="border"]) > :first-child {
+:root[data-design-system="neobrutalism"]:not(.dark)
+  .summary-row
+  > button:first-child:not([class*="border"])
+  > :first-child {
   background-color: var(--highlight) !important;
 }
-.summary-row > :first-child :not([class*="bg-"]):not(.crayon-hide):not(.crayon-hide *) {
+:root[data-design-system="neobrutalism"]:not(.dark)
+  .summary-row
+  > :first-child
+  :not([class*="bg-"]):not(.crayon-hide):not(.crayon-hide *) {
   /* [data-private] values are NOT excluded: the attribute is on every
      maskable value, hidden or not, and excluding it left unhidden numbers in
      their own colour (ochre on ochre in dark = invisible, e.g. Bus Routes
@@ -563,7 +561,7 @@
    grades bars, primary buttons and selected tabs in ~60 unconverted files).
    In dark they become the primary fill (ochre) with its ink, so they read
    and match converted screens. Opacity tints (bg-blue-500/10) are untouched. */
-.dark
+.dark[data-design-system="neobrutalism"]
   :is(
     .bg-blue-500,
     .dark\:bg-blue-500,
@@ -593,7 +591,7 @@
   background-color: var(--primary);
   color: var(--primary-foreground);
 }
-.dark
+.dark[data-design-system="neobrutalism"]
   :is(
     .bg-blue-500,
     .dark\:bg-blue-500,
@@ -645,14 +643,14 @@
   .brutal-card {
     background: var(--surface);
     color: var(--text-primary);
-    border: 2px solid var(--border-ink);
+    border: 1px solid var(--border-ink);
     border-radius: 14px;
     box-shadow: 5px 5px 0 0 var(--shadow-ink);
   }
 
   /* Hero card / dialog edge. */
   .brutal-card-hero {
-    border-width: 3px;
+    border-width: 1.5px;
   }
 
   /* Mono label: chips, buttons, section labels. */
@@ -882,18 +880,18 @@ html[data-motion="reduced"] .brutal-press {
 /* Dot grid on the page in every theme (user liked it in dark and asked for
    all three). One token per theme so each reads at the same strength:
    ink on cream, teal on the dark pages. */
-:root:not([data-design-system="classic"]) {
+:root[data-design-system="neobrutalism"] {
   --page-dot: color-mix(in oklab, #001e1d 16%, transparent);
   /* soft glow at the top of the page (user: improve the background) */
   --page-glow: color-mix(in oklab, #f9bc60 22%, transparent);
   --page-glow-2: color-mix(in oklab, #abd1c6 26%, transparent);
 }
-.dark:not([data-design-system="classic"]) {
-  --page-dot: color-mix(in oklab, #3f8f84 30%, transparent);
+.dark[data-design-system="neobrutalism"] {
+  --page-dot: color-mix(in oklab, #7ec8c0 18%, transparent);
   --page-glow: color-mix(in oklab, #0f6b63 34%, transparent);
   --page-glow-2: color-mix(in oklab, #f9bc60 7%, transparent);
 }
-.dark.night:not([data-design-system="classic"]) {
+.dark.night[data-design-system="neobrutalism"] {
   --page-dot: color-mix(in oklab, #4fb3a5 22%, transparent);
   --page-glow: color-mix(in oklab, #0b4a44 40%, transparent);
   --page-glow-2: color-mix(in oklab, #f9bc60 5%, transparent);
@@ -933,7 +931,7 @@ html[data-motion="reduced"] .brutal-press {
 .page-dots::before {
   content: none;
 }
-.dark .summary-row > :nth-child(2) {
+.dark[data-design-system="neobrutalism"] .summary-row > :nth-child(2) {
   background-color: color-mix(in oklab, var(--secondary) 16%, var(--surface)) !important;
 }
 
@@ -1232,11 +1230,11 @@ html[data-motion="reduced"] .brutal-press {
   color: color-mix(in oklab, var(--tone) 38%, #001e1d);
   border-color: var(--border-ink);
 }
-.dark .icon-tone {
+.dark[data-design-system="neobrutalism"] .icon-tone {
   background-color: color-mix(in oklab, var(--tone) 20%, var(--surface));
   color: var(--tone);
 }
-.dark.night .icon-tone {
+.dark.night[data-design-system="neobrutalism"] .icon-tone {
   background-color: color-mix(in oklab, var(--tone) 16%, var(--surface));
 }
 
@@ -1244,8 +1242,8 @@ html[data-motion="reduced"] .brutal-press {
    full strength with ink text, in every theme, so the row is noticeable.
    Ink on every tone measures >= 4.5:1. */
 .icon-tone.tone-fill,
-.dark .icon-tone.tone-fill,
-.dark.night .icon-tone.tone-fill {
+.dark[data-design-system="neobrutalism"] .icon-tone.tone-fill,
+.dark.night[data-design-system="neobrutalism"] .icon-tone.tone-fill {
   background-color: var(--tone);
   color: #001e1d;
 }
@@ -1256,7 +1254,7 @@ html[data-motion="reduced"] .brutal-press {
   background: color-mix(in oklab, #9ed9b5 34%, transparent);
   border-right: 2px solid #4fb3a5;
 }
-.dark .live-progress-fill {
+.dark[data-design-system="neobrutalism"] .live-progress-fill {
   background: color-mix(in oklab, #9ed9b5 16%, transparent);
   border-right-color: #9ed9b5;
 }
@@ -1335,7 +1333,7 @@ html[data-motion="reduced"] .brutal-press {
 .cal-day-teaching {
   background-color: color-mix(in oklab, var(--color-sage) 32%, var(--surface));
 }
-.dark .cal-day-teaching {
+.dark[data-design-system="neobrutalism"] .cal-day-teaching {
   background-color: color-mix(in oklab, var(--color-sage) 18%, var(--surface));
 }
 /* Days with no classes or outside the calendar: a quiet neutral cell, so
@@ -1343,7 +1341,7 @@ html[data-motion="reduced"] .brutal-press {
 .cal-day-quiet {
   background-color: color-mix(in oklab, var(--text-primary) 5%, var(--surface));
 }
-.dark .cal-day-quiet {
+.dark[data-design-system="neobrutalism"] .cal-day-quiet {
   background-color: color-mix(in oklab, var(--text-primary) 7%, var(--surface));
 }
 
@@ -1418,7 +1416,7 @@ html[data-motion="reduced"] .brutal-press {
   mask-image: linear-gradient(to top, #000 35%, transparent);
   -webkit-mask-image: linear-gradient(to top, #000 35%, transparent);
 }
-.dark .onb-backdrop .onb-shape {
+.dark[data-design-system="neobrutalism"] .onb-backdrop .onb-shape {
   opacity: 0.55;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1434,10 +1432,10 @@ html[data-motion="reduced"] .brutal-press {
    box inside it (stat cells, chips, key-value boxes, sub-cards) gets a softer
    edge, so a card reads as one object with quiet contents instead of a grid of
    equally loud boxes. */
-:root:not([data-design-system="classic"]) {
+:root[data-design-system="neobrutalism"] {
   --border-inner: color-mix(in oklab, var(--border-ink) 38%, var(--surface));
 }
-.dark:not([data-design-system="classic"]) {
+.dark[data-design-system="neobrutalism"] {
   --border-inner: color-mix(in oklab, var(--border-ink) 55%, var(--surface));
 }
 .border-border-ink .border-border-ink {
@@ -1487,23 +1485,23 @@ html[data-motion="reduced"] .brutal-press {
 }
 .calendar-day-cell.bg-warning-surface,
 .calendar-day-swatch.bg-warning-surface {
-  background-color: color-mix(in oklab, #f9bc60 13%, var(--surface));
+  background-color: color-mix(in oklab, #f9bc60 40%, var(--surface));
 }
 .calendar-day-cell.bg-success-surface,
 .calendar-day-swatch.bg-success-surface {
   background-color: color-mix(in oklab, #3fae74 30%, var(--surface));
 }
-.dark .calendar-day-cell.bg-danger-surface,
-.dark .calendar-day-swatch.bg-danger-surface {
+.dark[data-design-system="neobrutalism"] .calendar-day-cell.bg-danger-surface,
+.dark[data-design-system="neobrutalism"] .calendar-day-swatch.bg-danger-surface {
   /* Mixed with a neutral dark, not the teal surface: coral over teal went brown. */
   background-color: color-mix(in oklab, #ff8a76 30%, #1c1416);
 }
-.dark .calendar-day-cell.bg-warning-surface,
-.dark .calendar-day-swatch.bg-warning-surface {
-  background-color: color-mix(in oklab, #f9bc60 9%, var(--surface));
+.dark[data-design-system="neobrutalism"] .calendar-day-cell.bg-warning-surface,
+.dark[data-design-system="neobrutalism"] .calendar-day-swatch.bg-warning-surface {
+  background-color: color-mix(in oklab, #f9bc60 26%, var(--surface));
 }
-.dark .calendar-day-cell.bg-success-surface,
-.dark .calendar-day-swatch.bg-success-surface {
+.dark[data-design-system="neobrutalism"] .calendar-day-cell.bg-success-surface,
+.dark[data-design-system="neobrutalism"] .calendar-day-swatch.bg-success-surface {
   background-color: color-mix(in oklab, #5fd194 28%, var(--surface));
 }
 

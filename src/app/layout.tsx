@@ -9,7 +9,7 @@ import ServiceWorkerRegistrar from "../components/custom/ServiceWorkerRegistrar"
 import BackgroundPrefetch from "../components/custom/BackgroundPrefetch";
 import type { Viewport, Metadata } from "next";
 import Script from "next/script";
-import { Geist, Geist_Mono, DM_Sans } from "next/font/google";
+import { Geist, Geist_Mono, DM_Sans, Bricolage_Grotesque, Caveat } from "next/font/google";
 import "./globals.css";
 import { buildContentSecurityPolicy } from "@/lib/csp";
 
@@ -26,6 +26,25 @@ const dmSans = DM_Sans({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-dm-sans",
+});
+// Page titles / display face for the Friendly Brutalist (neobrutalism)
+// design system; wired to `--font-title` in brand.css via the
+// `--font-bricolage` variable exposed on <html>.
+const bricolage = Bricolage_Grotesque({
+  weight: ["600", "800"],
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-bricolage",
+});
+// Handwritten accent for tips, notes and stickers in the neobrutalism
+// design system (`font-hand` in brand.css). Not preloaded: a small
+// accent, swapped in when it arrives.
+const caveat = Caveat({
+  weight: ["600", "700"],
+  subsets: ["latin"],
+  display: "swap",
+  preload: false,
+  variable: "--font-caveat",
 });
 
 export const viewport: Viewport = {
@@ -105,7 +124,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="en"
       data-design-system="classic"
       suppressHydrationWarning
-      className={`${geist.className} ${geistMono.className} ${dmSans.className}`}
+      className={`${geist.className} ${geistMono.className} ${dmSans.className} ${bricolage.variable} ${caveat.variable}`}
     >
       <head>
         {/* Production only: Next.js dev mode needs eval for fast refresh. See lib/csp.ts. */}
