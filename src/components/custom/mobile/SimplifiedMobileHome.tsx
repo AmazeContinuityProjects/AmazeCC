@@ -1974,6 +1974,10 @@ export default function SimplifiedMobileHome({
                                   >
                                     {cls.courseTitle}
                                   </h3>
+                                  <span className="flex items-center gap-1 shrink-0 text-xs font-medium text-text-muted">
+                                    <MapPin className="w-3 h-3 text-text-muted" />
+                                    {cls.slotVenue || "Room Assigned"}
+                                  </span>
                                   {isLive && <LiveClassBadge time={cls.time} />}
                                   {isCompleted && (
                                     <span className="text-xs font-bold text-text-muted bg-surface-secondary px-1.5 py-0.2 rounded shrink-0">
@@ -1982,16 +1986,11 @@ export default function SimplifiedMobileHome({
                                   )}
                                 </div>
 
-                                {/* Line 2: Time • Venue • Bunkable count */}
+                                {/* Line 2: Time • Faculty • Bunkable count */}
                                 <div className={`flex items-center gap-2 mt-1.5 ${TEXT_CAPTION} flex-wrap`}>
                                   <span className="flex items-center gap-1 font-semibold text-text-primary shrink-0">
                                     <Clock className="w-3 h-3 text-primary" />
                                     {cls.time}
-                                  </span>
-                                  <span className="text-border-muted">•</span>
-                                  <span className="flex items-center gap-1 shrink-0 font-medium text-text-muted">
-                                    <MapPin className="w-3 h-3 text-text-muted" />
-                                    {cls.slotVenue || "Room Assigned"}
                                   </span>
                                   {cls.faculty && (
                                     <>
@@ -2003,15 +2002,10 @@ export default function SimplifiedMobileHome({
                                           const erp = getFacultyErp(cls);
                                           handleOpenFacultySchedule(erp || cls.faculty);
                                         }}
-                                        className="inline-flex items-center gap-1 font-semibold text-text-muted hover:text-primary transition-colors cursor-pointer truncate max-w-[140px]"
+                                        className="inline-flex items-center gap-1 font-semibold text-text-muted hover:text-primary transition-colors cursor-pointer truncate max-w-[180px]"
                                         title="View faculty timetable schedule"
                                       >
                                         <span className="truncate">{cls.faculty}</span>
-                                        {getFacultyErp(cls) && (
-                                          <span className="text-xs font-mono px-1 rounded bg-surface-secondary text-text-muted">
-                                            #{getFacultyErp(cls)}
-                                          </span>
-                                        )}
                                       </button>
                                     </>
                                   )}
@@ -2091,6 +2085,11 @@ export default function SimplifiedMobileHome({
                                   {cls.slotName}
                                 </span>
 
+                                <span className="flex items-center gap-1 shrink-0 text-xs font-bold text-text-primary">
+                                  <MapPin className="w-3 h-3 text-text-muted" />
+                                  {cls.slotVenue || "Room Assigned"}
+                                </span>
+
                                 {isLive && <LiveClassBadge time={cls.time} detailed />}
 
                                 {isUpcoming && selectedDay === todayDayCode && weekOffset === 0 && (
@@ -2146,28 +2145,17 @@ export default function SimplifiedMobileHome({
                                   <span className="truncate group-hover/fac:underline underline-offset-2">
                                     {cls.faculty || "Faculty Assigned"}
                                   </span>
-                                  {getFacultyErp(cls) && (
-                                    <span className="text-xs font-mono px-1 py-0.2 rounded bg-surface-secondary text-text-muted border border-border-muted">
-                                      #{getFacultyErp(cls)}
-                                    </span>
-                                  )}
                                 </button>
                               </p>
                             </div>
 
                             {/* Bottom Row: Time, Venue & Bunkable Subtext */}
                             <div className="pt-2 border-t border-border-muted flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                              {/* Time & Venue */}
+                              {/* Time */}
                               <div className="flex items-center gap-3.5 text-xs text-text-muted font-medium">
                                 <span className="flex items-center gap-1.5 shrink-0 font-bold">
                                   <Clock className="w-3.5 h-3.5 text-primary" />
                                   {cls.time}
-                                </span>
-                                <span className="flex items-center gap-1.5 shrink-0">
-                                  <MapPin className="w-3.5 h-3.5 text-text-muted" />
-                                  <span className="font-bold text-text-primary">
-                                    {cls.slotVenue || "Room Assigned"}
-                                  </span>
                                 </span>
                               </div>
 
