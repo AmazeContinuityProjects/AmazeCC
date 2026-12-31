@@ -130,8 +130,9 @@ export function toMinutes(t: string | number | null | undefined): number {
 }
 
 /** Minutes -> `"1:20 PM"`, for display. The inverse of `toMinutes`. */
-export function minutesToTimeStr(mins: number): string {
+export function minutesToTimeStr(mins: number, clock24 = false): string {
   if (!Number.isFinite(mins)) return "";
+  if (clock24) return `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, "0")}`;
   let h = Math.floor(mins / 60);
   const m = mins % 60;
   const ampm = h >= 12 ? "PM" : "AM";
@@ -150,6 +151,20 @@ export function minutesToTimeStr(mins: number): string {
  */
 export function fmt(t: string | number | null | undefined): string {
   return minutesToTimeStr(typeof t === "number" ? t : toMinutes(t));
+}
+
+/**
+ * A class time as the student wants to read it. VTOP writes "2:00-2:50" for the
+ * afternoon; with 24-hour time on, that becomes "14:00-14:50".
+ */
+export function classTimeText(time: string | null | undefined, clock24 = false): string {
+  const raw = String(time ?? "");
+  if (!clock24) return raw;
+  return raw.replace(/\b(\d{1,2}:\d{2})\b(?:\s*([AP]M))?/gi, (_, t: string, half?: string) => {
+    if (!half) return minutesToTimeStr(toMinutes(t), true);
+    const [h, m] = t.split(":").map(Number);
+    return minutesToTimeStr(((h % 12) + (/p/i.test(half) ? 12 : 0)) * 60 + m, true);
+  });
 }
 
 export function slotRange(time: string): { start: number; end: number } {

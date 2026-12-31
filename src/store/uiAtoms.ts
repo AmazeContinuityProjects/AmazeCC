@@ -2,6 +2,8 @@ import { atom } from "jotai";
 
 export const activeTabAtom = atom<string>("home");
 export const activeSubTabAtom = atom<string>("courses-simplified");
+/** Open the grade predictor on this course (e.g. from exam week); cleared once read. */
+export const predictorStartCourseAtom = atom<string | null>(null as string | null);
 export const activeAttendanceSubTabAtom = atom<string>("calendar");
 export const activeToolsSubTabAtom = atom<string>("overview");
 export const activeDayscholarSubTabAtom = atom<string>("finder");
