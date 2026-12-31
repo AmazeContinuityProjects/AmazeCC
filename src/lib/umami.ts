@@ -11,6 +11,8 @@
  */
 const HOST = (process.env.NEXT_PUBLIC_UMAMI_HOST || "").replace(/\/+$/, "");
 const WEBSITE = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID || "";
+/** Tells one build from another in Umami's filters, e.g. "new-look". */
+const TAG = process.env.NEXT_PUBLIC_UMAMI_TAG || "";
 
 /** Written by `identifyStudent`: [student code, year, branch...]. */
 const STUDENT_KEY = "amazecc_analytics_sent";
@@ -62,6 +64,7 @@ export function toUmami({ event = "", properties = {} }: UsageEvent, website: st
     title: String(properties.feature_name ?? ""),
     ...(isPage ? {} : { name: event.slice(0, 50) }),
     data: ownDetails(properties),
+    ...(TAG ? { tag: TAG } : {}),
     // The student's code, or a random ID. Without it Umami tells visitors apart
     // by network address, and a whole hostel can share one.
     ...(typeof properties.distinct_id === "string" ? { id: properties.distinct_id } : {}),

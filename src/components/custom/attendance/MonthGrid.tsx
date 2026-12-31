@@ -45,9 +45,9 @@ const TINT: Record<CalendarDayModel["dayType"], string> = {
 
 /** Quiet edges keep the dense seven-column grid from looking like buttons in a row. */
 const EDGE: Record<CalendarDayModel["dayType"], string> = {
-  instructional: "border-zinc-200 dark:border-zinc-800",
+  instructional: "border-border-muted",
   semiholiday: "border-amber-500/40",
-  nonInstructional: "border-zinc-200 dark:border-zinc-800",
+  nonInstructional: "border-border-muted",
   holiday: "border-red-500/40",
   // Outside the published calendar: dashed, so it reads as "no info", not as a day off.
   other: "border-dashed border-zinc-300 dark:border-zinc-700",
@@ -55,11 +55,11 @@ const EDGE: Record<CalendarDayModel["dayType"], string> = {
 
 /** Date number colors paired with the calendar's day fills. */
 const INK: Record<CalendarDayModel["dayType"], string> = {
-  instructional: "text-zinc-900 dark:text-white",
+  instructional: "text-text-heading",
   semiholiday: "text-amber-600 dark:text-amber-400",
   nonInstructional: "text-sky-600 dark:text-sky-400",
   holiday: "text-red-600 dark:text-red-400",
-  other: "text-zinc-400 dark:text-zinc-500",
+  other: "text-text-muted",
 };
 
 /** An exam is more urgent than the day type. */
@@ -138,7 +138,7 @@ export default function MonthGrid({
           className="w-full grid grid-cols-7 gap-1 text-center"
         >
           {WEEKDAY_SHORT.map((day) => (
-            <div key={day} className="text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 py-1">
+            <div key={day} className="text-xs font-bold uppercase tracking-wider text-text-muted py-1">
               {day.slice(0, 2)}
             </div>
           ))}
@@ -229,7 +229,7 @@ export default function MonthGrid({
       {/* The key lives in a sheet: five swatches and four dots under every
           month pushed the page down. */}
       <div className="flex items-center justify-between gap-2">
-        <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+        <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-text-muted">
           {LEGEND_ITEMS.slice(0, 3).map((item) => (
             <span key={item.label} className="inline-flex items-center gap-1.5">
               <ToneDot tone={item.tone} size="md" />
@@ -257,21 +257,21 @@ export default function MonthGrid({
         >
           <div className="space-y-4 pb-2">
             <div className="space-y-2">
-              <p className="text-xs font-bold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Day colour</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-text-muted">Day colour</p>
               <ul className="grid gap-2 text-sm font-semibold text-zinc-800 dark:text-zinc-100">
                 {KEY_DAYS.map(([type, label, hint]) => (
                   <li key={label} className="flex items-center gap-2.5">
                     <DaySwatch type={type} />
                     <span>
                       {label}
-                      <span className="block text-xs font-normal text-zinc-500 dark:text-zinc-400">{hint}</span>
+                      <span className="block text-xs font-normal text-text-muted">{hint}</span>
                     </span>
                   </li>
                 ))}
               </ul>
             </div>
             <div className="space-y-2">
-              <p className="text-xs font-bold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Dots</p>
+              <p className="text-xs font-bold uppercase tracking-wide text-text-muted">Dots</p>
               <ul className="grid gap-2 text-sm font-semibold text-zinc-800 dark:text-zinc-100">
                 {LEGEND_ITEMS.map((item) => (
                   <li key={item.label} className="flex items-center gap-2.5">

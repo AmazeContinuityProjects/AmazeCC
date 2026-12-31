@@ -23,9 +23,8 @@ export const SECTION_HOME: Readonly<Record<string, string>> = {
   // The rest mirror the `uiAtoms.ts` defaults.
   academics: "courses-simplified",
   tools: "overview",
-  hostel: "overview",
+  hostel: "mess",
   transport: "finder",
-  more: "social",
   profile: "settings",
   // A nav pin rather than a section, but it lands inside Profile.
   credentials: "credentials",
@@ -42,19 +41,7 @@ export function getSectionRootTab(tabId: string): string {
 }
 
 /** Tabs that are a single screen, so "home" is just "the tab". */
-export const SINGLE_SCREEN_TABS = [
-  "home",
-  "payments",
-  "libraries",
-  "events",
-  "clubs",
-  "community",
-  "free-class",
-  "faculty-schedule",
-  "paper-scanner",
-  "cabshare",
-  "friend-finder",
-] as const;
+export const SINGLE_SCREEN_TABS = ["home", "clubs", "community", "free-class", "faculty-schedule"] as const;
 
 /**
  * Icons with no section to go home to.

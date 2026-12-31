@@ -29,8 +29,6 @@ type ProfileTabOwnedProps =
   | "setFriendlyName"
   | "calendarType"
   | "setCalendarType"
-  | "reloadAllData"
-  | "setReloadAllData"
   | "settings"
   | "setSettings";
 
@@ -86,8 +84,6 @@ export default function DashboardProfileFeature({
         setFriendlyName={(value: string) => updateSetting("friendlyName", value)}
         calendarType={settings.calendarType}
         setCalendarType={(value: Settings["calendarType"]) => updateSetting("calendarType", value)}
-        reloadAllData={settings.reloadAllData}
-        setReloadAllData={(value: boolean) => updateSetting("reloadAllData", value)}
         settings={settings}
         setSettings={setSettings}
       />

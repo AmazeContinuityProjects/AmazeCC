@@ -37,7 +37,7 @@ const LAZY_POST: CSSProperties = { contentVisibility: "auto", containIntrinsicSi
  * column of empty space.
  */
 const MARKDOWN =
-  "prose prose-sm prose-zinc dark:prose-invert max-w-none text-zinc-700 dark:text-zinc-300 prose-headings:font-outfit prose-p:leading-relaxed prose-a:text-indigo-600 hover:prose-a:text-indigo-500 dark:prose-a:text-indigo-400 prose-img:rounded-xl [&>p:first-child]:mt-0 [&>p:last-child]:mb-0";
+  "prose prose-sm prose-zinc dark:prose-invert max-w-none text-text-primary prose-headings:font-outfit prose-p:leading-relaxed prose-a:text-primary hover:prose-a:text-primary/80 prose-img:rounded-xl [&>p:first-child]:mt-0 [&>p:last-child]:mb-0";
 
 export default function CommunityFeed({ IDs, onBack }: { IDs?: any; onBack?: () => void }) {
   const [feed, setFeed] = useState<any[]>([]);
@@ -272,7 +272,7 @@ export default function CommunityFeed({ IDs, onBack }: { IDs?: any; onBack?: () 
                           href={url}
                           target="_blank"
                           rel="noreferrer"
-                          className="block h-36 rounded-2xl overflow-hidden border border-zinc-200/70 dark:border-zinc-800/80 group"
+                          className="block h-36 rounded-2xl overflow-hidden border border-border-muted group"
                         >
                           <img
                             src={url}
@@ -289,10 +289,10 @@ export default function CommunityFeed({ IDs, onBack }: { IDs?: any; onBack?: () 
                     <div className="rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/25 border border-indigo-200/60 dark:border-indigo-900/40 p-4 flex flex-col sm:flex-row gap-4 items-center">
                       <div className="flex-1 w-full min-w-0">
                         <span className={cn(TONE_BADGE.indigo, "mb-2 inline-block")}>Featured Event</span>
-                        <h4 className="text-balance text-base font-black text-zinc-900 dark:text-white font-outfit leading-snug">
+                        <h4 className="text-balance text-base font-black text-text-heading font-outfit leading-snug">
                           {eventDetails.title}
                         </h4>
-                        <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-2 text-xs text-zinc-600 dark:text-zinc-300 font-medium">
+                        <div className="flex flex-wrap gap-x-4 gap-y-1.5 mt-2 text-xs text-text-muted font-medium">
                           {eventDetails.date && (
                             <span className="flex items-center gap-1.5">
                               <Calendar className="w-3.5 h-3.5 text-indigo-500" />
@@ -346,7 +346,7 @@ export default function CommunityFeed({ IDs, onBack }: { IDs?: any; onBack?: () 
                     </div>
                   )}
 
-                  <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800/80">
+                  <div className="pt-3 border-t border-border-muted">
                     <button
                       type="button"
                       onClick={() => handlePromote(post.id)}
@@ -355,7 +355,7 @@ export default function CommunityFeed({ IDs, onBack }: { IDs?: any; onBack?: () 
                         "inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl text-xs font-bold transition-colors cursor-pointer disabled:opacity-50",
                         post.has_promoted
                           ? "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20"
-                          : "bg-zinc-100 dark:bg-zinc-800/80 text-zinc-500 dark:text-zinc-400 border border-zinc-200/70 dark:border-zinc-800/80 hover:bg-zinc-200 dark:hover:bg-zinc-800",
+                          : "bg-surface-secondary text-text-muted border border-border-muted hover:bg-surface-secondary/80",
                       )}
                     >
                       <ArrowUp className={cn("w-4 h-4", post.has_promoted && "fill-current")} />

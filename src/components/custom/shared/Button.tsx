@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
-import { Button as BaseButton } from "@amazecontinuityprojects/amazeui";
+import { Button as BaseButton } from "@/components/ui/button";
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "primary" | "secondary" | "ghost" | "danger" | "success" | "default" | "destructive" | "outline" | "link";
@@ -9,6 +9,12 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: React.ReactNode;
   asChild?: boolean;
 }
+
+const VARIANT_MAP = {
+  primary: "default",
+  danger: "destructive",
+  success: "default",
+} as const;
 
 export default function Button({
   children,
@@ -20,13 +26,17 @@ export default function Button({
   disabled,
   ...props
 }: ButtonProps) {
-  // Map size from AmazeCC (md) to AmazeUI (default)
   const mappedSize = size === "md" ? "default" : size;
+  const mappedVariant = VARIANT_MAP[variant as keyof typeof VARIANT_MAP] ?? variant;
 
   return (
     <BaseButton
-      className={cn("font-semibold rounded-xl", className)}
-      variant={variant as any}
+      className={cn(
+        "gap-2 font-semibold",
+        variant === "success" && "bg-emerald-600 text-white hover:bg-emerald-700",
+        className,
+      )}
+      variant={mappedVariant as any}
       size={mappedSize as any}
       disabled={disabled || loading}
       {...(props as any)}

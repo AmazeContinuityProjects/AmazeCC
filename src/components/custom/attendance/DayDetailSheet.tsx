@@ -117,6 +117,7 @@ export default function DayDetailSheet({
   isMoodleConnected,
   onConnectMoodle,
   onOpenCourse,
+  enabled = true,
 }: {
   day: CalendarDayModel | null;
   onClose: () => void;
@@ -134,6 +135,8 @@ export default function DayDetailSheet({
    * is worse than a row that does not.
    */
   onOpenCourse?: (courseCode: string) => void;
+  /** Design-system feature gate for day detail surface. */
+  enabled?: boolean;
 }) {
   const isToday = day ? day.dateKey === todayKey() : false;
 
@@ -255,6 +258,8 @@ export default function DayDetailSheet({
       : schedule.length > 0
         ? `${schedule.length} class${schedule.length === 1 ? "" : "es"} scheduled`
         : "No classes scheduled";
+
+  if (!enabled) return null;
 
   return (
     <BottomSheet
@@ -599,7 +604,7 @@ function EventSection({
   return (
     <section className="space-y-2.5">
       <SectionHeader icon={icon} title={title} count={shown.length} />
-      {note ? <p className="px-1 -mt-1 text-sm font-medium text-zinc-500 dark:text-zinc-400">{note}</p> : null}
+      {note ? <p className="px-1 -mt-1 text-sm font-medium text-text-muted">{note}</p> : null}
       {shown.length === 0 ? null : (
         <ListShell>
           {shown.map((event, i) => (

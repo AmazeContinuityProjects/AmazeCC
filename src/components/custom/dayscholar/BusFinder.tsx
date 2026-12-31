@@ -179,7 +179,7 @@ const BusFinder = ({
                       subtitle={`${bus.type} · ${bus.stops?.length || bus.boardingPoints.length} stops`}
                     />
                     <ToneBadge tone={routeTone(bus.type)}>{bus.type}</ToneBadge>
-                    <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
+                    <ChevronRight className="w-4 h-4 text-text-muted shrink-0" />
                   </button>
                 ))}
               </ListShell>
@@ -234,7 +234,7 @@ function BusDetailSheet({ bus, onClose }: { bus: BusRoute; onClose: () => void }
             <ListShell>
               {boardingPoints.map((bp, i) => (
                 <div key={`${bp}-${i}`} className="flex items-center gap-2.5 py-2.5 px-4">
-                  <span className="w-1.5 h-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700 shrink-0" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-border-muted shrink-0" />
                   <span className="text-xs font-semibold text-text-heading">{bp}</span>
                 </div>
               ))}

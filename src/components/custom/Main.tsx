@@ -58,7 +58,7 @@ import { useAppNetworkStatus } from "./app/useAppNetworkStatus";
 import AuthenticatedWorkspace from "./app/AuthenticatedWorkspace";
 import SyncSessionHost from "./app/SyncSessionHost";
 import { useSyncSessionBridge } from "./app/useSyncSessionBridge";
-import posthog from "posthog-js";
+import posthog from "@/lib/posthogClient";
 import { isPostHogConfigured, trackScreenView } from "@/lib/posthog";
 import { forgetStudent, identifyStudent, studentGroup } from "@/lib/posthogPrivacy";
 import buildInfo from "@/data/buildInfo.json";
@@ -66,7 +66,6 @@ import { getActiveRegNumber } from "@/lib/social/identity";
 import { useRouter } from "next/navigation";
 import { clearSignInReturn, peekSignInReturn, VTOP_LOGIN_EVENT } from "@/lib/signInReturn";
 import { credentialManager } from "@/lib/sync-engine/credential-manager";
-import { spread } from "@/lib/sync-engine/errors";
 import { hasStoredVtopCredentials } from "./app/readBootstrapSnapshot";
 import ConnectionBanner from "./shared/ConnectionBanner";
 import { isMacPlatform, NAV_SHORTCUTS } from "@/lib/shortcuts";
@@ -156,21 +155,27 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
     })();
   }, []);
 
-  // Only the open tab's own sub-page. The others keep theirs in the background,
-  // and used to be counted with this page.
-  const openSubTab = {
-    academics: activeSubTab,
-    attendance: activeAttendanceSubTab,
-    tools: activeToolsSubTab,
-    transport: activeDayscholarSubTab,
-    more: activeMoreSubTab,
-    profile: activeProfileSubTab,
-    hostel: hostelActiveSubTab,
-  }[activeTab as string];
   useEffect(() => {
     if (!appHydrated) return;
-    trackScreenView(activeTab, openSubTab);
-  }, [appHydrated, activeTab, openSubTab]);
+    trackScreenView(activeTab, activeSubTab, {
+      attendanceSubTab: activeAttendanceSubTab,
+      toolsSubTab: activeToolsSubTab,
+      dayscholarSubTab: activeDayscholarSubTab,
+      moreSubTab: activeMoreSubTab,
+      profileSubTab: activeProfileSubTab,
+      hostelSubTab: hostelActiveSubTab,
+    });
+  }, [
+    appHydrated,
+    activeTab,
+    activeSubTab,
+    activeAttendanceSubTab,
+    activeToolsSubTab,
+    activeDayscholarSubTab,
+    activeMoreSubTab,
+    activeProfileSubTab,
+    hostelActiveSubTab,
+  ]);
   // Custom sync modes (built-ins come from the engine). Refreshed whenever the
   // editor reports a change, so the sheet picker and palette stay current.
   const [customModes, setCustomModes] = useState<SyncMode[]>(() => loadCustomModes());
@@ -312,13 +317,10 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
     const auto = settings.autoSyncInterval;
     if (auto === "manual" || auto === "off" || auto === undefined || auto === null) return;
     const delay = auto === "15m" ? 15 * 60_000 : auto === "30m" ? 30 * 60_000 : 60 * 60_000;
-    const id = window.setInterval(
-      () => {
-        if (isReloading) return;
-        void handleReloadRequest();
-      },
-      spread(delay, 0.2),
-    );
+    const id = window.setInterval(() => {
+      if (isReloading) return;
+      void handleReloadRequest();
+    }, delay);
     return () => window.clearInterval(id);
   }, [settings.autoSyncInterval, handleReloadRequest, isReloading]);
   // Switching modes persists the preference AND re-runs the reload with it,
@@ -473,7 +475,7 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
             for anyone not on the allowlist, and not even an <audio> element for
             them. Mounted at the root so it survives sub-tab navigation. */}
         <IntroSong authorizedId={authorizedID} />
-        <m.div className="min-h-screen bg-gray-50  dark:bg-black flex flex-col text-gray-900  dark:text-zinc-100 transition-colors">
+        <m.div className="min-h-screen bg-background flex flex-col text-text-primary transition-colors">
           {!appHydrated && <BootStatus />}
           <SyncSessionHost
             activeModeId={activeModeId}
@@ -631,22 +633,20 @@ function GlobalShortcutsModal({ onClose }: { onClose: () => void }) {
         <div className="space-y-5">
           {categories.map((cat, idx) => (
             <div key={idx} className="space-y-2">
-              <h4 className="text-xs font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
-                {cat.title}
-              </h4>
-              <div className="divide-y divide-gray-100 dark:divide-gray-800/40 border border-gray-100 dark:border-gray-800/80 rounded-xl overflow-hidden bg-white/40 dark:bg-slate-900/10">
+              <h4 className="text-xs font-bold text-text-muted uppercase tracking-wider">{cat.title}</h4>
+              <div className="divide-y divide-border-muted/40 border border-border-muted rounded-xl overflow-hidden bg-surface/60">
                 {cat.items.map((item, iIdx) => (
                   <div key={iIdx} className="flex items-center justify-between px-3.5 py-2.5 text-sm">
-                    <span className="text-gray-700 dark:text-gray-300 font-medium">{item.desc}</span>
+                    <span className="text-text-primary font-medium">{item.desc}</span>
                     <div className="flex items-center gap-1">
                       {item.keys.map((k, kIdx) => (
                         <span key={kIdx} className="flex items-center gap-1">
                           {kIdx > 0 && (
-                            <span className="text-xs text-gray-400 font-bold px-0.5">
+                            <span className="text-xs text-text-muted font-bold px-0.5">
                               {"joiner" in item ? item.joiner : "+"}
                             </span>
                           )}
-                          <kbd className="px-1.5 py-0.5 bg-gray-100 dark:bg-slate-800 border border-gray-200 dark:border-gray-700 rounded-md font-mono text-xs font-bold text-gray-800 dark:text-gray-200 shadow-xs">
+                          <kbd className="px-1.5 py-0.5 bg-surface-secondary border border-border-muted rounded-md font-mono text-xs font-bold text-text-primary shadow-xs">
                             {k}
                           </kbd>
                         </span>
@@ -658,7 +658,7 @@ function GlobalShortcutsModal({ onClose }: { onClose: () => void }) {
             </div>
           ))}
         </div>
-        <div className="pt-3 border-t border-zinc-200/70 dark:border-zinc-800/70 flex justify-end">
+        <div className="pt-3 border-t border-border-muted flex justify-end">
           <button
             onClick={onClose}
             className="px-5 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold rounded-xl transition-all cursor-pointer active:scale-95"

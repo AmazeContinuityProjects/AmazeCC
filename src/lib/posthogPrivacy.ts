@@ -2,9 +2,10 @@
  * Keeps usage analytics (PostHog and Google Analytics) from naming students.
  *
  * Separate from `posthog.ts` because `instrumentation-client.ts` needs these
- * before it starts PostHog, and importing that module starts it.
+ * before it starts PostHog. PostHog calls go through the lazy client proxy so
+ * this module never statically imports `posthog-js`.
  */
-import posthog from "posthog-js";
+import posthog, { whenPostHogReady } from "./posthogClient";
 
 /**
  * Test whether an identifier matches the standard VIT registration number format (e.g. 25BLC1081, 21BCE0001).
@@ -25,17 +26,22 @@ export function isRegistrationNumber(value: unknown): value is string {
  * which is all usage analytics needs.
  */
 export function forgetPostHogIdentity(): void {
-  try {
-    const ph = posthog as unknown as {
-      get_distinct_id?: () => string;
-      get_property?: (key: string) => unknown;
-    };
-    const id = ph.get_distinct_id?.() ?? "";
-    const named = ["registration_number", "name"].some((key) => ph.get_property?.(key) !== undefined);
-    if (named || isRegistrationNumber(id) || /^\d{6,12}$/.test(id)) posthog.reset();
-  } catch (err) {
-    console.debug("[PostHog forget identity]", err);
-  }
+  // The lazy stand-in has no distinct ID until posthog-js loads. Run the check
+  // in the same ordered queue after init so startup cannot read undefined and
+  // skip resetting a legacy identity.
+  whenPostHogReady(() => {
+    try {
+      const ph = posthog as unknown as {
+        get_distinct_id?: () => string;
+        get_property?: (key: string) => unknown;
+      };
+      const id = ph.get_distinct_id?.() ?? "";
+      const named = ["registration_number", "name"].some((key) => ph.get_property?.(key) !== undefined);
+      if (named || isRegistrationNumber(id) || /^\d{6,12}$/.test(id)) posthog.reset();
+    } catch (err) {
+      console.debug("[PostHog forget identity]", err);
+    }
+  });
 }
 
 /**
@@ -72,26 +78,30 @@ const SENT_KEY = "amazecc_analytics_sent";
 
 /** File usage under the student's code, the same one on each of their devices. */
 export function identifyStudent(properties: Record<string, unknown> = {}): void {
-  try {
-    const code = localStorage.getItem(ANALYTICS_CODE_KEY);
-    if (!code) return;
-    const id = `${CODE_PREFIX}${code}`;
-    const sent = JSON.stringify([id, properties]);
-    if (posthog.get_distinct_id() === id && localStorage.getItem(SENT_KEY) === sent) return;
-    posthog.identify(id, properties);
-    localStorage.setItem(SENT_KEY, sent);
-  } catch (err) {
-    console.debug("[PostHog identify]", err);
-  }
+  whenPostHogReady(() => {
+    try {
+      const code = localStorage.getItem(ANALYTICS_CODE_KEY);
+      if (!code) return;
+      const id = `${CODE_PREFIX}${code}`;
+      const sent = JSON.stringify([id, properties]);
+      if (posthog.get_distinct_id() === id && localStorage.getItem(SENT_KEY) === sent) return;
+      posthog.identify(id, properties);
+      localStorage.setItem(SENT_KEY, sent);
+    } catch (err) {
+      console.debug("[PostHog identify]", err);
+    }
+  });
 }
 
 /** After sign-out, stop filing this device's usage under the student who left. */
 export function forgetStudent(): void {
-  try {
-    if (posthog.get_distinct_id().startsWith(CODE_PREFIX)) posthog.reset();
-  } catch (err) {
-    console.debug("[PostHog forget student]", err);
-  }
+  whenPostHogReady(() => {
+    try {
+      if (posthog.get_distinct_id().startsWith(CODE_PREFIX)) posthog.reset();
+    } catch (err) {
+      console.debug("[PostHog forget student]", err);
+    }
+  });
 }
 
 /**

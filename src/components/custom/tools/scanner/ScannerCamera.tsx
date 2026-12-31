@@ -281,16 +281,16 @@ export default function ScannerCamera({
 
         {state === "starting" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center z-10">
-            <Camera className="h-8 w-8 animate-pulse text-zinc-400" aria-hidden />
-            <p className="text-sm font-bold text-zinc-300 font-outfit">Opening camera…</p>
+            <Camera className="h-8 w-8 animate-pulse text-text-muted" aria-hidden />
+            <p className="text-sm font-bold text-text-primary font-outfit">Opening camera…</p>
           </div>
         )}
 
         {state === "denied" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center bg-zinc-950 z-10 max-w-sm mx-auto">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center bg-background z-10 max-w-sm mx-auto">
             <AlertTriangle className="h-8 w-8 text-amber-400" aria-hidden />
             <p className="text-base font-black text-white font-outfit">Camera Access Blocked</p>
-            <p className="text-pretty text-xs text-zinc-400 leading-relaxed mb-2">
+            <p className="text-pretty text-xs text-text-muted leading-relaxed mb-2">
               Enable camera permissions in your browser settings, or use the device's system camera or photo gallery.
             </p>
             <div className="flex flex-col w-full gap-2 pt-2">
@@ -307,10 +307,10 @@ export default function ScannerCamera({
         )}
 
         {state === "unavailable" && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center bg-zinc-950 z-10 max-w-sm mx-auto">
-            <VideoOff className="h-8 w-8 text-zinc-500" aria-hidden />
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center bg-background z-10 max-w-sm mx-auto">
+            <VideoOff className="h-8 w-8 text-text-muted" aria-hidden />
             <p className="text-base font-black text-white font-outfit">No Camera Available</p>
-            <p className="text-pretty text-xs text-zinc-400 leading-relaxed mb-2">
+            <p className="text-pretty text-xs text-text-muted leading-relaxed mb-2">
               We couldn't detect a live camera stream on this device. You can still scan via system camera or photos.
             </p>
             <div className="flex flex-col w-full gap-2 pt-2">

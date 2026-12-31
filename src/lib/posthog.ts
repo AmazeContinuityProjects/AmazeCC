@@ -1,6 +1,6 @@
 "use client";
 
-import posthog from "posthog-js";
+import posthog from "@/lib/posthogClient";
 import { prepareEvent, takeOpenedFrom } from "./posthogEvents";
 import { forgetPostHogIdentity, isRegistrationNumber } from "./posthogPrivacy";
 

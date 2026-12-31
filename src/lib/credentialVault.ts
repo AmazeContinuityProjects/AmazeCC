@@ -118,7 +118,14 @@ export function indexedDbKeyStore(dbName = "amazecc-vault", store = "keys", id =
   };
 }
 
-const toB64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+const toB64 = (bytes: Uint8Array) => {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+};
 const fromB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 export async function encryptJson(subtle: SubtleCrypto, key: CryptoKey, value: unknown): Promise<string> {

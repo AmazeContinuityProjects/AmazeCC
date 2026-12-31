@@ -5,13 +5,12 @@ import { useMemo } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useTheme } from "next-themes";
 import config from "../../../../config.json";
-import LibrarySearchPalette from "../palette/LibrarySearchPalette";
-import EventSearchPalette from "../palette/EventSearchPalette";
 import { useDashboardNavigator } from "../dashboard/DashboardNavigator";
 
 import type { Settings } from "@/store/settingsAtoms";
 import { getRegistryPaletteCommands } from "@/lib/navigation/registry";
-import { useShownFeatures } from "@/lib/featureSwitches";
+import { isNavEntryEnabled, normalizeCommandNavId } from "@/lib/navigation/navGating";
+import { useDesignSystemId, useFeatureDecisions } from "@/lib/designSystem/useDesignSystem";
 import {
   allGradesDataAtom,
   attendanceDataAtom,
@@ -46,7 +45,6 @@ interface AppCommandInputs {
 /** Builds search commands only while the command palette is open. */
 export function useAppCommands(input: AppCommandInputs) {
   const { enabled, handleReloadRequest, handleLogOutRequest, setModeEditorOpen, customModes } = input;
-  const shownFeatures = useShownFeatures();
   const attendanceData = useAtomValue(attendanceDataAtom);
   const attendancePercentage = useAtomValue(attendancePercentageAtom);
   const marksData = useAtomValue(marksDataAtom);
@@ -68,6 +66,8 @@ export function useAppCommands(input: AppCommandInputs) {
   const demoMode = useAtomValue(demoModeAtom);
   const unifiedIdentity = useAtomValue(unifiedIdentityAtom);
   const { theme, setTheme } = useTheme();
+  const designSystemId = useDesignSystemId();
+  const featureDecisions = useFeatureDecisions();
   const {
     setActiveTab,
     setActiveSubTab,
@@ -339,6 +339,8 @@ export function useAppCommands(input: AppCommandInputs) {
     };
 
     // Navigation/page commands generated from unified registry (src/lib/navigation/registry.tsx)
+    const navAllowed = (id: string) => isNavEntryEnabled(id, designSystemId, featureDecisions);
+    const navAllowedCommand = (cmdId: string) => navAllowed(normalizeCommandNavId(cmdId));
     result.push(
       ...getRegistryPaletteCommands({
         selectTab: setActiveTab,
@@ -352,22 +354,23 @@ export function useAppCommands(input: AppCommandInputs) {
         handleLogOutRequest,
         setIsFeedbackOpen,
         setGradesDisplayIsOpen,
-        shownFeatures,
-      } as any),
+      } as any).filter((cmd: any) => navAllowedCommand(cmd.id)),
     );
 
     // ── Tools & Modals ──
-    result.push(
-      {
+    if (navAllowed("tool-od-hours")) {
+      result.push({
         id: "tool-od-hours",
         label: "OD Hours",
         description: "View on-duty hours breakdown",
-        icon: "⏰",
+        icon: "??",
         category: "Tools",
         onSelect: () => {
           setActiveTab("od");
         },
-      },
+      });
+    }
+    result.push(
       {
         id: "tool-grades-modal",
         label: "Grades Details Modal",
@@ -387,14 +390,18 @@ export function useAppCommands(input: AppCommandInputs) {
           setActiveToolsSubTab("marks-predictor");
         },
       },
-      {
-        id: "tool-feedback-status",
-        label: "Feedback Status",
-        description: "Check course feedback submission status",
-        icon: "💬",
-        category: "Tools",
-        onSelect: () => setActiveTab("profile"),
-      },
+      ...(navAllowed("tool-feedback-status")
+        ? [
+            {
+              id: "tool-feedback-status",
+              label: "Feedback Status",
+              description: "Check course feedback submission status",
+              icon: "??",
+              category: "Tools",
+              onSelect: () => setActiveTab("profile"),
+            } as any,
+          ]
+        : []),
       {
         id: "tool-reload",
         label: "Reload Data",
@@ -450,51 +457,6 @@ export function useAppCommands(input: AppCommandInputs) {
         icon: "⚙️",
         category: "Sync",
         onSelect: () => setModeEditorOpen(true),
-      },
-      {
-        id: "tool-tasks",
-        label: "Tasks & Study Schedule",
-        description: "View and manage homework, tests & weekly study chunks",
-        icon: "✅",
-        category: "Tools",
-        onSelect: () => {
-          setActiveTab("tools");
-          setActiveToolsSubTab("tasks");
-        },
-      },
-      {
-        id: "tasks-quick-add",
-        label: "Add New Task",
-        description: "Create a new course-linked task, homework, or test",
-        icon: "➕",
-        category: "Tasks",
-        onSelect: () => {
-          setTasksQuickAddRequest({ title: "", nonce: Date.now() });
-          setActiveTab("tools");
-          setActiveToolsSubTab("tasks");
-        },
-      },
-    );
-
-    // ── Quick Search subpages ──
-    result.push(
-      {
-        id: "search-library",
-        label: "Search Library Catalog",
-        description: "Search books by title, author, or keyword",
-        icon: "📖",
-        category: "Search",
-        onSelect: () => {},
-        subpage: <LibrarySearchPalette />,
-      },
-      {
-        id: "search-events",
-        label: "Search Events",
-        description: "Search through registered & discoverable events",
-        icon: "🎪",
-        category: "Search",
-        onSelect: () => {},
-        subpage: <EventSearchPalette />,
       },
     );
 
@@ -1811,7 +1773,6 @@ export function useAppCommands(input: AppCommandInputs) {
     isLoggedIn,
     demoMode,
     setIsFeedbackOpen,
-    shownFeatures,
   ]);
 
   return cmds;

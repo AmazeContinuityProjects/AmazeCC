@@ -68,7 +68,7 @@ export default function AuthenticatedWorkspace(props: AuthenticatedWorkspaceProp
   return (
     <>
       {demoMode && (
-        <div className="top-0 left-0 w-full bg-blue-500 text-white text-center py-2 font-medium">
+        <div className="top-0 left-0 w-full bg-primary text-primary-foreground text-center py-2 text-sm font-medium">
           ℹ️ You are in Demo Mode. Data shown is for demonstration purposes only.
         </div>
       )}

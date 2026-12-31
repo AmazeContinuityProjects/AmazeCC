@@ -124,7 +124,7 @@ describe("built-in modes", () => {
   });
 
   it("resolveMode finds built-ins and customs", () => {
-    expect(resolveMode("daily")?.label).toBe("Daily Sync");
+    expect(resolveMode("daily")?.label).toBe("Attendance sync");
     expect(resolveMode("nope")).toBeUndefined();
     const custom = createCustomMode({ label: "Mine", steps: [{ op: "buses" }] });
     expect(resolveMode(custom.id, [custom])?.builtIn).toBe(false);

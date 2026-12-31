@@ -137,7 +137,7 @@ export function StopsTimeline({
             </span>
             <span className="flex flex-col items-center shrink-0 self-stretch">
               <span
-                className={`mt-1 w-2 h-2 rounded-full shrink-0 ${isFirst ? "bg-emerald-500" : "bg-zinc-300 dark:bg-zinc-700"}`}
+                className={`mt-1 w-2 h-2 rounded-full shrink-0 ${isFirst ? "bg-emerald-500" : "bg-border-muted"}`}
               />
               {!isLast && <span className="w-px flex-1 my-0.5 bg-border-muted" />}
             </span>

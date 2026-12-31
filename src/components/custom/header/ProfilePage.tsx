@@ -1,10 +1,7 @@
 "use client";
 
-import LookSwitchCard from "../shared/LookSwitchCard";
-import { clearStorageKeepingPrivateSignIn } from "@/lib/privateSignIn/preference";
 import { syncEngine } from "@/lib/sync-engine";
 import { switchApiHost, hasBackupApi, getActiveApiUrl, BACKUP_API_URL, type ApiHostChoice } from "@/lib/fetch-utils";
-import { isUniccAllowed, subscribeUniccPermission, withdrawUniccPermission } from "@/lib/uniccPermission";
 import { getMountOrder, listMounts, preferMount, resetMountOrder, setMountOrder } from "@/lib/apis/registry";
 import {
   X,
@@ -28,13 +25,51 @@ import {
   Copy,
   KeyRound,
 } from "lucide-react";
-import { useState, useEffect, useRef, useMemo, useCallback, useSyncExternalStore } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useAtomValue } from "jotai";
 import { unifiedIdentityAtom } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
 import { Button, cn } from "@amazecontinuityprojects/amazeui";
 import { useOverlayBack } from "@/lib/overlayStack";
 import { useForgetCredentialsAction } from "../app/useForgetCredentialsAction";
+import {
+  listDesignSystems,
+  listScreens,
+  listKnownFeatures,
+  resolveScreen,
+  getFeatureDef,
+  FONT_PRESETS,
+  type ScreenId,
+  type FontPresetId,
+} from "@/lib/designSystem";
+import { listShellExperiences } from "@/lib/ui-engine/core/shells";
+import { defaultUiEngineRegistry } from "@/lib/ui-engine/core/bootstrap";
+import { resolveUxPattern } from "@/lib/ui-engine/core/resolver";
+import {
+  hasDesignUxOverrides,
+  resetDesignUxOverrides,
+  setScreenDesignSystem,
+  setScreenUxOverride,
+  setScreenVariantOverride,
+  uxPatternOptionsForSlot,
+  type UxSlotKind,
+} from "@/lib/ui-engine/core/settingsHelpers";
+import {
+  useDesignSystemId,
+  useFeatureDecisions,
+  useSetDesignSystem,
+  useSetFeatureDecision,
+  useResolvedScreen,
+  useEngineConfig,
+  useSetEngineConfig,
+  useFontPreset,
+  useSetFontPreset,
+} from "@/lib/designSystem/useDesignSystem";
+import StatusPanel from "../status/StatusPanel";
+import AppLockPanel from "../security/AppLockPanel";
+import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
+import { UiEngineRegistryPanel } from "./UiEngineRegistryPanel";
+import { MixedProviderProof } from "./MixedProviderProof";
 import {
   EmptyPanel,
   GhostButton,
@@ -66,7 +101,6 @@ import {
 } from "@/lib/uiTokens";
 import { getAssetPath } from "@/lib/utils";
 import { formatSemesterName } from "@/lib/formatSemesterName";
-import { shownPins, useShownFeatures } from "@/lib/featureSwitches";
 import { getPinLabel } from "@/lib/navigation/registry";
 import { parentOf } from "@/lib/settingsNav";
 import { privacyCategories, setPrivacyMode } from "@/lib/privacyMode";
@@ -86,13 +120,24 @@ import ProfileStatusCards from "../profile/ProfileStatusCards";
 import AcknowledgementCards from "../profile/AcknowledgementCards";
 import { useIsMobile } from "../shared";
 import BottomSheet from "../shared/BottomSheet";
-import PrivateSignInOption, { usePrivateSignIn } from "../shared/PrivateSignInOption";
 import { effectiveCellDensity } from "../timetable/useTimetableViewMode";
 import SyncModeEditor, { SyncModeEditorContent } from "../shared/SyncModeEditor";
 import SyncCadenceGuide from "../shared/SyncCadenceGuide";
 import { listModes, loadCustomModes, resolveMode, type SyncMode } from "@/lib/sync-engine/sync-modes";
 import { clearApiCache } from "../exams/GenericApiView";
 import { useTheme } from "next-themes";
+import LookSwitchCard from "../shared/LookSwitchCard";
+import {
+  AppearanceSettings,
+  HomePrivacySettings,
+  SemesterSettings,
+  SyncSettings,
+  CustomSyncSettings,
+  LeaveOutSettings,
+  BottomBarSettings,
+  NotificationSettings,
+  DataSettings,
+} from "./settings/SettingsScreens";
 
 // Descriptive/meta copy sits at the caption step (14px). 12px is reserved for
 // badges, eyebrows and keyboard keys; the shared token still names 12px, so
@@ -162,7 +207,7 @@ export default function ProfilePage({
   /**
    * Where "back" goes from here.
    *
-   * Settings is a two-level tree — hub → section → drill-down — not a linear
+   * Settings is a two-level tree â€” hub â†’ section â†’ drill-down â€” not a linear
    * chain of siblings. It was built on `useSubpageStack` with every screen as
    * its own entry, and that primitive walks the array backwards, so opening
    * "Appearance & Theme" (third in the list) made back go to "VTOP Credentials",
@@ -170,8 +215,8 @@ export default function ProfilePage({
    * a back step whether or not the reader had ever visited it.
    *
    * The primitive is right for the pages that *are* linear (Grade History's
-   * overview → insights → subject), so it stays untouched and this keeps the same
-   * call shape — `go`, `back`, `reset`, `isRoot`, `canGoBack`, `screen` — over the
+   * overview â†’ insights â†’ subject), so it stays untouched and this keeps the same
+   * call shape â€” `go`, `back`, `reset`, `isRoot`, `canGoBack`, `screen` â€” over the
    * hierarchy the page actually has.
    */
   const [screen, setScreen] = useState<SettingsScreen>(initialSection ?? "hub");
@@ -193,7 +238,7 @@ export default function ProfilePage({
   );
 
   // System back (incl. Android predictive back) walks drill-down -> section ->
-  // hub, and only then falls through to Main's screen history — same order as
+  // hub, and only then falls through to Main's screen history â€” same order as
   // the in-app BackButton in PageShell.
   useOverlayBack("profile-section", !screens.isRoot, screens.back);
 
@@ -207,12 +252,23 @@ export default function ProfilePage({
   const [isEditingName, setIsEditingName] = useState<boolean>(false);
   const [tempFriendlyName, setTempFriendlyName] = useState<string>(resolvedFriendlyName || "");
   const [searchQuery, setSearchQuery] = useState("");
+  const designSystemId = useDesignSystemId();
+  const featureDecisions = useFeatureDecisions();
+  const setDesignSystemId = useSetDesignSystem();
+  const setFeatureDecisionState = useSetFeatureDecision();
+  const resolvedSettingsScreen = useResolvedScreen("settings");
+  const [featureScreenId, setFeatureScreenId] = useState<ScreenId>("settings");
+  const engineConfig = useEngineConfig();
+  const setEngineConfig = useSetEngineConfig();
+  const [designUxResetStatus, setDesignUxResetStatus] = useState<string | null>(null);
+  const fontPreset = useFontPreset();
+  const setFontPreset = useSetFontPreset();
 
   /**
    * Which API host the app is pointed at.
    *
    * Derived from storage at mount rather than assumed, so the control shows the
-   * real state after a reload — a custom URL is the strongest signal, then the
+   * real state after a reload â€” a custom URL is the strongest signal, then the
    * active key, and primary is the default. The backup option is only offered
    * when `hasBackupApi()` says it is a real, distinct mirror.
    */
@@ -234,7 +290,6 @@ export default function ProfilePage({
     }
     return "";
   });
-  const uniccAllowed = useSyncExternalStore(subscribeUniccPermission, isUniccAllowed, () => false);
   const [, setMountOrderState] = useState<string[]>(() => getMountOrder());
 
   const [profileData, setProfileData] = useState<any>(null);
@@ -287,7 +342,7 @@ export default function ProfilePage({
   const [modeEditorOpen, setModeEditorOpen] = useState(false);
   const [customSyncModes, setCustomSyncModes] = useState<SyncMode[]>(() => loadCustomModes());
 
-  // `resolvedTheme` is the theme actually rendered — `theme` is undefined until
+  // `resolvedTheme` is the theme actually rendered â€” `theme` is undefined until
   // next-themes mounts, so reading it for a summary value would flash "Light"
   // at a dark-mode user on every first paint.
   const { theme, resolvedTheme, setTheme } = useTheme();
@@ -391,7 +446,7 @@ export default function ProfilePage({
 
   const handleResetCache = () => {
     if (confirm("Are you sure you want to reset all cached data? You will need to log in again.")) {
-      clearStorageKeepingPrivateSignIn();
+      localStorage.clear();
       window.location.reload();
     }
   };
@@ -453,7 +508,7 @@ export default function ProfilePage({
 
   // Same persistence contract as `MoodleDisplay` and the Koha form above: the IDs
   // bucket plus the two dedicated keys the boot path reads. This page holds no IDs
-  // state of its own, so — like `MoodleDisplay` — it reloads after saving rather
+  // state of its own, so â€” like `MoodleDisplay` â€” it reloads after saving rather
   // than leaving the app's in-memory credentials stale.
   const saveLms = () => {
     try {
@@ -731,39 +786,31 @@ export default function ProfilePage({
   }, [profileData]);
 
   // Unified available sections
-  const availableSections = useMemo(() => {
-    return SECTIONS;
-  }, []);
+  // Sync and its modes live inside Advanced, not on the hub; search still finds them.
+  const availableSections = useMemo(() => SECTIONS.filter((s) => s.id !== "sync-modes" && s.id !== "sync-skip"), []);
+  const hubSections = useMemo(() => availableSections.filter((s) => s.id !== "sync"), [availableSections]);
 
   /** Hub headings, in the order the settings groups should read. */
   const GROUP_ORDER = ["Account", "App", "Study", "Data"] as const;
 
   const filteredSections = useMemo(() => {
-    if (!searchQuery.trim()) return availableSections;
+    if (!searchQuery.trim()) return hubSections;
     const q = searchQuery.toLowerCase().trim();
-    return availableSections.filter(
-      (s) =>
-        s.label.toLowerCase().includes(q) || s.subtitle.toLowerCase().includes(q) || s.id.toLowerCase().includes(q),
-    );
-  }, [availableSections, searchQuery]);
+    return availableSections.filter((s) => `${s.label} ${s.subtitle} ${s.words}`.toLowerCase().includes(q));
+  }, [availableSections, hubSections, searchQuery]);
 
   /**
    * The one value that summarises each section, shown on the right of its hub
-   * row — the same slot the course overview fills with a grade or a test count.
+   * row â€” the same slot the course overview fills with a grade or a test count.
    *
    * Without it a settings row is a label, a subtitle and a chevron, which says
    * nothing about what is currently set. With it you can read the term, the
    * theme, the sync cadence and the sign-in state without opening a section.
    */
-  const shownFeatures = useShownFeatures();
-  const pinnedTabs = useMemo<string[]>(
-    () => shownPins(settings?.pinnedNavTabs ?? [], shownFeatures),
-    [settings?.pinnedNavTabs, shownFeatures],
-  );
   const sectionSummary = useMemo((): Record<SectionId, { value: string; tone?: "emerald" | "amber" | "red" }> => {
     const sync = settings?.autoSyncInterval || "off";
     return {
-      profile: { value: unifiedIdentity.programme || profileData?.branch || "—" },
+      profile: { value: unifiedIdentity.programme || profileData?.branch || "â€”" },
       credentials: isLoggedIn ? { value: "Active", tone: "emerald" } : { value: "Signed out", tone: "red" },
       preferences: {
         // A pinned "System" is worth showing as such rather than as the theme
@@ -771,17 +818,27 @@ export default function ProfilePage({
         value:
           (theme ?? resolvedTheme) === "system" ? "System" : (resolvedTheme ?? theme) === "dark" ? "Dark" : "Light",
       },
+      "design-ux": {
+        value:
+          designSystemId === "classic"
+            ? "Classic"
+            : designSystemId === "minimalist"
+              ? "UniCC Minimalist"
+              : "Anas Neobrutalism",
+      },
       "home-privacy": { value: privacyCategories(settings).length ? "Private" : "Off" },
-      academic: { value: currSemesterID ? formatSemesterName(currSemesterID) : "—" },
+      academic: { value: currSemesterID ? formatSemesterName(currSemesterID) : "â€”" },
       sync: {
         value: sync === "off" ? "Manual" : sync === "15m" ? "15 min" : sync === "30m" ? "30 min" : "1 hour",
       },
       "sync-modes": {
-        value: `${resolveMode(settings?.defaultSyncMode || "quarterly", customSyncModes)?.label ?? "Quarterly Sync"}${customSyncModes.length > 0 ? ` · ${customSyncModes.length} custom` : ""}`,
+        value: `${resolveMode(settings?.defaultSyncMode || "quarterly", customSyncModes)?.label ?? "Quarterly Sync"}${customSyncModes.length > 0 ? ` Â· ${customSyncModes.length} custom` : ""}`,
       },
+      "sync-skip": { value: "Optional" },
       navigation: {
-        value: `${pinnedTabs.length} pinned`,
+        value: `${(settings?.pinnedNavTabs ?? []).length} pinned`,
       },
+      notifications: { value: "Manage" },
       advanced: {
         value: apiChoice === "backup" ? "Mirror API" : apiChoice === "custom" ? "Custom API" : "Default API",
       },
@@ -791,7 +848,7 @@ export default function ProfilePage({
     settings?.autoSyncInterval,
     settings?.defaultSyncMode,
     customSyncModes,
-    pinnedTabs,
+    settings?.pinnedNavTabs,
     isLoggedIn,
     theme,
     resolvedTheme,
@@ -799,9 +856,9 @@ export default function ProfilePage({
     profileData?.branch,
     unifiedIdentity.programme,
     apiChoice,
+    designSystemId,
   ]);
 
-  const privateSignIn = usePrivateSignIn();
   const credAccounts =
     credData?.credentials ||
     credData?.tables?.[0]?.rows?.map((r: any) => {
@@ -817,21 +874,21 @@ export default function ProfilePage({
     }) ||
     [];
 
-  /* ─────────────────────────────────────────────────────────────
+  /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
      RENDER: Category Specific Setting Blocks
-  ───────────────────────────────────────────────────────────── */
+  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
   // 1. Student Info Section
   const renderProfileContent = () => (
     <div className="space-y-6">
       {/* Identity header. This was the page-level "Top Profile Summary Header
-          Card" that sat above every settings screen — a photo, a name, a branch,
+          Card" that sat above every settings screen â€” a photo, a name, a branch,
           a residential badge, two quick actions and the search field, all of it
           repeated over Appearance, Academic, Sync, Advanced and About.
 
           It belonged here. The name is also editable here, the photo obeys the
           same `showProfilePhoto` privacy switch, and the Shortcuts / Sign Out
-          buttons it carried already exist on the settings hub — so removing it
+          buttons it carried already exist on the settings hub â€” so removing it
           lost no action, only the repetition. */}
       <div className="relative p-5 sm:p-6 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900/80">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0">
@@ -1105,11 +1162,11 @@ export default function ProfilePage({
   // 2. VTOP Credentials & Security Section
   const renderCredentialsContent = () => (
     <div className="space-y-6">
-      {/* HERO — who is signed in, and how many portals follow */}
+      {/* HERO â€” who is signed in, and how many portals follow */}
       <div className={STAT_GRID}>
         <StatTile
           label="Signed in as"
-          value={username || "—"}
+          value={username || "â€”"}
           badge="VTOP"
           tone="neutral"
           sub="active portal session"
@@ -1127,15 +1184,12 @@ export default function ProfilePage({
         />
       </div>
 
-      {/* Stored logins — editable, on this device */}
+      {/* Stored logins â€” editable, on this device */}
       <div className="space-y-3">
         <SectionHeader icon={Shield} title="Stored logins" count={3} />
         <p className="px-1 -mt-1 text-sm leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
-          {privateSignIn
-            ? "Saved encrypted on this device so you stay signed in. When you sign in or sync, your passwords are encrypted here and only VIT can open them."
-            : "Saved encrypted on this device so you stay signed in. When you sign in or sync, they are sent to VTOP through the AmazeCC server, which does not keep them."}
+          Saved on this device alone for autofill and auto-login. Nothing here ever leaves your phone.
         </p>
-        <PrivateSignInOption />
         <div className={TILE_CARD}>
           <p className="text-sm font-bold text-text-heading font-outfit tracking-tight mb-3">VTOP portal</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1268,8 +1322,7 @@ export default function ProfilePage({
       </div>
 
       <p className="px-1 -mt-3 text-sm leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
-        These are the logins VTOP itself lists for your account, with their default passwords. A copy is kept on this
-        device. If you still use a default password, change it.
+        These are the logins VTOP itself reports for your account â€” read live from your session, never stored.
       </p>
 
       {/* Linked portal accounts */}
@@ -1310,7 +1363,7 @@ export default function ProfilePage({
             {credAccounts.map((row: any, idx: number) => {
               const accountName = row.account || "Portal Account";
               const userName = row.username || "";
-              const pass = row.password || row.defaultCredentials || "";
+              const pass = row.defaultCredentials || "";
               const url = row.url || "";
 
               return (
@@ -1334,7 +1387,7 @@ export default function ProfilePage({
                   <div className="grid grid-cols-1 gap-2.5">
                     <KeyValue
                       label="Username"
-                      value={userName || "—"}
+                      value={userName || "â€”"}
                       valueClassName="font-mono text-xs truncate block"
                     />
                     {pass && (
@@ -1342,7 +1395,7 @@ export default function ProfilePage({
                         <div className="flex-1 min-w-0">
                           <KeyValue
                             label="Password"
-                            value={showPasswords[idx] ? pass : "••••••••"}
+                            value={showPasswords[idx] ? pass : "â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"}
                             valueClassName="font-mono text-xs truncate block"
                           />
                         </div>
@@ -1498,6 +1551,21 @@ export default function ProfilePage({
           />
         </div>
 
+        {/* Design system / UX variants moved to dedicated settings page */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary/60 border border-border-muted">
+          <div>
+            <p className="text-sm font-bold text-text-primary">Design & UX</p>
+            <p className={TEXT_META}>Design system and component UX variants now have a dedicated settings page.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setScreen("design-ux" as SectionId)}
+            className="inline-flex items-center gap-2 rounded-xl border border-border-muted bg-surface px-3 py-2 text-sm font-semibold text-text-primary hover:bg-surface-hover"
+          >
+            Open Design & UX
+          </button>
+        </div>
+
         {/* Timetable Pill Style */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200/60 dark:border-zinc-800">
           <div>
@@ -1508,8 +1576,8 @@ export default function ProfilePage({
             value={(settings?.timetablePillStyle as string) || "compact"}
             onChange={(val) => updateSetting("timetablePillStyle", val)}
             options={[
-              { value: "compact", label: "📋 Compact (2-Line Info + Percentage on Right)" },
-              { value: "detailed", label: "🃏 Detailed (Spacious Multi-line Card)" },
+              { value: "compact", label: "ðŸ“‹ Compact (2-Line Info + Percentage on Right)" },
+              { value: "detailed", label: "ðŸƒ Detailed (Spacious Multi-line Card)" },
             ]}
             className="shrink-0"
           />
@@ -1527,9 +1595,9 @@ export default function ProfilePage({
             value={(settings?.timetableViewMode as string) || "auto"}
             onChange={(val) => updateSetting("timetableViewMode", val)}
             options={[
-              { value: "auto", label: "✨ Auto (Recommended)" },
-              { value: "vertical", label: "📱 Vertical Heatmap (Days × Times)" },
-              { value: "horizontal", label: "📊 Full Grid (Days × Periods)" },
+              { value: "auto", label: "âœ¨ Auto (Recommended)" },
+              { value: "vertical", label: "ðŸ“± Vertical Heatmap (Days Ã— Times)" },
+              { value: "horizontal", label: "ðŸ“Š Full Grid (Days Ã— Periods)" },
             ]}
             className="shrink-0"
           />
@@ -1540,16 +1608,16 @@ export default function ProfilePage({
           <div>
             <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Vertical Grid Cell Density</p>
             <p className={TEXT_META}>
-              Compact shows the slot only and fits the whole week on screen without swiping — phones default to it until
-              you pick
+              Compact shows the slot only and fits the whole week on screen without swiping â€” phones default to it
+              until you pick
             </p>
           </div>
           <SelectField
             value={effectiveCellDensity(settings?.timetableCellDensity, settings?.timetableDensityTouched, isMobile)}
             onChange={(val) => setTimetableDensity(val as "full" | "compact")}
             options={[
-              { value: "full", label: "📋 Full (Slot + Course Code)" },
-              { value: "compact", label: "🔹 Compact (Slot Only, Fits Screen)" },
+              { value: "full", label: "ðŸ“‹ Full (Slot + Course Code)" },
+              { value: "compact", label: "ðŸ”¹ Compact (Slot Only, Fits Screen)" },
             ]}
             className="shrink-0"
           />
@@ -1567,8 +1635,8 @@ export default function ProfilePage({
             value={settings?.tasksInlineOnHome !== false ? "inline" : "separate"}
             onChange={(val) => updateSetting("tasksInlineOnHome", val === "inline")}
             options={[
-              { value: "inline", label: "✨ Unified (Inline 3rd line on classes)" },
-              { value: "separate", label: "📑 Clean classes (Section below timetable)" },
+              { value: "inline", label: "âœ¨ Unified (Inline 3rd line on classes)" },
+              { value: "separate", label: "ðŸ“‘ Clean classes (Section below timetable)" },
             ]}
             className="shrink-0"
           />
@@ -1654,7 +1722,7 @@ export default function ProfilePage({
           <div>
             <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Classic Zinc Glass Cards</p>
             <p className={TEXT_META}>
-              Off — the solid gray card interior the grade insights card uses. On — the older translucent zinc cards
+              Off â€” the solid gray card interior the grade insights card uses. On â€” the older translucent zinc cards
               with a backdrop blur.
             </p>
           </div>
@@ -1870,6 +1938,20 @@ export default function ProfilePage({
           </div>
           <Switch checked={decimalValues} onCheckedChange={setDecimalValues} />
         </div>
+
+        {/* Calm Colors & Simplified Icons (Classic mode) */}
+        <div className="flex items-center justify-between py-1">
+          <div>
+            <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Calm Colors &amp; Icons (Classic)</p>
+            <p className={TEXT_META}>
+              Reduce Classic mode colors, gradients, and icons to a quiet UniCC-style slate + blue palette
+            </p>
+          </div>
+          <Switch
+            checked={Boolean(settings?.calmPalette)}
+            onCheckedChange={(val) => updateSetting("calmPalette", val)}
+          />
+        </div>
       </div>
 
       {/* Pomodoro Focus & Study Defaults */}
@@ -2005,7 +2087,7 @@ export default function ProfilePage({
           <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">Default Sync Mode</h3>
           <p className={`${TEXT_META} mt-0.5`}>
             Used by the reload button, the sync sheet and the command palette. The starred mode below is the current
-            default — picking here, starring a row, or tapping a mode in the sync sheet all change it.
+            default â€” picking here, starring a row, or tapping a mode in the sync sheet all change it.
           </p>
         </div>
         <SelectField
@@ -2062,7 +2144,7 @@ export default function ProfilePage({
           <div>
             <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Background Auto-Refresh</p>
             <p className={TEXT_META}>
-              When off, syncing only happens when you tap Sync — nothing hits the server otherwise. When a cadence is
+              When off, syncing only happens when you tap Sync â€” nothing hits the server otherwise. When a cadence is
               set, the sweep runs on that timer and pulls only what has come due (attendance at most once a day).
             </p>
           </div>
@@ -2223,22 +2305,8 @@ export default function ProfilePage({
         </p>
 
         <div className="flex flex-wrap gap-2 pt-1">
-          {shownPins(
-            [
-              "attendance",
-              "academics",
-              "tools",
-              "payments",
-              "libraries",
-              "cabshare",
-              "transport",
-              "more",
-              "profile",
-              "credentials",
-            ],
-            shownFeatures,
-          ).map((tabId) => {
-            const pinned = pinnedTabs;
+          {["attendance", "academics", "tools", "transport", "profile", "credentials"].map((tabId) => {
+            const pinned = settings?.pinnedNavTabs ?? [];
             const isPinned = pinned.includes(tabId);
             const atLimit = !isPinned && pinned.length >= 4;
             const label = getPinLabel(tabId);
@@ -2248,10 +2316,11 @@ export default function ProfilePage({
                 key={tabId}
                 onClick={() => {
                   if (atLimit) {
-                    setPinNotice("4 of 4 pins used — unpin one first");
+                    setPinNotice("4 of 4 pins used â€” unpin one first");
                     return;
                   }
-                  const next = isPinned ? pinned.filter((id) => id !== tabId) : [...pinned, tabId];
+                  const current = settings?.pinnedNavTabs ?? [];
+                  const next = isPinned ? current.filter((id: string) => id !== tabId) : [...current, tabId];
                   setPinNotice(null);
                   updateSetting("pinnedNavTabs", next);
                 }}
@@ -2262,7 +2331,7 @@ export default function ProfilePage({
                       ? "bg-zinc-100 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-400 dark:text-zinc-600"
                       : "bg-zinc-50 dark:bg-zinc-950 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:border-info"
                 }`}
-                title={atLimit ? "4 of 4 pins used — unpin one first" : undefined}
+                title={atLimit ? "4 of 4 pins used â€” unpin one first" : undefined}
               >
                 {isPinned && <Check className="w-3.5 h-3.5" />}
                 <span>{label}</span>
@@ -2286,7 +2355,7 @@ export default function ProfilePage({
         </div>
       </div>
 
-      {/* Install — only rendered when the browser offers the prompt. */}
+      {/* Install â€” only rendered when the browser offers the prompt. */}
       <PwaInstallCard />
     </div>
   );
@@ -2339,7 +2408,7 @@ export default function ProfilePage({
         </div>
       </div>
       <div className="bg-white dark:bg-zinc-900/80 rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 divide-y divide-zinc-100 dark:divide-zinc-800/60 overflow-hidden">
-        {/* Local Storage — a drill-down, so it pushes a screen on the settings
+        {/* Local Storage â€” a drill-down, so it pushes a screen on the settings
             stack and inherits this page's header and back button, rather than
             opening an overlay with a second copy of both. */}
         <button
@@ -2446,15 +2515,6 @@ export default function ProfilePage({
             >
               Reset order
             </button>
-            {uniccAllowed && (
-              <button
-                type="button"
-                className="px-3 py-2 text-xs font-bold rounded-xl border border-zinc-200 dark:border-zinc-700"
-                onClick={withdrawUniccPermission}
-              >
-                Stop allowing UniCC
-              </button>
-            )}
           </div>
 
           <details className="text-sm">
@@ -2649,9 +2709,473 @@ export default function ProfilePage({
   // Was a hand-copy of the About tab: the same wordmark block, the same
   // quickLinks, the same changelog / hall-of-fame / GitHub / privacy / terms
   // rows, with its own version numbers that had already drifted out of date
-  // (v3.2.0 / 2026.0816). It now renders `AboutBody` — the same body the About
-  // tab shows — so the two cannot disagree, and the version comes from
+  // (v3.2.0 / 2026.0816). It now renders `AboutBody` â€” the same body the About
+  // tab shows â€” so the two cannot disagree, and the version comes from
   // `package.json` and the generated `buildInfo.json` once, in one place.
+  // 2b. Design & UX Section (separate page for DS + component UX variants)
+  const renderDesignUxContent = () => {
+    const resolved = resolvedSettingsScreen;
+    const enabled = resolved?.enabledFeatures.includes("design-system") ?? true;
+    const screenUxOptions = (slot: UxSlotKind) => [
+      { value: "__global__", label: "Use global" },
+      ...uxPatternOptionsForSlot(defaultUiEngineRegistry, slot),
+    ];
+    const resolvedSidebarUx = resolveUxPattern(engineConfig, "sidebar", {
+      screenId: featureScreenId,
+      fallback: "sidebar.rounded",
+      registry: defaultUiEngineRegistry,
+    });
+    const resolvedMobileNavUx = resolveUxPattern(engineConfig, "mobile-nav", {
+      screenId: featureScreenId,
+      fallback: "mobile-nav.rounded",
+      registry: defaultUiEngineRegistry,
+    });
+    const resolvedDialogUx = resolveUxPattern(engineConfig, "dialog", {
+      screenId: featureScreenId,
+      fallback: "dialog.default",
+      registry: defaultUiEngineRegistry,
+    });
+    const resolvedFeedbackUx = resolveUxPattern(engineConfig, "feedback", {
+      screenId: featureScreenId,
+      fallback: "feedback.default",
+      registry: defaultUiEngineRegistry,
+    });
+    return (
+      <div className="space-y-6">
+        <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-5">
+          <div>
+            <h3 className="text-sm font-extrabold text-text-heading font-outfit">App experience</h3>
+            <p className={TEXT_META}>
+              Choose a complete shell and visual language. Your data and feature screens stay shared.
+            </p>
+          </div>
+          {enabled ? (
+            <fieldset aria-describedby="design-system-choice-help" className="min-w-0 space-y-3">
+              <legend className="sr-only">Choose the app experience</legend>
+              <div>
+                <p className="text-sm font-bold text-text-primary">Choose your app experience</p>
+                <p id="design-system-choice-help" className={TEXT_META}>
+                  The selected shell and visual language change together, while your app features remain available.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {listShellExperiences().map((experience) => {
+                  const selected = experience.designSystemId === designSystemId;
+                  return (
+                    <label
+                      key={experience.shellId}
+                      className={`flex min-w-0 items-start gap-3 rounded-xl border p-4 transition-colors cursor-pointer ${
+                        selected
+                          ? "border-primary bg-primary/5 shadow-sm"
+                          : "border-border-muted bg-surface hover:bg-surface-secondary"
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="app-design-system"
+                        value={experience.designSystemId}
+                        checked={selected}
+                        onChange={() => setDesignSystemId(experience.designSystemId)}
+                        className={`mt-1 h-4 w-4 shrink-0 accent-primary ${FOCUS_RING}`}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-sm font-bold text-text-primary">{experience.label}</span>
+                          {selected ? (
+                            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                              <Check size={13} aria-hidden="true" />
+                              Selected
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className={`mt-1 block text-sm leading-relaxed ${TEXT_META}`}>
+                          {experience.description}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
+          ) : null}
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-surface-secondary/60 border border-border-muted">
+            <div>
+              <p className="text-sm font-bold text-text-primary">Font preset</p>
+              <p className={TEXT_META}>Switch the app font style (applies globally).</p>
+            </div>
+            <SelectField
+              value={fontPreset}
+              onChange={(val) => setFontPreset(val as FontPresetId)}
+              options={FONT_PRESETS.map((f) => ({ value: f.id, label: f.label }))}
+              className="shrink-0"
+            />
+          </div>
+          <div className="p-3.5 rounded-xl bg-surface-secondary/60 border border-border-muted space-y-3">
+            <div>
+              <p className="text-sm font-bold text-text-primary">Component UX variants</p>
+              <p className={TEXT_META}>
+                Per-design component choices (active: <span className="font-semibold">{designSystemId}</span>).
+              </p>
+            </div>
+            {listKnownFeatures()
+              .filter((f) => f.variants && f.variants.length > 0)
+              .map((f) => {
+                const current = (featureDecisions[f.id]?.variant ??
+                  f.defaultVariant ??
+                  f.variants?.[0]?.value ??
+                  "") as string;
+                const enabledFeature = (featureDecisions[f.id]?.enabled ?? f.defaultEnabled) as boolean;
+                return (
+                  <div key={f.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold text-text-primary">{f.label}</p>
+                      <p className="text-[11px] text-text-muted">{f.description}</p>
+                    </div>
+                    <SelectField
+                      value={current}
+                      onChange={(val) => {
+                        setFeatureDecisionState(f.id, { enabled: enabledFeature, variant: val }, designSystemId);
+                      }}
+                      options={(f.variants ?? []).map((v) => ({ value: v.value, label: v.label }))}
+                      className="shrink-0"
+                    />
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+
+        <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-extrabold text-text-heading font-outfit">Design &amp; UX overrides</h3>
+              <p className={TEXT_META}>
+                Reset provider, component, variant, UX, design-system, screen, and component-slot overrides to the
+                active design system defaults. Your design system, theme, and font preset stay as they are.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setEngineConfig((prev) => resetDesignUxOverrides(prev));
+                setDesignUxResetStatus("Overrides reset to design-system defaults.");
+              }}
+              disabled={!hasDesignUxOverrides(engineConfig)}
+              className="shrink-0 rounded-xl border border-border-muted bg-surface px-3 py-2 text-xs font-bold text-text-primary disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+              Reset Design &amp; UX overrides
+            </button>
+          </div>
+          {designUxResetStatus ? (
+            <p role="status" className="text-[11px] text-text-muted">
+              {designUxResetStatus}
+            </p>
+          ) : null}
+        </div>
+
+        {resolved?.enabledFeatures.includes("status-page") ? <StatusPanel /> : null}
+        {resolved?.enabledFeatures.includes("app-lock") ? <AppLockPanel /> : null}
+
+        <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-extrabold text-text-heading font-outfit">
+                Screen design system override (engine)
+              </h3>
+              <p className={TEXT_META}>
+                Optional per-screen DS override (engine config). Leave as ?Use global? for normal behavior.
+              </p>
+            </div>
+            <SelectField
+              value={engineConfig.screens?.[featureScreenId]?.designSystem || "__global__"}
+              onChange={(val) =>
+                setEngineConfig((prev) =>
+                  setScreenDesignSystem(prev, featureScreenId, val === "__global__" ? undefined : val),
+                )
+              }
+              options={[
+                { value: "__global__", label: "Use global" },
+                ...listDesignSystems().map((s) => ({ value: s.id, label: s.label })),
+              ]}
+              className="shrink-0 min-w-[220px]"
+            />
+          </div>
+          <p className="text-[11px] text-text-muted">
+            Applies to selected screen: <span className="font-semibold">{featureScreenId}</span>. Global DS and other
+            overrides remain intact.
+          </p>
+        </div>
+
+        <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-extrabold text-text-heading font-outfit">
+                Screen UX pattern override (engine)
+              </h3>
+              <p className={TEXT_META}>
+                Optional per-screen sidebar UX pattern override (engine config). Leave as “Use global” for normal
+                behavior.
+              </p>
+            </div>
+            <SelectField
+              value={engineConfig.screens?.[featureScreenId]?.ux?.sidebar || "__global__"}
+              onChange={(val) =>
+                setEngineConfig((prev) =>
+                  setScreenUxOverride(prev, featureScreenId, "sidebar", val === "__global__" ? undefined : val),
+                )
+              }
+              options={screenUxOptions("sidebar")}
+              className="shrink-0 min-w-[220px]"
+            />
+          </div>
+          <p className="text-[11px] text-text-muted">
+            Applies to selected screen: <span className="font-semibold">{featureScreenId}</span>.
+          </p>
+          <p
+            className="text-[11px] text-text-muted"
+            data-ux-slot="sidebar"
+            data-ux-source={resolvedSidebarUx.source}
+          >{`Effective: ${resolvedSidebarUx.value} (source: ${resolvedSidebarUx.source})`}</p>
+        </div>
+
+        <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-extrabold text-text-heading font-outfit">
+                Screen mobile-nav UX pattern override (engine)
+              </h3>
+              <p className={TEXT_META}>
+                Optional per-screen mobile-nav UX pattern override (engine config). Leave as “Use global” for normal
+                behavior.
+              </p>
+            </div>
+            <SelectField
+              value={engineConfig.screens?.[featureScreenId]?.ux?.["mobile-nav"] || "__global__"}
+              onChange={(val) =>
+                setEngineConfig((prev) =>
+                  setScreenUxOverride(prev, featureScreenId, "mobile-nav", val === "__global__" ? undefined : val),
+                )
+              }
+              options={screenUxOptions("mobile-nav")}
+              className="shrink-0 min-w-[220px]"
+            />
+          </div>
+          <p className="text-[11px] text-text-muted">
+            Applies to selected screen: <span className="font-semibold">{featureScreenId}</span>.
+          </p>
+          <p
+            className="text-[11px] text-text-muted"
+            data-ux-slot="mobile-nav"
+            data-ux-source={resolvedMobileNavUx.source}
+          >{`Effective: ${resolvedMobileNavUx.value} (source: ${resolvedMobileNavUx.source})`}</p>
+        </div>
+
+        <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-extrabold text-text-heading font-outfit">
+                Screen dialog UX pattern override (engine)
+              </h3>
+              <p className={TEXT_META}>
+                Optional per-screen engine UX pattern override. Leave as “Use global” for normal behavior.
+              </p>
+            </div>
+            <SelectField
+              value={engineConfig.screens?.[featureScreenId]?.ux?.["dialog"] || "__global__"}
+              onChange={(val) =>
+                setEngineConfig((prev) =>
+                  setScreenUxOverride(prev, featureScreenId, "dialog", val === "__global__" ? undefined : val),
+                )
+              }
+              options={screenUxOptions("dialog")}
+              className="shrink-0 min-w-[220px]"
+            />
+          </div>
+          <p className="text-[11px] text-text-muted">
+            Applies to selected screen: <span className="font-semibold">{featureScreenId}</span>.
+          </p>
+          <p
+            className="text-[11px] text-text-muted"
+            data-ux-slot="dialog"
+            data-ux-source={resolvedDialogUx.source}
+          >{`Effective: ${resolvedDialogUx.value} (source: ${resolvedDialogUx.source})`}</p>
+        </div>
+
+        <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-extrabold text-text-heading font-outfit">
+                Screen feedback UX pattern override (engine)
+              </h3>
+              <p className={TEXT_META}>
+                Optional per-screen engine UX pattern override. Leave as “Use global” for normal behavior.
+              </p>
+            </div>
+            <SelectField
+              value={engineConfig.screens?.[featureScreenId]?.ux?.["feedback"] || "__global__"}
+              onChange={(val) =>
+                setEngineConfig((prev) =>
+                  setScreenUxOverride(prev, featureScreenId, "feedback", val === "__global__" ? undefined : val),
+                )
+              }
+              options={screenUxOptions("feedback")}
+              className="shrink-0 min-w-[220px]"
+            />
+          </div>
+          <p className="text-[11px] text-text-muted">
+            Applies to selected screen: <span className="font-semibold">{featureScreenId}</span>.
+          </p>
+          <p
+            className="text-[11px] text-text-muted"
+            data-ux-slot="feedback"
+            data-ux-source={resolvedFeedbackUx.source}
+          >{`Effective: ${resolvedFeedbackUx.value} (source: ${resolvedFeedbackUx.source})`}</p>
+        </div>
+
+        <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
+          <div>
+            <h3 className="text-sm font-extrabold text-text-heading font-outfit">
+              Component variant override (engine)
+            </h3>
+            <p className={TEXT_META}>
+              Override button/badge variant for selected screen (engine config). Precedence: component slot &gt; screen
+              &gt; DS/global.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {(["button", "badge"] as const).map((contract) => {
+              const val = engineConfig.screens?.[featureScreenId]?.variants?.[contract] || "__default__";
+              const opts =
+                contract === "button"
+                  ? ["__default__", "default", "secondary", "outline", "ghost", "destructive", "link"]
+                  : ["__default__", "default", "secondary", "outline", "destructive"];
+              return (
+                <div key={contract} className="space-y-1">
+                  <p className="text-xs font-semibold text-text-primary capitalize">
+                    {contract} variant ({featureScreenId})
+                  </p>
+                  <SelectField
+                    value={val}
+                    onChange={(next) =>
+                      setEngineConfig((prev) =>
+                        setScreenVariantOverride(
+                          prev,
+                          featureScreenId,
+                          contract,
+                          next === "__default__" ? undefined : next,
+                        ),
+                      )
+                    }
+                    options={opts.map((o) => ({ value: o, label: o === "__default__" ? "Use default" : o }))}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <UiEngineRegistryPanel />
+        <MixedProviderProof />
+
+        <div className="bg-surface rounded-2xl border border-border-muted p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-extrabold text-text-heading font-outfit">Per-screen feature decisions</h3>
+              <p className={TEXT_META}>
+                Enable/disable features for active design system (
+                <span className="font-semibold">{designSystemId}</span>).
+              </p>
+            </div>
+            <SelectField
+              value={featureScreenId}
+              onChange={(val) => setFeatureScreenId(val as ScreenId)}
+              options={listScreens().map((s) => ({ value: s.id, label: s.label }))}
+              className="shrink-0"
+            />
+          </div>
+          <div className="space-y-2">
+            {(resolveScreen(featureScreenId, designSystemId, featureDecisions)?.features ?? []).map((featureId) => {
+              const def = getFeatureDef(featureId);
+              const enabled = (featureDecisions[featureId]?.enabled ?? def?.defaultEnabled ?? true) as boolean;
+              const variant = featureDecisions[featureId]?.variant ?? def?.defaultVariant;
+              return (
+                <div
+                  key={featureId}
+                  className="flex items-center justify-between gap-3 p-2 rounded-lg hover:bg-surface-hover/60"
+                >
+                  <div>
+                    <p className="text-xs font-semibold text-text-primary">{def?.label ?? featureId}</p>
+                    {def?.description ? <p className="text-[11px] text-text-muted">{def.description}</p> : null}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {def?.variants?.length ? (
+                      <SelectField
+                        value={(variant as string) || def.defaultVariant || def.variants[0].value}
+                        onChange={(val) =>
+                          setFeatureDecisionState(featureId, { enabled, variant: val }, designSystemId)
+                        }
+                        options={def.variants.map((v) => ({ value: v.value, label: v.label }))}
+                        className="shrink-0 min-w-[140px]"
+                      />
+                    ) : null}
+                    <Switch
+                      checked={enabled}
+                      onCheckedChange={(checked) => {
+                        setFeatureDecisionState(
+                          featureId,
+                          { enabled: checked, ...(variant ? { variant } : {}) },
+                          designSystemId,
+                        );
+                      }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="pt-2 border-t border-border-muted space-y-2">
+            <p className="text-xs font-bold text-text-primary">Extra features (per design system)</p>
+            {listKnownFeatures()
+              .filter((f) => f.extra)
+              .map((f) => {
+                const enabled = (featureDecisions[f.id]?.enabled ?? f.defaultEnabled) as boolean;
+                const variant = featureDecisions[f.id]?.variant ?? f.defaultVariant;
+                return (
+                  <div key={f.id} className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold text-text-primary">{f.label}</p>
+                      <p className="text-[11px] text-text-muted">{f.description}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {f.variants?.length ? (
+                        <SelectField
+                          value={(variant as string) || f.defaultVariant || f.variants[0].value}
+                          onChange={(val) => setFeatureDecisionState(f.id, { enabled, variant: val }, designSystemId)}
+                          options={f.variants.map((v) => ({ value: v.value, label: v.label }))}
+                          className="shrink-0 min-w-[140px]"
+                        />
+                      ) : null}
+                      <Switch
+                        checked={enabled}
+                        onCheckedChange={(checked) => {
+                          setFeatureDecisionState(
+                            f.id,
+                            { enabled: checked, ...(variant ? { variant } : {}) },
+                            designSystemId,
+                          );
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   const renderAboutContent = () => (
     <AboutBody
       setActiveSubpage={(page) => {
@@ -2662,6 +3186,14 @@ export default function ProfilePage({
     />
   );
 
+  void renderPreferencesContent;
+  void renderHomePrivacyContent;
+  void renderAcademicContent;
+  void renderSyncModesPage;
+  void renderSyncContent;
+  void renderNavigationContent;
+  void renderAdvancedContent;
+  const base = { settings, update: updateSetting };
   const getSectionContent = (id: SectionId) => {
     switch (id) {
       case "profile":
@@ -2669,19 +3201,38 @@ export default function ProfilePage({
       case "credentials":
         return renderCredentialsContent();
       case "preferences":
-        return renderPreferencesContent();
+        return (
+          <div className="space-y-6">
+            <AppearanceSettings {...base} theme={theme === "light" ? "light" : "dark"} onTheme={handleThemeChange} />
+          </div>
+        );
+      case "design-ux":
+        return renderDesignUxContent();
       case "home-privacy":
-        return renderHomePrivacyContent();
+        return <HomePrivacySettings {...base} setSettings={setSettings} />;
       case "academic":
-        return renderAcademicContent();
+        return (
+          <SemesterSettings
+            {...base}
+            semester={currSemesterID}
+            selectedSemester={selectedSemester}
+            onSelectSemester={setSelectedSemester}
+            onSwitchSemester={handleSaveSemester}
+            residentialStatus={residentialStatus}
+          />
+        );
       case "sync":
-        return renderSyncContent();
+        return <SyncSettings {...base} customModes={customSyncModes} onOpen={setScreen} />;
       case "sync-modes":
-        return renderSyncModesPage();
+        return <CustomSyncSettings {...base} onChanged={setCustomSyncModes} onRun={onRunSyncMode} />;
+      case "sync-skip":
+        return <LeaveOutSettings />;
+      case "notifications":
+        return <NotificationSettings />;
       case "navigation":
-        return renderNavigationContent();
+        return <BottomBarSettings {...base} />;
       case "advanced":
-        return renderAdvancedContent();
+        return <DataSettings syncValue={sectionSummary.sync.value} onOpen={setScreen} />;
       case "about":
         return renderAboutContent();
       default:
@@ -2689,9 +3240,9 @@ export default function ProfilePage({
     }
   };
 
-  /* ─────────────────────────────────────────────────────────────
+  /* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
      MAIN RENDER
-  ───────────────────────────────────────────────────────────── */
+  â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
   return (
     /*
@@ -2700,7 +3251,7 @@ export default function ProfilePage({
      * no max-width.
      *
      * It used to be `px-3 sm:px-6 md:px-8 max-w-6xl mx-auto`, wrapped around a
-     * `PageShell` that is *already* `max-w-4xl mx-auto` — so the settings
+     * `PageShell` that is *already* `max-w-4xl mx-auto` â€” so the settings
      * content was inset twice: once by the wrapper's own padding, and again by
      * centring a narrower column inside a wider capped one. Every other page
      * in the app (Event Hub, Club Hub, Free Classrooms) is mounted with no
@@ -2709,7 +3260,7 @@ export default function ProfilePage({
      *
      * `pb-16 md:pb-0` is the same single-source idea vertically: `PageShell`
      * already supplies `md:pb-8`, so the wrapper only adds clearance where
-     * `PageShell` has none — on a phone, where the bottom nav would otherwise
+     * `PageShell` has none â€” on a phone, where the bottom nav would otherwise
      * sit over the last row.
      */
     <div className="w-full pb-16 md:pb-0">
@@ -2718,7 +3269,7 @@ export default function ProfilePage({
       {showHallOfFame && <HallOfFameModal handleClose={() => setShowHallOfFame(false)} />}
       {showTeam && <TeamModal handleClose={() => setShowTeam(false)} />}
 
-      {/* Detail sheets — bottom sheets instead of the desktop Modal so the
+      {/* Detail sheets â€” bottom sheets instead of the desktop Modal so the
           full list works the same on a phone (swipe-down, system back, no
           centered dialog). */}
       {activeModal === "ept" && creds && (
@@ -2891,9 +3442,9 @@ export default function ProfilePage({
         </BottomSheet>
       )}
 
-      {/* ── Settings: one hub → section flow for every breakpoint ──────────
-          One `PageShell` for the whole flow, so the header — eyebrow, title,
-          subtitle, back button — is described in one place and a section is
+      {/* â”€â”€ Settings: one hub â†’ section flow for every breakpoint â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+          One `PageShell` for the whole flow, so the header â€” eyebrow, title,
+          subtitle, back button â€” is described in one place and a section is
           genuinely a subpage of this page rather than a sibling screen with a
           second copy of the same chrome. `onBack` is only passed off the hub,
           which is what makes the back button appear at all. System back walks
@@ -2907,157 +3458,159 @@ export default function ProfilePage({
         const sec = activeSection ? SECTIONS.find((s) => s.id === activeSection) : null;
         const drill = activeSection && !sec ? DRILLDOWNS[activeSection] : undefined;
         return (
-          <PageShell
-            eyebrow="Settings"
-            title={sec?.label ?? drill?.label ?? "Settings"}
-            subtitle={sec ? sec.subtitle : drill ? drill.subtitle : "Categories, appearance, sync and account"}
-            onBack={screens.canGoBack ? screens.back : undefined}
-          >
-            <SubpageScreen id={screens.screen}>
-              {activeSection === null ? (
-                /* `space-y-6` is load-bearing here, not decoration.
-                 *
-                 * `PageShell`'s own `space-y-6` only separates the header from
-                 * the screen body — `SubpageScreen` itself is a bare animated
-                 * wrapper with no spacing utility, so its children default to
-                 * zero gap. That left the search field flush against the first
-                 * section row and the shortcuts button flush against the last
-                 * one, and because `LIST_SHELL` draws dividers between its rows
-                 * it read as those controls being *part* of the list rather than
-                 * beside it. Same rhythm as the rest of the page. */
-                <div className="space-y-6">
-                  {/* Search lives here, on the hub, and only here. It drives
+          <ScreenFrame screenId="settings">
+            <PageShell
+              eyebrow={sec || drill ? "Settings" : undefined}
+              title={sec?.label ?? drill?.label ?? "Settings"}
+              subtitle={sec ? sec.subtitle : drill ? drill.subtitle : "Categories, appearance, sync and account"}
+              onBack={screens.canGoBack ? screens.back : undefined}
+            >
+              <SubpageScreen id={screens.screen}>
+                {activeSection === null ? (
+                  /* `space-y-6` is load-bearing here, not decoration.
+                   *
+                   * `PageShell`'s own `space-y-6` only separates the header from
+                   * the screen body â€” `SubpageScreen` itself is a bare animated
+                   * wrapper with no spacing utility, so its children default to
+                   * zero gap. That left the search field flush against the first
+                   * section row and the shortcuts button flush against the last
+                   * one, and because `LIST_SHELL` draws dividers between its rows
+                   * it read as those controls being *part* of the list rather than
+                   * beside it. Same rhythm as the rest of the page. */
+                  <div className="space-y-6">
+                    {/* Search lives here, on the hub, and only here. It drives
                       `filteredSections`, which is read exclusively by the hub
-                      branch — a section renders `getSectionContent` and never
+                      branch â€” a section renders `getSectionContent` and never
                       consults it. While this field sat in the page-level header
                       it appeared over every section too, where typing into it
                       appeared to do nothing. */}
-                  <div className="relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 dark:text-zinc-500" />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="Search all settings, credentials, profile, themes, semesters..."
-                      className="w-full pl-9 pr-4 py-2 text-xs font-medium border border-zinc-200 dark:border-zinc-800 bg-white/60 dark:bg-zinc-900/60 rounded-xl text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
-                    />
-                    {searchQuery && (
-                      <button
-                        onClick={() => setSearchQuery("")}
-                        aria-label="Clear search"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 hit-expand p-1 text-zinc-400 hover:text-zinc-600 text-xs"
-                      >
-                        <X size={14} />
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Cross-section search results, as the desktop rail used to do */}
-                  {searchQuery.trim() ? (
-                    <div className="space-y-8">
-                      {filteredSections.map((sec) => (
-                        <div key={sec.id} className="space-y-4">
-                          <SectionHeader icon={sec.icon} title={sec.label} />
-                          {getSectionContent(sec.id)}
-                        </div>
-                      ))}
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 dark:text-zinc-500" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Search all settings, credentials, profile, themes, semesters..."
+                        className="w-full pl-9 pr-4 py-2 text-xs font-medium border border-zinc-200 dark:border-zinc-800 bg-white/60 dark:bg-zinc-900/60 rounded-xl text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                      />
+                      {searchQuery && (
+                        <button
+                          onClick={() => setSearchQuery("")}
+                          aria-label="Clear search"
+                          className="absolute right-3 top-1/2 -translate-y-1/2 hit-expand p-1 text-zinc-400 hover:text-zinc-600 text-xs"
+                        >
+                          <X size={14} />
+                        </button>
+                      )}
                     </div>
-                  ) : (
-                    <>
-                      {/* Rows, not tiles — the same `ListShell` / row / `ListRowText` /
+
+                    {/* Cross-section search results, as the desktop rail used to do */}
+                    {searchQuery.trim() ? (
+                      <div className="space-y-8">
+                        {filteredSections.map((sec) => (
+                          <div key={sec.id} className="space-y-4">
+                            <SectionHeader icon={sec.icon} title={sec.label} />
+                            {getSectionContent(sec.id)}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <>
+                        {/* Rows, not tiles â€” the same `ListShell` / row / `ListRowText` /
                   value + chevron shape the course sub-page's overview uses
                   (`CourseDetailSubpage.tsx`). The 2-up tile grid this replaced
                   forced a line-clamped subtitle per card, truncated every
                   category name to three words on a phone, and had nowhere to put
                   the current value. */}
-                      {/* The empty `ListShell` is only rendered when there is something
-                  to put in it — otherwise a search with no hits drew a bare
+                        {/* The empty `ListShell` is only rendered when there is something
+                  to put in it â€” otherwise a search with no hits drew a bare
                   2px-bordered box above the "no match" panel. */}
-                      {filteredSections.filter((sec) => sec.group).length > 0 ? (
-                        GROUP_ORDER.map((group) => {
-                          const rows = filteredSections.filter((sec) => sec.group === group);
-                          if (rows.length === 0) return null;
-                          return (
-                            <div key={group} className="space-y-2">
-                              <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 px-1">
-                                {group}
-                              </h3>
-                              <ListShell>
-                                {rows.map((sec) => {
-                                  const Icon = sec.icon;
-                                  const summary = sectionSummary[sec.id];
-                                  return (
-                                    <button
-                                      key={sec.id}
-                                      type="button"
-                                      onClick={() => screens.go(sec.id)}
-                                      className={`${LIST_ROW} cursor-pointer active:bg-zinc-100/70 dark:active:bg-zinc-800/60`}
-                                    >
-                                      <div className={`${ICON_WELL} ${sec.iconBg} ${sec.iconColor}`}>
-                                        <Icon className="w-5 h-5" />
-                                      </div>
-                                      <ListRowText
-                                        title={sec.label}
-                                        subtitle={sec.subtitle}
-                                        titleTag="h3"
-                                        titleTooltip={sec.label}
-                                      />
-                                      <div className="flex items-center gap-2 shrink-0">
-                                        <span
-                                          className={cn(
-                                            "text-sm font-black font-outfit tracking-tight leading-none truncate max-w-24 sm:max-w-32",
-                                            summary.tone === "emerald"
-                                              ? "text-emerald-600 dark:text-emerald-400"
-                                              : summary.tone === "red"
-                                                ? "text-red-600 dark:text-red-400"
-                                                : summary.tone === "amber"
-                                                  ? "text-amber-600 dark:text-amber-400"
-                                                  : "text-zinc-700 dark:text-zinc-200",
-                                          )}
-                                        >
-                                          {summary.value}
-                                        </span>
-                                        <ChevronRight className="w-4 h-4 text-zinc-400" />
-                                      </div>
-                                    </button>
-                                  );
-                                })}
-                              </ListShell>
-                            </div>
-                          );
-                        })
-                      ) : (
-                        <EmptyPanel
-                          icon={<Search className="h-7 w-7" />}
-                          title="No settings match"
-                          description={`Nothing matches "${searchQuery}". Try a different word.`}
-                        />
-                      )}
+                        {filteredSections.filter((sec) => sec.group).length > 0 ? (
+                          GROUP_ORDER.map((group) => {
+                            const rows = filteredSections.filter((sec) => sec.group === group);
+                            if (rows.length === 0) return null;
+                            return (
+                              <div key={group} className="space-y-2">
+                                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 px-1">
+                                  {group}
+                                </h3>
+                                <ListShell>
+                                  {rows.map((sec) => {
+                                    const Icon = sec.icon;
+                                    const summary = sectionSummary[sec.id];
+                                    return (
+                                      <button
+                                        key={sec.id}
+                                        type="button"
+                                        onClick={() => screens.go(sec.id)}
+                                        className={`${LIST_ROW} cursor-pointer active:bg-zinc-100/70 dark:active:bg-zinc-800/60`}
+                                      >
+                                        <div className={`${ICON_WELL} ${sec.iconBg} ${sec.iconColor}`}>
+                                          <Icon className="w-5 h-5" />
+                                        </div>
+                                        <ListRowText
+                                          title={sec.label}
+                                          subtitle={sec.subtitle}
+                                          titleTag="h3"
+                                          titleTooltip={sec.label}
+                                        />
+                                        <div className="flex items-center gap-2 shrink-0">
+                                          <span
+                                            className={cn(
+                                              "text-sm font-black font-outfit tracking-tight leading-none truncate max-w-24 sm:max-w-32",
+                                              summary.tone === "emerald"
+                                                ? "text-emerald-600 dark:text-emerald-400"
+                                                : summary.tone === "red"
+                                                  ? "text-red-600 dark:text-red-400"
+                                                  : summary.tone === "amber"
+                                                    ? "text-amber-600 dark:text-amber-400"
+                                                    : "text-zinc-700 dark:text-zinc-200",
+                                            )}
+                                          >
+                                            {summary.value}
+                                          </span>
+                                          <ChevronRight className="w-4 h-4 text-zinc-400" />
+                                        </div>
+                                      </button>
+                                    );
+                                  })}
+                                </ListShell>
+                              </div>
+                            );
+                          })
+                        ) : (
+                          <EmptyPanel
+                            icon={<Search className="h-7 w-7" />}
+                            title="No settings match"
+                            description={`Nothing matches "${searchQuery}". Try a different word.`}
+                          />
+                        )}
 
-                      {/* Quick actions */}
-                      <div className="space-y-2">
-                        <GhostButton onClick={onOpenShortcutsHelp} className="w-full justify-center py-2.5">
-                          <Keyboard size={14} className="text-indigo-500" />
-                          <span>Keyboard Hotkeys &amp; Shortcuts</span>
-                        </GhostButton>
-                        <button
-                          onClick={handleLogOutRequest}
-                          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200/80 dark:border-red-900/40 text-sm font-bold text-red-600 dark:text-red-400 transition-colors cursor-pointer"
-                        >
-                          <LogOut size={14} />
-                          <span>Sign Out of Account</span>
-                        </button>
-                      </div>
-                    </>
-                  )}
-                </div>
-              ) : activeSection === "storage" ? (
-                <LocalStorageSubpage />
-              ) : (
-                getSectionContent(activeSection)
-              )}
-            </SubpageScreen>
-          </PageShell>
+                        {/* Quick actions */}
+                        <div className="space-y-2">
+                          <GhostButton onClick={onOpenShortcutsHelp} className="w-full justify-center py-2.5">
+                            <Keyboard size={14} className="text-indigo-500" />
+                            <span>Keyboard Hotkeys &amp; Shortcuts</span>
+                          </GhostButton>
+                          <button
+                            onClick={handleLogOutRequest}
+                            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200/80 dark:border-red-900/40 text-sm font-bold text-red-600 dark:text-red-400 transition-colors cursor-pointer"
+                          >
+                            <LogOut size={14} />
+                            <span>Sign Out of Account</span>
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ) : activeSection === "storage" ? (
+                  <LocalStorageSubpage />
+                ) : (
+                  getSectionContent(activeSection)
+                )}
+              </SubpageScreen>
+            </PageShell>
+          </ScreenFrame>
         );
       })()}
     </div>

@@ -115,7 +115,7 @@ export default function TimetableGridShell({
               <th
                 scope="col"
                 className={cn(
-                  "sticky left-0 top-0 z-30 rounded-lg bg-white px-1 py-1 font-black uppercase tracking-wider text-zinc-400 dark:bg-zinc-950 dark:text-zinc-500",
+                  "sticky left-0 top-0 z-30 rounded-lg bg-surface px-1 py-1 font-black uppercase tracking-wider text-text-muted",
                   compact ? "w-12 min-w-12 text-[9px]" : "w-14 min-w-14 text-[9px]",
                 )}
               >
@@ -133,7 +133,7 @@ export default function TimetableGridShell({
                       compact ? "text-[9px]" : "text-[10px]",
                       isToday
                         ? "bg-amber-100 text-amber-900 ring-2 ring-amber-400 dark:bg-amber-950/60 dark:text-amber-200 dark:ring-amber-500/70"
-                        : "bg-white text-zinc-500 dark:bg-zinc-950 dark:text-zinc-400",
+                        : "bg-surface text-text-muted",
                     )}
                   >
                     <span className="block leading-none">{day.name.substring(0, 3)}</span>
@@ -160,12 +160,12 @@ export default function TimetableGridShell({
                   <tr key={band.index}>
                     <th
                       scope="row"
-                      className="sticky left-0 z-10 rounded-lg bg-white px-1 py-0.5 text-[9px] font-bold uppercase tracking-wider text-zinc-400 dark:bg-zinc-950 dark:text-zinc-600"
+                      className="sticky left-0 z-10 rounded-lg bg-surface px-1 py-0.5 text-[9px] font-bold uppercase tracking-wider text-text-muted"
                     >
                       {band.label}
                     </th>
                     <td colSpan={days.length} className="p-0 align-middle">
-                      <div className="h-1 rounded-full bg-zinc-200 dark:bg-zinc-800" />
+                      <div className="h-1 rounded-full bg-border-muted" />
                     </td>
                   </tr>
                 );
@@ -187,24 +187,24 @@ export default function TimetableGridShell({
                   <th
                     scope="row"
                     className={cn(
-                      "sticky left-0 z-10 rounded-lg bg-white dark:bg-zinc-950",
+                      "sticky left-0 z-10 rounded-lg bg-surface",
                       compact ? "w-12 min-w-12 px-0.5 py-0.5" : "w-14 min-w-14 px-1 py-1",
                     )}
                   >
                     {fullyCovered ? (
-                      <span className="block text-[9px] leading-tight text-zinc-300 dark:text-zinc-700">
+                      <span className="block text-[9px] leading-tight text-text-muted/60">
                         &middot;&middot;&middot;
                       </span>
                     ) : compact ? (
-                      <span className="block text-[9px] font-bold leading-tight text-zinc-600 dark:text-zinc-300">
+                      <span className="block text-[9px] font-bold leading-tight text-text-primary">
                         {band.shortLabel}
                       </span>
                     ) : (
                       <>
-                        <span className="block text-[9px] font-bold leading-tight text-zinc-600 dark:text-zinc-300">
+                        <span className="block text-[9px] font-bold leading-tight text-text-primary">
                           {band.startLabel || "—"}
                         </span>
-                        <span className="block text-[9px] font-medium leading-tight text-zinc-400 dark:text-zinc-500">
+                        <span className="block text-[9px] font-medium leading-tight text-text-muted">
                           {band.endLabel}
                         </span>
                       </>

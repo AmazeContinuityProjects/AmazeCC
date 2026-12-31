@@ -6,7 +6,7 @@ import { onFeatureFlags } from "./posthog";
 /**
  * Features hidden until they are ready (team, 2026-12-25: few people open them
  * and the app felt crowded). Hidden means no menu, search or pin leads there.
- * The pages, invite links and saved data stay.
+ * The pages and saved data stay.
  *
  * To bring one back, turn its flag on in PostHog, for everyone or a share of
  * people; no release is needed. With no flag, no answer yet or PostHog
@@ -15,7 +15,8 @@ import { onFeatureFlags } from "./posthog";
 export const FEATURE_FLAGS = {
   clubs: "show-club-hub",
   cabshare: "show-cab-share",
-  social: "show-social",
+  /** Only the menu entry; the planner itself always opens. */
+  ffcsMenu: "show-ffcs-menu",
 } as const;
 
 export type SwitchedFeature = keyof typeof FEATURE_FLAGS;
@@ -51,8 +52,8 @@ export function useShownFeatures(): readonly SwitchedFeature[] {
   );
 }
 
-/** Pin id → the feature it opens. "more" is an old pin that opens Social. */
-const PIN_FEATURE: Record<string, SwitchedFeature> = { clubs: "clubs", cabshare: "cabshare", more: "social" };
+/** Pin id → the feature it opens. */
+const PIN_FEATURE: Record<string, SwitchedFeature> = { clubs: "clubs", cabshare: "cabshare" };
 
 /** Drop pins (ids or `{ id }`) that lead to a hidden feature. */
 export function shownPins<T extends string | { id: string }>(

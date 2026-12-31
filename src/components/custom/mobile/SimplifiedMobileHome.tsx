@@ -13,11 +13,8 @@ import {
   Calendar as CalendarIcon,
   Search,
   Bug,
-  List,
-  Layers,
   CalendarDays,
   UserSearch,
-  UsersRound,
   Sun,
   Building,
   DoorOpen,
@@ -31,10 +28,10 @@ import {
   BadgeCheck,
   BarChart3,
   Utensils,
-  ListChecks,
 } from "lucide-react";
 
 import { AnimatePresence, m } from "framer-motion";
+import { useDesignSystemId } from "@/lib/designSystem/useDesignSystem";
 import {
   buildAttendanceDayCardsMap,
   AttendanceDay,
@@ -42,6 +39,7 @@ import {
   parseAttendanceTime,
 } from "@/lib/attendanceTimetable";
 import { summariseAttendance } from "@/lib/attendanceSummary";
+import { calculateMissableClasses, calculateRequiredClasses } from "@/lib/attendanceCalculators";
 import { shouldShowGpa, shouldShowProfilePhoto } from "@/lib/settingsVisibility";
 import { analyzeAllCalendars } from "@/lib/analyzeCalendar";
 import { getAssetPath } from "@/lib/utils";
@@ -62,26 +60,20 @@ import {
   IconButton,
   InsightCarousel,
   StatTile,
-  ListShell,
-  SegmentedControl,
   useCarousel,
   useHorizontalSwipe,
   type InsightSlide,
 } from "../shared/primitives";
-import { useAtom, useSetAtom, useAtomValue } from "jotai";
+import { useSetAtom, useAtomValue } from "jotai";
 import { isFeedbackModalOpenAtom, feedbackModalCategoryAtom, unifiedIdentityAtom, unifiedAcademicsAtom } from "@/store";
-import { tasksAtom } from "@/store/dataAtoms";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import type { NormalizedCourse, UnifiedUserIdentity } from "@/types";
-import { classTaskSummary, tasksForDay, isDueOnDay } from "@/lib/taskMatch";
 import { weekStripExamNote, weekStripTitle } from "@/lib/weekStrip";
-import TaskBadge from "../tasks/TaskBadge";
-import { KIND_CONFIG } from "../tasks/TaskCard";
 import { parseCachedCourses, type FreeRoomCourse } from "@/lib/freeClassrooms";
 import { loadCourseCatalog } from "@/lib/courseCatalog";
 import { facultyGroupKey } from "../exams/FFCS/logic/facultyGroups";
 import { getSelectedFinalSemesterId, mapToFinalSemesterId } from "@/lib/ffcsReports";
-import { useDayKey, useNow, useNowHour, useNowMinute } from "@/lib/useNow";
+import { useNow, useNowHour, useNowMinute } from "@/lib/useNow";
 import { clickable } from "@/lib/a11y";
 
 interface SimplifiedMobileHomeProps {
@@ -107,6 +99,12 @@ interface SimplifiedMobileHomeProps {
   ODhoursData?: any;
   setGradesDisplayIsOpen?: (open: boolean) => void;
   setODhoursIsOpen?: (open: boolean) => void;
+  /** Home quick-actions/shortcuts surface (design-system feature gate). */
+  quickActionsEnabled?: boolean;
+  /** Home attendance summary tile (design-system feature gate). */
+  attendanceSummaryEnabled?: boolean;
+  /** Home upcoming-classes/timetable section (design-system feature gate). */
+  upcomingClassesEnabled?: boolean;
 }
 
 // Helper to extract day order override from academic calendar text
@@ -279,7 +277,16 @@ function LiveClassProgress({
 const HomeInsightCarousel = React.memo(function HomeInsightCarousel({ slides }: { slides: readonly InsightSlide[] }) {
   const autoplayMs = useCarouselAutoplayPolicy();
   const carousel = useCarousel(slides.length, autoplayMs);
-  return <InsightCarousel slides={slides} carousel={carousel} ariaLabel="Rotating insights" className="min-w-0" />;
+  return (
+    <InsightCarousel
+      slides={slides}
+      carousel={carousel}
+      headlineSize="lg"
+      ariaLabel="Rotating insights"
+      height="min-h-[9rem] sm:min-h-[10rem] h-full"
+      className="min-w-0 p-5 sm:p-6"
+    />
+  );
 });
 
 export default function SimplifiedMobileHome({
@@ -303,9 +310,11 @@ export default function SimplifiedMobileHome({
   ODhoursData,
   setGradesDisplayIsOpen,
   setODhoursIsOpen,
+  quickActionsEnabled = true,
+  attendanceSummaryEnabled = true,
+  upcomingClassesEnabled = true,
 }: SimplifiedMobileHomeProps) {
   const [isSpinning, setIsSpinning] = useState(false);
-  const [tasks] = useAtom(tasksAtom);
   const setIsFeedbackOpen = useSetAtom(isFeedbackModalOpenAtom);
   const setFeedbackCategory = useSetAtom(feedbackModalCategoryAtom);
   const unifiedIdentity: UnifiedUserIdentity = useAtomValue(unifiedIdentityAtom);
@@ -313,7 +322,6 @@ export default function SimplifiedMobileHome({
   const [cachedProfile, setCachedProfile] = useState<any>(profileDataProp || null);
   const currentMinute = useNowMinute();
   const minuteNow = useMemo(() => new Date(currentMinute * 60_000), [currentMinute]);
-  const todayKey = useDayKey();
   const [weekOffset, setWeekOffset] = useState(0);
   /**
    * Which edge the visible week slid in from.
@@ -326,6 +334,7 @@ export default function SimplifiedMobileHome({
   const [weekSlideDir, setWeekSlideDir] = useState<1 | -1>(1);
   const [showTimetableModal, setShowTimetableModal] = useState(false);
   const [showBiometricLog, setShowBiometricLog] = useState(false);
+  const designSystemId = useDesignSystemId();
 
   // Timetable sheet registers itself for system back via BottomSheet.
 
@@ -508,13 +517,6 @@ export default function SimplifiedMobileHome({
 
   const pillStyle: "compact" | "detailed" = settings?.timetablePillStyle || "compact";
 
-  const setPillStyle = (style: "compact" | "detailed") => {
-    setSettings((prev: any) => {
-      const next = { ...prev, timetablePillStyle: style };
-      return next;
-    });
-  };
-
   // Sync profile info
   useEffect(() => {
     if (profileDataProp) {
@@ -579,6 +581,7 @@ export default function SimplifiedMobileHome({
         courseCode: c.code,
         courseTitle: c.title,
         slotName: c.slotDisplay,
+        slotVenue: c.venue ?? undefined,
         totalClasses: c.attendance?.totalClasses ?? 0,
         attendedClasses: c.attendance?.attendedClasses ?? 0,
         attendancePercentage: String(c.attendance?.attendancePercentage ?? 0),
@@ -587,6 +590,20 @@ export default function SimplifiedMobileHome({
     }
     return [];
   }, [attendanceData?.attendance, unifiedAcademics?.courses]);
+
+  // Courses for the biometric log: slot tokens, venue and title per course.
+  // VTOP punches carry a venue (the slot's room) and a wall-clock time, so
+  // the subject is the one course whose slots cover that time in that venue.
+  const biometricCourses = useMemo(
+    () =>
+      (Array.isArray(attendanceList) ? attendanceList : []).map((c: any) => ({
+        ...c,
+        courseTitle: c.courseTitle ?? c.title ?? "",
+        slotName: c.slotName ?? c.slotDisplay ?? "",
+        slotVenue: c.slotVenue ?? c.venue ?? undefined,
+      })),
+    [attendanceList],
+  );
 
   // Overall attendance — the app's one formula, shared with the calendar page so
   // two screens can never show different percentages for the same student.
@@ -709,7 +726,7 @@ export default function SimplifiedMobileHome({
         creditsVal !== undefined && creditsVal !== null && creditsVal !== "" && Number.isFinite(creditsNum)
           ? `${creditsNum} cr`
           : "—",
-      subline: "Degree Curriculum Earned",
+      subline: "Degree earned",
       badge: "Degree",
       onClick: () => {
         setActiveTab("academics");
@@ -798,8 +815,8 @@ export default function SimplifiedMobileHome({
 
     const updateCount = (width: number) => {
       if (width > 0) {
-        // Fits tiles of ~220px + 12px gap
-        const count = Math.max(2, Math.floor((width + 12) / (220 + 12)));
+        // Spacious tiles of ~260px + 20px gap
+        const count = Math.max(2, Math.floor((width + 20) / (260 + 20)));
         setStatTileCount(count);
       }
     };
@@ -863,7 +880,10 @@ export default function SimplifiedMobileHome({
     [insightSlides, settings?.CGPAHidden, settings?.blurGrades],
   );
 
-  const allStatTiles = useMemo(() => [attendanceTile, ...secondaryTiles], [attendanceTile, secondaryTiles]);
+  const allStatTiles = useMemo(
+    () => (attendanceSummaryEnabled ? [attendanceTile, ...secondaryTiles] : [...secondaryTiles]),
+    [attendanceSummaryEnabled, attendanceTile, secondaryTiles],
+  );
 
   const hasStatOverflow = allStatTiles.length > statTileCount;
   const directTileCount = hasStatOverflow ? Math.max(1, statTileCount - 1) : allStatTiles.length;
@@ -1084,20 +1104,6 @@ export default function SimplifiedMobileHome({
 
   // The real current date, not the day being browsed. "…today" task labels and
   // the red test tint are gated on this.
-  const viewedDayDate: Date | undefined = selectedDayMeta?.fullDate;
-  const viewedDayKey = viewedDayDate
-    ? `${viewedDayDate.getFullYear()}-${viewedDayDate.getMonth()}-${viewedDayDate.getDate()}`
-    : null;
-  const isTodayView = viewedDayKey === todayKey;
-  const todayTasks = useMemo(() => {
-    const chunked = tasksForDay(effectiveTimetableDay, tasks);
-    if (!isTodayView || !viewedDayDate) return chunked;
-    const seen = new Set(chunked.map((task) => task.id));
-    const dueOnly = tasks.filter(
-      (task) => task.status !== "done" && !seen.has(task.id) && isDueOnDay(task.dueDate, viewedDayDate),
-    );
-    return [...chunked, ...dueOnly];
-  }, [effectiveTimetableDay, tasks, isTodayView, viewedDayDate]);
 
   // Classes for the selected day (or day order override)
   const selectedDayClasses = useMemo(() => {
@@ -1167,17 +1173,6 @@ export default function SimplifiedMobileHome({
     );
   }, [attendanceList, selectedCourseCode]);
 
-  // Month & Year header for the calendar row
-  const calendarWeekHeader = useMemo(() => {
-    if (weekDays.length === 0) return "";
-    const start = weekDays[0].fullDate;
-    const end = weekDays[weekDays.length - 1].fullDate;
-    if (start.getMonth() === end.getMonth()) {
-      return start.toLocaleDateString("en-US", { month: "long", year: "numeric" });
-    }
-    return `${start.toLocaleDateString("en-US", { month: "short" })} - ${end.toLocaleDateString("en-US", { month: "short", year: "numeric" })}`;
-  }, [weekDays]);
-
   // Time parser & duration calculator
   const parseClassTimeMinutes = (timeStr: string) => {
     if (!timeStr) return { startMinutes: 0, endMinutes: 0 };
@@ -1218,8 +1213,6 @@ export default function SimplifiedMobileHome({
       .trim()
       .toUpperCase()
       .startsWith("L");
-    const thresholdDec = targetAttendancePct / 100;
-
     let bunkStatus: "safe" | "warning" | "critical" = "safe";
     let bunkText = "";
     let bunkSubtext = "";
@@ -1227,23 +1220,25 @@ export default function SimplifiedMobileHome({
     if (total === 0) {
       bunkText = "No classes held yet";
       bunkStatus = "safe";
-    } else if (currentPct < targetAttendancePct) {
-      const needed = Math.ceil((thresholdDec * total - attended) / (1 - thresholdDec));
-      const neededValue = isLab ? Math.ceil(needed / 2) : Math.max(1, needed);
-      bunkStatus = "critical";
-      bunkText = `Need ${neededValue} class${neededValue > 1 ? "es" : ""}`;
-      bunkSubtext = `to reach ${targetAttendancePct}%`;
     } else {
-      const canMiss = Math.floor(attended / thresholdDec - total);
-      const canMissValue = isLab ? Math.floor(canMiss / 2) : canMiss;
-      if (canMissValue <= 0) {
-        bunkStatus = "warning";
-        bunkText = "0 bunkable";
-        bunkSubtext = "On safety margin";
+      const needed = calculateRequiredClasses(attended, total, targetAttendancePct);
+      if (needed > 0) {
+        const neededValue = isLab ? Math.ceil(needed / 2) : Math.max(1, needed);
+        bunkStatus = "critical";
+        bunkText = `Need ${neededValue} class${neededValue > 1 ? "es" : ""}`;
+        bunkSubtext = `to reach ${targetAttendancePct}%`;
       } else {
-        bunkStatus = "safe";
-        bunkText = `${canMissValue} bunkable`;
-        bunkSubtext = `Safe margin above ${targetAttendancePct}%`;
+        const canMiss = calculateMissableClasses(attended, total, targetAttendancePct);
+        const canMissValue = isLab ? Math.floor(canMiss / 2) : canMiss;
+        if (canMissValue <= 0) {
+          bunkStatus = "warning";
+          bunkText = "0 bunkable";
+          bunkSubtext = "On safety margin";
+        } else {
+          bunkStatus = "safe";
+          bunkText = `${canMissValue} bunkable`;
+          bunkSubtext = `Safe margin above ${targetAttendancePct}%`;
+        }
       }
     }
 
@@ -1259,19 +1254,6 @@ export default function SimplifiedMobileHome({
     };
   };
 
-  // Formatted date string for selected day based on active calendar week
-  const getSelectedDayFormattedDate = () => {
-    if (selectedDayMeta) {
-      return selectedDayMeta.fullDate.toLocaleDateString("en-US", {
-        weekday: "long",
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      });
-    }
-    return selectedDay;
-  };
-
   // State checks for the active view
   // Calendar-marked or paper-derived: either signal alone marks the day.
   const isLabFatDay = Boolean(selectedDayMeta?.isLabFatDay) || selectedDayLabFat.length > 0;
@@ -1279,11 +1261,15 @@ export default function SimplifiedMobileHome({
   // its timetable and only the lab slot becomes the exam (see dayRows).
   const isExamDay = selectedDayMeta && selectedDayMeta.exams && selectedDayMeta.exams.length > 0 && !isLabFatDay;
   const isHolidayOrOff = selectedDayMeta && selectedDayMeta.holidayInfo && !isExamDay && !isLabFatDay;
-  // Sessions still running: the slot list minus the labs that became exams.
-  const stillOnCount = dayRows.filter((row) => row.kind === "class").length;
 
   if (showBiometricLog) {
-    return <BiometricLogSubpage onBack={() => setShowBiometricLog(false)} />;
+    return (
+      <BiometricLogSubpage
+        onBack={() => setShowBiometricLog(false)}
+        courses={biometricCourses}
+        calendars={analyzedCalendarResults}
+      />
+    );
   }
 
   /**
@@ -1326,17 +1312,6 @@ export default function SimplifiedMobileHome({
         setActiveTab("od");
       },
     },
-    {
-      key: "classmates",
-      label: "Find classmates",
-      Icon: UsersRound,
-      onClick: () => {
-        try {
-          setTypedStorageItem("friend_finder_source", "home");
-        } catch {}
-        setActiveTab("friend-finder");
-      },
-    },
     { key: "faculty", label: "Faculty", Icon: UserSearch, onClick: handleOpenFacultySchedule },
     {
       key: "marks",
@@ -1356,15 +1331,6 @@ export default function SimplifiedMobileHome({
       },
     },
     { key: "biometric", label: "Biometric log", Icon: Fingerprint, onClick: () => setShowBiometricLog(true) },
-    {
-      key: "tasks",
-      label: "Tasks",
-      Icon: ListChecks,
-      onClick: () => {
-        setActiveTab("tools");
-        setActiveToolsSubTab?.("tasks");
-      },
-    },
     { key: "mess", label: "Mess menu", Icon: Utensils, onClick: () => setActiveTab("hostel") },
   ];
 
@@ -1373,120 +1339,169 @@ export default function SimplifiedMobileHome({
       <div className="flex flex-col lg:flex-row items-start gap-6 xl:gap-8 w-full">
         {/* Left Column: Feed, Stats, Timetable, Shortcuts */}
         <div className="w-full lg:flex-1 lg:min-w-0 space-y-6 text-left">
-          {/* ── TOP APP BAR: AVATAR / ICON ABOVE GREETING & CONTROLS ── */}
-          <div className="flex items-start justify-between px-1">
-            <div className="flex flex-col items-start min-w-0 text-left">
-              {/* Avatar or AmazeCC Icon Above */}
-              <div className="mb-3">
-                {shouldDisplayProfilePhoto && profileImage ? (
-                  <img
-                    loading="lazy"
-                    src={profileImage}
-                    alt=""
-                    decoding="async"
-                    className="h-10 w-10 sm:h-11 sm:w-11 rounded-2xl border border-zinc-200/80 dark:border-zinc-800 object-cover shadow-xs"
-                  />
-                ) : (
-                  <img
-                    loading="lazy"
-                    src={getAssetPath("/logo.png")}
-                    alt="AmazeCC"
-                    decoding="async"
-                    className="h-10 w-10 sm:h-11 sm:w-11 rounded-2xl object-contain shadow-xs border border-zinc-200/60 dark:border-zinc-800/80 p-0.5 bg-white dark:bg-zinc-900"
-                  />
-                )}
+          {designSystemId !== "minimalist" && (
+            <>
+              {/* ── TOP APP BAR: AVATAR / ICON ABOVE GREETING & CONTROLS (DS-tokenized / Anas neobrutalism parity) ── */}
+              <div className="flex flex-wrap items-start justify-between gap-3 px-1">
+                <div className="flex min-w-0 flex-1 flex-col items-start text-left">
+                  {/* Avatar or AmazeCC Icon Above */}
+                  <div
+                    className="mb-2"
+                    data-private={shouldDisplayProfilePhoto && profileImage ? "identity" : undefined}
+                  >
+                    {shouldDisplayProfilePhoto && profileImage ? (
+                      <img
+                        loading="lazy"
+                        src={profileImage}
+                        alt=""
+                        decoding="async"
+                        className="h-11 w-11 rounded-[10px] border-2 border-border-ink object-cover shadow-brutal-sm"
+                      />
+                    ) : (
+                      <img
+                        loading="lazy"
+                        src={getAssetPath("/logo.png")}
+                        alt="AmazeCC"
+                        decoding="async"
+                        className="h-10 w-10 sm:h-11 sm:w-11 object-contain md:hidden"
+                      />
+                    )}
+                  </div>
+
+                  {/* Multiline Greeting & Name Below */}
+                  <p
+                    className={
+                      designSystemId === "neobrutalism"
+                        ? "font-hand text-[22px] font-bold text-primary leading-none mt-2 mb-0.5"
+                        : "font-label text-xs font-semibold text-text-muted leading-none mt-2 mb-1"
+                    }
+                  >
+                    <TimeBasedGreeting />,
+                  </p>
+                  <h1
+                    data-private="identity"
+                    className={
+                      designSystemId === "neobrutalism"
+                        ? "font-title text-[30px] sm:text-[38px] font-extrabold text-text-heading tracking-tight leading-tight break-words max-w-full"
+                        : "font-display text-xl sm:text-2xl font-bold text-text-heading tracking-tight leading-tight break-words max-w-full"
+                    }
+                  >
+                    {profileName}
+                  </h1>
+                </div>
+
+                {/* Action Controls */}
+                <div className="ml-auto flex items-center gap-2 pt-0.5">
+                  {/* Sync Button */}
+                  <button
+                    onClick={handleSyncClick}
+                    className={`relative hit-expand px-2.5 py-2.5 rounded-[10px] border-2 border-border-ink shadow-brutal-sm transition-all active:scale-95 cursor-pointer flex items-center gap-1.5 text-xs font-bold ${
+                      isOffline
+                        ? "bg-amber-50 hover:bg-amber-100/80 dark:bg-amber-950/30 dark:hover:bg-amber-900/30 text-amber-700 dark:text-amber-400"
+                        : "bg-surface hover:bg-surface-secondary text-text-primary md:hidden"
+                    }`}
+                    title={isOffline ? "You're offline — tap for details" : "Sync Data from VTOP"}
+                    aria-label={isOffline ? "Offline — tap for details" : "Sync Data from VTOP"}
+                  >
+                    {isOffline ? (
+                      <>
+                        <WifiOff className="w-4 h-4 shrink-0" />
+                        <span>Offline</span>
+                      </>
+                    ) : (
+                      <RefreshCcw className={`w-4 h-4 ${isSpinning ? "animate-spin text-indigo-500" : ""}`} />
+                    )}
+                  </button>
+
+                  {/* Spotlight Search (mobile; sidebar owns search on md+) */}
+                  <button
+                    onClick={onOpenCommandPalette}
+                    className="p-2.5 rounded-[10px] border-2 border-border-ink bg-surface hover:bg-surface-secondary text-text-primary transition-all active:scale-95 cursor-pointer shadow-brutal-sm md:hidden"
+                    title="Search (Cmd+K)"
+                  >
+                    <Search className="w-4 h-4" />
+                  </button>
+
+                  {/* Desktop shell search affordance (Anas layout delta) */}
+                  <button
+                    type="button"
+                    onClick={onOpenCommandPalette}
+                    className="hidden min-h-10 cursor-pointer items-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface px-3 text-sm text-text-muted shadow-brutal-sm md:inline-flex xl:min-w-[240px]"
+                    aria-label="Search"
+                    title="Search (Cmd+K)"
+                  >
+                    <Search className="h-4 w-4 shrink-0" aria-hidden />
+                    <span className="flex-1 text-left">Search anything</span>
+                    <kbd className="rounded-[6px] border border-border-muted bg-surface-secondary px-1.5 font-mono text-[10px] font-bold text-text-muted">
+                      Ctrl K
+                    </kbd>
+                  </button>
+                  {!isOffline ? (
+                    <button
+                      type="button"
+                      onClick={handleSyncClick}
+                      aria-label="Sync"
+                      className="hidden min-h-10 cursor-pointer items-center gap-2 rounded-[10px] border-2 border-border-ink bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-brutal-sm md:inline-flex"
+                    >
+                      <RefreshCcw className={`h-4 w-4 ${isSpinning ? "animate-spin" : ""}`} aria-hidden />
+                      Sync
+                    </button>
+                  ) : null}
+
+                  {/* Bug Report (desktop only; keeps mobile header calm with Search + Sync) */}
+                  <button
+                    onClick={() => {
+                      setFeedbackCategory("bug");
+                      setIsFeedbackOpen(true);
+                    }}
+                    className="hidden md:inline-flex p-2.5 rounded-[10px] border-2 border-border-ink bg-surface hover:bg-rose-50 dark:hover:bg-rose-950/30 text-text-primary hover:text-rose-600 dark:hover:text-rose-400 transition-all active:scale-95 cursor-pointer shadow-brutal-sm"
+                    title="Report a Bug / Glitch"
+                    aria-label="Report a Bug / Glitch"
+                  >
+                    <Bug className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+                  </button>
+                </div>
               </div>
 
-              {/* Multiline Greeting & Name Below */}
-              <p className="text-xs font-semibold text-zinc-400 dark:text-zinc-500 leading-none mb-1">
-                <TimeBasedGreeting />,
-              </p>
-              <h1 className="text-xl sm:text-2xl font-black text-zinc-900 dark:text-white tracking-tight leading-tight font-outfit truncate">
-                {profileName}
-              </h1>
-            </div>
-
-            {/* Action Controls */}
-            <div className="flex items-center gap-2 pt-0.5">
-              {/* Sync Button */}
-              <button
-                onClick={handleSyncClick}
-                className={`relative hit-expand px-2.5 py-2.5 rounded-xl transition-all active:scale-95 cursor-pointer shadow-2xs flex items-center gap-1.5 text-xs font-bold ${
-                  isOffline
-                    ? "bg-amber-50 hover:bg-amber-100/80 dark:bg-amber-950/30 dark:hover:bg-amber-900/30 border border-amber-200/70 dark:border-amber-500/30 text-amber-700 dark:text-amber-400"
-                    : "bg-zinc-100 hover:bg-zinc-200/80 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300"
-                }`}
-                title={isOffline ? "You're offline — tap for details" : "Sync Data from VTOP"}
-                aria-label={isOffline ? "Offline — tap for details" : "Sync Data from VTOP"}
-              >
-                {isOffline ? (
-                  <>
-                    <WifiOff className="w-4 h-4 shrink-0" />
-                    <span>Offline</span>
-                  </>
-                ) : (
-                  <RefreshCcw className={`w-4 h-4 ${isSpinning ? "animate-spin text-indigo-500" : ""}`} />
-                )}
-              </button>
-
-              {/* Spotlight Search */}
-              <button
-                onClick={onOpenCommandPalette}
-                className="p-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200/80 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 transition-all active:scale-95 cursor-pointer shadow-2xs"
-                title="Search (Cmd+K)"
-              >
-                <Search className="w-4 h-4" />
-              </button>
-
-              {/* Bug Report Top-Right Button */}
-              <button
-                onClick={() => {
-                  setFeedbackCategory("bug");
-                  setIsFeedbackOpen(true);
-                }}
-                className="p-2.5 rounded-xl bg-zinc-100 hover:bg-rose-50 dark:bg-zinc-900 dark:hover:bg-rose-950/30 border border-zinc-200/80 hover:border-rose-200 dark:border-zinc-800 dark:hover:border-rose-900/50 text-zinc-700 hover:text-rose-600 dark:text-zinc-300 dark:hover:text-rose-400 transition-all active:scale-95 cursor-pointer shadow-2xs"
-                title="Report a Bug / Glitch"
-                aria-label="Report a Bug / Glitch"
-              >
-                <Bug className="w-4 h-4 text-rose-600 dark:text-rose-400" />
-              </button>
-            </div>
-          </div>
-
-          {/* ── STATS: DYNAMIC MULTI-TILE & CAROUSEL GRID ── */}
-          <div
-            ref={statsContainerRef}
-            className="grid gap-3 sm:gap-4 text-left"
-            style={{
-              gridTemplateColumns: `repeat(${statColumnCount}, minmax(0, 1fr))`,
-            }}
-          >
-            {directTiles.map((tile) => (
+              {/* ── STATS: DYNAMIC MULTI-TILE & CAROUSEL GRID ── */}
               <div
-                key={tile.id}
-                {...clickable(tile.onClick)}
-                className={cn("min-w-0", tile.onClick && "cursor-pointer")}
+                ref={statsContainerRef}
+                className="grid gap-4 sm:gap-5 text-left"
+                style={{
+                  gridTemplateColumns: `repeat(${statColumnCount}, minmax(0, 1fr))`,
+                }}
               >
-                <StatTile
-                  label={tile.label}
-                  value={tile.value}
-                  sub={tile.sub}
-                  badge={tile.badge}
-                  tone={tile.tone}
-                  className={cn(
-                    tile.onClick && "transition-all hover:scale-[1.01] active:scale-[0.98] group",
-                    tile.blur,
-                  )}
-                />
-              </div>
-            ))}
+                {directTiles.map((tile) => (
+                  <div
+                    key={tile.id}
+                    {...clickable(tile.onClick)}
+                    className={cn("min-w-0", tile.onClick && "cursor-pointer")}
+                  >
+                    <StatTile
+                      label={tile.label}
+                      value={tile.value}
+                      sub={tile.sub}
+                      badge={tile.badge}
+                      tone={tile.tone}
+                      className={cn(
+                        "p-5 sm:p-6 min-h-[9rem] sm:min-h-[10rem] h-full flex flex-col justify-between gap-3",
+                        tile.onClick && "transition-all hover:scale-[1.01] active:scale-[0.98] group",
+                        tile.blur,
+                      )}
+                    />
+                  </div>
+                ))}
 
-            {overflowSlides.length > 0 && <HomeInsightCarousel slides={overflowSlides} />}
-          </div>
+                {overflowSlides.length > 0 && <HomeInsightCarousel slides={overflowSlides} />}
+              </div>
+            </>
+          )}
 
           {/* ── TIMETABLE & INTEGRATED ACADEMIC CALENDAR SECTION ── */}
           <div className="space-y-4 text-left">
-            {/* Calendar Header: Week Navigation (left) & Display Controls (right)
+            {upcomingClassesEnabled && (
+              <>
+                {/* Calendar Header: Week Navigation (left) & Display Controls (right)
 
             `gap-2` and `flex-wrap` are load-bearing on this row, not polish. It
             has two children at opposite ends of the width, and the left one
@@ -1504,79 +1519,59 @@ export default function SimplifiedMobileHome({
             own pill rather than shorten, so refusing to shrink is the honest
             answer and `ml-auto` keeps it right-aligned when it wraps to a line
             of its own. */}
-            <div className="flex flex-wrap items-end justify-between gap-2 px-1">
-              <div className="min-w-0">
-                <h2 className="truncate text-lg font-black uppercase leading-none tracking-tight text-zinc-900 dark:text-white font-outfit sm:text-xl">
-                  {calendarWeekHeader}
-                </h2>
-              </div>
-
-              <div className="ml-auto flex shrink-0 items-center gap-2">
-                {/* Pill Style Selector (Compact 2-Line vs Detailed) */}
-                {!isExamDay && !isHolidayOrOff && (
-                  <SegmentedControl
-                    options={[
-                      {
-                        value: "compact" as const,
-                        label: "Compact",
-                        icon: <List className="w-3.5 h-3.5" />,
-                        title: "2-Line Compact Pill View",
-                      },
-                      {
-                        value: "detailed" as const,
-                        label: "Detailed",
-                        icon: <Layers className="w-3.5 h-3.5" />,
-                        title: "Spacious Detailed Card View",
-                      },
-                    ]}
-                    value={pillStyle}
-                    onChange={setPillStyle}
-                  />
-                )}
-
-                <div className="flex items-center gap-1.5">
-                  {/* One joined control: previous | next. The strip is swipeable
-                      too; the chevrons are the affordance a keyboard and screen
-                      reader can use without a gesture. */}
-                  <div className="order-2 inline-flex h-9 items-stretch rounded-xl border border-zinc-200 bg-white shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
-                    <button
-                      onClick={() => goToWeek(weekOffset - 1, -1)}
-                      className="relative inline-flex w-9 cursor-pointer items-center justify-center text-zinc-700 transition-colors first:rounded-l-[10px] last:rounded-r-[10px] hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800 after:absolute after:-inset-1 after:content-['']"
-                      title="Previous Week"
-                      aria-label="Previous Week"
-                    >
-                      <ChevronLeft className="w-4 h-4" aria-hidden />
-                    </button>
-                    <span className="w-px bg-zinc-200 dark:bg-zinc-800" aria-hidden />
-                    <button
-                      onClick={() => goToWeek(weekOffset + 1, 1)}
-                      className="relative inline-flex w-9 cursor-pointer items-center justify-center text-zinc-700 transition-colors first:rounded-l-[10px] last:rounded-r-[10px] hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800 after:absolute after:-inset-1 after:content-['']"
-                      title="Next Week"
-                      aria-label="Next Week"
-                    >
-                      <ChevronRight className="w-4 h-4" aria-hidden />
-                    </button>
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                  <div className="min-w-0">
+                    <h2 className="truncate text-xl font-extrabold uppercase tracking-tight leading-tight text-text-heading font-outfit sm:text-2xl">
+                      {(selectedDayMeta?.fullDate ?? new Date()).toLocaleDateString("en-US", {
+                        month: "long",
+                        year: "numeric",
+                      })}
+                    </h2>
                   </div>
-                  {/* "Today" - the way back, from wherever the selection is. */}
-                  {(weekOffset !== 0 || selectedDay !== todayDayCode) && (
-                    <button
-                      onClick={() => {
-                        // Direction from wherever the user currently is, so the
-                        // reset slides the same way a swipe from that week would.
-                        if (weekOffset !== 0) goToWeek(0, 0 < weekOffset ? 1 : -1);
-                        setSelectedDay(todayDayCode);
-                      }}
-                      className="relative order-1 inline-flex h-9 cursor-pointer items-center rounded-xl bg-indigo-600 px-3 text-xs font-bold uppercase tracking-wider text-white shadow-sm transition-transform active:scale-95 after:absolute after:-inset-1 after:content-['']"
-                      title="Back to today"
-                    >
-                      Today
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
 
-            {/* ── INTEGRATED CALENDAR WEEK ROW ──
+                  <div className="ml-auto flex shrink-0 items-center gap-2">
+                    <div className="flex items-center gap-1.5">
+                      {/* One joined control: previous | next. Hidden on mobile where
+                      the strip is swipeable directly; shown on desktop for mouse/keyboard. */}
+                      <div className="order-2 hidden sm:inline-flex h-9 items-stretch rounded-[10px] border-2 border-border-ink bg-surface shadow-brutal-sm">
+                        <button
+                          onClick={() => goToWeek(weekOffset - 1, -1)}
+                          className="relative inline-flex w-9 cursor-pointer items-center justify-center text-text-primary transition-colors first:rounded-l-[8px] last:rounded-r-[8px] hover:bg-surface-secondary after:absolute after:-inset-1 after:content-['']"
+                          title="Previous Week"
+                          aria-label="Previous Week"
+                        >
+                          <ChevronLeft className="w-4 h-4" aria-hidden />
+                        </button>
+                        <span className="w-px bg-border-muted" aria-hidden />
+                        <button
+                          onClick={() => goToWeek(weekOffset + 1, 1)}
+                          className="relative inline-flex w-9 cursor-pointer items-center justify-center text-text-primary transition-colors first:rounded-l-[8px] last:rounded-r-[8px] hover:bg-surface-secondary after:absolute after:-inset-1 after:content-['']"
+                          title="Next Week"
+                          aria-label="Next Week"
+                        >
+                          <ChevronRight className="w-4 h-4" aria-hidden />
+                        </button>
+                      </div>
+                      {/* "Today" - the way back, from wherever the selection is. */}
+                      {(weekOffset !== 0 || selectedDay !== todayDayCode) && (
+                        <button
+                          onClick={() => {
+                            // Direction from wherever the user currently is, so the
+                            // reset slides the same way a swipe from that week would.
+                            if (weekOffset !== 0) goToWeek(0, 0 < weekOffset ? 1 : -1);
+                            setSelectedDay(todayDayCode);
+                          }}
+                          className="relative order-1 inline-flex h-9 cursor-pointer items-center justify-center rounded-xl bg-primary px-3.5 text-xs font-bold uppercase leading-none tracking-wider indent-[0.05em] text-primary-foreground shadow-sm transition-transform active:scale-95 after:absolute after:-inset-1 after:content-['']"
+                          title="Back to today"
+                        >
+                          Today
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* ── INTEGRATED CALENDAR WEEK ROW ──
             Seven circles, one per day, each tinted by what kind of day it is.
             The day kind used to be a pill that spelled it out (`Exam` / `Off` /
             `3 cls`), which at this size was an eight-pixel smudge competing with
@@ -1595,670 +1590,490 @@ export default function SimplifiedMobileHome({
             padding between two circles would otherwise flip the dashboard out
             from under the strip. Circles are exempt already (they are buttons);
             this container covers the rest. */}
-            <div
-              data-prevent-swipe="true"
-              role="group"
-              aria-label="Week"
-              {...weekSwipe.handlers}
-              className={cn("w-full", weekSwipe.className)}
-            >
-              <AnimatePresence mode="wait" initial={false}>
-                <m.div
-                  key={weekOffset}
-                  initial={{ opacity: 0, x: weekSlideDir * 28 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: weekSlideDir * -28 }}
-                  transition={{ duration: 0.2 }}
-                  className="grid grid-cols-7 gap-1 md:gap-2"
+                <div
+                  data-prevent-swipe="true"
+                  role="group"
+                  aria-label="Week"
+                  {...weekSwipe.handlers}
+                  className={cn("w-full", weekSwipe.className)}
                 >
-                  {weekDays.map((item) => {
-                    const isSelected = selectedDay === item.dayCode;
-                    const count = timetableMap[item.detectedDayOrder || item.dayCode]?.length || 0;
-                    const title = weekStripTitle(item, count);
-                    const labFatNote = item.isLabFatDay ? " · Lab FAT" : "";
-                    const examDay = item.hasExam && !item.isLabFatDay;
-                    const holiday = Boolean(item.holidayInfo);
-                    // "Off" = nothing to attend: holiday, non-instructional, or
-                    // simply no classes. Drawn quietly (dashed, no fill).
-                    const off = !examDay && count === 0;
+                  <AnimatePresence mode="wait" initial={false}>
+                    <m.div
+                      key={weekOffset}
+                      initial={{ opacity: 0, x: weekSlideDir * 28 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: weekSlideDir * -28 }}
+                      transition={{ duration: 0.2 }}
+                      className="grid grid-cols-7 gap-1 md:gap-2"
+                    >
+                      {weekDays.map((item) => {
+                        const isSelected = selectedDay === item.dayCode;
+                        const count = timetableMap[item.detectedDayOrder || item.dayCode]?.length || 0;
+                        const title = weekStripTitle(item, count);
+                        const labFatNote = item.isLabFatDay ? " · Lab FAT" : "";
+                        const examDay = item.hasExam && !item.isLabFatDay;
+                        const holiday = Boolean(item.holidayInfo);
+                        // "Off" = nothing to attend: holiday, non-instructional, or
+                        // simply no classes. Drawn quietly (dashed, no fill).
+                        const off = !examDay && count === 0;
 
-                    return (
-                      <button
-                        key={item.dayCode}
-                        type="button"
-                        onClick={() => setSelectedDay(item.dayCode)}
-                        title={`${title}${labFatNote}`}
-                        aria-label={`${title}${labFatNote}${weekStripExamNote(item.exams.length)}`}
-                        aria-pressed={isSelected}
-                        aria-current={item.isToday ? "date" : undefined}
-                        className={cn(
-                          "relative flex h-[64px] w-full min-w-0 max-w-[56px] cursor-pointer flex-col items-center justify-center gap-1 justify-self-center rounded-xl border px-0.5 md:h-[72px] md:max-w-none",
-                          "transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-out motion-reduce:transition-none",
-                          isSelected
-                            ? "border-indigo-600 bg-indigo-600 text-white shadow-sm dark:border-indigo-500 dark:bg-indigo-500"
-                            : examDay
-                              ? "border-red-500/50 bg-red-500/10 text-red-600 hover:-translate-y-0.5 dark:text-red-400"
-                              : holiday
-                                ? "border-dashed border-red-500/30 bg-red-500/5 text-red-600 hover:border-red-500/50 dark:text-red-400"
-                                : off
-                                  ? "border-dashed border-zinc-300 bg-transparent text-zinc-400 hover:border-zinc-400 dark:border-zinc-700 dark:text-zinc-500"
-                                  : "border-zinc-200 bg-white text-zinc-900 hover:-translate-y-0.5 hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white",
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            "text-xs font-semibold uppercase leading-none tracking-wider",
-                            isSelected ? "text-white/80" : "opacity-80",
-                          )}
-                        >
-                          {item.dayCode}
-                        </span>
-                        <span className="text-[22px] font-black leading-none tabular-nums font-outfit sm:text-2xl md:text-[28px]">
-                          {item.dayNumber}
-                        </span>
-                        {/* No per-class dots: only days that differ get a word.
-                            Off days are dashed. */}
-                        {examDay ? (
-                          <span
-                            aria-hidden
-                            className="rounded-[3px] bg-red-500 px-1 text-xs font-bold uppercase leading-none text-white"
+                        return (
+                          <button
+                            key={item.dayCode}
+                            type="button"
+                            onClick={() => setSelectedDay(item.dayCode)}
+                            title={`${title}${labFatNote}`}
+                            aria-label={`${title}${labFatNote}${weekStripExamNote(item.exams.length)}`}
+                            aria-pressed={isSelected}
+                            aria-current={item.isToday ? "date" : undefined}
+                            className={cn(
+                              "relative flex h-[64px] w-full min-w-0 max-w-[56px] cursor-pointer flex-col items-center justify-center gap-1 justify-self-center rounded-xl border px-0.5 md:h-[72px] md:max-w-none",
+                              "transition-[background-color,border-color,color,box-shadow,transform] duration-200 ease-out motion-reduce:transition-none",
+                              isSelected
+                                ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                                : examDay
+                                  ? "border-red-500/50 bg-red-500/10 text-red-600 hover:-translate-y-0.5 dark:text-red-400"
+                                  : holiday
+                                    ? "border-dashed border-red-500/30 bg-red-500/5 text-red-600 hover:border-red-500/50 dark:text-red-400"
+                                    : off
+                                      ? "border-dashed border-border-muted bg-transparent text-text-muted hover:border-border-ink/40"
+                                      : "border-border-muted bg-surface text-text-heading hover:-translate-y-0.5 hover:border-border-ink/40",
+                            )}
                           >
-                            Exam
-                          </span>
-                        ) : null}
-                        {/* Today: a small bar along the top edge. */}
-                        {item.isToday ? (
-                          <span
-                            aria-hidden
-                            className="absolute left-1/2 top-[-2px] h-1 w-6 -translate-x-1/2 rounded-b-[3px] bg-indigo-500"
-                          />
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </m.div>
-              </AnimatePresence>
-            </div>
-
-            {/* Selected Day Sub-Header */}
-            <div className="flex items-center justify-between px-1 pt-1">
-              <div>
-                <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">
-                  {getSelectedDayFormattedDate()}
-                </h3>
-                <p className={`${TEXT_CAPTION} font-medium`}>
-                  {isLabFatDay ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="font-extrabold text-red-600 dark:text-red-400">
-                        Lab FAT{selectedDayLabFat.length > 1 ? ` ×${selectedDayLabFat.length}` : ""}
-                      </span>
-                      {stillOnCount > 0
-                        ? `· ${stillOnCount} ${stillOnCount === 1 ? "session" : "sessions"} still on`
-                        : null}
-                    </span>
-                  ) : isExamDay ? (
-                    `${selectedDayMeta.exams.length} ${selectedDayMeta.exams.length === 1 ? "exam" : "exams"} scheduled`
-                  ) : isHolidayOrOff ? (
-                    "Academic Holiday / Non-Instructional"
-                  ) : (
-                    `${selectedDayClasses.length} ${selectedDayClasses.length === 1 ? "session" : "sessions"} scheduled`
-                  )}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => {
-                    setActiveTab("calendar");
-                  }}
-                  className="sm:hidden text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-950/30 px-2.5 py-1 rounded-xl"
-                >
-                  Calendar
-                </button>
-              </div>
-            </div>
-
-            {/* Day Order Override Banner (Auto-detected from Academic Calendar) */}
-            {selectedDayMeta?.orderInfo && !isExamDay && !isHolidayOrOff && (
-              <div className="p-3 rounded-2xl bg-indigo-50/80 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-900/40 text-xs font-bold text-indigo-700 dark:text-indigo-300 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-indigo-500 shrink-0" />
-                  <span>{selectedDayMeta.orderInfo} (Applied)</span>
+                            <span
+                              className={cn(
+                                "text-xs font-semibold uppercase leading-none tracking-wider",
+                                isSelected ? "text-white/80" : "opacity-80",
+                              )}
+                            >
+                              {item.dayCode}
+                            </span>
+                            <span className="text-[22px] font-black leading-none tabular-nums font-outfit sm:text-2xl md:text-[28px]">
+                              {item.dayNumber}
+                            </span>
+                            {/* No per-class dots: only days that differ get a word.
+                            Off days are dashed. */}
+                            {examDay ? (
+                              <span
+                                aria-hidden
+                                className="rounded-[3px] bg-red-500 px-1 text-xs font-bold uppercase leading-none text-white"
+                              >
+                                Exam
+                              </span>
+                            ) : null}
+                            {/* Today: a small bar along the top edge. */}
+                            {item.isToday ? (
+                              <span
+                                aria-hidden
+                                className="absolute left-1/2 top-[-2px] h-1 w-6 -translate-x-1/2 rounded-b-[3px] bg-indigo-500"
+                              />
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                    </m.div>
+                  </AnimatePresence>
                 </div>
-                <span className="text-xs uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-600 dark:text-indigo-400">
-                  Calendar Auto
-                </span>
-              </div>
-            )}
 
-            {/* ── VIEWPORT STATE 1: EXAM SCHEDULE DAY ── */}
-            {isExamDay ? (
-              <div className="space-y-3">
-                {selectedDayMeta.exams.map((ex: any, idx: number) => (
-                  <div key={`${ex.courseCode}-${ex.classId || idx}`} className={`${TILE_CARD} space-y-3`}>
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className={`${SECTION_CHIP} shrink-0`}>{ex.examCategory || "Exam Day"}</span>
-                        {ex.examSession && <span className={`${SECTION_CHIP} shrink-0`}>Session {ex.examSession}</span>}
-                      </div>
-                      <span className={`${TEXT_CAPTION} shrink-0`}>Slot {ex.slot || "—"}</span>
+                {/* Day Order Override Banner (Auto-detected from Academic Calendar) */}
+                {selectedDayMeta?.orderInfo && !isExamDay && !isHolidayOrOff && (
+                  <div className="p-3 rounded-2xl bg-primary/10 border border-border-muted text-xs font-bold text-primary flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-primary shrink-0" />
+                      <span>{selectedDayMeta.orderInfo} (Applied)</span>
                     </div>
+                    <span className="text-xs uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-md bg-primary/10 text-primary">
+                      Calendar Auto
+                    </span>
+                  </div>
+                )}
 
+                {/* ── VIEWPORT STATE 1: EXAM SCHEDULE DAY ── */}
+                {isExamDay ? (
+                  <div className="space-y-3">
+                    {selectedDayMeta.exams.map((ex: any, idx: number) => (
+                      <div key={`${ex.courseCode}-${ex.classId || idx}`} className={`${TILE_CARD} space-y-3`}>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className={`${SECTION_CHIP} shrink-0`}>{ex.examCategory || "Exam Day"}</span>
+                            {ex.examSession && (
+                              <span className={`${SECTION_CHIP} shrink-0`}>Session {ex.examSession}</span>
+                            )}
+                          </div>
+                          <span className={`${TEXT_CAPTION} shrink-0`}>Slot {ex.slot || "—"}</span>
+                        </div>
+
+                        <div>
+                          <h2 className="text-base sm:text-lg font-bold text-text-heading leading-snug">
+                            {ex.courseTitle || "Course Examination"}
+                          </h2>
+                          <p className={`${TEXT_CAPTION} mt-0.5`}>{ex.courseCode}</p>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-border-muted">
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2 text-xs text-text-primary font-medium">
+                              <Clock className="w-4 h-4 text-text-muted shrink-0" />
+                              <span>{ex.examTime || "Morning Session"}</span>
+                            </div>
+                            {ex.reportingTime && (
+                              <p className={`${TEXT_CAPTION} pl-6`}>
+                                Reporting: <span className="font-semibold text-text-primary">{ex.reportingTime}</span>
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="space-y-1">
+                            <div className="flex items-center gap-2 text-xs text-text-primary font-medium">
+                              <Building className="w-4 h-4 text-text-muted shrink-0" />
+                              <span>
+                                Venue:{" "}
+                                <strong className="font-semibold text-text-heading">
+                                  {ex.venue || "Hall Assigned"}
+                                </strong>
+                              </span>
+                            </div>
+                            {(ex.seatNo || ex.seatLocation) && (
+                              <p className={`${TEXT_CAPTION} pl-6`}>
+                                Seat:{" "}
+                                <strong className="font-semibold text-text-heading">No. {ex.seatNo || "—"}</strong> (
+                                {ex.seatLocation || "Row"})
+                              </p>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-1">
+                          <span className={TEXT_CAPTION}>No regular lectures on exam day</span>
+                          <button
+                            onClick={() => {
+                              setActiveTab("academics");
+                              setActiveSubTab("schedule");
+                            }}
+                            className={`${GHOST_BUTTON} px-3 py-1.5`}
+                          >
+                            Hall Details
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : isHolidayOrOff ? (
+                  /* ── VIEWPORT STATE 2: HOLIDAY / NON-INSTRUCTIONAL DAY (SPACIOUS & MINIMAL) ── */
+                  <EmptyPanel
+                    tone="amber"
+                    icon={<Sun className="w-7 h-7" />}
+                    title="No classes today"
+                    description={`${selectedDayMeta.holidayInfo} • Non-instructional day as per the official Academic Calendar.`}
+                  />
+                ) : dayRows.length === 0 ? (
+                  /* ── VIEWPORT STATE 3: FREE DAY (NO CLASSES SCHEDULED) ── */
+                  <div className="p-8 rounded-[28px] card-surface border border-border-muted text-center space-y-3 shadow-2xs">
+                    <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto text-primary">
+                      <Coffee className="w-6 h-6" />
+                    </div>
                     <div>
-                      <h2 className="text-base sm:text-lg font-bold text-text-heading leading-snug">
-                        {ex.courseTitle || "Course Examination"}
-                      </h2>
-                      <p className={`${TEXT_CAPTION} mt-0.5`}>{ex.courseCode}</p>
+                      <h3 className="font-black text-sm text-text-heading font-outfit">No classes on {selectedDay}!</h3>
+                      <p className={`${TEXT_CAPTION} mt-1 max-w-xs mx-auto`}>
+                        No lectures or lab sessions are scheduled for this day. Enjoy your free time or check free
+                        classrooms.
+                      </p>
                     </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-border-muted">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 text-xs text-text-primary font-medium">
-                          <Clock className="w-4 h-4 text-text-muted shrink-0" />
-                          <span>{ex.examTime || "Morning Session"}</span>
-                        </div>
-                        {ex.reportingTime && (
-                          <p className={`${TEXT_CAPTION} pl-6`}>
-                            Reporting: <span className="font-semibold text-text-primary">{ex.reportingTime}</span>
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2 text-xs text-text-primary font-medium">
-                          <Building className="w-4 h-4 text-text-muted shrink-0" />
-                          <span>
-                            Venue:{" "}
-                            <strong className="font-semibold text-text-heading">{ex.venue || "Hall Assigned"}</strong>
-                          </span>
-                        </div>
-                        {(ex.seatNo || ex.seatLocation) && (
-                          <p className={`${TEXT_CAPTION} pl-6`}>
-                            Seat: <strong className="font-semibold text-text-heading">No. {ex.seatNo || "—"}</strong> (
-                            {ex.seatLocation || "Row"})
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between pt-1">
-                      <span className={TEXT_CAPTION}>No regular lectures on exam day</span>
+                    <div className="flex justify-center gap-2 pt-1">
                       <button
                         onClick={() => {
-                          setActiveTab("academics");
-                          setActiveSubTab("schedule");
+                          // Free Classroom lives in Tools, so it is opened there
+                          // directly rather than through an Academics value that
+                          // Dashboard used to translate into a Tools section switch.
+                          setActiveTab("tools");
+                          setActiveToolsSubTab?.("free-class");
                         }}
-                        className={`${GHOST_BUTTON} px-3 py-1.5`}
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-primary bg-primary/10 border border-border-muted px-3.5 py-2 rounded-[10px] active:scale-95 transition-all cursor-pointer"
                       >
-                        Hall Details
+                        Free Classroom <ChevronRight className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
-                ))}
-              </div>
-            ) : isHolidayOrOff ? (
-              /* ── VIEWPORT STATE 2: HOLIDAY / NON-INSTRUCTIONAL DAY (SPACIOUS & MINIMAL) ── */
-              <EmptyPanel
-                tone="amber"
-                icon={<Sun className="w-7 h-7" />}
-                title="No classes today"
-                description={`${selectedDayMeta.holidayInfo} • Non-instructional day as per the official Academic Calendar.`}
-                action={
-                  <div className="pt-1">
-                    <button
-                      onClick={() => {
-                        setActiveTab("calendar");
-                      }}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/30 px-4 py-2 rounded-xl active:scale-95 transition-all cursor-pointer"
-                    >
-                      <CalendarIcon className="w-3.5 h-3.5" /> View Academic Calendar
-                    </button>
-                  </div>
-                }
-              />
-            ) : dayRows.length === 0 ? (
-              /* ── VIEWPORT STATE 3: FREE DAY (NO CLASSES SCHEDULED) ── */
-              <div className="p-8 rounded-[28px] card-surface border border-zinc-200/60 dark:border-zinc-800/80 text-center space-y-3 shadow-2xs">
-                <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/30 flex items-center justify-center mx-auto text-indigo-500">
-                  <Coffee className="w-6 h-6" />
-                </div>
-                <div>
-                  <h3 className="font-black text-sm text-zinc-900 dark:text-white font-outfit">
-                    No classes on {selectedDay}!
-                  </h3>
-                  <p className={`${TEXT_CAPTION} mt-1 max-w-xs mx-auto`}>
-                    No lectures or lab sessions are scheduled for this day. Enjoy your free time or check free
-                    classrooms.
-                  </p>
-                </div>
-                <div className="flex justify-center gap-2 pt-1">
-                  <button
-                    onClick={() => {
-                      // Free Classrooms lives in Tools, so it is opened there
-                      // directly rather than through an Academics value that
-                      // Dashboard used to translate into a Tools section switch.
-                      setActiveTab("tools");
-                      setActiveToolsSubTab?.("free-class");
-                    }}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/30 px-3.5 py-2 rounded-xl active:scale-95 transition-all cursor-pointer"
-                  >
-                    Free Classrooms <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            ) : (
-              /* ── VIEWPORT STATE 4: REGULAR TIMETABLE CLASSES ── */
-              <div className="space-y-3">
-                {dayRows.map((row: any, index: number) => {
-                  // A lab slot taken over by its Lab FAT paper renders as the
-                  // collapsed exam slot, in the class's own place in the list.
-                  if (row.kind === "labFat") {
-                    return (
-                      <LabFatExamSlot
-                        key={`labfat-${row.paper.courseCode}-${row.paper.slot}`}
-                        paper={row.paper}
-                        time={row.time}
-                        onHallDetails={() => {
-                          setActiveTab("academics");
-                          setActiveSubTab("schedule");
-                        }}
-                      />
-                    );
-                  }
-                  const cls = row.cls;
-                  const { status, minutesUntilStart, attended, total, currentPct, bunkStatus, bunkText } =
-                    getClassProgressAndBunk(cls, minuteNow);
+                ) : (
+                  /* ── VIEWPORT STATE 4: REGULAR TIMETABLE CLASSES ── */
+                  <div className="space-y-3">
+                    {dayRows.map((row: any, index: number) => {
+                      // A lab slot taken over by its Lab FAT paper renders as the
+                      // collapsed exam slot, in the class's own place in the list.
+                      if (row.kind === "labFat") {
+                        return (
+                          <LabFatExamSlot
+                            key={`labfat-${row.paper.courseCode}-${row.paper.slot}`}
+                            paper={row.paper}
+                            time={row.time}
+                            onHallDetails={() => {
+                              setActiveTab("academics");
+                              setActiveSubTab("schedule");
+                            }}
+                          />
+                        );
+                      }
+                      const cls = row.cls;
+                      const { status, minutesUntilStart, attended, total, currentPct, bunkStatus, bunkText } =
+                        getClassProgressAndBunk(cls, minuteNow);
 
-                  const isLive = status === "live";
-                  const isCompleted = status === "completed";
-                  const isUpcoming = status === "upcoming";
+                      const isLive = status === "live";
+                      const isCompleted = status === "completed";
+                      const isUpcoming = status === "upcoming";
 
-                  const [startTimeStr, endTimeStr] = String(cls.time || "")
-                    .split("-")
-                    .map((t) => t.trim());
-                  const clsTimeRange =
-                    startTimeStr && endTimeStr
-                      ? {
-                          start: parseAttendanceTime(startTimeStr),
-                          end: parseAttendanceTime(endTimeStr),
-                        }
-                      : undefined;
-                  const taskSummary = classTaskSummary(tasks, cls, effectiveTimetableDay, clsTimeRange, {
-                    dayDate: viewedDayDate,
-                    // "…today" labels + the red tint are reserved for the real
-                    // current date; browsing another weekday stays generic.
-                    literalToday: isTodayView,
-                  });
-                  const showTaskBadgeInline = settings?.tasksInlineOnHome !== false || taskSummary.total > 0;
-                  // Red is reserved for a test sitting in today's session; every
-                  // other linked-task state gets the softer amber treatment.
-                  const taskBorderClass =
-                    taskSummary.today.tests > 0 && taskSummary.today.sessionTotal > 0
-                      ? "border-red-400 dark:border-red-500/60 ring-1 ring-red-500/20"
-                      : taskSummary.total > 0
-                        ? "border-amber-400 dark:border-amber-500/60 ring-1 ring-amber-500/20"
-                        : "";
+                      const taskBorderClass = "";
 
-                  const isSelectedCourse = Boolean(
-                    selectedCourseObj?.courseCode &&
-                    cls.courseCode &&
-                    String(cls.courseCode)
-                      .replace(/\([LPT]\)$/i, "")
-                      .trim()
-                      .toUpperCase() ===
-                      String(selectedCourseObj.courseCode)
-                        .replace(/\([LPT]\)$/i, "")
-                        .trim()
-                        .toUpperCase(),
-                  );
+                      const isSelectedCourse = Boolean(
+                        selectedCourseObj?.courseCode &&
+                        cls.courseCode &&
+                        String(cls.courseCode)
+                          .replace(/\([LPT]\)$/i, "")
+                          .trim()
+                          .toUpperCase() ===
+                          String(selectedCourseObj.courseCode)
+                            .replace(/\([LPT]\)$/i, "")
+                            .trim()
+                            .toUpperCase(),
+                      );
 
-                  if (pillStyle === "compact") {
-                    /* ── OPTION A: COMPACT 2-LINE PILL (HIGH DENSITY WITH PERCENTAGE ON RIGHT) ── */
-                    return (
-                      <div
-                        key={`${cls.courseCode}-${cls.slotName}-${index}`}
-                        {...clickable(() => handleCourseClick(cls.courseCode))}
-                        className={`relative overflow-hidden rounded-2xl transition-all duration-200 cursor-pointer text-left border ${taskBorderClass} ${
-                          isSelectedCourse ? "lg:ring-2 lg:ring-indigo-500/80 lg:border-indigo-500 shadow-sm" : ""
-                        } ${
-                          isLive
-                            ? "bg-white dark:bg-zinc-900 border-indigo-500 dark:border-indigo-500 shadow-md ring-1 ring-indigo-500/20"
-                            : isCompleted
-                              ? "bg-zinc-50/70 dark:bg-zinc-900/40 border-zinc-200/50 dark:border-zinc-800 opacity-75 hover:opacity-100"
-                              : "card-surface border-zinc-200/70 dark:border-zinc-800/80 shadow-xs hover:border-zinc-300 dark:hover:border-zinc-700"
-                        } hover:scale-[1.006] active:scale-[0.99]`}
-                      >
-                        {/* Live Progress Background Fill Bar */}
-                        {isLive && <LiveClassProgress time={cls.time} variant="compact-background" />}
+                      if (pillStyle === "compact") {
+                        /* ── OPTION A: COMPACT 2-LINE PILL (HIGH DENSITY WITH PERCENTAGE ON RIGHT) ── */
+                        return (
+                          <div
+                            key={`${cls.courseCode}-${cls.slotName}-${index}`}
+                            {...clickable(() => handleCourseClick(cls.courseCode))}
+                            className={`relative overflow-hidden rounded-2xl transition-all duration-200 cursor-pointer text-left border ${taskBorderClass} ${
+                              isSelectedCourse ? "lg:ring-2 lg:ring-primary/80 lg:border-primary shadow-sm" : ""
+                            } ${
+                              isLive
+                                ? "bg-surface border-primary shadow-md ring-1 ring-primary/20"
+                                : isCompleted
+                                  ? "bg-surface-secondary/60 border-border-muted opacity-75 hover:opacity-100"
+                                  : "card-surface border-border-muted shadow-xs hover:border-border-ink/40"
+                            } hover:scale-[1.006] active:scale-[0.99]`}
+                          >
+                            {/* Live Progress Background Fill Bar */}
+                            {isLive && <LiveClassProgress time={cls.time} variant="compact-background" />}
 
-                        <div className="relative py-3 px-4 z-10 flex items-center justify-between gap-3">
-                          {/* Left: 2 Lines of info */}
-                          <div className={TEXT_BLOCK}>
-                            {/* Line 1: Slot + Title + Status */}
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 shrink-0 border border-indigo-100 dark:border-indigo-900/30">
-                                {cls.slotName}
-                              </span>
-                              <h3
-                                className="font-bold text-sm text-zinc-900 dark:text-white truncate font-outfit leading-tight"
-                                title={cls.courseTitle}
-                              >
+                            <div className="relative py-3.5 px-4 z-10 flex items-center justify-between gap-4">
+                              {/* Left: 2 calm lines */}
+                              <div className={TEXT_BLOCK}>
+                                {/* Line 1: Title • Classroom • Status */}
+                                <div className="flex items-baseline gap-2 min-w-0">
+                                  <h3
+                                    className="font-semibold text-sm text-text-heading truncate font-outfit leading-tight"
+                                    title={cls.courseTitle}
+                                  >
+                                    {cls.courseTitle}
+                                  </h3>
+                                  <span className="shrink-0 text-xs text-text-muted">{cls.slotVenue || "TBA"}</span>
+                                  {isLive && <LiveClassBadge time={cls.time} />}
+                                  {isCompleted && <span className="text-xs text-text-muted shrink-0">Done</span>}
+                                </div>
+
+                                {/* Line 2: Time · Faculty · Slot (plain text, no pills or icons) */}
+                                <div className="flex items-center gap-1.5 mt-1 text-xs text-text-muted min-w-0">
+                                  <span className="shrink-0 tabular-nums text-text-secondary">{cls.time}</span>
+                                  {cls.faculty && (
+                                    <>
+                                      <span aria-hidden="true">·</span>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          const erp = getFacultyErp(cls);
+                                          handleOpenFacultySchedule(erp || cls.faculty);
+                                        }}
+                                        className="hover:text-text-primary transition-colors cursor-pointer truncate max-w-[160px]"
+                                        title={cls.faculty}
+                                      >
+                                        {String(cls.faculty).split(" - ")[0]}
+                                      </button>
+                                    </>
+                                  )}
+                                  {cls.slotName && (
+                                    <>
+                                      <span aria-hidden="true">·</span>
+                                      <span className="shrink-0 font-mono text-[11px]">{cls.slotName}</span>
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* Right: % + ratio · bunkable (quiet text, no badge pill) */}
+                              <div className="text-right shrink-0 flex flex-col items-end justify-center pl-2">
+                                <span
+                                  className={`text-base font-bold font-outfit tabular-nums tracking-tight leading-none ${
+                                    currentPct >= targetAttendancePct + 5
+                                      ? "text-emerald-600 dark:text-emerald-400"
+                                      : currentPct >= targetAttendancePct
+                                        ? "text-amber-600 dark:text-amber-400"
+                                        : "text-red-600 dark:text-red-400"
+                                  }`}
+                                >
+                                  {currentPct.toFixed(0)}%
+                                </span>
+                                <span className="text-[11px] text-text-muted tabular-nums mt-1 whitespace-nowrap">
+                                  {attended}/{total} ·{" "}
+                                  <span
+                                    className={
+                                      bunkStatus === "critical"
+                                        ? "text-red-600 dark:text-red-400"
+                                        : bunkStatus === "warning"
+                                          ? "text-amber-600 dark:text-amber-400"
+                                          : "text-text-muted"
+                                    }
+                                  >
+                                    {bunkText}
+                                  </span>
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Progress Bar for Ongoing Class */}
+                            {isLive && <LiveClassProgress time={cls.time} variant="compact-bar" />}
+                          </div>
+                        );
+                      }
+
+                      /* ── OPTION B: DETAILED SPACIOUS PILL (EXPANDED CARD VIEW) ── */
+                      return (
+                        <div
+                          key={`${cls.courseCode}-${cls.slotName}-${index}`}
+                          {...clickable(() => handleCourseClick(cls.courseCode))}
+                          className={`relative overflow-hidden rounded-[24px] transition-all duration-300 cursor-pointer text-left border ${taskBorderClass} ${
+                            isSelectedCourse ? "lg:ring-2 lg:ring-primary/80 lg:border-primary shadow-sm" : ""
+                          } ${
+                            isLive
+                              ? "bg-surface border-primary shadow-md ring-1 ring-primary/20"
+                              : isCompleted
+                                ? "bg-surface-secondary/60 border-border-muted opacity-75 hover:opacity-100"
+                                : "card-surface border-border-muted shadow-xs hover:border-border-ink/40"
+                          } hover:scale-[1.008] active:scale-[0.99]`}
+                        >
+                          {/* Dynamic Progress Fill Bar */}
+                          {isLive && <LiveClassProgress time={cls.time} variant="detailed-background" />}
+
+                          {/* Main Pill Content */}
+                          <div className="relative p-5 z-10 flex flex-col justify-between gap-3">
+                            {/* Top Row: Slot & Status Badges */}
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-xs font-black tracking-wider uppercase px-2.5 py-1 rounded-[10px] bg-primary/10 text-primary border border-border-muted">
+                                  {cls.slotName}
+                                </span>
+
+                                <span className="flex items-center gap-1 shrink-0 text-xs font-bold text-text-primary">
+                                  <MapPin className="w-3 h-3 text-text-muted" />
+                                  {cls.slotVenue || "Room Assigned"}
+                                </span>
+
+                                {isLive && <LiveClassBadge time={cls.time} detailed />}
+
+                                {isUpcoming && selectedDay === todayDayCode && weekOffset === 0 && (
+                                  <span className="text-xs font-bold text-text-muted bg-surface-secondary px-2 py-0.5 rounded-lg">
+                                    {minutesUntilStart <= 60 ? `In ${minutesUntilStart} mins` : `Upcoming`}
+                                  </span>
+                                )}
+
+                                {isCompleted && (
+                                  <span className="text-xs font-bold text-text-muted bg-surface-secondary px-2 py-0.5 rounded-lg flex items-center gap-1">
+                                    <CheckCircle2 className="w-3 h-3 text-text-muted" /> Done
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* Course Attendance % Badge */}
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <span className="text-xs font-bold text-text-muted">
+                                  {attended}/{total}
+                                </span>
+                                <span
+                                  className={`text-xs font-black px-2 py-0.5 rounded-lg font-outfit ${
+                                    currentPct >= targetAttendancePct + 5
+                                      ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                                      : currentPct >= targetAttendancePct
+                                        ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                                        : "bg-red-500/10 text-red-600 dark:text-red-400"
+                                  }`}
+                                >
+                                  {currentPct.toFixed(0)}%
+                                </span>
+                              </div>
+                            </div>
+
+                            {/* Middle Row: Title & Course Meta */}
+                            <div>
+                              <h3 className="font-extrabold text-base text-text-heading leading-snug font-outfit">
                                 {cls.courseTitle}
                               </h3>
-                              {isLive && <LiveClassBadge time={cls.time} />}
-                              {isCompleted && (
-                                <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500 bg-zinc-100 dark:bg-zinc-800/60 px-1.5 py-0.2 rounded shrink-0">
-                                  Done
-                                </span>
-                              )}
-                            </div>
-
-                            {/* Line 2: Time • Venue • Bunkable count */}
-                            <div className={`flex items-center gap-2 mt-1.5 ${TEXT_CAPTION} flex-wrap`}>
-                              <span className="flex items-center gap-1 font-semibold text-zinc-700 dark:text-zinc-300 shrink-0">
-                                <Clock className="w-3 h-3 text-indigo-500" />
-                                {cls.time}
-                              </span>
-                              <span className="text-zinc-300 dark:text-zinc-700">•</span>
-                              <span className="flex items-center gap-1 shrink-0 font-medium text-zinc-600 dark:text-zinc-400">
-                                <MapPin className="w-3 h-3 text-zinc-400" />
-                                {cls.slotVenue || "Room Assigned"}
-                              </span>
-                              {cls.faculty && (
-                                <>
-                                  <span className="text-zinc-300 dark:text-zinc-700">•</span>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      const erp = getFacultyErp(cls);
-                                      handleOpenFacultySchedule(erp || cls.faculty);
-                                    }}
-                                    className="inline-flex items-center gap-1 font-semibold text-zinc-600 dark:text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer truncate max-w-[140px]"
-                                    title="View faculty timetable schedule"
-                                  >
-                                    <span className="truncate">{cls.faculty}</span>
-                                    {getFacultyErp(cls) && (
-                                      <span className="text-xs font-mono px-1 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500">
-                                        #{getFacultyErp(cls)}
-                                      </span>
-                                    )}
-                                  </button>
-                                </>
-                              )}
-                              <span className="text-zinc-300 dark:text-zinc-700">•</span>
-                              <span
-                                className={`font-bold inline-flex items-center gap-1 px-1.5 py-0.2 rounded-md text-xs ${
-                                  bunkStatus === "safe"
-                                    ? "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30"
-                                    : bunkStatus === "warning"
-                                      ? "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30"
-                                      : "text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/30"
-                                }`}
-                              >
-                                <span
-                                  className={`w-1.5 h-1.5 rounded-full ${
-                                    bunkStatus === "safe"
-                                      ? "bg-emerald-500"
-                                      : bunkStatus === "warning"
-                                        ? "bg-amber-500"
-                                        : "bg-red-500"
-                                  }`}
-                                />
-                                {bunkText}
-                              </span>
-                            </div>
-
-                            {/* Line 3: Task Badge if pending */}
-                            {showTaskBadgeInline && taskSummary.total > 0 && (
-                              <div className="mt-1.5 flex items-center gap-1.5">
-                                <TaskBadge
-                                  summary={taskSummary}
-                                  onClick={() => {
-                                    setActiveTab("tools");
-                                    setActiveToolsSubTab?.("tasks");
+                              <p className="text-xs text-text-muted font-semibold mt-1 flex items-center gap-2 flex-wrap">
+                                <span>{cls.courseCode}</span>
+                                <span>•</span>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    const erp = getFacultyErp(cls);
+                                    handleOpenFacultySchedule(erp || cls.faculty);
                                   }}
-                                />
-                              </div>
-                            )}
-                          </div>
+                                  className="inline-flex items-center gap-1.5 font-bold text-text-primary hover:text-primary transition-colors cursor-pointer group/fac"
+                                  title="View faculty timetable schedule"
+                                >
+                                  <span className="truncate group-hover/fac:underline underline-offset-2">
+                                    {cls.faculty || "Faculty Assigned"}
+                                  </span>
+                                </button>
+                              </p>
+                            </div>
 
-                          {/* Right: Attendance Percentage & Ratio */}
-                          <div className="text-right shrink-0 flex flex-col items-end justify-center pl-2">
-                            <span
-                              className={`text-base font-black font-outfit tracking-tight leading-none ${
-                                currentPct >= targetAttendancePct + 5
-                                  ? "text-emerald-600 dark:text-emerald-400"
-                                  : currentPct >= targetAttendancePct
-                                    ? "text-amber-600 dark:text-amber-400"
-                                    : "text-red-600 dark:text-red-400"
-                              }`}
-                            >
-                              {currentPct.toFixed(0)}%
-                            </span>
-                            <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500 mt-0.5">
-                              {attended}/{total}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Progress Bar for Ongoing Class */}
-                        {isLive && <LiveClassProgress time={cls.time} variant="compact-bar" />}
-                      </div>
-                    );
-                  }
-
-                  /* ── OPTION B: DETAILED SPACIOUS PILL (EXPANDED CARD VIEW) ── */
-                  return (
-                    <div
-                      key={`${cls.courseCode}-${cls.slotName}-${index}`}
-                      {...clickable(() => handleCourseClick(cls.courseCode))}
-                      className={`relative overflow-hidden rounded-[24px] transition-all duration-300 cursor-pointer text-left border ${taskBorderClass} ${
-                        isSelectedCourse ? "lg:ring-2 lg:ring-indigo-500/80 lg:border-indigo-500 shadow-sm" : ""
-                      } ${
-                        isLive
-                          ? "bg-white dark:bg-zinc-900 border-indigo-500 dark:border-indigo-500 shadow-md ring-1 ring-indigo-500/20"
-                          : isCompleted
-                            ? "bg-zinc-50/70 dark:bg-zinc-900/40 border-zinc-200/50 dark:border-zinc-800 opacity-75 hover:opacity-100"
-                            : "card-surface border-zinc-200/70 dark:border-zinc-800/80 shadow-xs hover:border-zinc-300 dark:hover:border-zinc-700"
-                      } hover:scale-[1.008] active:scale-[0.99]`}
-                    >
-                      {/* Dynamic Progress Fill Bar */}
-                      {isLive && <LiveClassProgress time={cls.time} variant="detailed-background" />}
-
-                      {/* Main Pill Content */}
-                      <div className="relative p-5 z-10 flex flex-col justify-between gap-3">
-                        {/* Top Row: Slot & Status Badges */}
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-xs font-black tracking-wider uppercase px-2.5 py-1 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-900/30">
-                              {cls.slotName}
-                            </span>
-
-                            {isLive && <LiveClassBadge time={cls.time} detailed />}
-
-                            {isUpcoming && selectedDay === todayDayCode && weekOffset === 0 && (
-                              <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400 bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 rounded-lg">
-                                {minutesUntilStart <= 60 ? `In ${minutesUntilStart} mins` : `Upcoming`}
-                              </span>
-                            )}
-
-                            {isCompleted && (
-                              <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500 bg-zinc-100 dark:bg-zinc-800/60 px-2 py-0.5 rounded-lg flex items-center gap-1">
-                                <CheckCircle2 className="w-3 h-3 text-zinc-400" /> Done
-                              </span>
-                            )}
-                          </div>
-
-                          {/* Course Attendance % Badge */}
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500">
-                              {attended}/{total}
-                            </span>
-                            <span
-                              className={`text-xs font-black px-2 py-0.5 rounded-lg font-outfit ${
-                                currentPct >= targetAttendancePct + 5
-                                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                                  : currentPct >= targetAttendancePct
-                                    ? "bg-amber-500/10 text-amber-600 dark:text-amber-400"
-                                    : "bg-red-500/10 text-red-600 dark:text-red-400"
-                              }`}
-                            >
-                              {currentPct.toFixed(0)}%
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Middle Row: Title & Course Meta */}
-                        <div>
-                          <h3 className="font-extrabold text-base text-zinc-900 dark:text-white leading-snug font-outfit">
-                            {cls.courseTitle}
-                          </h3>
-                          <p className="text-xs text-zinc-400 dark:text-zinc-500 font-semibold mt-1 flex items-center gap-2 flex-wrap">
-                            <span>{cls.courseCode}</span>
-                            <span>•</span>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                const erp = getFacultyErp(cls);
-                                handleOpenFacultySchedule(erp || cls.faculty);
-                              }}
-                              className="inline-flex items-center gap-1.5 font-bold text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer group/fac"
-                              title="View faculty timetable schedule"
-                            >
-                              <span className="truncate group-hover/fac:underline underline-offset-2">
-                                {cls.faculty || "Faculty Assigned"}
-                              </span>
-                              {getFacultyErp(cls) && (
-                                <span className="text-xs font-mono px-1 py-0.2 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400 border border-zinc-200/50 dark:border-zinc-700/50">
-                                  #{getFacultyErp(cls)}
+                            {/* Bottom Row: Time, Venue & Bunkable Subtext */}
+                            <div className="pt-2 border-t border-border-muted flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                              {/* Time */}
+                              <div className="flex items-center gap-3.5 text-xs text-text-muted font-medium">
+                                <span className="flex items-center gap-1.5 shrink-0 font-bold">
+                                  <Clock className="w-3.5 h-3.5 text-primary" />
+                                  {cls.time}
                                 </span>
-                              )}
-                            </button>
-                          </p>
-                        </div>
+                              </div>
 
-                        {/* Bottom Row: Time, Venue & Bunkable Subtext */}
-                        <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                          {/* Time & Venue */}
-                          <div className="flex items-center gap-3.5 text-xs text-zinc-600 dark:text-zinc-300 font-medium">
-                            <span className="flex items-center gap-1.5 shrink-0 font-bold">
-                              <Clock className="w-3.5 h-3.5 text-indigo-500" />
-                              {cls.time}
-                            </span>
-                            <span className="flex items-center gap-1.5 shrink-0">
-                              <MapPin className="w-3.5 h-3.5 text-zinc-400" />
-                              <span className="font-bold text-zinc-800 dark:text-zinc-200">
-                                {cls.slotVenue || "Room Assigned"}
-                              </span>
-                            </span>
-                          </div>
+                              {/* Bunkable Classes Subtext Indicator */}
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className={`text-xs font-bold px-2.5 py-1 rounded-xl flex items-center gap-1.5 ${
+                                    bunkStatus === "safe"
+                                      ? "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-900/30"
+                                      : bunkStatus === "warning"
+                                        ? "bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 border border-amber-200/50 dark:border-amber-900/30"
+                                        : "bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-400 border border-red-200/50 dark:border-red-900/30"
+                                  }`}
+                                >
+                                  <span
+                                    className={`w-1.5 h-1.5 rounded-full ${
+                                      bunkStatus === "safe"
+                                        ? "bg-emerald-500"
+                                        : bunkStatus === "warning"
+                                          ? "bg-amber-500"
+                                          : "bg-red-500"
+                                    }`}
+                                  />
+                                  {bunkText}
+                                </span>
+                              </div>
+                            </div>
 
-                          {/* Bunkable Classes Subtext Indicator */}
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className={`text-xs font-bold px-2.5 py-1 rounded-xl flex items-center gap-1.5 ${
-                                bunkStatus === "safe"
-                                  ? "bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-900/30"
-                                  : bunkStatus === "warning"
-                                    ? "bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 border border-amber-200/50 dark:border-amber-900/30"
-                                    : "bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-400 border border-red-200/50 dark:border-red-900/30"
-                              }`}
-                            >
-                              <span
-                                className={`w-1.5 h-1.5 rounded-full ${
-                                  bunkStatus === "safe"
-                                    ? "bg-emerald-500"
-                                    : bunkStatus === "warning"
-                                      ? "bg-amber-500"
-                                      : "bg-red-500"
-                                }`}
-                              />
-                              {bunkText}
-                            </span>
-
-                            {showTaskBadgeInline && taskSummary.total > 0 && (
-                              <TaskBadge
-                                summary={taskSummary}
-                                onClick={() => {
-                                  setActiveTab("tools");
-                                  setActiveToolsSubTab?.("tasks");
-                                }}
-                              />
-                            )}
+                            {/* Progress Bar for Ongoing Class */}
+                            {isLive && <LiveClassProgress time={cls.time} variant="detailed-bar" />}
                           </div>
                         </div>
-
-                        {/* Progress Bar for Ongoing Class */}
-                        {isLive && <LiveClassProgress time={cls.time} variant="detailed-bar" />}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* ── TODAY'S TASKS SECTION (WHEN TASKSINLINEONHOME IS FALSE) ── */}
-            {settings?.tasksInlineOnHome === false && todayTasks.length > 0 && (
-              <div className="pt-2 space-y-2.5">
-                <div className="flex items-center justify-between px-1">
-                  <div className="flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-indigo-500" />
-                    <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit">
-                      Today&apos;s Tasks &amp; Schedule
-                    </h3>
-                    <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
-                      {todayTasks.length}
-                    </span>
+                      );
+                    })}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setActiveTab("tools");
-                      setActiveToolsSubTab?.("tasks");
-                    }}
-                    className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-                  >
-                    View All Tasks
-                  </button>
-                </div>
-
-                <ListShell>
-                  {todayTasks.map((t) => (
-                    <div
-                      key={t.id}
-                      {...clickable(() => {
-                        setActiveTab("tools");
-                        setActiveToolsSubTab?.("tasks");
-                      })}
-                      className="p-3.5 flex items-center justify-between gap-3 text-left hover:bg-zinc-50 dark:hover:bg-zinc-800/40 cursor-pointer transition-colors"
-                    >
-                      <div className={TEXT_BLOCK}>
-                        <div className="flex items-center gap-1.5 mb-1">
-                          <span
-                            className={`text-xs font-extrabold uppercase px-1.5 py-0.2 rounded border ${
-                              (KIND_CONFIG[t.kind] || KIND_CONFIG.homework).badgeClass
-                            }`}
-                          >
-                            {(KIND_CONFIG[t.kind] || KIND_CONFIG.homework).label}
-                          </span>
-                          {t.courseCode && (
-                            <span className="text-xs font-bold text-zinc-600 dark:text-zinc-400">{t.courseCode}</span>
-                          )}
-                        </div>
-                        <h4 className="text-xs font-bold text-zinc-900 dark:text-white truncate font-outfit">
-                          {t.title}
-                        </h4>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-zinc-400 shrink-0" />
-                    </div>
-                  ))}
-                </ListShell>
-              </div>
+                )}
+              </>
             )}
 
-            <HomeShortcuts all={homeShortcuts} />
+            <HomeShortcuts all={homeShortcuts} enabled={quickActionsEnabled} />
           </div>
         </div>
 
@@ -2269,7 +2084,7 @@ export default function SimplifiedMobileHome({
               <button
                 type="button"
                 onClick={() => setSelectedCourseCode(null)}
-                className="absolute top-4 right-4 z-20 p-1.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white transition-colors cursor-pointer"
+                className="absolute top-4 right-4 z-20 p-1.5 rounded-[10px] border-2 border-border-ink bg-surface hover:bg-surface-secondary text-text-muted hover:text-text-heading transition-colors cursor-pointer shadow-brutal-sm"
                 title="Close side view"
                 aria-label="Close side view"
               >
@@ -2293,7 +2108,7 @@ export default function SimplifiedMobileHome({
                   setActiveTab("academics");
                   setActiveSubTab("course-dashboard");
                 }}
-                className="w-full bg-white dark:bg-[#080808] border border-zinc-200/80 dark:border-zinc-800/80 rounded-2xl p-5 shadow-xs text-left"
+                className="w-full bg-white dark:bg-[#080808] border border-border-muted/80 rounded-2xl p-5 shadow-xs text-left"
               />
             </div>
           </aside>
@@ -2310,13 +2125,13 @@ export default function SimplifiedMobileHome({
             showClose={false}
           >
             <div className="flex flex-col min-h-0">
-              <div className="p-4 sm:p-5 border border-zinc-200/70 dark:border-zinc-800/80 rounded-2xl flex items-center justify-between gap-3 bg-zinc-50/80 dark:bg-zinc-900/70">
+              <div className="p-4 sm:p-5 border border-border-muted rounded-2xl flex items-center justify-between gap-3 bg-surface-secondary/60">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="p-2 rounded-2xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-900/30 shrink-0">
+                  <div className="p-2 rounded-[10px] bg-primary/10 text-primary border border-border-muted shrink-0">
                     <CalendarIcon className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
-                    <h2 className="text-base font-black text-zinc-900 dark:text-white font-outfit truncate">
+                    <h2 className="text-base font-black text-text-heading font-outfit truncate">
                       Full Weekly Timetable
                     </h2>
                     <p className={`${TEXT_CAPTION} truncate`}>Slot matrix, timeslots & classroom venues</p>
@@ -2325,7 +2140,7 @@ export default function SimplifiedMobileHome({
                 {/*
                 The sheet's own floating X is off (`showClose={false}`) so the
                 close affordance lives in this box, next to the thing it closes.
-                "Free Classrooms" and "Attendance" are reachable from the home
+                "Free Classroom" and "Attendance" are reachable from the home
                 screen, and links inside a dismissible overlay that only swap the
                 surface out from under it are a trap to tap by accident.
               */}

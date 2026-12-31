@@ -369,7 +369,7 @@ export function CommandPalette({ isOpen, onClose, commands, demoMode = false }: 
             <div className="p-4 relative">
               <button
                 onClick={() => setActiveSubpage(null)}
-                className="mb-3 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+                className="mb-3 text-xs font-bold text-primary hover:underline flex items-center gap-1 cursor-pointer"
               >
                 ← Back to Spotlight Search
               </button>
@@ -379,14 +379,14 @@ export function CommandPalette({ isOpen, onClose, commands, demoMode = false }: 
             <>
               {/* Top Search Input Bar */}
               <div className="flex items-center gap-3 px-4 py-3.5 border-b border-zinc-200/80 dark:border-zinc-800 shrink-0 focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring">
-                <Search size={18} className="text-zinc-400 dark:text-zinc-500 shrink-0" />
+                <Search size={18} className="text-text-muted shrink-0" />
                 <input
                   ref={inputRef}
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Type a command or search (e.g. 'Attendance', 'Grades', 'Mess', 'Koha')..."
-                  className="w-full bg-transparent text-sm font-medium text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none"
+                  className="w-full bg-transparent text-sm font-medium text-text-heading placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none"
                 />
                 {kohaLoading && (
                   <span className="text-xs font-bold text-amber-500 animate-pulse shrink-0">Searching Koha...</span>
@@ -394,7 +394,7 @@ export function CommandPalette({ isOpen, onClose, commands, demoMode = false }: 
                 <button
                   onClick={onClose}
                   aria-label="Close command palette"
-                  className="relative hit-expand p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all cursor-pointer"
+                  className="relative hit-expand p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-surface-secondary transition-all cursor-pointer"
                 >
                   <X size={16} />
                 </button>
@@ -408,9 +408,7 @@ export function CommandPalette({ isOpen, onClose, commands, demoMode = false }: 
                   className="flex-1 overflow-y-auto p-2 space-y-1 max-h-[50vh] scrollbar-thin scrollbar-thumb-zinc-300 dark:scrollbar-thumb-zinc-700"
                 >
                   {filteredCommands.length === 0 ? (
-                    <div className="p-8 text-center text-zinc-400 dark:text-zinc-500 text-xs">
-                      No matching commands found.
-                    </div>
+                    <div className="p-8 text-center text-text-muted text-xs">No matching commands found.</div>
                   ) : (
                     filteredCommands.map((cmd, idx) => {
                       const isSelected = idx === selectedIndex;
@@ -429,7 +427,7 @@ export function CommandPalette({ isOpen, onClose, commands, demoMode = false }: 
                           className={`flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer transition-all ${
                             isSelected
                               ? "bg-indigo-600 text-white shadow-sm"
-                              : "hover:bg-zinc-100 dark:hover:bg-zinc-800/70 text-zinc-700 dark:text-zinc-200"
+                              : "hover:bg-surface-secondary/70 text-zinc-700 dark:text-zinc-200"
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
@@ -438,7 +436,7 @@ export function CommandPalette({ isOpen, onClose, commands, demoMode = false }: 
                                 className={`shrink-0 flex items-center justify-center w-7 h-7 rounded-lg border transition-all ${
                                   isSelected
                                     ? "bg-white/20 border-white/30 text-white"
-                                    : "bg-zinc-100/80 dark:bg-zinc-800/80 border-zinc-200/60 dark:border-zinc-700/60"
+                                    : "bg-surface-secondary/80 border-zinc-200/60 dark:border-zinc-700/60"
                                 }`}
                               >
                                 {renderCommandIcon(cmd.icon)}
@@ -446,13 +444,13 @@ export function CommandPalette({ isOpen, onClose, commands, demoMode = false }: 
                             )}
                             <div className="min-w-0">
                               <p
-                                className={`text-xs font-bold truncate ${isSelected ? "text-white" : "text-zinc-900 dark:text-white"}`}
+                                className={`text-xs font-bold truncate ${isSelected ? "text-white" : "text-text-heading"}`}
                               >
                                 {cmd.label}
                               </p>
                               {cmd.description && (
                                 <p
-                                  className={`text-xs truncate mt-0.5 ${isSelected ? "text-indigo-100" : "text-zinc-500 dark:text-zinc-400"}`}
+                                  className={`text-xs truncate mt-0.5 ${isSelected ? "text-indigo-100" : "text-text-muted"}`}
                                 >
                                   {cmd.description}
                                 </p>
@@ -464,9 +462,7 @@ export function CommandPalette({ isOpen, onClose, commands, demoMode = false }: 
                             {cmd.category && (
                               <span
                                 className={`text-xs font-extrabold uppercase px-1.5 py-0.5 rounded-md ${
-                                  isSelected
-                                    ? "bg-white/20 text-white"
-                                    : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400"
+                                  isSelected ? "bg-white/20 text-white" : "bg-surface-secondary text-text-muted"
                                 }`}
                               >
                                 {cmd.category}
@@ -482,17 +478,15 @@ export function CommandPalette({ isOpen, onClose, commands, demoMode = false }: 
 
                 {/* Right Detail Preview Pane */}
                 {selectedCommand?.detail && (
-                  <div className="hidden md:block w-72 p-4 bg-zinc-50/50 dark:bg-zinc-950/40 overflow-y-auto shrink-0 border-l border-zinc-100 dark:border-zinc-800/60">
-                    <p className="text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 mb-3">
-                      Command Details
-                    </p>
+                  <div className="hidden md:block w-72 p-4 bg-zinc-50/50 dark:bg-zinc-950/40 overflow-y-auto shrink-0 border-l border-border-muted/60">
+                    <p className="text-xs font-bold uppercase tracking-wider text-text-muted mb-3">Command Details</p>
                     {selectedCommand.detail}
                   </div>
                 )}
               </div>
 
               {/* Bottom Footer Shortcuts Bar */}
-              <div className="flex items-center justify-between px-4 py-2 bg-zinc-50/80 dark:bg-zinc-900/80 border-t border-zinc-200/60 dark:border-zinc-800 text-xs font-medium text-zinc-500 dark:text-zinc-400 shrink-0">
+              <div className="flex items-center justify-between px-4 py-2 bg-zinc-50/80 dark:bg-zinc-900/80 border-t border-zinc-200/60 dark:border-zinc-800 text-xs font-medium text-text-muted shrink-0">
                 <div className="flex items-center gap-3">
                   <span className="flex items-center gap-1">
                     <kbd className="px-1.5 py-0.5 rounded bg-zinc-200/80 dark:bg-zinc-800 font-mono text-xs">↑↓</kbd>{" "}
@@ -507,7 +501,7 @@ export function CommandPalette({ isOpen, onClose, commands, demoMode = false }: 
                     Close
                   </span>
                 </div>
-                <span className="flex items-center gap-1 font-bold text-indigo-600 dark:text-indigo-400">
+                <span className="flex items-center gap-1 font-bold text-primary">
                   <Sparkles size={11} /> Spotlight Search
                 </span>
               </div>

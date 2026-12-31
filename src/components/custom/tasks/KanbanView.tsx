@@ -19,7 +19,7 @@ const COLUMNS: { id: TaskStatus; title: string; icon: React.ElementType; color: 
     id: "pending",
     title: "Pending",
     icon: Clock,
-    color: "border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300",
+    color: "border-border-muted text-text-primary",
   },
   {
     id: "in_progress",
@@ -45,23 +45,21 @@ export default function KanbanView({ tasks, onEdit, onStatusCycle, onDelete, onN
         return (
           <div
             key={col.id}
-            className="flex flex-col rounded-[24px] bg-zinc-100/70 dark:bg-zinc-900/40 border border-zinc-200/70 dark:border-zinc-800/70 p-3 sm:p-4 min-h-[300px]"
+            className="flex flex-col rounded-[24px] bg-surface-secondary/50 border border-border-muted p-3 sm:p-4 min-h-[300px]"
           >
             {/* Column Header */}
             <div className="flex items-center justify-between pb-3 px-1">
               <div className="flex items-center gap-2">
                 <Icon className={`w-4 h-4 ${col.color}`} />
-                <h3 className="text-balance font-outfit font-black text-sm text-zinc-900 dark:text-white">
-                  {col.title}
-                </h3>
-                <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-white dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border border-zinc-200/60 dark:border-zinc-700/60">
+                <h3 className="text-balance font-outfit font-black text-sm text-text-heading">{col.title}</h3>
+                <span className="text-xs font-extrabold px-2 py-0.5 rounded-full bg-surface text-text-muted border border-border-muted">
                   {colTasks.length}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => onNewTask(col.id)}
-                className={`relative hit-expand p-1 rounded-lg hover:bg-white dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400 transition-colors cursor-pointer ${FOCUS_RING}`}
+                className={`relative hit-expand p-1 rounded-lg hover:bg-surface text-text-muted transition-colors cursor-pointer ${FOCUS_RING}`}
                 title={`Add ${col.title} task`}
               >
                 <Plus className="w-4 h-4" />
@@ -71,10 +69,8 @@ export default function KanbanView({ tasks, onEdit, onStatusCycle, onDelete, onN
             {/* Task Cards Column */}
             <div className="space-y-2.5 flex-1">
               {colTasks.length === 0 ? (
-                <div className="h-32 flex flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-800 text-center p-4">
-                  <p className="text-xs font-semibold text-zinc-400 dark:text-zinc-500">
-                    No {col.title.toLowerCase()} tasks
-                  </p>
+                <div className="h-32 flex flex-col items-center justify-center rounded-2xl border border-dashed border-border-muted text-center p-4">
+                  <p className="text-xs font-semibold text-text-muted">No {col.title.toLowerCase()} tasks</p>
                   <button
                     type="button"
                     onClick={() => onNewTask(col.id)}

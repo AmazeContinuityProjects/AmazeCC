@@ -30,8 +30,6 @@ interface ProfileTabProps {
   setFriendlyName: (val: string) => void;
   calendarType: any;
   setCalendarType: (val: any) => void;
-  reloadAllData: boolean;
-  setReloadAllData: (val: boolean) => void;
   settings: any;
   setSettings: (val: any) => void;
   onRunSyncMode?: (modeId: string) => void;

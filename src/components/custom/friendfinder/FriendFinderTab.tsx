@@ -63,7 +63,7 @@ import { storage } from "@/lib/storage";
 import { hasStoredVtopCredentials } from "@/components/custom/app/readBootstrapSnapshot";
 import { getAssetPath } from "@/lib/utils";
 import { trackFeatureUsage } from "@/lib/posthog";
-import posthog from "posthog-js";
+import posthog from "@/lib/posthogClient";
 import { forgetStoredCredentials, SIGNED_OUT_EVENT } from "@/lib/forgetDevice";
 import { getActiveRegNumber } from "@/lib/social/identity";
 import ThemeToggle from "@/components/custom/ThemeToggle";
@@ -176,16 +176,12 @@ export function getBaseCourseCode(code?: string): string {
  */
 export function normalizeCourseTitle(title?: string): string {
   if (!title) return "";
-  // Tokenise once and drop the noise words, instead of deleting them from the
-  // string with a regex: a removal can glue neighbours into a new match, which
-  // is exactly what the multi-character sanitization finding is about.
   return title
     .trim()
     .toLowerCase()
     .replace(/\s+-\s*|-\s+/g, " ")
-    .split(/[^a-z0-9]+/)
-    .filter((word) => word && !["theory", "lab", "embedded", "only"].includes(word))
-    .join("");
+    .replace(/\b(theory|lab|embedded|only)\b/gi, "")
+    .replace(/[^a-z0-9]/g, "");
 }
 
 /**

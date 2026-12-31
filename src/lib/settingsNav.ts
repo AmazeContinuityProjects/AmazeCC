@@ -27,8 +27,11 @@ export const HUB = "hub";
  */
 export const DRILLDOWN_PARENT: Readonly<Record<string, string>> = {
   storage: "advanced",
+  // One Sync button does the job for most people, so its options sit in Advanced.
+  sync: "advanced",
   // Sync modes are part of Sync (they were a second hub entry beside it).
   "sync-modes": "sync",
+  "sync-skip": "sync",
 };
 
 /**

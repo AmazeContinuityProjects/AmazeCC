@@ -30,15 +30,15 @@ describe("mobile bottom nav double tap linkers", () => {
     expect(rootTab).toBe("academics");
   });
 
-  it("resets hostel to overview subtab and hostel root tab", () => {
+  it("resets hostel to mess subtab and hostel root tab", () => {
     const setters = {
       setHostelActiveSubTab: vi.fn(),
     };
     const subtab = sectionHomeFor("hostel", setters);
     const rootTab = getSectionRootTab("hostel");
 
-    expect(subtab).toBe("overview");
-    expect(setters.setHostelActiveSubTab).toHaveBeenCalledWith("overview");
+    expect(subtab).toBe("mess");
+    expect(setters.setHostelActiveSubTab).toHaveBeenCalledWith("mess");
     expect(rootTab).toBe("hostel");
   });
 

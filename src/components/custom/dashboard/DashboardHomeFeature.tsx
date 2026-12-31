@@ -4,8 +4,13 @@ import type { ComponentProps } from "react";
 import { useAtomValue } from "jotai";
 import { unifiedIdentityAtom, unifiedAcademicsAtom } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
-import LookSwitchCard from "../shared/LookSwitchCard";
 import SimplifiedHome from "../mobile/SimplifiedMobileHome";
+import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
+import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
+import { isFeatureEnabled } from "@/lib/designSystem/features";
+import { useFeatureDecisions } from "@/lib/designSystem/useDesignSystem";
+import GamesPanel from "../games/GamesPanel";
+import AppLockGate from "../security/AppLockGate";
 
 type SimplifiedHomeProps = ComponentProps<typeof SimplifiedHome>;
 
@@ -16,10 +21,17 @@ interface DashboardHomeFeatureProps extends SimplifiedHomeProps {
   setGradesDisplayIsOpen?: SimplifiedHomeProps["setGradesDisplayIsOpen"];
 }
 
-/** Renders the home dashboard. */
+/** Renders the home dashboard (screen definition driven). */
 export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
   const unifiedIdentity: UnifiedUserIdentity = useAtomValue(unifiedIdentityAtom);
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
+  const homeScreen = useResolvedScreen("home");
+  const decisions = useFeatureDecisions();
+  const gamesEnabled = homeScreen?.enabledFeatures.includes("games") ?? true;
+  const quickActionsEnabled = homeScreen?.enabledFeatures.includes("quick-actions") ?? true;
+  const attendanceSummaryEnabled = homeScreen?.enabledFeatures.includes("attendance-summary") ?? true;
+  const upcomingClassesEnabled = homeScreen?.enabledFeatures.includes("upcoming-classes") ?? true;
+  const appLockEnabled = isFeatureEnabled("app-lock", decisions);
 
   const normalizedProfile = props.profileData || {
     name: unifiedIdentity.name,
@@ -51,9 +63,18 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
   };
 
   return (
-    <>
-      <LookSwitchCard dismissible />
-      <SimplifiedHome {...enhancedProps} />
-    </>
+    <ScreenFrame screenId="home">
+      <AppLockGate enabled={appLockEnabled}>
+        <div className="space-y-4">
+          {gamesEnabled ? <GamesPanel /> : null}
+          <SimplifiedHome
+            {...enhancedProps}
+            quickActionsEnabled={quickActionsEnabled}
+            attendanceSummaryEnabled={attendanceSummaryEnabled}
+            upcomingClassesEnabled={upcomingClassesEnabled}
+          />
+        </div>
+      </AppLockGate>
+    </ScreenFrame>
   );
 }

@@ -209,7 +209,7 @@ export default function VerticalTimetableGrid({
                     "font-mono font-black tracking-tight rounded px-1 transition-all inline-block",
                     cell.slots.length === 1 ? "text-[10px]" : "text-[9px]",
                     onToggleBlockSlot &&
-                      "cursor-pointer active:scale-90 hover:ring-1 hover:ring-zinc-400 focus-visible:ring-1 focus-visible:ring-zinc-400 focus-visible:outline-none",
+                      "cursor-pointer active:scale-90 hover:ring-1 hover:ring-primary/40 focus-visible:ring-1 focus-visible:ring-primary/40 focus-visible:outline-none",
                     isSlotBlocked
                       ? "text-rose-300 line-through bg-rose-500/20 border border-rose-500/30"
                       : isTheory
@@ -302,7 +302,7 @@ export default function VerticalTimetableGrid({
           "animate-pulse border-yellow-500/60 bg-yellow-500/20 text-yellow-600 dark:text-yellow-200",
         cell.kind === "empty" &&
           cn(
-            "border-dashed border-zinc-300/90 bg-zinc-100/50 text-zinc-400 dark:border-zinc-800 dark:bg-zinc-900/40 dark:text-zinc-600",
+            "border-dashed border-border-muted bg-surface-secondary/50 text-text-muted",
             isToday && "border-amber-400/70 bg-amber-50/60 dark:border-amber-500/40 dark:bg-amber-500/10",
           ),
       ),
@@ -315,16 +315,16 @@ export default function VerticalTimetableGrid({
 
       <div
         className={cn(
-          "flex flex-wrap items-center gap-x-3 gap-y-1 px-1 font-medium text-zinc-500 dark:text-zinc-400",
+          "flex flex-wrap items-center gap-x-3 gap-y-1 px-1 font-medium text-text-muted",
           compact ? "gap-x-2.5 text-[9px]" : "text-[10px]",
         )}
       >
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-[3px] border-2 border-dashed border-zinc-300 dark:border-zinc-800" />
+          <span className="h-2.5 w-2.5 rounded-[3px] border-2 border-dashed border-border-muted" />
           free
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-[3px] border-2 border-zinc-300 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900" />
+          <span className="h-2.5 w-2.5 rounded-[3px] border-2 border-border-muted bg-surface-secondary" />
           class
         </span>
         <span className="flex items-center gap-1.5">

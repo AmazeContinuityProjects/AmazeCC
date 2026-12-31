@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { BackButton } from "@amazecontinuityprojects/amazeui";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import TitleBlock from "./TitleBlock";
 import LastSynced from "../LastSynced";
 
@@ -109,7 +110,22 @@ export default function PageShell({
 
   // Back is always far left, the action cluster always far right and
   // shrink-0, so a long title can truncate but never squeeze a button.
-  const back = leading !== undefined ? leading : onBack ? <BackButton onClick={onBack} className="self-start" /> : null;
+  const back =
+    leading !== undefined ? (
+      leading
+    ) : onBack ? (
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        onClick={onBack}
+        className="self-start gap-1.5"
+        aria-label="Back"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+        <span>Back</span>
+      </Button>
+    ) : null;
   const cluster = actions ? <div className={ACTION_CLUSTER}>{actions}</div> : null;
 
   if (layout === "actions-above") {

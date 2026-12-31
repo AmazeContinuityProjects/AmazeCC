@@ -77,17 +77,15 @@ export default function MoodleImportModal({ isOpen, onClose, onImportComplete }:
         <div className="p-4 sm:p-5 space-y-3 overflow-y-auto min-h-0 flex-1">
           {previews.length === 0 ? (
             <div className="py-10 text-center space-y-2">
-              <BookOpen className="w-8 h-8 text-zinc-300 dark:text-zinc-600 mx-auto" />
-              <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                No LMS assignments found in Moodle data.
-              </p>
-              <p className="text-xs text-zinc-400">Make sure you are logged in to LMS or have synced Moodle.</p>
+              <BookOpen className="w-8 h-8 text-text-muted/60 mx-auto" />
+              <p className="text-xs font-semibold text-text-muted">No LMS assignments found in Moodle data.</p>
+              <p className="text-xs text-text-muted">Make sure you are logged in to LMS or have synced Moodle.</p>
             </div>
           ) : (
             <>
               {availableToImport.length > 0 && (
                 <div className="flex items-center justify-between pb-1">
-                  <span className="text-xs font-bold text-zinc-600 dark:text-zinc-400">
+                  <span className="text-xs font-bold text-text-muted">
                     {availableToImport.length} new assignment
                     {availableToImport.length === 1 ? "" : "s"} found
                   </span>
@@ -112,10 +110,10 @@ export default function MoodleImportModal({ isOpen, onClose, onImportComplete }:
                       {...clickable(() => !item.alreadyImported && toggleItem(key))}
                       className={`p-3 rounded-xl border flex items-start gap-3 transition-all ${FOCUS_RING} ${
                         item.alreadyImported
-                          ? "bg-zinc-50/50 dark:bg-zinc-900/30 border-zinc-200/50 dark:border-zinc-800/50 opacity-60 cursor-default"
+                          ? "bg-surface-secondary/40 border-border-muted/60 opacity-60 cursor-default"
                           : isChecked
                             ? "bg-indigo-50/70 dark:bg-indigo-950/30 border-indigo-500/40 cursor-pointer shadow-2xs"
-                            : "bg-white dark:bg-zinc-900 border-zinc-200/80 dark:border-zinc-800 cursor-pointer hover:border-zinc-300"
+                            : "bg-surface border-border-muted cursor-pointer hover:border-primary/30"
                       }`}
                     >
                       <input
@@ -129,7 +127,7 @@ export default function MoodleImportModal({ isOpen, onClose, onImportComplete }:
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap mb-1">
                           {item.courseCode && (
-                            <span className="text-xs font-bold px-1.5 py-0.2 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+                            <span className="text-xs font-bold px-1.5 py-0.2 rounded bg-surface-secondary text-text-primary">
                               {item.courseCode}
                             </span>
                           )}
@@ -145,13 +143,13 @@ export default function MoodleImportModal({ isOpen, onClose, onImportComplete }:
                           )}
                         </div>
 
-                        <h4 className="text-balance text-xs font-bold text-zinc-900 dark:text-white font-outfit leading-snug">
+                        <h4 className="text-balance text-xs font-bold text-text-heading font-outfit leading-snug">
                           {item.title}
                         </h4>
 
                         {item.dueDate && (
                           <p className={`${TEXT_CAPTION} mt-1 flex items-center gap-1`}>
-                            <Clock className="w-3 h-3 text-zinc-400" />
+                            <Clock className="w-3 h-3 text-text-muted" />
                             Due:{" "}
                             {new Date(item.dueDate).toLocaleString(undefined, {
                               month: "short",
@@ -171,11 +169,11 @@ export default function MoodleImportModal({ isOpen, onClose, onImportComplete }:
         </div>
 
         {/* Footer */}
-        <div className="p-4 sm:p-5 border-t border-zinc-200/70 dark:border-zinc-800/80 flex items-center justify-between gap-3 bg-zinc-50/50 dark:bg-zinc-900/30">
+        <div className="p-4 sm:p-5 border-t border-border-muted flex items-center justify-between gap-3 bg-surface-secondary/40">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-xs font-bold text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
+            className="px-4 py-2 rounded-xl text-xs font-bold text-text-muted hover:bg-surface-secondary cursor-pointer"
           >
             Cancel
           </button>

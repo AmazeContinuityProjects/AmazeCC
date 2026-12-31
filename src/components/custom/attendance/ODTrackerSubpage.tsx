@@ -351,7 +351,7 @@ export default function ODTrackerSubpage({
           <div className="my-auto">
             <span className="text-[32px] font-black font-outfit tracking-[-0.025em] leading-[1.15] block tabular-nums text-emerald-600 dark:text-emerald-400">
               {totalODHours}
-              <span className="text-base font-bold font-outfit text-zinc-400 dark:text-zinc-500 ml-1">hrs</span>
+              <span className="text-base font-bold font-outfit text-text-muted ml-1">hrs</span>
             </span>
           </div>
           <p className={`${TEXT_CAPTION} font-medium truncate`}>
@@ -363,7 +363,7 @@ export default function ODTrackerSubpage({
       </div>
 
       {/* ── WASTED-OD EXPLAINER ── */}
-      <p className="px-1 -mt-3 text-sm text-pretty leading-relaxed text-zinc-400 dark:text-zinc-500 font-medium">
+      <p className="px-1 -mt-3 text-sm text-pretty leading-relaxed text-text-muted font-medium">
         Wasted ODs were credited even though you were present in class — detected when VTOP flips a session from present
         to on-duty after the fact.
       </p>
@@ -413,7 +413,7 @@ export default function ODTrackerSubpage({
                     onClick={() => setExpandedKey(isExpanded ? null : key)}
                     className={`${LIST_ROW} cursor-pointer`}
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-border-muted bg-surface-secondary text-zinc-500 dark:text-zinc-400">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-border-muted bg-surface-secondary text-text-muted">
                       <Calendar className="h-4.5 w-4.5" />
                     </span>
                     <ListRowText
@@ -443,7 +443,7 @@ export default function ODTrackerSubpage({
                       </span>
                     )}
                     <ChevronRight
-                      className={`h-4 w-4 text-zinc-400 shrink-0 transition-transform duration-200 ${isExpanded ? "rotate-90" : ""}`}
+                      className={`h-4 w-4 text-text-muted shrink-0 transition-transform duration-200 ${isExpanded ? "rotate-90" : ""}`}
                     />
                   </button>
 
@@ -457,7 +457,7 @@ export default function ODTrackerSubpage({
                         transition={{ duration: 0.22, ease: "easeInOut" }}
                         className="overflow-hidden"
                       >
-                        <div className="px-4 pb-4 pt-1 space-y-2 border-t border-zinc-100 dark:border-zinc-800/80">
+                        <div className="px-4 pb-4 pt-1 space-y-2 border-t border-border-muted">
                           {d.officialWhy && d.officialWhy.length > 0 && (
                             <div className="space-y-1.5 pt-2.5">
                               {d.officialWhy.map((o, oi) => (
@@ -497,21 +497,21 @@ export default function ODTrackerSubpage({
                                     <div key={idx} className="flex items-center justify-between gap-3 min-w-0 py-1">
                                       <div className={`${TEXT_BLOCK} flex items-center gap-2`}>
                                         <p
-                                          className={`text-sm font-semibold truncate ${c.isWasted ? "text-zinc-400 dark:text-zinc-500 line-through" : "text-zinc-800 dark:text-zinc-100"}`}
+                                          className={`text-sm font-semibold truncate ${c.isWasted ? "text-text-muted line-through" : "text-text-primary"}`}
                                         >
                                           {c.title}
                                         </p>
                                         {c.timeString ? (
-                                          <span className="text-xs px-1.5 py-0.5 rounded-md font-semibold bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 shrink-0">
+                                          <span className="text-xs px-1.5 py-0.5 rounded-md font-semibold bg-surface-secondary text-text-muted shrink-0">
                                             {c.timeString}
                                           </span>
                                         ) : (
-                                          <span className="text-xs px-1.5 py-0.5 rounded-md font-semibold bg-zinc-100/60 text-zinc-400 dark:bg-zinc-800/60 dark:text-zinc-500 shrink-0">
+                                          <span className="text-xs px-1.5 py-0.5 rounded-md font-semibold bg-surface-secondary/60 text-text-muted shrink-0">
                                             Time N/A
                                           </span>
                                         )}
                                       </div>
-                                      <span className="text-xs text-zinc-400 dark:text-zinc-500 font-bold uppercase tracking-wider shrink-0">
+                                      <span className="text-xs text-text-muted font-bold uppercase tracking-wider shrink-0">
                                         {c.type} · {c.hours}h
                                       </span>
                                       {c.isWasted && (

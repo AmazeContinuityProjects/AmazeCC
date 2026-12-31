@@ -230,14 +230,12 @@ export default function TimetableVtop({ attendance }: { attendance?: (Normalized
   return (
     <div className="flex w-full flex-col gap-4">
       {/* Top Header */}
-      <div className="flex flex-col justify-between gap-3 border-b border-gray-100 pb-3 sm:flex-row sm:items-center dark:border-gray-800">
+      <div className="flex flex-col justify-between gap-3 border-b border-border-muted pb-3 sm:flex-row sm:items-center">
         <div>
-          <h2 className="font-outfit text-xl font-black text-gray-900 dark:text-gray-100 leading-[1.3] text-balance">
+          <h2 className="font-outfit text-xl font-black text-text-heading leading-[1.3] text-balance">
             Class Schedule
           </h2>
-          <p className="text-sm text-gray-400 dark:text-gray-500">
-            View course slots, venues, and export the full grid.
-          </p>
+          <p className="text-sm text-text-muted">View course slots, venues, and export the full grid.</p>
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -277,7 +275,7 @@ export default function TimetableVtop({ attendance }: { attendance?: (Normalized
             under it, the table above, so this reads on a phone without the
             sideways scroll the old fixed-width table forced. */}
         {uniqueAddedCourses.length > 0 && (
-          <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm dark:border-gray-800/80 dark:bg-[#03070e]">
+          <div className="overflow-hidden rounded-2xl border border-border-muted bg-surface shadow-sm">
             <div className="p-4">
               <SelectedCoursesList courses={uniqueAddedCourses} title="Course Reference" />
             </div>

@@ -122,60 +122,65 @@ const QUARTERLY_STEPS: SyncModeStep[] = [
   step("whoami", { every: 90 }),
 ];
 
-/** The four built-in tiers, shallow to deep. */
+/**
+ * The four built-in tiers, shallow to deep. Named for what they fetch, not
+ * how often (team review: "monthly / quarterly doesn't make sense to a
+ * student"); `cadence` still says how often each is meant to run. Ids stay
+ * daily/weekly/monthly/quarterly, as saved in settings.
+ */
 export const BUILT_IN_TIERS: readonly CadenceTierMeta[] = [
   {
     id: "daily",
-    label: "Daily Sync",
+    label: "Attendance sync",
     cadence: "Every day",
-    description: "Attendance and marks — the per-class check, hostellers' hostel folded in.",
+    description: "Attendance and marks. The quick one, for every day.",
   },
   {
     id: "weekly",
-    label: "Weekly Sync",
+    label: "Exams sync",
     cadence: "Once a week",
-    description: "Daily + FFCS (exam schedule, feedback, wishlist, QCM) and course-page details.",
+    description: "Attendance sync, plus exam schedule, FFCS and course pages.",
   },
   {
     id: "monthly",
-    label: "Monthly Sync",
+    label: "Academic sync",
     cadence: "Once a month",
-    description: "Weekly + curriculum, calendar, finance, transport, grades and the rest.",
+    description: "Exams sync, plus calendar, grades, curriculum, fees and transport.",
   },
   {
     id: "quarterly",
-    label: "Quarterly Sync",
+    label: "Full sync",
     cadence: "Every 3 months",
-    description: "Monthly + identity & profile (whoami). Everything the app can pull.",
+    description: "Everything the app can fetch, your profile too.",
   },
 ];
 
 export const BUILT_IN_MODES: SyncMode[] = [
   {
     id: "daily",
-    label: "Daily Sync",
-    description: "Attendance and marks — the per-class check, hostellers' hostel folded in.",
+    label: "Attendance sync",
+    description: "Attendance and marks. The quick one, for every day.",
     builtIn: true,
     steps: DAILY_STEPS,
   },
   {
     id: "weekly",
-    label: "Weekly Sync",
-    description: "Daily + FFCS (exam schedule, feedback, wishlist, QCM) and course-page details.",
+    label: "Exams sync",
+    description: "Attendance sync, plus exam schedule, FFCS and course pages.",
     builtIn: true,
     steps: WEEKLY_STEPS,
   },
   {
     id: "monthly",
-    label: "Monthly Sync",
-    description: "Weekly + curriculum, calendar, finance, transport, grades and the rest.",
+    label: "Academic sync",
+    description: "Exams sync, plus calendar, grades, curriculum, fees and transport.",
     builtIn: true,
     steps: MONTHLY_STEPS,
   },
   {
     id: "quarterly",
-    label: "Quarterly Sync",
-    description: "Monthly + identity & profile (whoami). Everything the app can pull.",
+    label: "Full sync",
+    description: "Everything the app can fetch, your profile too.",
     builtIn: true,
     steps: QUARTERLY_STEPS,
   },

@@ -193,12 +193,14 @@ export default function EventHubTab({
   setIsSubpageOpen,
   registeredEvents,
   setRegisteredEvents,
+  eventDetailEnabled = true,
 }: {
   IDs: any;
   onBack?: () => void;
   setIsSubpageOpen?: (isOpen: boolean) => void;
   registeredEvents?: EventHubRegistration[];
   setRegisteredEvents?: (events: EventHubRegistration[]) => void;
+  eventDetailEnabled?: boolean;
 }) {
   const [events, setEvents] = useState<EventHubEvent[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -348,6 +350,7 @@ export default function EventHubTab({
 
   const openPreview = useCallback(
     async (event: EventHubEvent) => {
+      if (!eventDetailEnabled) return;
       setSelectedEvent(event);
       setPreviewData(null);
       setPreviewError("");
@@ -393,7 +396,7 @@ export default function EventHubTab({
         setPreviewLoading(false);
       }
     },
-    [IDs],
+    [IDs, eventDetailEnabled],
   );
 
   const closePreview = () => {
@@ -523,7 +526,7 @@ export default function EventHubTab({
   const autoplayMs = useCarouselAutoplayPolicy();
   const carousel = useCarousel(insightSlides.length, autoplayMs);
 
-  if (selectedEvent) {
+  if (eventDetailEnabled && selectedEvent) {
     return (
       <EventHubSubpage
         selectedEvent={selectedEvent}

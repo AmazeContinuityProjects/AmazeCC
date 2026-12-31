@@ -4,9 +4,11 @@ import { ThemeProvider } from "@amazecontinuityprojects/amazeui";
 import { GoogleAnalytics } from "@next/third-parties/google";
 import IconUpdater from "../components/custom/IconUpdater";
 import UiSizeSync from "../components/custom/theme/UiSizeSync";
+import ThemeMidnightSync from "../components/custom/theme/ThemeMidnightSync";
 import ServiceWorkerRegistrar from "../components/custom/ServiceWorkerRegistrar";
 import BackgroundPrefetch from "../components/custom/BackgroundPrefetch";
 import type { Viewport, Metadata } from "next";
+import Script from "next/script";
 import { Geist, Geist_Mono, DM_Sans } from "next/font/google";
 import "./globals.css";
 import { buildContentSecurityPolicy } from "@/lib/csp";
@@ -101,6 +103,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
+      data-design-system="classic"
       suppressHydrationWarning
       className={`${geist.className} ${geistMono.className} ${dmSans.className}`}
     >
@@ -109,16 +112,39 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {process.env.NODE_ENV === "production" && (
           <meta httpEquiv="Content-Security-Policy" content={buildContentSecurityPolicy()} />
         )}
-        <script
+        <Script
           id="amaze-session-early-detect"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var d=localStorage.getItem("IDs"),u=localStorage.getItem("username"),m=localStorage.getItem("demoMode");var s=false;if(d){try{var p=JSON.parse(d);if(p&&p.VtopUsername&&p.VtopPassword)s=true;}catch(e){}}if(!s&&u&&localStorage.getItem("password"))s=true;if(!s&&localStorage.getItem("cred_vault_session")==="1")s=true;if(!s&&m==="true")s=true;if(s){document.documentElement.classList.add("has-stored-session");}}catch(e){}})();`,
           }}
         />
-        <script
+        <Script
           id="amaze-ui-size-early"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var st=JSON.parse(localStorage.getItem("settings")||"{}");if(st&&(st.uiSize==="compact"||st.uiSize==="large"))document.documentElement.setAttribute("data-ui-size",st.uiSize);}catch(e){}})();`,
+          }}
+        />
+        <Script
+          id="amaze-design-system-early"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var p=/^[a-z0-9][a-z0-9_-]*$/i;var ds=localStorage.getItem("designSystem");if(!(typeof ds==="string"&&p.test(ds))){var raw=localStorage.getItem("uiEngine.config.v1");if(raw){var cfg=JSON.parse(raw);var configured=cfg&&cfg.version===1&&cfg.global&&cfg.global.designSystem;if(typeof configured==="string"&&p.test(configured))ds=configured;}}if(typeof ds==="string"&&p.test(ds))document.documentElement.dataset.designSystem=ds;}catch(e){}})();`,
+          }}
+        />
+        <Script
+          id="amaze-font-preset-early"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var v=localStorage.getItem("designSystem.fontPreset");if(v==="geist"||v==="system")document.documentElement.dataset.fontPreset=v;}catch(e){}})();`,
+          }}
+        />
+        <Script
+          id="amaze-theme-midnight-early"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem("theme");if(t==="midnight")document.documentElement.classList.add("night");else document.documentElement.classList.remove("night");}catch(e){}})();`,
           }}
         />
       </head>
@@ -139,8 +165,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           defaultTheme="dark"
           enableSystem={false}
           disableTransitionOnChange
-          value={{ light: "light", dark: "dark" }}
+          themes={["light", "dark", "midnight"]}
+          value={{ light: "light", dark: "dark", midnight: "dark" }}
         >
+          <ThemeMidnightSync />
           <MotionConfig reducedMotion="user">
             <div id="main-content" tabIndex={-1} className="focus:outline-none">
               {children}

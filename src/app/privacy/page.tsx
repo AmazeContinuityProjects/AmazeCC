@@ -3,8 +3,8 @@
 import { useState, useEffect } from "react";
 import { ArrowLeft, ShieldCheck, FileText } from "lucide-react";
 import Link from "next/link";
-import ThemeToggle from "@/components/custom/ThemeToggle";
 import { umamiConfigured } from "@/lib/umami";
+import ThemeToggle from "@/components/custom/ThemeToggle";
 
 export default function PrivacyPolicyPage() {
   const [mounted, setMounted] = useState(false);
@@ -71,7 +71,7 @@ export default function PrivacyPolicyPage() {
             <h1 className="text-[32px] font-black tracking-tight text-balance leading-[1.15] text-slate-900 dark:text-white font-[family-name:var(--font-outfit)]">
               Privacy Policy
             </h1>
-            <p className="text-xs text-slate-500 dark:text-gray-400 mt-1 font-medium">Last updated: 25 Dec, 2026</p>
+            <p className="text-xs text-slate-500 dark:text-gray-400 mt-1 font-medium">Last updated: 11 Nov, 2025</p>
           </div>
 
           <div className="space-y-5 max-w-prose text-sm leading-normal font-medium text-pretty">
@@ -80,59 +80,27 @@ export default function PrivacyPolicyPage() {
             </p>
 
             <section className="space-y-2">
-              <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">Your Logins</h2>
+              <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">Data Storage</h2>
               <p>
-                Passwords you save, such as VTOP and Moodle, are kept <strong>on your device</strong> and encrypted
-                there when your browser supports it. When you sync, your login passes through an AmazeCC server, which
-                uses it to sign in for you. We do not save your passwords on our servers.
-              </p>
-            </section>
-
-            {process.env.NEXT_PUBLIC_PRIVATE_SIGNIN === "1" && (
-              <section className="space-y-2">
-                <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">Private Sign-in</h2>
-                <p>
-                  If you turn on <strong>Private sign-in</strong>, your VTOP, Events and Moodle passwords are encrypted
-                  in your browser and only VIT can open them. They pass through our server, which can&rsquo;t read them.
-                  The same goes for the list of your other college logins on VTOP.
-                </p>
-                <p>
-                  Our server still receives the temporary session VIT gives you after signing in, and uses it to load
-                  your attendance, marks and other pages. If Private sign-in can&rsquo;t connect, the app tells you. It
-                  never switches to the usual way by itself.
-                </p>
-              </section>
-            )}
-
-            <section className="space-y-2">
-              <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">Your Academic Data</h2>
-              <p>
-                Attendance, marks, grades and your profile are read from VTOP through an AmazeCC server and saved{" "}
-                <strong>on your device</strong>. We do not keep a copy, except for the class statistics and optional
-                features described below.
-              </p>
-            </section>
-
-            <section className="space-y-2">
-              <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">Class Statistics</h2>
-              <p>
-                To show class averages, the server uses your marks to update class totals. Our database keeps those
-                totals, the list of classes you are in, and a scrambled code for each mark so that it is not counted
-                twice. These are filed under a scrambled ID made from your registration number, not your name. The marks
-                themselves are not saved.
+                Data fetched from <strong>VTOP</strong> (including your academic data and cached results) is stored{" "}
+                <strong>locally on your device</strong> by default. There are three explicit exceptions: Grade
+                Prediction sends the marks needed for class statistics to our server (below); choosing the{" "}
+                <strong>UniCC</strong> sign-in server sends your VTOP password to <strong>api.uni-cc.site</strong>, a
+                third party; and social features send only what you choose to share to the configured AmazeCC API.
+                Nothing else is uploaded.
               </p>
             </section>
 
             <section className="space-y-2">
               <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">
-                UniCC (Only With Your Permission)
+                Grade Prediction & Statistics
               </h2>
               <p>
-                <strong>UniCC</strong> is a separate project that we trust but do not run. If our servers do not answer,
-                the app asks whether to load your data through it, and remembers if you agree. UniCC then receives your
-                VTOP session, which gives access to your VTOP account until the session ends, and your Moodle login if
-                you saved one. Your VTOP password is not sent. You can withdraw permission in Profile, under API
-                Priority Order.
+                To calculate global class statistics (mean and standard deviation) for the Grade Prediction feature,
+                your academic marks are temporarily sent to our server via an encrypted connection. The server strictly
+                processes the numbers in-memory to incrementally update the class-wide averages using Welford's
+                Algorithm and then <strong>immediately discards</strong> your individual marks. We do not store, map, or
+                link any marks to any user. The process is completely anonymous.
               </p>
             </section>
 
@@ -162,68 +130,44 @@ export default function PrivacyPolicyPage() {
             </section>
 
             <section className="space-y-2">
-              <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">
-                Other Features You Choose to Use
-              </h2>
-              <p>
-                <strong>Cab share</strong> saves your name, registration number, phone number and trips.{" "}
-                <strong>Friends and timetable sharing</strong> save your name, registration number and the timetable you
-                share. <strong>Notifications</strong> save an address for your browser so we can reach it. Question
-                papers you upload are saved too.
-              </p>
-              <p>To have this data deleted, write to the address at the end of this page.</p>
-            </section>
-
-            <section className="space-y-2">
-              <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">College Bus Lists</h2>
-              <p>
-                Our transport admins can upload the student list of a bus route: registration number, application number
-                and stop. A list can include you <strong>even if you never used the bus pages</strong>. Other students
-                cannot see it. To be removed, write to the address at the end of this page.
-              </p>
-            </section>
-
-            <section className="space-y-2">
               <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">Cookies & Analytics</h2>
-              {umamiConfigured() ? (
-                <p>
-                  We count which pages and features are used with <strong>Umami</strong>, which runs on our own server.
-                  It receives the pages and features you open, your device and browser type, and a rough location worked
-                  out from your network address. It does not keep the address itself. <strong>PostHog</strong> receives
-                  error reports, page speed, feedback and support chats. <strong>Google Analytics</strong> also counts
-                  visits. We do not send your name, registration number, passwords, marks or attendance with usage
-                  analytics.
-                </p>
-              ) : (
-                <p>
-                  We use <strong>PostHog</strong> and <strong>Google Analytics</strong> to see which features are used
-                  and to find errors. They receive the pages and features you open, your device and browser type, and
-                  error reports. We do not send your name, registration number, passwords, marks or attendance with
-                  usage analytics.
-                </p>
-              )}
               <p>
-                {umamiConfigured() ? "Umami and PostHog file" : "PostHog files"} your usage under a{" "}
-                <strong>code</strong>, with your admission year, branch, semester, whether you are a hosteller or day
-                scholar, and some app settings. Our server makes the code from your VTOP ID using a secret key, so it
-                stays the same on all your devices but does not show who you are. Someone with that key could work out
-                which code belongs to a student. We keep the key on our server and do not use it for this. Google
-                Analytics uses a random ID instead.
+                {umamiConfigured() ? (
+                  <>
+                    <strong>AmazeCC</strong> uses <strong>Umami</strong>, running on our own server, to count which
+                    pages and features are used. <strong>Posthog via shoot.amazecc.com</strong> and{" "}
+                    <strong>Google Analytics</strong> also gather <em>anonymous, aggregate data</em> such as page
+                    visits, device types, and general interaction information. These analytics help improve the app’s
+                    performance and user experience.
+                  </>
+                ) : (
+                  <>
+                    <strong>AmazeCC</strong> uses <strong>Posthog via shoot.amazecc.com</strong> and{" "}
+                    <strong>Google Analytics</strong> to gather <em>anonymous, aggregate data</em> such as page visits,
+                    device types, and general interaction information. These analytics help improve the app’s
+                    performance and user experience.
+                  </>
+                )}
               </p>
               <p>
-                Earlier versions of the app did send your name, registration number and application number to PostHog.
-                This version stops that and clears them from analytics on your device.
+                This data does <strong>not</strong> include any privately identifiable information such as login
+                credentials, or academic records. The analytics data is handled by <strong>Google</strong>,{" "}
+                <strong>Posthog</strong>
+                {umamiConfigured() ? (
+                  <>
+                    {" "}
+                    and <strong>Umami</strong> (on our own server)
+                  </>
+                ) : null}{" "}
+                under their respective privacy policies. Posthog is configured to track user interactions to help track
+                down errors and analyse features as a part of an extended experiment to optimise the app. Errors are
+                tracked by associating the error with your profile, which contains minimal identifiable info to track
+                down errors for your particular configuration. The data is not shared with any third party and is used
+                purely for debugging and improving the app.
               </p>
-              <p>We do not sell your data.</p>
-            </section>
-
-            <section className="space-y-2">
-              <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">Feedback</h2>
               <p>
-                Feedback is sent with your code, not your name or registration number. If you enter an email address, it
-                goes with the feedback so that we can reply, and we will then know the feedback and that code are yours.
-                If you choose to add a screen recording, it shows what was on your screen. Passwords are hidden.
-                Feedback is handled through PostHog.
+                AmazeCC does not sell data, or share analytics with any third party. These analytics are used purely for{" "}
+                <strong>educational and experimental</strong> purposes.
               </p>
             </section>
 
@@ -231,7 +175,7 @@ export default function PrivacyPolicyPage() {
               <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">Notifications</h2>
               <p>
                 The app may send push notifications if you opt in. You can disable push notifications at any time
-                through your browser settings.
+                through your browser settings. There are no background processes that track or monitor user behavior.
               </p>
             </section>
 
@@ -239,8 +183,8 @@ export default function PrivacyPolicyPage() {
               <h2 className="text-xl font-black tracking-tight text-slate-900 dark:text-white">Local Storage</h2>
               <p>
                 Settings, preferences, and any cached data are stored using your browser’s local storage mechanism. This
-                data stays on your device apart from the uses described above, and can be cleared manually at any time
-                from within the app.
+                data stays on your device unless one of the exceptions above applies, and can be cleared manually at any
+                time from within the app.
               </p>
             </section>
 
@@ -250,6 +194,10 @@ export default function PrivacyPolicyPage() {
                 <strong>AmazeCC</strong> is an <strong>open-source project</strong> created for learning and
                 experimentation purposes. The source code is publicly available, and anyone is welcome to explore,
                 modify, or contribute improvements through the project’s GitHub repository.
+              </p>
+              <p>
+                Contributions are voluntary and governed by the project’s open-source license. No data collected by
+                contributors or modifications affects user privacy or transmits information externally.
               </p>
             </section>
 

@@ -598,9 +598,9 @@ export default function MarksPredictorTab({
             <div className="space-y-3 mt-2">
               <SectionHeader icon={FlaskConical} title="Courses" count={enrolledCourses.length} />
               {enrolledCourses.length === 0 ? (
-                <div className="p-6 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 text-center">
-                  <p className="text-sm font-bold text-zinc-500 dark:text-zinc-400">No courses found</p>
-                  <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-1">
+                <div className="p-6 rounded-2xl border border-dashed border-border-muted text-center">
+                  <p className="text-sm font-bold text-text-muted">No courses found</p>
+                  <p className="text-xs text-text-muted mt-1">
                     Pull your marks from VTOP, or add a custom subject to simulate.
                   </p>
                 </div>
@@ -699,7 +699,7 @@ export default function MarksPredictorTab({
                               </span>
                             ) : (
                               <span className="w-20 text-right">
-                                <span className="block text-sm font-black font-outfit text-zinc-900 dark:text-white">
+                                <span className="block text-sm font-black font-outfit text-text-heading">
                                   {deficit > 0 ? `-${deficit.toFixed(1)}` : "0.0"}
                                 </span>
                                 <span className={`block ${MICRO_LABEL}`}>pts lost</span>
@@ -718,7 +718,7 @@ export default function MarksPredictorTab({
                                 Ignored
                               </ToneBadge>
                             ) : null}
-                            <ChevronRight className="w-4 h-4 text-zinc-400" />
+                            <ChevronRight className="w-4 h-4 text-text-muted" />
                           </span>
                         </button>
                       </div>
@@ -730,7 +730,7 @@ export default function MarksPredictorTab({
 
             {/* The page's explanations, kept at the bottom so the first screen
                 is just the pair and the subjects. */}
-            <div className="space-y-1 px-1 pt-2 text-xs leading-relaxed font-medium text-zinc-400 dark:text-zinc-500">
+            <div className="space-y-1 px-1 pt-2 text-xs leading-relaxed font-medium text-text-muted">
               {semesterNote ? <p>{semesterNote}</p> : null}
               <p>Sorted by where you have the most room to improve. Tap a subject to simulate it.</p>
               <p>A/U shows each subject&apos;s stats source; Auto picks the larger sample.</p>
@@ -764,11 +764,8 @@ export default function MarksPredictorTab({
                     }}
                   />
                 ) : (
-                  <div
-                    key="empty"
-                    className="p-6 rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-700 text-center"
-                  >
-                    <p className="text-sm font-bold text-zinc-500 dark:text-zinc-400">No course selected</p>
+                  <div key="empty" className="p-6 rounded-2xl border border-dashed border-border-muted text-center">
+                    <p className="text-sm font-bold text-text-muted">No course selected</p>
                     <button
                       type="button"
                       onClick={() => {
@@ -842,7 +839,7 @@ export default function MarksPredictorTab({
                       );
                     })}
                 </ListShell>
-                <p className="px-1 text-xs font-medium leading-relaxed text-text-muted dark:text-zinc-500">
+                <p className="px-1 text-xs font-medium leading-relaxed text-text-muted">
                   Auto reads whichever server has the larger sample (A = AmazeCC, U = UniCC). A manual pick is
                   remembered per subject.
                 </p>
@@ -864,7 +861,7 @@ export default function MarksPredictorTab({
                       <Plus className="w-4 h-4" />
                     </span>
                     <ListRowText title="Add subject" subtitle="A custom subject to simulate" />
-                    <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
+                    <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
                   </button>
                   <button
                     type="button"
@@ -879,7 +876,7 @@ export default function MarksPredictorTab({
                       <Sparkles className="w-4 h-4" />
                     </span>
                     <ListRowText title="Auto for all" subtitle="Return every subject to the larger sample" />
-                    <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
+                    <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
                   </button>
                 </ListShell>
               </section>
@@ -919,11 +916,11 @@ export default function MarksPredictorTab({
                   </div>
                   {onSignOut ? (
                     <button type="button" onClick={onSignOut} className={`${LIST_ROW} cursor-pointer group`}>
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-zinc-500/20 bg-zinc-500/10 text-zinc-500 dark:text-zinc-300">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-border-muted bg-surface-secondary text-text-muted">
                         <LogOut className="w-4 h-4" />
                       </span>
                       <ListRowText title="Sign out" subtitle="Forget this device's login" />
-                      <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
+                      <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
                     </button>
                   ) : null}
                   <button
@@ -938,7 +935,7 @@ export default function MarksPredictorTab({
                       <RotateCcw className="w-4 h-4" />
                     </span>
                     <ListRowText title="Reset predictor stats" subtitle="Every subject back to VTOP marks" />
-                    <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
+                    <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
                   </button>
                 </ListShell>
               </section>

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ElementType, ReactNode } from "react";
-import { TILE, LIST_SHELL, SECTION_CHIP, TONE_BADGE, TONE_TEXT } from "@/lib/uiTokens";
+import { TILE, LIST_SHELL, SECTION_CHIP, TONE_TEXT } from "@/lib/uiTokens";
 
 /**
  * Section header: an indigo icon, a heavy title, an optional count chip and an
@@ -27,7 +27,7 @@ export function SectionHeader({
   return (
     <div className={`flex items-center justify-between gap-2 px-1 ${className}`.trim()}>
       <div className="flex items-center gap-2 min-w-0">
-        {leading ?? (Icon ? <Icon className="w-4 h-4 text-indigo-500 shrink-0" /> : null)}
+        {leading ?? (Icon ? <Icon className="w-4 h-4 text-primary shrink-0" /> : null)}
         <h2 className="text-sm font-black text-text-heading font-outfit tracking-tight truncate">{title}</h2>
         {typeof count === "number" ? <span className={`${SECTION_CHIP} shrink-0`}>{count}</span> : null}
       </div>
@@ -88,17 +88,7 @@ export function StatTile({
         <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500 font-outfit truncate">
           {label}
         </span>
-        {badge ? (
-          <span
-            className={`text-xs font-extrabold uppercase px-2 py-0.5 rounded-md border shrink-0 ${
-              TONE_BADGE[tone] ?? TONE_BADGE.zinc
-            }`}
-          >
-            {badge}
-          </span>
-        ) : icon ? (
-          <span className="shrink-0">{icon}</span>
-        ) : null}
+        {icon ? <span className="shrink-0">{icon}</span> : null}
       </div>
 
       <div className="my-auto min-w-0">

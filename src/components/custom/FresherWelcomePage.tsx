@@ -118,22 +118,20 @@ export default function FresherWelcomePage({
   const eptRows: any[] = eptTable?.rows || [];
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex flex-col text-zinc-900 dark:text-zinc-100 transition-colors duration-200">
+    <div className="min-h-screen bg-background flex flex-col text-text-primary transition-colors duration-200">
       <header
-        className="sticky top-0 z-30 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md border-b border-zinc-200/80 dark:border-zinc-800/80 px-4 sm:px-8 py-3 flex items-center justify-between"
+        className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md border-b border-border-muted px-4 sm:px-8 py-3 flex items-center justify-between"
         style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 0.75rem)" }}
       >
         <div className="flex items-center gap-2.5">
-          <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+          <div className="p-1.5 rounded-lg bg-info-surface text-info">
             <GraduationCap className="w-4 h-4" />
           </div>
-          <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200 tracking-wide font-outfit">
-            Fresher Onboarding Hub
-          </span>
+          <span className="text-xs font-bold text-text-heading tracking-wide font-outfit">Fresher Onboarding Hub</span>
         </div>
         <button
           onClick={onDismiss}
-          className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold transition-all cursor-pointer shadow-xs"
+          className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap px-3.5 py-1.5 rounded-lg bg-primary hover:bg-primary/90 active:scale-95 text-primary-foreground text-xs font-bold transition-all cursor-pointer shadow-xs"
         >
           <span>Launch Dashboard</span>
           <ArrowRight size={13} />
@@ -141,17 +139,17 @@ export default function FresherWelcomePage({
       </header>
 
       <main className="flex-1 max-w-5xl mx-auto w-full px-4 sm:px-6 py-6 md:py-8 space-y-6">
-        <div className="relative p-6 sm:p-8 rounded-[24px] bg-gradient-to-br from-indigo-500/10 via-purple-500/5 to-transparent border border-indigo-500/20 dark:border-indigo-500/15 overflow-hidden">
+        <div className="relative p-6 sm:p-8 rounded-2xl bg-surface border border-border-muted overflow-hidden">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 relative z-10">
             <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-xs font-bold">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-info-surface text-info text-xs font-bold">
                 <Sparkles size={12} />
                 <span>VIT Campus Onboarding</span>
               </div>
-              <h1 className="break-words text-[32px] font-black tracking-tight text-balance leading-[1.15] text-zinc-900 dark:text-white font-outfit">
+              <h1 className="break-words text-[32px] font-black tracking-tight text-balance leading-[1.15] text-text-heading font-outfit">
                 Welcome, {displayName}! 👋
               </h1>
-              <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 max-w-xl leading-relaxed">
+              <p className="text-xs sm:text-sm text-text-muted max-w-xl leading-relaxed">
                 Here are your essential English Proficiency Test (EPT) schedules, onboarding document checklists, and
                 quick VIT portal links.
               </p>

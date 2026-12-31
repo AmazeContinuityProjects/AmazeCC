@@ -583,7 +583,7 @@ export default function SimplifiedAcademicsPage({
     const grandWeightage = calculateGrandWeightage(course, decimalValues);
 
     // Stat styling based on performance percentage
-    let statColor = "text-zinc-400";
+    let statColor = "text-text-muted";
     if (course.grade) {
       statColor = "text-indigo-500 dark:text-indigo-400";
     } else if (grandWeightage.percentage !== null) {
@@ -616,18 +616,16 @@ export default function SimplifiedAcademicsPage({
           {/* Course Details */}
           <div className={TEXT_BLOCK}>
             <div className="flex items-center gap-2">
-              <span className="text-xs sm:text-sm font-black text-zinc-900 dark:text-white font-outfit tracking-tight">
+              <span className="text-xs sm:text-sm font-black text-text-heading font-outfit tracking-tight">
                 {displayCode}
               </span>
             </div>
 
             {/* Course Title */}
-            <p className="text-xs text-zinc-700 dark:text-zinc-200 font-bold truncate mt-0.5 font-outfit">
-              {displayTitle}
-            </p>
+            <p className="text-xs text-text-primary font-bold truncate mt-0.5 font-outfit">{displayTitle}</p>
 
             {/* Subtitle containing course type, credits and slot */}
-            <p className="text-xs text-zinc-400 dark:text-zinc-500 font-medium truncate mt-0.5">
+            <p className="text-xs text-text-muted font-medium truncate mt-0.5">
               {courseTypeLabel}
               {credits > 0 ? ` • ${credits} Credits` : ""}
               {norm.slotDisplay || main?.slotName || main?.slot
@@ -645,7 +643,7 @@ export default function SimplifiedAcademicsPage({
                 <span className="text-xl font-black font-outfit leading-[1.3] tabular-nums text-indigo-500 dark:text-indigo-400">
                   Grade {course.grade}
                 </span>
-                <span className="text-xs text-zinc-400 font-medium">Final Grade</span>
+                <span className="text-xs text-text-muted font-medium">Final Grade</span>
               </div>
             ) : grandWeightage.hasAssessments ? (
               <div className="flex flex-col items-end">
@@ -654,7 +652,7 @@ export default function SimplifiedAcademicsPage({
                     ? `${grandWeightage.displayScore} / ${grandWeightage.displayMax}`
                     : `${grandWeightage.displayScore}`}
                 </span>
-                <span className="text-xs font-bold text-zinc-400 mt-0.5">
+                <span className="text-xs font-bold text-text-muted mt-0.5">
                   {grandWeightage.percentage !== null
                     ? `${formatUpToTwoDecimals(grandWeightage.percentage, decimalValues)}% Score`
                     : "Weightage"}
@@ -662,14 +660,14 @@ export default function SimplifiedAcademicsPage({
               </div>
             ) : (
               <div className="flex flex-col items-end">
-                <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500">Pending</span>
-                <span className="text-xs text-zinc-500">No marks yet</span>
+                <span className="text-xs font-bold text-text-muted">Pending</span>
+                <span className="text-xs text-text-muted">No marks yet</span>
               </div>
             )}
           </div>
 
           {/* Navigation indicator */}
-          <div className="p-1 rounded-lg text-zinc-400 group-hover:text-indigo-500 dark:group-hover:text-indigo-400 group-hover:translate-x-0.5 transition-all">
+          <div className="p-1 rounded-lg text-text-muted group-hover:text-indigo-500 dark:group-hover:text-indigo-400 group-hover:translate-x-0.5 transition-all">
             <ChevronRight className="w-4 h-4" />
           </div>
         </div>
@@ -726,12 +724,10 @@ export default function SimplifiedAcademicsPage({
                   {/* Semester Header Strip */}
                   <div className="flex items-center justify-between px-1">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs sm:text-sm font-black text-zinc-900 dark:text-white font-outfit">
+                      <span className="text-xs sm:text-sm font-black text-text-heading font-outfit">
                         {sem.semesterName}
                       </span>
-                      <span className="text-xs font-bold text-zinc-400 dark:text-zinc-500">
-                        ({filteredSemCourses.length} courses)
-                      </span>
+                      <span className="text-xs font-bold text-text-muted">({filteredSemCourses.length} courses)</span>
                     </div>
                     {sem.gpa && (
                       <span className="text-xs font-black text-indigo-600 dark:text-indigo-400 font-outfit">
@@ -748,7 +744,7 @@ export default function SimplifiedAcademicsPage({
           ) : (
             <EmptyPanel
               variant="dashed"
-              icon={<History className="w-8 h-8 text-zinc-400 mx-auto" />}
+              icon={<History className="w-8 h-8 text-text-muted mx-auto" />}
               title="No archived course records found for earlier semesters."
               action={
                 setActiveSubTab ? (
@@ -814,14 +810,14 @@ export default function SimplifiedAcademicsPage({
         ) : (
           <EmptyPanel
             variant="dashed"
-            icon={<BookOpen className="w-8 h-8 text-zinc-400 mx-auto" />}
+            icon={<BookOpen className="w-8 h-8 text-text-muted mx-auto" />}
             title="No courses found matching your search."
           />
         )}
       </div>
 
       {/* ── ACADEMIC EXPLORER NAVIGATION CARDS (CURRICULUM & GRADE HISTORY & MARKS PREDICTOR) ── */}
-      <div className="pt-3 border-t border-zinc-200/80 dark:border-zinc-800/80 space-y-2.5">
+      <div className="pt-3 border-t border-border-muted space-y-2.5">
         {/* Marks Predictor Featured Hero Card */}
         <button
           onClick={() => setActiveSubTab?.("marks-predictor")}
@@ -832,7 +828,7 @@ export default function SimplifiedAcademicsPage({
               <Sparkles className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs sm:text-sm font-black font-outfit text-zinc-900 dark:text-white truncate flex items-center gap-2">
+              <p className="text-xs sm:text-sm font-black font-outfit text-text-heading truncate flex items-center gap-2">
                 <span>Marks Predictor & Simulator</span>
                 <span className="px-1.5 py-0.2 rounded-md bg-indigo-600 text-white text-xs font-black uppercase">
                   New
@@ -860,7 +856,7 @@ export default function SimplifiedAcademicsPage({
                 <BookOpen className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-black font-outfit text-zinc-900 dark:text-white truncate">
+                <p className="text-xs sm:text-sm font-black font-outfit text-text-heading truncate">
                   Degree Curriculum
                 </p>
                 <p className={`${TEXT_CAPTION} truncate`}>Program credits, baskets & distribution</p>
@@ -882,9 +878,7 @@ export default function SimplifiedAcademicsPage({
                 <GraduationCap className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-black font-outfit text-zinc-900 dark:text-white truncate">
-                  Grade History
-                </p>
+                <p className="text-xs sm:text-sm font-black font-outfit text-text-heading truncate">Grade History</p>
                 <p className={`${TEXT_CAPTION} truncate`}>Cumulative GPA & past semesters</p>
               </div>
             </div>
@@ -913,7 +907,7 @@ export default function SimplifiedAcademicsPage({
               <History className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs sm:text-sm font-black font-outfit text-zinc-900 dark:text-white truncate">
+              <p className="text-xs sm:text-sm font-black font-outfit text-text-heading truncate">
                 Looking for previous semesters?
               </p>
               <p className={`${TEXT_CAPTION} truncate`}>

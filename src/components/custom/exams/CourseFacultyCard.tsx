@@ -171,7 +171,7 @@ export default function CourseFacultyCard({
           type="button"
           onClick={() => setShowDetails(!showDetails)}
           aria-expanded={showDetails}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-xl text-xs font-bold bg-surface-secondary/80 hover:bg-surface-secondary dark:bg-zinc-800/80 dark:hover:bg-zinc-800 text-text-secondary hover:text-text-heading border border-border-muted dark:border-zinc-700/60 shadow-2xs transition-all duration-100 ease-out active:scale-[0.97] cursor-pointer shrink-0 min-h-[36px] touch-manipulation select-none"
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-xl text-xs font-bold bg-surface-secondary/80 hover:bg-surface-secondary text-text-secondary hover:text-text-heading border border-border-muted shadow-2xs transition-all duration-100 ease-out active:scale-[0.97] cursor-pointer shrink-0 min-h-[36px] touch-manipulation select-none"
         >
           <Info className="w-3.5 h-3.5 text-text-muted" />
           <span>Details</span>
@@ -212,7 +212,7 @@ export default function CourseFacultyCard({
 
       {/* Expandable Details: KeyValue grid */}
       {showDetails && (
-        <div className="p-4 bg-surface-secondary/40 dark:bg-zinc-900/40 rounded-2xl border border-border-muted dark:border-border/70 space-y-3 animate-in fade-in duration-200">
+        <div className="p-4 bg-surface-secondary/40 rounded-2xl border border-border-muted space-y-3 animate-in fade-in duration-200">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <KeyValue label="Employee ID" value={effectiveEmpId || "—"} />
             <KeyValue label="Class Venue" value={venue || "—"} />
@@ -221,7 +221,7 @@ export default function CourseFacultyCard({
           </div>
 
           {emailToDisplay && (
-            <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-surface dark:bg-zinc-800/60 border border-border-muted dark:border-zinc-700/60 text-xs">
+            <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-surface border border-border-muted text-xs">
               <span className="text-text-muted flex items-center gap-1.5 font-medium">
                 <Mail className="w-3.5 h-3.5 text-indigo-500" /> Faculty Email
               </span>

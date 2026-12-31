@@ -208,6 +208,7 @@ export default function CalendarSubpage({
   onBack,
   onOpenCirculars,
   onOpenCourse,
+  dayDetailEnabled = true,
 }: {
   calendars?: any;
   calendarType?: CalendarTypeKey;
@@ -229,6 +230,8 @@ export default function CalendarSubpage({
    * nothing.
    */
   onOpenCourse?: (courseCode: string) => void;
+  /** Design-system feature gate for day detail sheet. */
+  dayDetailEnabled?: boolean;
 }) {
   const [tasks, setTasks] = useAtom(tasksAtom);
   const [type, setType] = useState<CalendarTypeKey>(calendarType);
@@ -626,8 +629,8 @@ export default function CalendarSubpage({
         >
           <Gauge className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden />
           <span className="min-w-0">
-            <span className="block text-sm font-extrabold leading-tight text-zinc-900 dark:text-white">Skip plan</span>
-            <span className="block text-xs text-zinc-500 dark:text-zinc-400">Classes you can skip</span>
+            <span className="block text-sm font-extrabold leading-tight text-text-heading">Skip plan</span>
+            <span className="block text-xs text-text-muted">Classes you can skip</span>
           </span>
         </button>
         <button
@@ -635,10 +638,10 @@ export default function CalendarSubpage({
           onClick={() => setActiveAttendanceSubTab("od")}
           className="flex min-h-14 cursor-pointer items-center gap-2.5 rounded-xl border border-zinc-200 bg-white px-3 text-left shadow-sm transition-all active:scale-[0.99] dark:border-zinc-800 dark:bg-zinc-950"
         >
-          <BadgeCheck className="h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-400" aria-hidden />
+          <BadgeCheck className="h-5 w-5 shrink-0 text-primary" aria-hidden />
           <span className="min-w-0">
-            <span className="block text-sm font-extrabold leading-tight text-zinc-900 dark:text-white">On-duty</span>
-            <span className="block text-xs text-zinc-500 dark:text-zinc-400">Hours and records</span>
+            <span className="block text-sm font-extrabold leading-tight text-text-heading">On-duty</span>
+            <span className="block text-xs text-text-muted">Hours and records</span>
           </span>
         </button>
       </div>
@@ -654,11 +657,11 @@ export default function CalendarSubpage({
               onClick={() => handleMonthChange(Math.max(0, effectiveIndex - 1))}
               disabled={effectiveIndex <= 0}
               aria-label="Previous month"
-              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 disabled:opacity-30 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-text-secondary hover:bg-surface-hover disabled:opacity-30"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden />
             </button>
-            <h2 className="truncate text-base font-black uppercase leading-none text-zinc-900 dark:text-white sm:text-lg">
+            <h2 className="truncate text-base font-black uppercase leading-none text-text-heading sm:text-lg">
               {activeMonth.label}
             </h2>
             <button
@@ -666,7 +669,7 @@ export default function CalendarSubpage({
               onClick={() => handleMonthChange(Math.min(months.length - 1, effectiveIndex + 1))}
               disabled={effectiveIndex >= months.length - 1}
               aria-label="Next month"
-              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 disabled:opacity-30 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-text-secondary hover:bg-surface-hover disabled:opacity-30"
             >
               <ChevronRight className="h-4 w-4" aria-hidden />
             </button>
@@ -677,7 +680,7 @@ export default function CalendarSubpage({
               onClick={() => openDay(today)}
               title={todaySummary(today, dayCardsMap)}
               aria-label={`Open today: ${todaySummary(today, dayCardsMap)}`}
-              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-100 px-2.5 text-xs font-bold uppercase tracking-wider text-zinc-700 cursor-pointer dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border-muted bg-surface-secondary px-2.5 text-xs font-bold uppercase tracking-wider text-text-secondary cursor-pointer transition-colors hover:bg-surface-hover"
             >
               <ToneDot tone={todayTone(today)} size="md" />
               Today
@@ -781,9 +784,7 @@ export default function CalendarSubpage({
                       ))}
                     </ul>
                   )}
-                  {item.stats && (
-                    <p className="mt-1 text-sm font-medium text-zinc-400 dark:text-zinc-500">{item.stats}</p>
-                  )}
+                  {item.stats && <p className="mt-1 text-sm font-medium text-text-muted">{item.stats}</p>}
                 </div>
                 <ChevronRight className="w-4 h-4 shrink-0 text-zinc-300 dark:text-zinc-600 mt-0.5" />
               </button>
@@ -834,6 +835,7 @@ export default function CalendarSubpage({
           isMoodleConnected={isMoodleConnected}
           onConnectMoodle={() => setMoodleOpen(true)}
           onOpenCourse={onOpenCourse}
+          enabled={dayDetailEnabled}
         />
       ) : null}
 

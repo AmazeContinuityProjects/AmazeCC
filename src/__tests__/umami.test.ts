@@ -70,6 +70,16 @@ describe("usage on our own server", () => {
     expect(tokens).toEqual([undefined, "visit"]);
   });
 
+  it("labels a build only when it has a label", async () => {
+    vi.stubEnv("NEXT_PUBLIC_UMAMI_TAG", "new-look");
+    (await load(true))(page, LIVE);
+    vi.stubEnv("NEXT_PUBLIC_UMAMI_TAG", "");
+    (await load(true))(page, LIVE);
+    await vi.waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent[0].payload.tag).toBe("new-look");
+    expect(sent[1].payload).not.toHaveProperty("tag");
+  });
+
   it("sends year and branch once", async () => {
     const prepareEvent = await load(true);
     localStorage.setItem("amazecc_analytics_sent", JSON.stringify([CODE, { admission_year: 2024, branch: "BCE" }]));

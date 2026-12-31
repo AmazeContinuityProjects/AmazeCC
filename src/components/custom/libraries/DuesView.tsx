@@ -32,7 +32,7 @@ function renderTable(table: PatronTable, idx: number) {
   return (
     <div key={idx} className="space-y-2">
       {table.caption && (
-        <p className="text-xs font-bold uppercase tracking-wider text-zinc-400 px-1">{table.caption}</p>
+        <p className="text-xs font-bold uppercase tracking-wider text-text-muted px-1">{table.caption}</p>
       )}
       <div className={LIST_SHELL}>
         {(table.rows || []).map((row, ri) => (
@@ -40,15 +40,15 @@ function renderTable(table: PatronTable, idx: number) {
             {(row || []).map((cell, ci) => (
               <div key={ci} className={`${TEXT_BLOCK} ${ci === 0 ? "shrink-0 basis-1/4" : ""}`}>
                 {ci === 0 ? (
-                  <span className="text-xs font-bold text-zinc-900 dark:text-white font-outfit truncate block">
+                  <span className="text-xs font-bold text-text-heading font-outfit truncate block">
                     {String(cell ?? "—")}
                   </span>
                 ) : (
                   <>
-                    <span className="text-xs font-bold uppercase tracking-wider text-zinc-400 block">
+                    <span className="text-xs font-bold uppercase tracking-wider text-text-muted block">
                       {headers[ci] || ""}
                     </span>
-                    <span className="text-xs font-semibold text-zinc-700 dark:text-zinc-200 truncate block">
+                    <span className="text-xs font-semibold text-text-primary truncate block">
                       {String(cell ?? "—")}
                     </span>
                   </>
@@ -182,11 +182,11 @@ export default function DuesView({ creds, isDemo, refreshKey, onTotals }: DuesVi
     return (
       <div className={EMPTY_STATE}>
         <TriangleAlert className="w-7 h-7 text-red-400 mx-auto" />
-        <p className="text-xs font-bold text-zinc-700 dark:text-zinc-300 mt-2">{error}</p>
+        <p className="text-xs font-bold text-text-primary mt-2">{error}</p>
         <button
           type="button"
           onClick={() => void load()}
-          className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-bold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
+          className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-secondary text-xs font-bold text-text-muted hover:bg-surface-secondary/80 transition-colors cursor-pointer"
         >
           <RefreshCcw className="w-3 h-3" />
           Try again
@@ -201,8 +201,8 @@ export default function DuesView({ creds, isDemo, refreshKey, onTotals }: DuesVi
     return (
       <div className={EMPTY_STATE}>
         <CheckCircle2 className="w-7 h-7 text-emerald-500 mx-auto" />
-        <p className="text-xs font-bold text-zinc-700 dark:text-zinc-300 mt-2">No dues</p>
-        <p className="text-xs text-zinc-400 dark:text-zinc-500 mt-1">Nothing outstanding on your library account.</p>
+        <p className="text-xs font-bold text-text-primary mt-2">No dues</p>
+        <p className="text-xs text-text-muted mt-1">Nothing outstanding on your library account.</p>
       </div>
     );
   }
@@ -241,7 +241,7 @@ export default function DuesView({ creds, isDemo, refreshKey, onTotals }: DuesVi
                 <div key={`${b.isbn || b.title}-${i}`} className={LIST_ROW}>
                   <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${days > 0 ? "bg-red-500" : "bg-emerald-500"}`} />
                   <div className={TEXT_BLOCK}>
-                    <p className="text-sm font-bold text-zinc-900 dark:text-white truncate font-outfit leading-tight">
+                    <p className="text-sm font-bold text-text-heading truncate font-outfit leading-tight">
                       {b.title || "Untitled"}
                     </p>
                     <p className={`${TEXT_CAPTION} font-medium mt-0.5 truncate`}>
@@ -249,7 +249,7 @@ export default function DuesView({ creds, isDemo, refreshKey, onTotals }: DuesVi
                     </p>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="tabular-nums text-sm font-black font-outfit text-zinc-900 dark:text-white leading-tight">
+                    <p className="tabular-nums text-sm font-black font-outfit text-text-heading leading-tight">
                       ₹{num(b.dueAmount).toLocaleString("en-IN")}
                     </p>
                     {days > 0 && (
@@ -274,7 +274,7 @@ export default function DuesView({ creds, isDemo, refreshKey, onTotals }: DuesVi
           } catch {}
           void refreshDues();
         }}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-bold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-secondary text-xs font-bold text-text-muted hover:bg-surface-secondary/80 transition-colors cursor-pointer"
       >
         {loading ? <Loader2 className="w-3 h-3 animate-spin" /> : <RefreshCcw className="w-3 h-3" />}
         Refresh dues

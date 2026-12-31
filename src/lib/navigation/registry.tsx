@@ -1,40 +1,28 @@
 "use client";
 
-import { noteOpenedFrom, type OpenedFrom } from "@/lib/posthogEvents";
 import type { LucideIcon } from "lucide-react";
 import {
   BookOpen,
-  Building,
   Bus,
   Calendar,
   CalendarCheck,
-  CarTaxiFront,
-  CheckSquare,
   Coffee,
   Compass,
-  CreditCard,
-  Database,
   DoorOpen,
   GraduationCap,
   Home,
   Info,
   Layers,
   LayoutGrid,
-  Library,
   LogOut,
   Rss,
-  ScanLine,
   Sparkles,
   User,
   UserCheck,
   UserSearch,
-  Users,
-  UsersRound,
   Wrench,
-  MoreHorizontal,
 } from "lucide-react";
 import { navigateToFFCSPlanner } from "@/lib/ffcsNavigation";
-import type { SwitchedFeature } from "@/lib/featureSwitches";
 
 export type SubtabKey = "academics" | "tools" | "hostel" | "attendance" | "profile" | "more" | "transport";
 
@@ -59,8 +47,6 @@ export type NavContext = {
   setGradesDisplayIsOpen?: (v: boolean) => void;
   isHosteller?: boolean | null;
   residentialStatus?: string | null;
-  /** Switched features that are on (`useShownFeatures`); the rest are left out. */
-  shownFeatures?: readonly SwitchedFeature[];
   [key: string]: any;
 };
 
@@ -84,8 +70,6 @@ export type ModuleEntry = {
   };
   /** Shared/common availability across nav surfaces (sidebar, app library, search). Defaults to true. */
   enabled?: boolean;
-  /** Hidden unless this feature is switched on (`featureSwitches.ts`). */
-  feature?: SwitchedFeature;
   visibleWhen?: (ctx: NavContext) => boolean;
   pinnable?: boolean;
   pinId?: string;
@@ -136,6 +120,25 @@ export const moduleRegistry: ModuleEntry[] = [
     keywords: ["calendar", "timetable", "attendance"],
   },
   {
+    id: "tools-attendance-predictor",
+    label: "Skip plan",
+    description: "Plan how many classes you can skip safely",
+    icon: CalendarCheck,
+    group: "Study",
+    searchGroup: "Study",
+    paletteCategory: "Attendance",
+    paletteIcon: "🎯",
+    target: { kind: "tab", tab: "predictor" },
+    surfaces: {
+      sidebar: true,
+      sidebarGroup: "study",
+      appLibraryPrimary: true,
+      appLibrarySearch: true,
+      commandPalette: true,
+    },
+    keywords: ["skip", "bunk", "predictor", "attendance"],
+  },
+  {
     id: "academics",
     label: "Academics",
     description: "My courses, marks, curriculum & grades",
@@ -146,8 +149,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "📚",
     target: { kind: "tabSub", tab: "academics", subtabKey: "academics", subtab: "courses-simplified" },
     surfaces: {
-      sidebar: true,
-      sidebarGroup: "study",
+      sidebar: false,
       appLibraryPrimary: true,
       appLibrarySearch: true,
       commandPalette: true,
@@ -156,7 +158,6 @@ export const moduleRegistry: ModuleEntry[] = [
     pinId: "academics",
     pinLabel: "Academics",
     railLabel: "Academics",
-    isExpandable: true,
   },
   {
     id: "academics-panel",
@@ -168,18 +169,18 @@ export const moduleRegistry: ModuleEntry[] = [
     isExpandable: true,
   },
 
-  // Academics drill-in
+  // Academics (flattened straight onto the Study sidebar)
   {
     id: "academics-courses",
     label: "My Courses & Marks",
     description: "Course marks & assessments overview",
     icon: Sparkles,
-    group: "Academics",
+    group: "Study",
     searchGroup: "Academics",
     paletteCategory: "Academics",
     paletteIcon: "📊",
     target: { kind: "tabSub", tab: "academics", subtabKey: "academics", subtab: "courses-simplified" },
-    surfaces: { sidebar: "drill-in", appLibrarySearch: true, commandPalette: true },
+    surfaces: { sidebar: true, sidebarGroup: "study", appLibrarySearch: true, commandPalette: true },
     keywords: ["academics overview", "course dashboard", "my courses", "marks"],
   },
   {
@@ -187,81 +188,39 @@ export const moduleRegistry: ModuleEntry[] = [
     label: "Exam Schedule",
     description: "CAT, FAT & lab exam timetables & venues",
     icon: Calendar,
-    group: "Academics",
+    group: "Study",
     searchGroup: "Academics",
     paletteCategory: "Academics",
     paletteIcon: "📅",
     target: { kind: "tabSub", tab: "academics", subtabKey: "academics", subtab: "schedule" },
-    surfaces: { sidebar: "drill-in", appLibrarySearch: true, commandPalette: true },
+    surfaces: { sidebar: true, sidebarGroup: "study", appLibrarySearch: true, commandPalette: true },
   },
   {
     id: "academics-grades",
     label: "Grade History",
     description: "All semester grades & CGPA",
     icon: GraduationCap,
-    group: "Academics",
+    group: "Study",
     searchGroup: "Academics",
     paletteCategory: "Academics",
     paletteIcon: "🎓",
     target: { kind: "tabSub", tab: "academics", subtabKey: "academics", subtab: "grades" },
-    surfaces: { sidebar: "drill-in", appLibrarySearch: true, commandPalette: true },
+    surfaces: { sidebar: true, sidebarGroup: "study", appLibrarySearch: true, commandPalette: true },
   },
   {
     id: "academics-curriculum",
     label: "Curriculum",
     description: "Course curriculum & structure",
     icon: BookOpen,
-    group: "Academics",
+    group: "Study",
     searchGroup: "Academics",
     paletteCategory: "Academics",
     paletteIcon: "📜",
     target: { kind: "tabSub", tab: "academics", subtabKey: "academics", subtab: "curriculum" },
-    surfaces: { sidebar: "drill-in", appLibrarySearch: true, commandPalette: true },
+    surfaces: { sidebar: true, sidebarGroup: "study", appLibrarySearch: true, commandPalette: true },
   },
 
   // Campus
-  {
-    id: "payments",
-    label: "Payments",
-    description: "Dues, receipts & wallet",
-    icon: CreditCard,
-    group: "Campus",
-    searchGroup: "Campus",
-    paletteCategory: "Navigation",
-    paletteIcon: "💳",
-    target: { kind: "tab", tab: "payments" },
-    surfaces: {
-      sidebar: true,
-      sidebarGroup: "campus",
-      appLibraryPrimary: true,
-      appLibrarySearch: true,
-      commandPalette: true,
-    },
-    pinnable: true,
-    pinLabel: "Payments",
-    railLabel: "Payments",
-  },
-  {
-    id: "libraries",
-    label: "Libraries",
-    description: "Search books & library account",
-    icon: Library,
-    group: "Campus",
-    searchGroup: "Campus",
-    paletteCategory: "Navigation",
-    paletteIcon: "📖",
-    target: { kind: "tab", tab: "libraries" },
-    surfaces: {
-      sidebar: true,
-      sidebarGroup: "campus",
-      appLibraryPrimary: true,
-      appLibrarySearch: true,
-      commandPalette: true,
-    },
-    pinnable: true,
-    pinLabel: "Libraries",
-    railLabel: "Libraries",
-  },
   {
     id: "transport",
     label: "Transport",
@@ -284,29 +243,7 @@ export const moduleRegistry: ModuleEntry[] = [
     railLabel: "Transport",
   },
   {
-    id: "events",
-    label: "Event Hub",
-    description: "Registered events & campus activities",
-    icon: Calendar,
-    group: "Campus",
-    searchGroup: "Campus",
-    paletteCategory: "Campus",
-    paletteIcon: "🎉",
-    target: { kind: "tab", tab: "events" },
-    surfaces: {
-      sidebar: true,
-      sidebarGroup: "campus",
-      appLibraryPrimary: true,
-      appLibrarySearch: true,
-      commandPalette: true,
-    },
-    pinnable: true,
-    pinLabel: "Event Hub",
-    railLabel: "Events",
-  },
-  {
     id: "clubs",
-    feature: "clubs",
     label: "Club Hub",
     description: "Discover student clubs & chapters",
     icon: LayoutGrid,
@@ -350,7 +287,7 @@ export const moduleRegistry: ModuleEntry[] = [
   },
   {
     id: "free-class",
-    label: "Free Classrooms",
+    label: "Free Classroom",
     description: "Find an empty classroom or lab",
     icon: DoorOpen,
     group: "Campus",
@@ -366,7 +303,7 @@ export const moduleRegistry: ModuleEntry[] = [
       commandPalette: true,
     },
     pinnable: true,
-    pinLabel: "Free Classrooms",
+    pinLabel: "Free Classroom",
     railLabel: "Free Class",
     keywords: ["free classroom", "search free classrooms"],
   },
@@ -393,35 +330,14 @@ export const moduleRegistry: ModuleEntry[] = [
     keywords: ["find faculty schedule"],
   },
   {
-    id: "friend-finder",
-    label: "Find Classmates",
-    description: "Find classmates and shared schedules",
-    icon: UsersRound,
-    group: "Campus",
-    searchGroup: "Campus",
-    paletteCategory: "Campus",
-    paletteIcon: "👥",
-    target: { kind: "tab", tab: "friend-finder" },
-    surfaces: {
-      sidebar: true,
-      sidebarGroup: "campus",
-      appLibraryPrimary: true,
-      appLibrarySearch: true,
-      commandPalette: true,
-    },
-    pinnable: true,
-    pinLabel: "Find Classmates",
-    railLabel: "Classmates",
-  },
-  {
     id: "hostel",
     label: "Hostel Hub",
-    description: "Mess, laundry & leave",
+    description: "Mess & laundry",
     icon: Home,
     group: "Campus",
     paletteCategory: "Navigation",
     paletteIcon: "🏠",
-    target: { kind: "tabSub", tab: "hostel", subtabKey: "hostel", subtab: "overview" },
+    target: { kind: "tabSub", tab: "hostel", subtabKey: "hostel", subtab: "mess" },
     surfaces: { sidebar: true, sidebarGroup: "campus", commandPalette: true },
     isExpandable: true,
     visibleWhen: hostelVisible,
@@ -438,18 +354,6 @@ export const moduleRegistry: ModuleEntry[] = [
   },
 
   // Hostel
-  {
-    id: "hostel-overview",
-    label: "Hostel Overview",
-    icon: Building,
-    group: "Hostel",
-    searchGroup: "Hostel",
-    paletteCategory: "Hostel",
-    paletteIcon: "🏠",
-    target: { kind: "tabSub", tab: "hostel", subtabKey: "hostel", subtab: "overview" },
-    surfaces: { sidebar: "drill-in", appLibrarySearch: true, commandPalette: true },
-    visibleWhen: hostelVisible,
-  },
   {
     id: "hostel-mess",
     label: "Mess Menu",
@@ -476,33 +380,6 @@ export const moduleRegistry: ModuleEntry[] = [
     surfaces: { sidebar: "drill-in", appLibrarySearch: true, commandPalette: true },
     visibleWhen: hostelVisible,
   },
-  {
-    id: "hostel-leave",
-    label: "Leave / Gatepass",
-    description: "Leave applications & history",
-    icon: Compass,
-    group: "Hostel",
-    searchGroup: "Hostel",
-    paletteCategory: "Hostel",
-    paletteIcon: "✈️",
-    target: { kind: "tabSub", tab: "hostel", subtabKey: "hostel", subtab: "leave" },
-    surfaces: { sidebar: "drill-in", appLibrarySearch: true, commandPalette: true },
-    visibleWhen: hostelVisible,
-    keywords: ["leave", "gatepass"],
-  },
-  {
-    id: "hostel-counselling",
-    label: "Counselling",
-    description: "Hostel counselling sessions",
-    icon: User,
-    group: "Hostel",
-    searchGroup: "Hostel",
-    paletteCategory: "Hostel",
-    paletteIcon: "🤝",
-    target: { kind: "tabSub", tab: "hostel", subtabKey: "hostel", subtab: "counselling" },
-    surfaces: { sidebar: "drill-in", appLibrarySearch: true, commandPalette: true },
-    visibleWhen: hostelVisible,
-  },
 
   // Tools
   {
@@ -510,52 +387,14 @@ export const moduleRegistry: ModuleEntry[] = [
     label: "FFCS Planner",
     description: "Plan and compare schedules",
     icon: Compass,
-    group: "Tools",
-    searchGroup: "Tools",
-    paletteCategory: "Tools",
+    group: "Campus",
+    searchGroup: "Campus",
+    paletteCategory: "Campus",
     paletteIcon: "🗓️",
     target: { kind: "external", onSelect: () => navigateToFFCSPlanner() },
     surfaces: {
       sidebar: true,
-      sidebarGroup: "tools",
-      appLibraryPrimary: true,
-      appLibrarySearch: true,
-      commandPalette: true,
-    },
-  },
-  {
-    id: "paper-scanner",
-    label: "Paper Scanner",
-    description: "Scan pages to PDF and extract their text",
-    icon: ScanLine,
-    group: "Tools",
-    searchGroup: "Tools",
-    paletteCategory: "Tools",
-    paletteIcon: "📷",
-    target: { kind: "tab", tab: "paper-scanner" },
-    surfaces: {
-      sidebar: true,
-      sidebarGroup: "tools",
-      appLibraryPrimary: true,
-      appLibrarySearch: true,
-      commandPalette: true,
-    },
-    pinnable: true,
-    pinLabel: "Paper Scanner",
-    railLabel: "Scanner",
-  },
-  {
-    id: "student-report",
-    label: "Student Report",
-    icon: GraduationCap,
-    group: "Tools",
-    searchGroup: "Tools",
-    paletteCategory: "Tools",
-    paletteIcon: "📄",
-    target: { kind: "tab", tab: "student-report" },
-    surfaces: {
-      sidebar: true,
-      sidebarGroup: "tools",
+      sidebarGroup: "campus",
       appLibraryPrimary: true,
       appLibrarySearch: true,
       commandPalette: true,
@@ -564,7 +403,7 @@ export const moduleRegistry: ModuleEntry[] = [
   {
     id: "tools",
     label: "Tools & Utilities Hub",
-    description: "Question bank, faculty, social & more",
+    description: "Faculty, cab share, predictors & more",
     icon: Layers,
     group: "Tools",
     searchGroup: "Tools",
@@ -572,9 +411,6 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "🛠️",
     target: { kind: "tabSub", tab: "tools", subtabKey: "tools", subtab: "overview" },
     surfaces: {
-      sidebar: true,
-      sidebarGroup: "tools",
-      appLibraryPrimary: true,
       appLibrarySearch: true,
       commandPalette: true,
     },
@@ -597,18 +433,6 @@ export const moduleRegistry: ModuleEntry[] = [
     surfaces: { sidebar: "drill-in", appLibraryPrimary: true, appLibrarySearch: true, commandPalette: true },
   },
   {
-    id: "tools-qbank",
-    label: "Question Bank",
-    description: "Previous year papers & extracted questions",
-    icon: Database,
-    group: "Tools",
-    searchGroup: "Tools",
-    paletteCategory: "Tools",
-    paletteIcon: "🗂️",
-    target: { kind: "tabSub", tab: "tools", subtabKey: "tools", subtab: "qbank" },
-    surfaces: { sidebar: "drill-in", appLibraryPrimary: true, appLibrarySearch: true, commandPalette: true },
-  },
-  {
     id: "tools-faculty",
     label: "Faculty Explorer",
     description: "Search for faculty contact & information",
@@ -622,73 +446,23 @@ export const moduleRegistry: ModuleEntry[] = [
     keywords: ["search faculty directory"],
   },
   {
-    id: "tools-social",
-    feature: "social",
-    label: "Social",
-    description: "Events, friends & timetables",
-    icon: Users,
-    group: "Tools",
-    searchGroup: "Tools",
-    paletteCategory: "Tools",
-    paletteIcon: "👥",
-    target: { kind: "tabSub", tab: "tools", subtabKey: "tools", subtab: "social" },
-    surfaces: { sidebar: "drill-in", appLibraryPrimary: true, appLibrarySearch: true, commandPalette: true },
-    keywords: ["social timetable sharing"],
-  },
-  {
-    id: "tools-cabshare",
-    feature: "cabshare",
-    label: "Cab Share",
-    description: "Find & share cab rides",
-    icon: CarTaxiFront,
-    group: "Tools",
-    searchGroup: "Tools",
-    paletteCategory: "Tools",
-    paletteIcon: "🚕",
-    target: { kind: "tabSub", tab: "tools", subtabKey: "tools", subtab: "cabshare" },
-    surfaces: { sidebar: "drill-in", appLibraryPrimary: true, appLibrarySearch: true, commandPalette: true },
-    pinnable: true,
-    pinId: "cabshare",
-    pinLabel: "Cab Share",
-    railLabel: "Cabs",
-  },
-  {
-    id: "cabshare",
-    feature: "cabshare",
-    label: "Cab Share",
-    description: "Find & share cab rides",
-    icon: CarTaxiFront,
-    group: "Campus",
-    paletteCategory: "Navigation",
-    paletteIcon: "🚕",
-    target: { kind: "tab", tab: "cabshare" },
-    surfaces: { commandPalette: true },
-    pinnable: true,
-    pinId: "cabshare",
-    pinLabel: "Cab Share",
-  },
-  {
-    id: "tools-tasks",
-    label: "Tasks & Schedule",
-    description: "View and manage homework, tests & weekly study chunks",
-    icon: CheckSquare,
-    group: "Tools",
-    searchGroup: "Tools",
-    paletteCategory: "Tools",
-    paletteIcon: "✅",
-    target: { kind: "tabSub", tab: "tools", subtabKey: "tools", subtab: "tasks" },
-    surfaces: { sidebar: "drill-in", appLibraryPrimary: true, appLibrarySearch: true, commandPalette: true },
-  },
-  {
     id: "tools-marks-predictor",
-    label: "Marks Predictor & Simulator",
+    label: "Marks Predictor",
     description: "Simulate test marks, weightage lost & FAT targets",
     icon: Sparkles,
-    group: "Tools",
+    group: "Study",
+    searchGroup: "Study",
     paletteCategory: "Tools",
     paletteIcon: "📊",
     target: { kind: "tabSub", tab: "tools", subtabKey: "tools", subtab: "marks-predictor" },
-    surfaces: { commandPalette: true },
+    surfaces: {
+      sidebar: true,
+      sidebarGroup: "study",
+      appLibraryPrimary: true,
+      appLibrarySearch: true,
+      commandPalette: true,
+    },
+    keywords: ["grade", "marks", "predictor", "simulator", "fat"],
   },
   {
     id: "tool-od-hours",
@@ -847,8 +621,9 @@ export const moduleRegistry: ModuleEntry[] = [
   },
   {
     id: "about",
-    label: "About & Resources",
-    description: "About AmazeCC and resources",
+    label: "About us",
+    description: "The team, our products, what's new and helpful links",
+    keywords: ["about", "team", "products", "resources", "changelog", "links"],
     icon: Info,
     group: "Account",
     searchGroup: "Account",
@@ -864,21 +639,6 @@ export const moduleRegistry: ModuleEntry[] = [
     },
   },
   {
-    id: "more",
-    feature: "social",
-    label: "More",
-    description: "Events, social & schedules",
-    icon: MoreHorizontal,
-    group: "Account",
-    paletteCategory: "Navigation",
-    paletteIcon: "➕",
-    target: { kind: "tab", tab: "more" },
-    surfaces: { commandPalette: true },
-    pinnable: true,
-    pinLabel: "More",
-    railLabel: "More",
-  },
-  {
     id: "feedback",
     label: "Feedback and Bug Report Page",
     description: "Open dedicated PostHog support page with DOM session replay and ticket history",
@@ -887,7 +647,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteCategory: "Help & Feedback",
     paletteIcon: "⚡",
     target: { kind: "tab", tab: "feedback" },
-    surfaces: { commandPalette: true },
+    surfaces: { appLibrarySearch: true, commandPalette: true },
   },
   {
     id: "logout",
@@ -931,27 +691,46 @@ export function getRailLabel(pinId: string): string {
 export const quickPinTabs = [
   "attendance",
   "academics",
-  "payments",
-  "libraries",
   "free-class",
   "faculty-schedule",
-  "paper-scanner",
-  "events",
   "clubs",
   "community",
-  "cabshare",
   "transport",
-  "more",
   "profile",
   "credentials",
 ].map((id) => ({ id, label: getPinLabel(id) }));
 
-const switchedOn = (e: ModuleEntry, ctx: NavContext) => !e.feature || Boolean(ctx.shownFeatures?.includes(e.feature));
-
 export function getModuleRegistry(ctx: NavContext = {} as NavContext): ModuleEntry[] {
-  return moduleRegistry.filter(
-    (e) => e.enabled !== false && switchedOn(e, ctx) && (!e.visibleWhen || e.visibleWhen(ctx)),
-  );
+  return moduleRegistry.filter((e) => e.enabled !== false && (!e.visibleWhen || e.visibleWhen(ctx)));
+}
+
+export type MenuGroup = { id: "attendance" | "academics" | "campus" | "account"; label: string; items: ModuleEntry[] };
+
+/**
+ * The menu, matching Anas's `simpler-app` (494f4f52 + 33c461fe):
+ * Attendance, Academics, Campus, and Account.
+ */
+const MENU: { id: MenuGroup["id"]; label: string; items: string[] }[] = [
+  { id: "attendance", label: "Attendance", items: ["calendar", "tools-attendance-predictor", "tool-od-hours"] },
+  {
+    id: "academics",
+    label: "Academics",
+    items: ["academics-courses", "academics-schedule", "tools-marks-predictor"],
+  },
+  {
+    id: "campus",
+    label: "Campus",
+    items: ["hostel-mess", "hostel-laundry", "transport", "free-class", "faculty-schedule", "ffcs", "clubs"],
+  },
+  { id: "account", label: "Account", items: ["profile", "about"] },
+];
+
+export function getMenu(ctx: NavContext = {} as NavContext): MenuGroup[] {
+  const entries = new Map(getModuleRegistry(ctx).map((e) => [e.id, e]));
+  return MENU.map((group) => ({
+    ...group,
+    items: group.items.map((id) => entries.get(id)).filter((e): e is ModuleEntry => Boolean(e)),
+  }));
 }
 
 export function getCommonNavEntries(ctx: NavContext = {} as NavContext): ModuleEntry[] {
@@ -965,9 +744,7 @@ export function getCommonNavEntries(ctx: NavContext = {} as NavContext): ModuleE
   );
 }
 
-/** `from`: the menu it was opened from, counted with the page view. */
-export function activateEntry(entry: ModuleEntry, ctx: NavContext, from?: OpenedFrom) {
-  if (from) noteOpenedFrom(from);
+export function activateEntry(entry: ModuleEntry, ctx: NavContext) {
   const t = entry.target;
   switch (t.kind) {
     case "tab":
@@ -1003,13 +780,13 @@ export function getRegistryPaletteCommands(ctx: NavContext) {
   // Palette should list all registered navigable commands; visibility can be
   // handled by the command/action itself if needed.
   return moduleRegistry
-    .filter((e) => e.surfaces.commandPalette && switchedOn(e, ctx))
+    .filter((e) => e.surfaces.commandPalette)
     .map((e) => ({
       id: `registry-${e.id}`,
       label: e.label,
       description: e.description || `Open ${e.label}`,
       icon: e.paletteIcon || "•",
       category: e.paletteCategory || e.group || "Navigation",
-      onSelect: () => activateEntry(e, ctx, "search"),
+      onSelect: () => activateEntry(e, ctx),
     }));
 }

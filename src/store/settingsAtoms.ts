@@ -17,7 +17,12 @@ export const LATEST_SEMESTER_ID: string = config.semesterIDs[config.semesterIDs.
 export const DEFAULT_SEMESTER_ID: string = LATEST_SEMESTER_ID;
 
 export type Settings = {
+  /** Home class card density: compact 2-line rows or detailed cards. */
   decimalValues: boolean;
+  /** Card border weight across all surfaces: subtle hairline or strong contrast. */
+  cardBorder?: "subtle" | "strong";
+  /** Strip decorative glows, gradients, and extra accents down to a restrained UniCC palette. */
+  calmPalette?: boolean;
   CGPAHidden: boolean;
   attendancePercentageOrString: "percentage" | "str";
   currSemesterID: string;
@@ -58,20 +63,13 @@ export type Settings = {
    */
   cardSurfaceZinc?: boolean;
   hideHomeSearchBar?: boolean;
-  reloadAllData?: boolean;
   isSidebarCollapsed?: boolean;
   residentialStatus?: "hosteller" | "dayscholar";
   friendlyName?: string;
-  syncProfileData?: boolean;
-  syncAdditionalData?: boolean;
-  syncExcRegistration?: boolean;
-  syncMinorHonour?: boolean;
-  syncCourseCompletion?: boolean;
   defaultSyncMode?: string;
   pinnedNavTabs?: string[];
   defaultAcademicsTab?: string;
   autoSyncInterval?: string;
-  lowDataMode?: boolean;
   soundEnabled?: boolean;
   smartMessFilter?: boolean;
   timetablePillStyle?: "compact" | "detailed";
@@ -127,6 +125,8 @@ export type settings = Settings;
 
 export const defaultSettings: Settings = {
   decimalValues: false,
+  cardBorder: "subtle",
+  calmPalette: false,
   CGPAHidden: false,
   attendancePercentageOrString: "percentage",
   currSemesterID: DEFAULT_SEMESTER_ID,
@@ -150,20 +150,13 @@ export const defaultSettings: Settings = {
     surface: "#ffffff",
   },
   hideHomeSearchBar: false,
-  reloadAllData: false,
   isSidebarCollapsed: false,
   residentialStatus: "hosteller",
   friendlyName: "",
-  syncProfileData: true,
-  syncAdditionalData: true,
-  syncExcRegistration: true,
-  syncMinorHonour: true,
-  syncCourseCompletion: true,
   defaultSyncMode: "quarterly",
   pinnedNavTabs: ["academics", "attendance"],
   defaultAcademicsTab: "overview",
   autoSyncInterval: "off",
-  lowDataMode: false,
   soundEnabled: true,
   smartMessFilter: false,
   timetablePillStyle: "compact",

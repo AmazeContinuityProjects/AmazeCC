@@ -158,7 +158,7 @@ export const formatTitle = (title: string) => {
  * This was a card, and it was built on amazeui's `ExpandableSection`. That
  * component's header is `justify-between`, which pinned a two-word title hard
  * left and the score hard right with a third of a screen of dead space between
- * them — and it carries its own border, padding and `hover:bg-gray-50`, so
+ * them — and it carries its own border, padding and `hover:bg-surface-secondary`, so
  * dropping one inside a `ListShell` stacked card chrome inside card chrome.
  * Both problems go away by owning the row: `LIST_ROW` supplies the chrome, and
  * the expand is local state.
@@ -234,7 +234,7 @@ export function AssessmentRow({
         </span>
 
         <ChevronDown
-          className={`w-4 h-4 shrink-0 text-zinc-400 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+          className={`w-4 h-4 shrink-0 text-text-muted transition-transform duration-200 ${open ? "rotate-180" : ""}`}
         />
       </button>
 

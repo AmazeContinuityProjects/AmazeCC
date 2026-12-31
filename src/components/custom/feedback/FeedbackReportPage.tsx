@@ -666,7 +666,7 @@ export default function FeedbackReportPage({
                 />
                 <span className="flex items-center gap-2 shrink-0">
                   <ToneBadge tone="indigo">Create</ToneBadge>
-                  <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
+                  <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
                 </span>
               </button>
 
@@ -693,7 +693,7 @@ export default function FeedbackReportPage({
                   ) : (
                     <ToneBadge tone="zinc">Support Desk</ToneBadge>
                   )}
-                  <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
+                  <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
                 </span>
               </button>
 
@@ -714,7 +714,7 @@ export default function FeedbackReportPage({
                 />
                 <span className="flex items-center gap-2 shrink-0">
                   <ToneBadge tone="emerald">Connected</ToneBadge>
-                  <ChevronRight className="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform" />
+                  <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
                 </span>
               </button>
             </ListShell>

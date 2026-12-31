@@ -11,7 +11,7 @@ import { createPortal } from "react-dom";
 import SelectField from "../shared/primitives/SelectField";
 import { DEFAULT_SEMESTER_ID } from "@/store";
 import { formatSemesterName } from "@/lib/formatSemesterName";
-import { ChevronRight, ExternalLink, Home, Lightbulb, Pin, Sun } from "lucide-react";
+import { ChevronRight, ExternalLink, Home, Lightbulb, Moon, Pin, Sun } from "lucide-react";
 import { BrandSheet as AppLibrary } from "../shared/primitives/BrandSheet";
 import { acquireBodyScrollLock } from "@/lib/bodyScrollLock";
 import config from "../../../../config.json";
@@ -24,6 +24,9 @@ import {
   type NavContext,
 } from "@/lib/navigation/registry";
 import { shownPins, useShownFeatures } from "@/lib/featureSwitches";
+
+import { useDesignSystemId, useFeatureDecisions, useFeatureVariant } from "@/lib/designSystem/useDesignSystem";
+import { isNavEntryEnabled } from "@/lib/navigation/navGating";
 
 const groupOrder = ["Study", "Campus", "Tools", "Account"] as const;
 
@@ -102,10 +105,15 @@ const AppLibraryPortal = memo(
     );
 
     const registry = useMemo(() => getModuleRegistry(ctx), [ctx]);
+    const designSystemId = useDesignSystemId();
+    const featureDecisions = useFeatureDecisions();
+    const sidebarStyle = useFeatureVariant("sidebar-style") ?? "rounded";
+    const isModern = sidebarStyle === "modern";
+    const navEnabled = (id: string) => isNavEntryEnabled(id, designSystemId, featureDecisions);
 
     const runEntry = (entry: ModuleEntry) => {
       if (entry.target.kind === "panel") return;
-      activateEntry(entry, ctx, "more_menu");
+      activateEntry(entry, ctx);
       onClose();
     };
 
@@ -113,20 +121,21 @@ const AppLibraryPortal = memo(
       () =>
         registry.filter(
           (e) =>
-            e.surfaces.sidebar === true ||
-            e.surfaces.sidebar === "drill-in" ||
-            e.surfaces.appLibraryPrimary ||
-            e.surfaces.appLibrarySearch,
+            (e.surfaces.sidebar === true ||
+              e.surfaces.sidebar === "drill-in" ||
+              e.surfaces.appLibraryPrimary ||
+              e.surfaces.appLibrarySearch) &&
+            navEnabled(e.id),
         ),
-      [registry],
+      [registry, designSystemId, featureDecisions],
     );
 
     const primaryGroups = useMemo(() => {
-      const items = registry.filter((e) => e.surfaces.appLibraryPrimary);
+      const items = registry.filter((e) => e.surfaces.appLibraryPrimary && navEnabled(e.id));
       return groupOrder
         .map((name) => ({ name, items: items.filter((e) => e.group === name) }))
         .filter((g) => g.items.length > 0);
-    }, [registry]);
+    }, [registry, designSystemId, featureDecisions]);
 
     // App library search shares all common enabled nav entries (sidebar + app library).
     const searchItems = useMemo(() => {
@@ -153,7 +162,7 @@ const AppLibraryPortal = memo(
 
     // One neutral well for every destination; colour is reserved for the accent
     // and for attendance/sync status, never for a category.
-    const NEUTRAL_TINT = "bg-zinc-500/10 text-info";
+    const NEUTRAL_TINT = "bg-surface-secondary text-primary";
 
     const pinnedIds: string[] = shownPins(settings?.pinnedNavTabs ?? [], shownFeatures);
     const pinChoices = shownPins(quickPinTabs, shownFeatures);
@@ -180,19 +189,17 @@ const AppLibraryPortal = memo(
             className="flex w-full min-w-0 flex-col items-center gap-1.5 rounded-xl px-0.5 py-1 text-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           >
             <span
-              className={`relative flex h-13 w-13 items-center justify-center rounded-2xl border border-zinc-200/70 bg-white shadow-2xs transition-transform duration-150 group-hover/tile:-translate-y-0.5 group-active/tile:scale-95 dark:border-zinc-800/80 dark:bg-zinc-900/80 ${opts?.tint ?? NEUTRAL_TINT}`}
+              className={`relative flex h-13 w-13 items-center justify-center ${isModern ? "rounded-[10px] border-2 border-border-ink shadow-brutal-sm" : "rounded-2xl border border-border-muted shadow-2xs"} bg-surface transition-transform duration-150 group-hover/tile:-translate-y-0.5 group-active/tile:scale-95 ${opts?.tint ?? NEUTRAL_TINT}`}
             >
               <Icon className="h-5.5 w-5.5 stroke-[2.1]" aria-hidden />
               {external ? (
                 <ExternalLink
-                  className="absolute -right-1 -top-1 h-4 w-4 rounded-full border border-zinc-200 bg-white p-0.5 text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400"
+                  className="absolute -right-1 -top-1 h-4 w-4 rounded-full border border-border-muted bg-surface p-0.5 text-text-muted"
                   aria-hidden
                 />
               ) : null}
             </span>
-            <span className="line-clamp-2 w-full text-xs font-semibold leading-tight text-zinc-800 dark:text-zinc-200">
-              {label}
-            </span>
+            <span className="line-clamp-2 w-full text-xs font-semibold leading-tight text-text-primary">{label}</span>
           </button>
 
           {editingPins && pinId ? (
@@ -206,8 +213,8 @@ const AppLibraryPortal = memo(
                 isPinned
                   ? "bg-primary border-primary text-primary-foreground"
                   : atLimit
-                    ? "border-zinc-200 bg-white/90 text-zinc-300 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-600"
-                    : "border-zinc-200 bg-white text-zinc-400 hover:text-info dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-400"
+                    ? "border-border-muted bg-surface/90 text-text-muted/40"
+                    : "border-border-muted bg-surface text-text-muted hover:text-primary"
               }`}
               title={isPinned ? "Unpin from bottom bar" : atLimit ? pinLimitText : "Pin to bottom bar"}
               aria-label={isPinned ? `Unpin ${label}` : atLimit ? pinLimitText : `Pin ${label} to bottom bar`}
@@ -233,9 +240,7 @@ const AppLibraryPortal = memo(
       >
         {!librarySearchQuery && (
           <div className="flex items-center gap-1.5 pb-1">
-            <span className="text-xs font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 shrink-0">
-              Active Sem:
-            </span>
+            <span className="text-xs font-bold uppercase tracking-wider text-text-muted shrink-0">Active Sem:</span>
             <div className="relative flex items-center">
               <SelectField
                 value={settings.currSemesterID || DEFAULT_SEMESTER_ID}
@@ -259,15 +264,11 @@ const AppLibraryPortal = memo(
         {librarySearchQuery ? (
           filteredSearchItems.length === 0 ? (
             <div className="py-12 text-center">
-              <p className="text-sm font-semibold text-zinc-400 dark:text-zinc-500">
-                No modules found matching "{librarySearchQuery}"
-              </p>
+              <p className="text-sm font-semibold text-text-muted">No modules found matching "{librarySearchQuery}"</p>
             </div>
           ) : (
             <div className="space-y-2">
-              <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-zinc-400 dark:text-zinc-500">
-                Search Results
-              </h3>
+              <h3 className="px-1 text-xs font-semibold uppercase tracking-wide text-text-muted">Search Results</h3>
               <div className="grid grid-cols-4 gap-x-1.5 gap-y-4 sm:grid-cols-6">
                 {filteredSearchItems.map((item) => renderItemCard(item))}
               </div>
@@ -301,17 +302,13 @@ const AppLibraryPortal = memo(
 
               return (
                 <div key={group.name} className="space-y-3">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                    {group.name}
-                  </h3>
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-text-muted">{group.name}</h3>
                   <div className="space-y-3">
                     {segments.map((seg, idx) => {
                       if (seg.type === "academics") {
                         return (
                           <div key={`${group.name}-academics-${idx}`} className="space-y-2">
-                            <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                              Academics
-                            </h4>
+                            <h4 className="text-xs font-bold uppercase tracking-wider text-text-muted">Academics</h4>
                             <div className="grid grid-cols-4 gap-x-1 gap-y-4 sm:grid-cols-6">
                               {academicsItems.map((sub) =>
                                 renderItemCard(sub, {
@@ -325,9 +322,7 @@ const AppLibraryPortal = memo(
                       if (seg.type === "hostel") {
                         return (
                           <div key={`${group.name}-hostel-${idx}`} className="space-y-2">
-                            <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                              Hostel Hub
-                            </h4>
+                            <h4 className="text-xs font-bold uppercase tracking-wider text-text-muted">Hostel Hub</h4>
                             <div className="grid grid-cols-4 gap-x-1 gap-y-4 sm:grid-cols-6">
                               {hostelItems.map((sub) =>
                                 renderItemCard(sub, {
@@ -411,7 +406,7 @@ const AppLibraryPortal = memo(
             Interface Theme
           </h4>
           <div className="flex w-full gap-1.5 rounded-xl border border-gray-200/20 bg-gray-200/50 p-1 dark:border-gray-800/50 dark:bg-gray-900/50">
-            {["light", "dark"].map((t) => (
+            {["light", "dark", "midnight"].map((t) => (
               <button
                 key={t}
                 onClick={(e) => handleThemeChange(t, e)}
@@ -423,6 +418,7 @@ const AppLibraryPortal = memo(
               >
                 {t === "light" && <Sun className="h-3.5 w-3.5 text-info" />}
                 {t === "dark" && <Lightbulb className="h-3.5 w-3.5 text-info" />}
+                {t === "midnight" && <Moon className="h-3.5 w-3.5 text-info" />}
                 <span>{t}</span>
               </button>
             ))}

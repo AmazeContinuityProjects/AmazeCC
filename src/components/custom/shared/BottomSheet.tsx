@@ -48,6 +48,8 @@ interface BottomSheetProps {
   accent?: string;
   /** Accessible name for the title card's close button. Default "Close". */
   closeLabel?: string;
+  /** Accessible label when no title is provided. */
+  ariaLabel?: string;
   /**
    * Extra controls shown to the right of the title, before the close X — for a
    * sheet that keeps a secondary action (copy, "New") in its header.
@@ -137,6 +139,7 @@ export default function BottomSheet({
   avoidKeyboard = false,
   backdropZIndex = 55,
   panelZIndex = 60,
+  ariaLabel,
 }: BottomSheetProps) {
   const handleBackdropClick = onBackdropClick ?? onClose;
   const handleSwipeDown = onSwipeDown ?? onClose;
@@ -345,6 +348,7 @@ export default function BottomSheet({
             trailing={trailing}
             closeLabel={closeLabel}
             onClose={onClose}
+            titleId={`bottom-sheet-title-${overlayId}`}
           />
         )}
         {children}
@@ -445,6 +449,11 @@ export default function BottomSheet({
             }
           : undefined
       }
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={hasTitleCard ? `bottom-sheet-title-${overlayId}` : `bottom-sheet-label-${overlayId}`}
+      aria-describedby={subtitle ? `bottom-sheet-desc-${overlayId}` : undefined}
+      aria-label={hasTitleCard ? undefined : (ariaLabel ?? `Bottom sheet ${overlayId}`)}
     >
       {rawPanel}
     </div>
@@ -460,6 +469,7 @@ export default function BottomSheet({
         onClick={dismissable ? handleBackdropClick : undefined}
         className="fixed inset-0 bg-black/45 backdrop-blur-xs"
         style={{ willChange: "opacity", zIndex: backdropZIndex }}
+        aria-hidden="true"
       />
       {panel}
     </>,
@@ -486,6 +496,7 @@ function TitleCard({
   trailing,
   closeLabel,
   onClose,
+  titleId,
 }: {
   title: React.ReactNode;
   subtitle?: React.ReactNode;
@@ -494,13 +505,16 @@ function TitleCard({
   trailing?: React.ReactNode;
   closeLabel: string;
   onClose: () => void;
+  titleId?: string;
 }) {
   return (
     <div className="p-4 sm:p-5 mb-4 border border-zinc-200/70 dark:border-zinc-800/80 rounded-2xl flex items-center justify-between gap-3 bg-zinc-50/80 dark:bg-zinc-900/70">
       <div className="flex items-center gap-3 min-w-0">
         {icon && <div className={`p-2 rounded-2xl border shrink-0 ${accent}`}>{icon}</div>}
         <div className="min-w-0">
-          <h2 className="text-base font-black text-zinc-900 dark:text-white truncate">{title}</h2>
+          <h2 id={titleId} className="text-base font-black text-zinc-900 dark:text-white truncate">
+            {title}
+          </h2>
           {subtitle && <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-snug">{subtitle}</p>}
         </div>
       </div>

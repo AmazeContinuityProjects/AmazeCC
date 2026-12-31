@@ -293,9 +293,7 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
           value={
             <>
               {upcomingRows.length}
-              <span className="text-base sm:text-lg font-extrabold text-zinc-400 dark:text-zinc-500 ml-1">
-                of {allRows.length}
-              </span>
+              <span className="text-base sm:text-lg font-extrabold text-text-muted ml-1">of {allRows.length}</span>
             </>
           }
           sub={`${examTypes.length} series`}
@@ -393,16 +391,14 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
                           >
                             {row.state === "past" ? (
                               /* A tick reads faster than a faint dot for finished papers. */
-                              <Check className="w-4 h-4 text-zinc-400 dark:text-zinc-500 shrink-0" strokeWidth={2.5} />
+                              <Check className="w-4 h-4 text-text-muted shrink-0" strokeWidth={2.5} />
                             ) : (
                               <ToneDot tone={row.state === "today" ? "amber" : "emerald"} />
                             )}
                             <div className={TEXT_BLOCK}>
                               <p
                                 className={`text-sm font-bold truncate font-outfit leading-tight ${
-                                  row.state === "past"
-                                    ? "text-zinc-400 dark:text-zinc-500 line-through"
-                                    : "text-zinc-900 dark:text-white"
+                                  row.state === "past" ? "text-text-muted line-through" : "text-text-heading"
                                 }`}
                               >
                                 {subj.courseTitle || subj.courseCode}
@@ -420,7 +416,7 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
                               </ToneBadge>
                             )}
                             <ChevronDown
-                              className={`w-4 h-4 text-zinc-400 transition-transform duration-200 shrink-0 ${
+                              className={`w-4 h-4 text-text-muted transition-transform duration-200 shrink-0 ${
                                 isOpen ? "rotate-180" : ""
                               }`}
                             />
@@ -435,7 +431,7 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
                                 transition={{ duration: 0.22, ease: "easeInOut" }}
                                 className="overflow-hidden"
                               >
-                                <div className="px-4 pb-4 pt-2 space-y-2.5 border-t border-zinc-100 dark:border-zinc-800/80 mt-1.5">
+                                <div className="px-4 pb-4 pt-2 space-y-2.5 border-t border-border-muted mt-1.5">
                                   <div className="grid grid-cols-2 gap-3.5">
                                     {[
                                       { label: "Date", value: subj.examDate || "TBA" },
@@ -447,7 +443,7 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
                                     ].map((field) => (
                                       <div key={field.label} className="min-w-0">
                                         <p className={MICRO_LABEL}>{field.label}</p>
-                                        <p className="text-sm font-bold text-zinc-800 dark:text-zinc-100 truncate mt-0.5">
+                                        <p className="text-sm font-bold text-text-primary truncate mt-0.5">
                                           {field.value}
                                         </p>
                                       </div>
@@ -455,7 +451,7 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
                                   </div>
                                   <div className="flex items-center justify-between gap-3 min-w-0 pt-1.5">
                                     <p className={`${MICRO_LABEL} shrink-0`}>Seat</p>
-                                    <p className="text-sm font-bold text-zinc-800 dark:text-zinc-100 truncate">
+                                    <p className="text-sm font-bold text-text-primary truncate">
                                       Loc: {seatLabel(subj) || "TBA"} · No: {subj.seatNo || "TBA"}
                                     </p>
                                   </div>
@@ -500,10 +496,10 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
                   className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                     selectedModalSeries === ALL_TYPES
                       ? "border-indigo-500 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold"
-                      : "border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800/50 text-zinc-800 dark:text-zinc-200"
+                      : "border-border-muted hover:bg-surface-secondary/60 text-text-primary"
                   }`}
                 >
-                  <div className="text-xs text-zinc-400 font-bold uppercase tracking-wider">All Series</div>
+                  <div className="text-xs text-text-muted font-bold uppercase tracking-wider">All Series</div>
                   <div className="text-sm font-extrabold mt-0.5">All Exams ({allRows.length})</div>
                 </button>
                 {examTypes.map((t) => {
@@ -517,10 +513,10 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
                       className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                         isSel
                           ? "border-indigo-500 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold"
-                          : "border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800/50 text-zinc-800 dark:text-zinc-200"
+                          : "border-border-muted hover:bg-surface-secondary/60 text-text-primary"
                       }`}
                     >
-                      <div className="text-xs text-zinc-400 font-bold uppercase tracking-wider">Series</div>
+                      <div className="text-xs text-text-muted font-bold uppercase tracking-wider">Series</div>
                       <div className="text-sm font-extrabold mt-0.5">
                         {t} ({count})
                       </div>
@@ -530,7 +526,7 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
               </div>
             </div>
 
-            <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800">
+            <div className="pt-2 border-t border-border-muted">
               <label className={`${MICRO_LABEL} block mb-2`}>Download Format</label>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -554,7 +550,7 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
                     await handleDownloadImage(target);
                     setShowDownloadModal(false);
                   }}
-                  className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800/50 text-zinc-800 dark:text-zinc-200 font-bold text-sm transition-colors cursor-pointer disabled:opacity-50"
+                  className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-border-muted hover:bg-surface-secondary/60 text-text-primary font-bold text-sm transition-colors cursor-pointer disabled:opacity-50"
                 >
                   <Download className="w-4 h-4" />
                   PNG (Image)
@@ -562,7 +558,7 @@ export default function ExamSchedule({ data, handleScheduleFetch, onBack }: any)
               </div>
             </div>
 
-            <p className="text-xs text-zinc-400 dark:text-zinc-500 text-center pt-2">
+            <p className="text-xs text-text-muted text-center pt-2">
               AmazeCC is an independent student initiative. Cross-check your schedule with official VTOP notices.
             </p>
           </div>

@@ -19,7 +19,6 @@
  *
  * No import from `posthog.ts` here: that module starts PostHog.
  */
-import { stripAddressDetails } from "./posthogPrivacy";
 import { isUsageEvent, sendToUmami, umamiConfigured } from "./umami";
 
 /** One page load in ten reports its speed: plenty for a median. */
@@ -35,6 +34,34 @@ const DROPPED = new Set(["$autocapture", "$conversations_loaded"]);
 /** A developer's own computer would count as a student. */
 export function isDevHost(host: string): boolean {
   return /^(localhost|127\.|192\.168\.|10\.|\[::1\])/.test(host);
+}
+
+/**
+ * A page address without its fragment and query, except campaign tags (`utm_*`).
+ * Shared FFCS links carry the whole timetable in the query.
+ */
+export function cleanAddress(address: string): string {
+  const base = address.replace(/[?#].*$/, "");
+  const query = /\?([^#]*)/.exec(address)?.[1] ?? "";
+  const tags = query.split("&").filter((part) => /^utm_[a-z_]+=/i.test(part));
+  return tags.length ? `${base}?${tags.join("&")}` : base;
+}
+
+/** Clean the page addresses in a PostHog event before it is sent. */
+export function stripAddressDetails<T extends { properties?: Record<string, unknown> } | null>(event: T): T {
+  if (!event) return event;
+  const scrub = (bag: unknown) => {
+    if (!bag || typeof bag !== "object") return;
+    const values = bag as Record<string, unknown>;
+    for (const [key, value] of Object.entries(values)) {
+      if (/^\$.*(url|referrer)$/i.test(key) && key !== "$session_recording_url" && typeof value === "string") {
+        values[key] = cleanAddress(value);
+      }
+    }
+  };
+  const e = event as unknown as Record<string, unknown> & { properties?: Record<string, unknown> };
+  for (const bag of [e.properties, e.$set, e.$set_once, e.properties?.$set, e.properties?.$set_once]) scrub(bag);
+  return event;
 }
 
 type PostHogEvent = { event?: string; properties?: Record<string, unknown> } | null;

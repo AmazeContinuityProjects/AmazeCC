@@ -123,9 +123,7 @@ const getStatusIcon = (status: "success" | "error" | "pending" | "info" | "loadi
     case "error":
       return <AlertCircle className="w-3.5 h-3.5 text-rose-500 dark:text-rose-400 shrink-0 mt-0.5" />;
     case "pending":
-      return (
-        <div className="w-3.5 h-3.5 rounded-full border-2 border-slate-300 dark:border-zinc-700 shrink-0 mt-0.5" />
-      );
+      return <div className="w-3.5 h-3.5 rounded-full border-2 border-border-muted shrink-0 mt-0.5" />;
     case "loading":
       return <Loader2 className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400 animate-spin shrink-0 mt-0.5" />;
     case "info":
@@ -640,7 +638,7 @@ export default function SyncNotification({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.94, y: 12 }}
           transition={{ type: "spring", stiffness: 450, damping: 32 }}
-          className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+5.5rem)] left-3 right-3 sm:left-auto sm:right-6 sm:w-auto sm:min-w-[320px] sm:max-w-[350px] mx-auto z-50 bg-white/92 dark:bg-zinc-950/92 backdrop-blur-md border border-black/[0.08] dark:border-white/[0.12] shadow-[0_12px_36px_-4px_rgba(0,0,0,0.18),0_0_1px_rgba(0,0,0,0.2)] dark:shadow-[0_16px_40px_-4px_rgba(0,0,0,0.7),0_0_1px_rgba(255,255,255,0.15)] rounded-2xl py-2.5 px-3.5 cursor-pointer select-none font-sans active:scale-[0.99] transition-transform overflow-hidden"
+          className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+5.5rem)] left-3 right-3 sm:left-auto sm:right-6 sm:w-auto sm:min-w-[320px] sm:max-w-[350px] mx-auto z-50 bg-surface/95 backdrop-blur-md border border-black/[0.08] dark:border-white/[0.12] shadow-[0_12px_36px_-4px_rgba(0,0,0,0.18),0_0_1px_rgba(0,0,0,0.2)] dark:shadow-[0_16px_40px_-4px_rgba(0,0,0,0.7),0_0_1px_rgba(255,255,255,0.15)] rounded-2xl py-2.5 px-3.5 cursor-pointer select-none font-sans active:scale-[0.99] transition-transform overflow-hidden"
           onClick={() => setIsMinimized(false)}
           role="status"
           aria-live="polite"
@@ -675,7 +673,7 @@ export default function SyncNotification({
             {/* Pinned Labels */}
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <h4 className="text-xs font-black text-slate-800 dark:text-white leading-none font-outfit truncate">
+                <h4 className="text-xs font-black text-text-heading leading-none font-outfit truncate">
                   {activeModeTitle}
                 </h4>
                 {progress >= 100 ? (
@@ -684,9 +682,7 @@ export default function SyncNotification({
                   <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse shrink-0" />
                 )}
               </div>
-              <p className="text-xs text-slate-500 dark:text-zinc-400 font-medium truncate mt-1 leading-tight">
-                {cleanedHeadline}
-              </p>
+              <p className="text-xs text-text-muted font-medium truncate mt-1 leading-tight">{cleanedHeadline}</p>
             </div>
 
             {/* Actions */}
@@ -694,7 +690,7 @@ export default function SyncNotification({
               <button
                 type="button"
                 onClick={() => setIsMinimized(false)}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                className="p-2 rounded-xl text-text-muted hover:text-text-primary hover:bg-surface-secondary transition-colors cursor-pointer"
                 title="Open expanded sync notification"
                 aria-label="Open expanded sync notification"
               >
@@ -734,10 +730,8 @@ export default function SyncNotification({
                 <div className="w-14 h-14 rounded-full bg-amber-500/10 text-amber-500 flex items-center justify-center border border-amber-500/20 shadow-lg shadow-amber-500/10">
                   <WifiOff className="w-7 h-7" strokeWidth={2.4} />
                 </div>
-                <h4 className="mt-3.5 text-base font-black text-slate-900 dark:text-white font-outfit">
-                  You&apos;re Offline
-                </h4>
-                <p className="mt-1 text-xs font-medium text-slate-500 dark:text-zinc-400 max-w-[260px] leading-relaxed">
+                <h4 className="mt-3.5 text-base font-black text-text-heading font-outfit">You&apos;re Offline</h4>
+                <p className="mt-1 text-xs font-medium text-text-muted max-w-[260px] leading-relaxed">
                   No network detected. Reconnect to sync the latest records from VTOP.
                 </p>
 
@@ -747,7 +741,7 @@ export default function SyncNotification({
                       e.stopPropagation();
                       onDismiss();
                     }}
-                    className="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 font-bold text-xs uppercase tracking-wider transition-all duration-150 active:scale-[0.985] cursor-pointer"
+                    className="flex-1 py-2.5 px-4 rounded-xl bg-surface-secondary hover:bg-surface-secondary/80 text-text-primary font-bold text-xs uppercase tracking-wider transition-all duration-150 active:scale-[0.985] cursor-pointer"
                   >
                     Dismiss
                   </button>
@@ -776,10 +770,8 @@ export default function SyncNotification({
                   <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 flex items-center justify-center border border-indigo-500/20 shadow-lg shadow-indigo-500/10 mb-3">
                     <KeyRound className="w-7 h-7" strokeWidth={2.4} />
                   </div>
-                  <h3 className="text-xl font-black text-slate-900 dark:text-white font-outfit tracking-tight">
-                    Sign in with VTOP
-                  </h3>
-                  <p className="mt-1 text-xs font-medium text-slate-500 dark:text-zinc-400 max-w-[320px] leading-relaxed">
+                  <h3 className="text-xl font-black text-text-heading font-outfit tracking-tight">Sign in with VTOP</h3>
+                  <p className="mt-1 text-xs font-medium text-text-muted max-w-[320px] leading-relaxed">
                     Authenticate through the AmazeCC Unified Sync Engine to retrieve your profile and courses.
                   </p>
                   <div className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-700 dark:text-indigo-300 text-xs font-bold">
@@ -797,7 +789,7 @@ export default function SyncNotification({
                   )}
 
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400 flex items-center gap-1.5">
+                    <label className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center gap-1.5">
                       <User className="w-3.5 h-3.5 text-indigo-500" />
                       <span>VTOP Username / Reg No</span>
                     </label>
@@ -810,12 +802,12 @@ export default function SyncNotification({
                       value={loginUsername}
                       onChange={(e) => setLoginUsername(e.target.value.toUpperCase())}
                       disabled={isLoggingIn}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-600 text-sm font-semibold tracking-wide focus:outline-hidden focus:ring-2 focus:ring-indigo-500/50 transition-all uppercase"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-surface-secondary border border-border-muted text-text-heading placeholder:text-text-muted text-sm font-semibold tracking-wide focus:outline-hidden focus:ring-2 focus:ring-indigo-500/50 transition-all uppercase"
                     />
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-zinc-400 flex items-center gap-1.5">
+                    <label className="text-xs font-bold uppercase tracking-wider text-text-muted flex items-center gap-1.5">
                       <Lock className="w-3.5 h-3.5 text-indigo-500" />
                       <span>VTOP Password</span>
                     </label>
@@ -826,12 +818,12 @@ export default function SyncNotification({
                         value={loginPassword}
                         onChange={(e) => setLoginPassword(e.target.value)}
                         disabled={isLoggingIn}
-                        className="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-slate-100 dark:bg-zinc-900 border border-slate-200 dark:border-white/10 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-zinc-600 text-sm font-semibold tracking-wide focus:outline-hidden focus:ring-2 focus:ring-indigo-500/50 transition-all"
+                        className="w-full pl-3.5 pr-11 py-2.5 rounded-xl bg-surface-secondary border border-border-muted text-text-heading placeholder:text-text-muted text-sm font-semibold tracking-wide focus:outline-hidden focus:ring-2 focus:ring-indigo-500/50 transition-all"
                       />
                       <button
                         type="button"
                         onClick={() => setShowLoginPassword((v) => !v)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:text-zinc-500 dark:hover:text-zinc-300 transition-colors"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-text-primary dark:text-text-muted dark:hover:text-text-primary transition-colors"
                         aria-label={showLoginPassword ? "Hide password" : "Show password"}
                       >
                         {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -841,10 +833,10 @@ export default function SyncNotification({
 
                   <PrivateSignInOption disabled={isLoggingIn} />
 
-                  <div className="rounded-xl p-3 bg-slate-50 dark:bg-white/[0.03] border border-slate-200/80 dark:border-white/[0.06] text-xs text-slate-500 dark:text-zinc-400 leading-relaxed mt-1">
+                  <div className="rounded-xl p-3 bg-surface-secondary/60 border border-border-muted text-xs text-text-muted leading-relaxed mt-1">
                     <p className="font-medium">
-                      🔒 <strong className="text-slate-700 dark:text-zinc-200">Unified Sign-In:</strong> Logging in here
-                      synchronizes your timetable and profile, and signs you into all of AmazeCC.
+                      🔒 <strong className="text-text-primary">Unified Sign-In:</strong> Logging in here synchronizes
+                      your timetable and profile, and signs you into all of AmazeCC.
                     </p>
                   </div>
 
@@ -856,7 +848,7 @@ export default function SyncNotification({
                         onDismiss();
                       }}
                       disabled={isLoggingIn}
-                      className="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 font-bold text-xs uppercase tracking-wider transition-all active:scale-[0.985] cursor-pointer"
+                      className="flex-1 py-2.5 px-4 rounded-xl bg-surface-secondary hover:bg-surface-secondary/80 text-text-primary font-bold text-xs uppercase tracking-wider transition-all active:scale-[0.985] cursor-pointer"
                     >
                       Dismiss
                     </button>
@@ -891,10 +883,8 @@ export default function SyncNotification({
                 <div className="w-14 h-14 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-500/25">
                   <Check className="w-7 h-7" strokeWidth={3} />
                 </div>
-                <h4 className="mt-3.5 text-base font-black text-slate-900 dark:text-white font-outfit">
-                  Sync Successful
-                </h4>
-                <p className="mt-1 text-xs font-medium text-slate-500 dark:text-zinc-400">
+                <h4 className="mt-3.5 text-base font-black text-text-heading font-outfit">Sync Successful</h4>
+                <p className="mt-1 text-xs font-medium text-text-muted">
                   All academic records are completely up to date.
                 </p>
                 <button
@@ -931,7 +921,7 @@ export default function SyncNotification({
                   </h3>
 
                   {/* EXPLANATORY DESCRIPTION */}
-                  <p className="mt-2 text-xs font-semibold text-slate-600 dark:text-zinc-300 max-w-[320px] leading-relaxed">
+                  <p className="mt-2 text-xs font-semibold text-text-muted max-w-[320px] leading-relaxed">
                     Direct connection to{" "}
                     <span className="font-black text-rose-600 dark:text-rose-400 underline decoration-rose-500/40 underline-offset-2">
                       vtopcc.vit.ac.in
@@ -961,7 +951,7 @@ export default function SyncNotification({
                         href={VTOP_PORTAL_URL}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-zinc-800/80 dark:hover:bg-zinc-700/80 text-slate-700 dark:text-zinc-200 font-bold text-xs uppercase tracking-wider transition-all cursor-pointer border border-slate-200/60 dark:border-zinc-700/60"
+                        className="flex-1 flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-surface-secondary hover:bg-surface-secondary/80 text-text-primary font-bold text-xs uppercase tracking-wider transition-all cursor-pointer border border-border-muted"
                       >
                         <ExternalLink size={12} />
                         <span>Check VTOP</span>
@@ -995,10 +985,8 @@ export default function SyncNotification({
                   <div className="mt-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/25 text-amber-600 dark:text-amber-400 text-xs font-black uppercase tracking-widest">
                     <span>Checking Reachability</span>
                   </div>
-                  <h4 className="mt-2.5 text-base font-black text-slate-900 dark:text-white font-outfit">
-                    Connecting to VTOP…
-                  </h4>
-                  <p className="mt-1 text-xs font-medium text-slate-500 dark:text-zinc-400 max-w-[280px] leading-relaxed">
+                  <h4 className="mt-2.5 text-base font-black text-text-heading font-outfit">Connecting to VTOP…</h4>
+                  <p className="mt-1 text-xs font-medium text-text-muted max-w-[280px] leading-relaxed">
                     Checking if vtopcc.vit.ac.in is online to determine server status.
                   </p>
                 </motion.div>
@@ -1026,7 +1014,7 @@ export default function SyncNotification({
                   )}
 
                   {/* HEADLINE */}
-                  <h4 className="mt-3.5 text-base font-black text-slate-900 dark:text-white font-outfit">
+                  <h4 className="mt-3.5 text-base font-black text-text-heading font-outfit">
                     {captchaFailure
                       ? "Captcha Rejected"
                       : authFailure === "bad-credentials"
@@ -1037,7 +1025,7 @@ export default function SyncNotification({
                   </h4>
 
                   {/* EXPLANATORY DESCRIPTION */}
-                  <p className="mt-1 text-xs font-medium text-slate-500 dark:text-zinc-400 max-w-[280px] leading-relaxed">
+                  <p className="mt-1 text-xs font-medium text-text-muted max-w-[280px] leading-relaxed">
                     {captchaFailure ? (
                       "Our server sent VTOP a wrong captcha. That's on us, not your password - retry the sign-in and we'll solve a fresh one."
                     ) : authFailure === "bad-credentials" ? (
@@ -1064,7 +1052,7 @@ export default function SyncNotification({
                             e.stopPropagation();
                             onDismiss();
                           }}
-                          className="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 font-bold text-xs uppercase tracking-wider transition-all cursor-pointer"
+                          className="flex-1 py-2.5 px-4 rounded-xl bg-surface-secondary hover:bg-surface-secondary/80 text-text-primary font-bold text-xs uppercase tracking-wider transition-all cursor-pointer"
                         >
                           Dismiss
                         </button>
@@ -1100,7 +1088,7 @@ export default function SyncNotification({
                               e.stopPropagation();
                               onDismiss();
                             }}
-                            className="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 font-bold text-xs uppercase tracking-wider transition-all cursor-pointer"
+                            className="flex-1 py-2.5 px-4 rounded-xl bg-surface-secondary hover:bg-surface-secondary/80 text-text-primary font-bold text-xs uppercase tracking-wider transition-all cursor-pointer"
                           >
                             Dismiss
                           </button>
@@ -1122,7 +1110,7 @@ export default function SyncNotification({
                             e.stopPropagation();
                             onDismiss();
                           }}
-                          className="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 font-bold text-xs uppercase tracking-wider transition-all cursor-pointer"
+                          className="flex-1 py-2.5 px-4 rounded-xl bg-surface-secondary hover:bg-surface-secondary/80 text-text-primary font-bold text-xs uppercase tracking-wider transition-all cursor-pointer"
                         >
                           Dismiss
                         </button>
@@ -1156,7 +1144,7 @@ export default function SyncNotification({
                               e.stopPropagation();
                               onDismiss();
                             }}
-                            className="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-200 font-bold text-xs uppercase tracking-wider transition-all cursor-pointer"
+                            className="flex-1 py-2.5 px-4 rounded-xl bg-surface-secondary hover:bg-surface-secondary/80 text-text-primary font-bold text-xs uppercase tracking-wider transition-all cursor-pointer"
                           >
                             Dismiss
                           </button>
@@ -1181,11 +1169,11 @@ export default function SyncNotification({
                         <button
                           type="button"
                           onClick={() => setShowConsole(!showConsole)}
-                          className="w-full flex items-center justify-between py-1.5 px-3 rounded-xl bg-slate-100/70 hover:bg-slate-200/70 dark:bg-zinc-900/80 dark:hover:bg-zinc-800 border border-slate-200/50 dark:border-zinc-800/60 transition-colors cursor-pointer"
+                          className="w-full flex items-center justify-between py-1.5 px-3 rounded-xl bg-surface-secondary/80 hover:bg-surface-secondary border border-border-muted transition-colors cursor-pointer"
                         >
                           <div className="flex items-center gap-2 min-w-0">
-                            <Terminal size={12} className="text-slate-400 dark:text-zinc-500 shrink-0" />
-                            <span className="text-xs font-semibold text-slate-600 dark:text-zinc-400">
+                            <Terminal size={12} className="text-text-muted shrink-0" />
+                            <span className="text-xs font-semibold text-text-muted">
                               Error Log & Diagnostics ({logLines.length} events)
                             </span>
                           </div>
@@ -1247,17 +1235,15 @@ export default function SyncNotification({
                   <CheckCircle2 size={24} />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="font-extrabold text-slate-900 dark:text-white text-sm font-outfit">
-                    Backup Server Active
-                  </h3>
-                  <p className="text-xs text-slate-500 dark:text-zinc-400 leading-relaxed font-medium">
+                  <h3 className="font-extrabold text-text-heading text-sm font-outfit">Backup Server Active</h3>
+                  <p className="text-xs text-text-muted leading-relaxed font-medium">
                     Connection updated to bypass local firewall filters.
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2 w-full bg-slate-50 dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 rounded-xl p-2.5 pr-1.5 select-none">
-                  <Globe size={13} className="text-slate-400 dark:text-zinc-500 shrink-0" />
-                  <span className="text-xs text-slate-600 dark:text-zinc-400 font-mono truncate text-left flex-1 font-semibold">
+                  <Globe size={13} className="text-text-muted shrink-0" />
+                  <span className="text-xs text-text-muted font-mono truncate text-left flex-1 font-semibold">
                     {BACKUP_API_URL}
                   </span>
                   <button
@@ -1336,9 +1322,7 @@ export default function SyncNotification({
                                   )}
                                   <span className="truncate">{m.label}</span>
                                 </div>
-                                <span className="text-xs text-slate-400 dark:text-zinc-500 truncate block">
-                                  {m.description}
-                                </span>
+                                <span className="text-xs text-text-muted truncate block">{m.description}</span>
                               </div>
                               {isSelected && <Check size={13} className="shrink-0 text-blue-500" />}
                             </button>
@@ -1352,7 +1336,7 @@ export default function SyncNotification({
                                 setShowModeMenu(false);
                                 onOpenEditor();
                               }}
-                              className="w-full flex items-center gap-2 px-3 py-1.5 rounded-xl text-left text-xs font-semibold text-slate-500 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800/60 transition-colors"
+                              className="w-full flex items-center gap-2 px-3 py-1.5 rounded-xl text-left text-xs font-semibold text-text-muted hover:bg-slate-50 dark:hover:bg-zinc-800/60 transition-colors"
                             >
                               <Settings size={12} />
                               <span>Manage Custom Modes</span>
@@ -1372,7 +1356,7 @@ export default function SyncNotification({
                           setShowServerMenu(!showServerMenu);
                           setShowModeMenu(false);
                         }}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200/70 dark:bg-zinc-800/80 dark:hover:bg-zinc-800 border border-slate-200/60 dark:border-zinc-700/60 text-slate-700 dark:text-zinc-300 transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 hover:bg-slate-200/70 dark:bg-zinc-800/80 dark:hover:bg-zinc-800 border border-border-muted text-slate-700 dark:text-zinc-300 transition-colors cursor-pointer"
                         title="Target Server Status"
                       >
                         <span
@@ -1385,13 +1369,13 @@ export default function SyncNotification({
                           }`}
                         />
                         <span>{activeServerLabel}</span>
-                        <ChevronDown size={10} className="text-slate-400 dark:text-zinc-500" />
+                        <ChevronDown size={10} className="text-text-muted" />
                       </button>
 
                       {/* Server Selection Dropdown */}
                       {showServerMenu && (
                         <div className="absolute right-0 top-full mt-1.5 z-30 w-56 rounded-2xl bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 shadow-xl p-1.5 space-y-1 animate-in fade-in zoom-in-95 duration-100">
-                          <div className="px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+                          <div className="px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-text-muted">
                             Switch Gateway
                           </div>
                           <button
@@ -1439,7 +1423,7 @@ export default function SyncNotification({
                           )}
 
                           {servingText && (
-                            <div className="mt-1 pt-1 border-t border-slate-100 dark:border-zinc-800 px-2 py-1 text-xs font-medium text-slate-500 dark:text-zinc-400 leading-tight">
+                            <div className="mt-1 pt-1 border-t border-slate-100 dark:border-zinc-800 px-2 py-1 text-xs font-medium text-text-muted leading-tight">
                               {servingText}
                             </div>
                           )}
@@ -1453,7 +1437,7 @@ export default function SyncNotification({
                         e.stopPropagation();
                         setIsMinimized(true);
                       }}
-                      className="p-2 sm:p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-zinc-800/80 dark:hover:bg-zinc-700/80 text-slate-600 dark:text-zinc-300 hover:text-slate-900 dark:hover:text-white border border-slate-200/60 dark:border-zinc-700/60 transition-all active:scale-95 cursor-pointer shadow-xs"
+                      className="p-2 sm:p-2.5 rounded-xl bg-surface-secondary hover:bg-surface-secondary/80 text-text-muted hover:text-text-heading border border-border-muted transition-all active:scale-95 cursor-pointer shadow-xs"
                       title="Minimize / Run in background"
                     >
                       <Minimize2 size={17} />
@@ -1464,9 +1448,7 @@ export default function SyncNotification({
                 {/* 2. HERO STAGE (PROGRESS & ACTIVE HEADLINE) */}
                 <div className="w-full space-y-2 pt-0.5">
                   <div className="flex justify-between items-baseline gap-2">
-                    <h3 className="font-extrabold text-slate-900 dark:text-white text-sm font-outfit truncate">
-                      {cleanedHeadline}
-                    </h3>
+                    <h3 className="font-extrabold text-text-heading text-sm font-outfit truncate">{cleanedHeadline}</h3>
                     <span className="text-xs font-mono font-black text-blue-600 dark:text-blue-400 shrink-0">
                       {Math.min(100, Math.round(progress))}%
                     </span>
@@ -1498,15 +1480,15 @@ export default function SyncNotification({
                           ) : mItem.status === "active" ? (
                             <Loader2 className="w-4 h-4 text-blue-500 animate-spin shrink-0" />
                           ) : (
-                            <div className="w-4 h-4 rounded-full border-2 border-slate-300 dark:border-zinc-700 shrink-0" />
+                            <div className="w-4 h-4 rounded-full border-2 border-border-muted shrink-0" />
                           )}
                           <span
                             className={`font-semibold truncate ${
                               mItem.status === "active"
-                                ? "text-slate-900 dark:text-white font-bold"
+                                ? "text-text-heading font-bold"
                                 : mItem.status === "completed"
                                   ? "text-slate-700 dark:text-zinc-300"
-                                  : "text-slate-400 dark:text-zinc-500"
+                                  : "text-text-muted"
                             }`}
                           >
                             {mItem.label}
@@ -1520,7 +1502,7 @@ export default function SyncNotification({
                                 ? "text-rose-500 font-bold"
                                 : mItem.status === "active"
                                   ? "text-blue-500 animate-pulse font-semibold"
-                                  : "text-slate-400 dark:text-zinc-600"
+                                  : "text-text-muted"
                           }`}
                         >
                           {mItem.detail}
@@ -1560,7 +1542,7 @@ export default function SyncNotification({
                       onClick={() => setShowConsole(!showConsole)}
                       className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer select-none py-0.5"
                     >
-                      <Terminal size={12} className="text-slate-500 dark:text-zinc-400 shrink-0" />
+                      <Terminal size={12} className="text-text-muted shrink-0" />
                       <span className="text-xs font-semibold text-slate-700 dark:text-zinc-300">
                         Diagnostics ({logLines.length} events)
                       </span>

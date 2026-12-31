@@ -366,7 +366,7 @@ export default function TabHelpFooter({ tabId }: { tabId: string }) {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800/90 border border-zinc-200/80 dark:border-zinc-700/80 text-xs font-bold text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 dark:hover:border-indigo-700 transition-all cursor-pointer shadow-2xs active:scale-95"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-secondary border border-border-muted text-xs font-bold text-text-muted hover:text-primary hover:border-primary/30 transition-all cursor-pointer shadow-2xs active:scale-95"
         title={`Open detailed step-by-step guide for ${guide.tabName}`}
       >
         <HelpCircle className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
@@ -391,21 +391,21 @@ export default function TabHelpFooter({ tabId }: { tabId: string }) {
                 {guide.items.map((item, idx) => (
                   <div
                     key={idx}
-                    className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-200/70 dark:border-zinc-800/80 space-y-2.5"
+                    className="p-3.5 rounded-2xl bg-surface-secondary/60 border border-border-muted space-y-2.5"
                   >
                     <div className="flex items-center gap-2.5">
-                      <div className="p-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200/60 dark:border-zinc-800 shrink-0 shadow-2xs">
+                      <div className="p-2 rounded-xl bg-surface border border-border-muted shrink-0 shadow-2xs">
                         {item.icon}
                       </div>
                       <div>
-                        <h4 className="text-xs font-bold text-zinc-900 dark:text-white font-outfit">{item.name}</h4>
-                        <p className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">{item.description}</p>
+                        <h4 className="text-xs font-bold text-text-heading font-outfit">{item.name}</h4>
+                        <p className="text-xs text-text-muted font-medium">{item.description}</p>
                       </div>
                     </div>
 
                     {/* Step-by-Step Breakdown */}
                     {Array.isArray(item.steps) && item.steps.length > 0 && (
-                      <div className="p-3 rounded-xl bg-white dark:bg-zinc-900/90 border border-zinc-200/60 dark:border-zinc-800 space-y-2 text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                      <div className="p-3 rounded-xl bg-surface border border-border-muted space-y-2 text-xs font-medium text-text-primary">
                         <span className="text-xs font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1">
                           <ListOrdered className="w-3 h-3" /> Step-by-Step Instructions:
                         </span>
@@ -421,7 +421,7 @@ export default function TabHelpFooter({ tabId }: { tabId: string }) {
                 ))}
               </div>
 
-              <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800">
+              <div className="pt-3 border-t border-border-muted">
                 <button
                   onClick={() => setIsOpen(false)}
                   className="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl cursor-pointer transition-all shadow-xs active:scale-[0.98]"

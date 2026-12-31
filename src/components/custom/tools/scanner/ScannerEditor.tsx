@@ -258,9 +258,9 @@ export default function ScannerEditor({
   if (!mounted || typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex flex-col bg-zinc-950 text-white select-none overflow-hidden touch-none h-[100dvh] w-screen">
+    <div className="fixed inset-0 z-[100] flex flex-col bg-background text-text-heading select-none overflow-hidden touch-none h-[100dvh] w-screen">
       {/* ── Top Bar ── */}
-      <div className="shrink-0 flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top,0px)+0.625rem)] pb-2.5 bg-zinc-900/95 backdrop-blur-md border-b border-white/10 z-20">
+      <div className="shrink-0 flex items-center justify-between px-4 pt-[calc(env(safe-area-inset-top,0px)+0.625rem)] pb-2.5 bg-surface/95 backdrop-blur-md border-b border-border-muted z-20">
         <button
           type="button"
           onClick={onRetake}
@@ -307,7 +307,7 @@ export default function ScannerEditor({
             title="Reset to full frame"
             className="relative hit-expand flex items-center justify-center p-2 rounded-xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition-all cursor-pointer"
           >
-            <Maximize2 className="h-4 w-4 text-zinc-300" />
+            <Maximize2 className="h-4 w-4 text-text-primary" />
           </button>
         </div>
       </div>
@@ -315,7 +315,7 @@ export default function ScannerEditor({
       {/* ── Center Stage (Interactive Crop Canvas with Exact Aspect-Ratio Mapping) ── */}
       <div
         ref={stageRef}
-        className="relative flex-1 min-h-0 w-full flex items-center justify-center p-3 sm:p-6 overflow-hidden bg-zinc-950"
+        className="relative flex-1 min-h-0 w-full flex items-center justify-center p-3 sm:p-6 overflow-hidden bg-background"
       >
         <div
           ref={wrapRef}
@@ -395,7 +395,7 @@ export default function ScannerEditor({
           {/* Precision Magnifying Loupe while dragging */}
           {activeCorner && wrapRef.current && (
             <div
-              className={`pointer-events-none absolute z-30 flex h-26 w-26 -translate-x-1/2 items-center justify-center overflow-hidden rounded-full border-2 border-white ring-2 ring-indigo-500/40 bg-zinc-950 ${
+              className={`pointer-events-none absolute z-30 flex h-26 w-26 -translate-x-1/2 items-center justify-center overflow-hidden rounded-full border-2 border-white ring-2 ring-primary/40 bg-background ${
                 flipLoupeBelow ? "translate-y-6" : "-translate-y-28"
               }`}
               style={{
@@ -429,7 +429,7 @@ export default function ScannerEditor({
       </div>
 
       {/* ── Bottom Controls ── */}
-      <div className="shrink-0 bg-zinc-900/95 backdrop-blur-md border-t border-white/10 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] sm:pb-4 space-y-3 z-20">
+      <div className="shrink-0 bg-surface/95 backdrop-blur-md border-t border-border-muted px-4 pt-3 pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] sm:pb-4 space-y-3 z-20">
         {/* Row 1: Cleanup Enhancement Modes */}
         <div className="flex items-center justify-center gap-1.5 sm:gap-2">
           {CLEANUP_OPTIONS.map((opt) => {
@@ -443,7 +443,7 @@ export default function ScannerEditor({
                 className={`flex-1 py-2 px-2.5 rounded-xl text-center text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-1.5 border ${
                   isSelected
                     ? "bg-indigo-600 text-white border-indigo-500"
-                    : "bg-white/5 text-zinc-300 border-white/10 hover:bg-white/10 hover:text-white"
+                    : "bg-surface-secondary/60 text-text-primary border-border-muted hover:bg-surface-secondary hover:text-text-heading"
                 }`}
               >
                 {isSelected && <Check className="h-3.5 w-3.5 shrink-0" />}
@@ -466,7 +466,7 @@ export default function ScannerEditor({
           </button>
 
           {pageCount > 1 && (
-            <span className="text-xs font-black uppercase tracking-wider text-zinc-400 px-2">
+            <span className="text-xs font-black uppercase tracking-wider text-text-muted px-2">
               {pageCount} pages ready
             </span>
           )}

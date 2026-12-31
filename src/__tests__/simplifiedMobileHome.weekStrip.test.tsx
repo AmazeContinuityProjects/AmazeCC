@@ -158,8 +158,8 @@ describe("week strip", () => {
 
     const friday = within(strip()).getByTitle("Fri 2 Oct · No classes");
     const today = within(strip()).getByTitle("Tue 29 Sept · Exam day");
-    expect(friday.className).toContain("bg-indigo-600");
-    expect(today.className).not.toContain("bg-indigo-600");
+    expect(friday.className).toContain("bg-primary");
+    expect(today.className).not.toContain("bg-primary");
     expect(today.getAttribute("aria-current")).toBe("date");
   });
 
@@ -194,7 +194,7 @@ describe("week strip", () => {
 
     // Still Tuesday: selection survived the week change, and no stray click
     // moved it to some other day.
-    expect(within(strip()).getAllByRole("button")[1].className).toContain("bg-indigo-600");
+    expect(within(strip()).getAllByRole("button")[1].className).toContain("bg-primary");
   });
 
   it("opts the strip out of the dashboard's own swipe", () => {
@@ -259,7 +259,7 @@ describe("the Today chip", () => {
   const selected = () =>
     within(strip())
       .getAllByRole("button")
-      .find((c) => c.className.includes("bg-indigo-600"));
+      .find((c) => c.className.includes("bg-primary"));
 
   const selectedTitle = () => selected()?.getAttribute("title");
 

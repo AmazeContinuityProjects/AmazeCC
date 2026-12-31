@@ -21,6 +21,8 @@ import {
   resolveCanonicalDistinctId,
 } from "@/lib/posthog";
 import { useDashboardNavigator } from "../dashboard/DashboardNavigator";
+import { useResolvedUxPattern } from "@/lib/designSystem/useResolvedComponent";
+import { feedbackContainerPaddingClass, isCompactFeedbackPattern } from "@/lib/ui-engine/core/uxPatterns";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import buildInfo from "@/data/buildInfo.json";
 import {
@@ -164,14 +166,14 @@ export default function FeedbackModal() {
     setIsSubmitting(true);
 
     const sentiment = rating >= 4 ? "positive" : rating === 3 ? "neutral" : "negative";
-    const studentCode = resolveCanonicalDistinctId();
+    const userReg = resolveCanonicalDistinctId();
 
     const fullMessage = [
       `**Category**: ${category.toUpperCase()}`,
       `**Rating**: ${rating}/5 (${sentiment})`,
       `**Message**: ${message.trim()}`,
       hasClip ? `**Reproduction Clip**: Recorded in-session (${clipDuration}s)` : "",
-      `**Student code**: ${studentCode}`,
+      userReg && userReg !== "anonymous" ? `**Student Reg**: ${userReg}` : "",
       `**Screen**: ${activeTab}${activeSubTab ? ` / ${activeSubTab}` : ""}`,
       `**Commit**: ${buildInfo.commitHash || "latest"}`,
     ]
@@ -246,12 +248,13 @@ export default function FeedbackModal() {
     }
   };
 
+  const feedbackPattern = useResolvedUxPattern("feedback", "feedback.default");
+  const compactFeedback = isCompactFeedbackPattern(feedbackPattern.value);
   return (
     <BottomSheet
       overlayId="feedback-sheet"
       onClose={handleClose}
-      title="Share Feedback"
-      subtitle="Help us build a better companion app for VIT"
+      title="Feedback"
       icon={<HeartHandshake className="w-5 h-5 text-indigo-500" />}
       maxWidth="max-w-md"
       trailing={
@@ -269,7 +272,12 @@ export default function FeedbackModal() {
         </button>
       }
     >
-      <div className="p-4 sm:p-5">
+      <div
+        className={feedbackContainerPaddingClass(compactFeedback)}
+        data-ux-pattern={feedbackPattern.value}
+        data-ux-pattern-source={feedbackPattern.source}
+        data-density={compactFeedback ? "compact" : "default"}
+      >
         {isSubmitted ? (
           <div className="py-8 text-center space-y-4">
             <div className="w-14 h-14 mx-auto rounded-full bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
@@ -305,16 +313,20 @@ export default function FeedbackModal() {
                 {CATEGORIES.map((cat) => {
                   const Icon = cat.icon;
                   const isSelected = category === cat.id;
+                  const id = `feedback-category-${cat.id}`;
                   return (
                     <button
                       key={cat.id}
                       type="button"
                       onClick={() => setCategory(cat.id)}
+                      id={id}
                       className={`flex items-start gap-2.5 p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
                         isSelected
                           ? "border-indigo-500/60 bg-indigo-500/5 ring-1 ring-indigo-500/30"
                           : "border-border-muted bg-surface-secondary/50 hover:bg-surface-secondary"
                       }`}
+                      role="radio"
+                      aria-pressed={isSelected}
                     >
                       <div className={`p-1.5 rounded-lg border ${cat.badgeClass}`}>
                         <Icon className="w-3.5 h-3.5" />
@@ -337,17 +349,21 @@ export default function FeedbackModal() {
               <div className="flex items-center justify-between gap-1.5 p-1.5 rounded-xl bg-surface-secondary/70 border border-border-muted">
                 {RATINGS.map((r) => {
                   const isSelected = rating === r.value;
+                  const id = `feedback-rating-${r.value}`;
                   return (
                     <button
                       key={r.value}
                       type="button"
                       onClick={() => setRating(r.value)}
+                      id={id}
                       title={r.label}
                       className={`min-h-11 flex-1 py-1.5 rounded-lg flex flex-col items-center gap-0.5 transition-all cursor-pointer ${
                         isSelected
                           ? "bg-surface-primary text-text-primary shadow-sm scale-105 border border-border-muted"
                           : "text-text-muted hover:text-text-secondary opacity-80"
                       }`}
+                      role="radio"
+                      aria-pressed={isSelected}
                     >
                       <span className="text-base leading-none">{r.emoji}</span>
                       <span className="text-xs font-semibold">{r.value}</span>
@@ -466,6 +482,14 @@ export default function FeedbackModal() {
                 Diagnostics: App #{buildInfo.commitHash} · Screen: {activeTab}
               </span>
             </div>
+
+            {/* Error status live region */}
+            <div
+              role="status"
+              aria-live="polite"
+              className="mt-2 text-sm text-text-muted"
+              id="feedback-error-region"
+            ></div>
 
             {/* Submit */}
             <button

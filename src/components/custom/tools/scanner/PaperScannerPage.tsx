@@ -35,7 +35,7 @@ import { loadScannerSettings } from "@/lib/scanner/settings";
 import { decodeToRaster } from "@/lib/scanner/rasterIO";
 import { shutdownScannerWorker } from "@/lib/scanner/scannerWorkerBridge";
 import type { CleanupMode, PaperKind, Quad, Raster, ScanMeta, ScanRecord } from "@/lib/scanner/types";
-import posthog from "posthog-js";
+import posthog from "@/lib/posthogClient";
 import ScannerCamera from "./ScannerCamera";
 import ScannerEditor from "./ScannerEditor";
 import PaperDetailSheet from "./PaperDetailSheet";
@@ -657,7 +657,7 @@ export default function PaperScannerPage({ onBack }: PaperScannerPageProps) {
                         {examTag || meta.kind}
                       </ToneBadge>
                       <ChevronRight
-                        className="h-4 w-4 text-zinc-400 transition-colors group-hover:text-indigo-500 dark:text-zinc-600 dark:group-hover:text-indigo-400"
+                        className="h-4 w-4 text-text-muted transition-colors group-hover:text-primary"
                         aria-hidden
                       />
                     </div>

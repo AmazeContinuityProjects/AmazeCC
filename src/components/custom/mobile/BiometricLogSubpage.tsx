@@ -17,6 +17,9 @@ import {
   type InsightSlide,
 } from "../shared/primitives";
 import { LIST_ROW, TEXT_BLOCK, TONE_TEXT } from "@/lib/uiTokens";
+import { getBiometricSlots, getBiometricSubject } from "@/lib/biometricSubject";
+import type { attendanceItem } from "@/types/data/attendance";
+import type { CalendarResult } from "@/types/data/semTT";
 
 type Tone = "emerald" | "amber" | "red" | "zinc";
 
@@ -57,10 +60,18 @@ function classifyPunch(status: string): { tone: Tone; dot: string; isPosted: boo
   if (norm.includes("before") || norm.includes("outside")) {
     return { tone: "red", dot: "bg-red-500", isPosted: false };
   }
-  return { tone: "zinc", dot: "bg-zinc-400", isPosted: false };
+  return { tone: "zinc", dot: "bg-text-muted/50", isPosted: false };
 }
 
-export default function BiometricLogSubpage({ onBack }: { onBack: () => void }) {
+export default function BiometricLogSubpage({
+  onBack,
+  courses = [],
+  calendars = [],
+}: {
+  onBack: () => void;
+  courses?: attendanceItem[];
+  calendars?: CalendarResult[];
+}) {
   const [days, setDays] = useState<BiometricDay[]>(() => readCachedBiometric()?.data ?? []);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -211,35 +222,50 @@ export default function BiometricLogSubpage({ onBack }: { onBack: () => void }) 
           />
         ) : (
           <div className="space-y-5">
-            {filteredDays.map((day) => (
-              <div key={day.date} className="space-y-2.5">
-                <SectionHeader icon={CalendarDays} title={day.date} count={day.biometric.length} />
-                <ListShell>
-                  {day.biometric.map((punch, idx) => {
-                    const { tone, dot } = classifyPunch(punch.status);
-                    return (
-                      <div key={`${day.date}-${idx}`} className={LIST_ROW}>
-                        <span className={`flex items-center gap-3 ${TEXT_BLOCK}`}>
-                          <span className={`w-2 h-2 rounded-full shrink-0 ${dot}`} />
-                          <span className="min-w-0">
-                            <span className="block font-bold text-sm text-text-heading truncate font-outfit leading-tight">
-                              {punch.time}
-                            </span>
-                            <span className={`block text-xs font-medium mt-0.5 ${TONE_TEXT[tone]}`}>
-                              {punch.status}
+            {filteredDays.map((day) => {
+              const slots = getBiometricSlots(day.date, calendars);
+              return (
+                <div key={day.date} className="space-y-2.5">
+                  <SectionHeader icon={CalendarDays} title={day.date} count={day.biometric.length} />
+                  <ListShell>
+                    {day.biometric.map((punch, idx) => {
+                      const { tone, dot } = classifyPunch(punch.status);
+                      const subject = getBiometricSubject(punch, courses, slots);
+                      return (
+                        <div key={`${day.date}-${idx}`} className={LIST_ROW}>
+                          <span className={`flex items-center gap-3 ${TEXT_BLOCK}`}>
+                            <span className={`w-2 h-2 rounded-full shrink-0 ${dot}`} />
+                            <span className="min-w-0">
+                              <span className="block font-bold text-sm text-text-heading truncate font-outfit leading-tight">
+                                {punch.time}
+                              </span>
+                              <span className={`block text-xs font-medium mt-0.5 ${TONE_TEXT[tone]}`}>
+                                {punch.status}
+                              </span>
                             </span>
                           </span>
-                        </span>
 
-                        <span className="text-xs font-semibold text-text-secondary text-right shrink-0">
-                          {punch.venue}
-                        </span>
-                      </div>
-                    );
-                  })}
-                </ListShell>
-              </div>
-            ))}
+                          <span className="min-w-0 text-right shrink-0 max-w-[45%]">
+                            {subject ? (
+                              <span className="block text-xs font-semibold text-text-heading truncate">{subject}</span>
+                            ) : null}
+                            <span
+                              className={
+                                subject
+                                  ? "block text-[11px] font-medium text-text-muted truncate"
+                                  : "block text-xs font-semibold text-text-secondary truncate"
+                              }
+                            >
+                              {punch.venue}
+                            </span>
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </ListShell>
+                </div>
+              );
+            })}
           </div>
         )}
       </PageShell>

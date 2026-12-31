@@ -1,4 +1,5 @@
 "use client";
+import { resolveShellNavigationMode, resolveShellSlot, resolveShellStatsMode } from "@/lib/ui-engine";
 import NavigationTabs from "./header/NavigationTabs";
 import { useState, useEffect, useCallback, memo } from "react";
 import { useAtom } from "jotai";
@@ -26,8 +27,14 @@ import {
 import type { UnifiedUserIdentity } from "@/types";
 import dynamic from "next/dynamic";
 import { AnimatePresence } from "framer-motion";
+import { useDesignSystemId, useEngineConfig } from "@/lib/designSystem/useDesignSystem";
+import { resolveRouteScreenId } from "@/lib/designSystem/routeScreens";
+import { getShellExperience } from "@/lib/ui-engine/core/shells";
+import { shouldShowGpa } from "@/lib/settingsVisibility";
+import { privacyCategories } from "@/lib/privacyMode";
 
 import { useDashboardWelcomeState } from "./dashboard/useDashboardWelcomeState";
+import UniCCStatsStrip from "./dashboard/UniCCStatsStrip";
 import { DashboardRoute, useDashboardNavigator } from "./dashboard/DashboardNavigator";
 import { useDashboardDataActions } from "./dashboard/useDashboardDataActions";
 import { useDashboardTransportState } from "./dashboard/useDashboardTransportState";
@@ -86,6 +93,37 @@ function DashboardContent({
   const [moodleData] = useAtom(moodleDataAtom);
   const [registeredEvents, setRegisteredEvents] = useAtom(registeredEventsAtom);
   const [settings, setSettings] = useAtom(settingsAtom);
+  const designSystemId = useDesignSystemId();
+  const engineConfig = useEngineConfig();
+  const shellId = getShellExperience(designSystemId).shellId;
+  const navigationSlot = resolveShellSlot("shell.navigation", designSystemId, engineConfig);
+  const statsSlot = resolveShellSlot("shell.stats-strip", designSystemId, engineConfig);
+  const navigationMode = resolveShellNavigationMode(navigationSlot, shellId);
+  const statsMode = resolveShellStatsMode(statsSlot);
+  const hasSidebarNavigation = navigationMode === "sidebar";
+  const hasPersistentBottomNav = navigationMode === "bottom-nav";
+  const hasMobileBottomNav = navigationMode !== "unicc-header";
+  const sidebarSpacingClass =
+    shellId === "anas"
+      ? settings.isSidebarCollapsed
+        ? "md:pl-[72px]"
+        : "md:pl-[72px] lg:pl-[280px]"
+      : settings.isSidebarCollapsed
+        ? "md:pl-24"
+        : "md:pl-24 lg:pl-80";
+  const bottomNavPaddingClass = "pb-[calc(6rem+env(safe-area-inset-bottom,0px))]";
+  const contentFrameSpacingClass = [
+    hasSidebarNavigation ? sidebarSpacingClass : "",
+    hasPersistentBottomNav ? bottomNavPaddingClass : hasMobileBottomNav ? `${bottomNavPaddingClass} md:pb-0` : "pb-0",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  // UniCC (minimalist) paints its page in the reference's gray/slate/black
+  // chrome instead of the semantic token surface.
+  const contentBackgroundClass =
+    shellId === "unicc"
+      ? "bg-gray-50 dark:bg-gray-900 text-gray-900 dark:text-gray-100"
+      : "bg-background text-text-primary";
   const [ODhoursData] = useAtom(odHoursDataAtom);
   const [ODhoursIsOpen, setODhoursIsOpen] = useAtom(odHoursIsOpenAtom);
   const [GradesDisplayIsOpen, setGradesDisplayIsOpen] = useAtom(gradesDisplayIsOpenAtom);
@@ -146,7 +184,30 @@ function DashboardContent({
 
   const [isSubpageOpen, setIsSubpageOpen] = useState(false);
   const [showFeedbackStatus, setShowFeedbackStatus] = useState(false);
-  const [ffcsFeedback, setFfcsFeedback] = useState<any>(null);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (settings.calmPalette) {
+      document.documentElement.setAttribute("data-calm-palette", "true");
+    } else {
+      document.documentElement.removeAttribute("data-calm-palette");
+    }
+  }, [settings.calmPalette]);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const engineBorder = resolveShellSlot("shell.card-border", designSystemId, engineConfig);
+    const effective = settings.cardBorder ?? engineBorder;
+    if (effective === "strong") {
+      document.documentElement.setAttribute("data-card-border", "strong");
+    } else {
+      document.documentElement.removeAttribute("data-card-border");
+    }
+  }, [settings.cardBorder, designSystemId, engineConfig]);
+  const [ffcsFeedback, setFfcsFeedback] = useState<{
+    MidSem?: { Curriculum?: unknown; Course?: unknown };
+    EndSem?: { Curriculum?: unknown; Course?: unknown };
+  } | null>(null);
 
   // Stable identities for the callbacks handed to the memoized shell and the
   // lazy feature screens. Inline arrows here were recreated on every render,
@@ -189,6 +250,121 @@ function DashboardContent({
   );
 
   const clearCourseTarget = useCallback(() => setCourseDashboardTarget(null), [setCourseDashboardTarget]);
+
+  const odDays = Array.isArray(ODhoursData)
+    ? (ODhoursData as unknown as Array<{ courses?: unknown; total?: number }>)
+    : [];
+  const totalODHours =
+    odDays.length > 0 && odDays[0]?.courses ? odDays.reduce((sum, day) => sum + (Number(day?.total) || 0), 0) : 0;
+  const normalizedOverallAttendance =
+    settings.attendancePercentageOrString === "percentage"
+      ? unifiedAcademics.overallAttendancePercentage > 0
+        ? `${unifiedAcademics.overallAttendancePercentage}%`
+        : undefined
+      : unifiedAcademics.overallAttendanceFormatted;
+  const attendanceSummary = attendancePercentage as { percentage?: unknown; str?: unknown } | null;
+  const rawAttendanceValue = attendanceSummary?.[settings.attendancePercentageOrString];
+  const attendanceValue =
+    rawAttendanceValue !== undefined && rawAttendanceValue !== null
+      ? `${rawAttendanceValue}${settings.attendancePercentageOrString === "percentage" ? "%" : ""}`
+      : normalizedOverallAttendance || "—";
+  // Structured Mid/End feedback state for the compact UniCC stat card; the
+  // reference shows two status columns instead of one long sentence.
+  const feedbackStatus = ffcsFeedback
+    ? {
+        midGiven: Boolean(ffcsFeedback?.MidSem?.Curriculum && ffcsFeedback?.MidSem?.Course),
+        endGiven: Boolean(ffcsFeedback?.EndSem?.Curriculum && ffcsFeedback?.EndSem?.Course),
+      }
+    : null;
+  const marksSummary = marksData as {
+    cgpa?: { cgpa?: unknown; creditsEarned?: unknown; nonGradedRequirement?: unknown };
+  } | null;
+  const cgpaValue = marksSummary?.cgpa?.cgpa ?? unifiedAcademics.cgpa;
+  const cgpaIsPrivate =
+    privacyCategories(settings).includes("cgpa") || Boolean(settings.CGPAHidden || settings.blurGrades);
+  const creditsValue =
+    marksSummary?.cgpa?.creditsEarned ??
+    (unifiedAcademics.grades as { cgpa?: { creditsEarned?: unknown } } | undefined)?.cgpa?.creditsEarned;
+  const totalCredits =
+    creditsValue !== undefined && creditsValue !== null && creditsValue !== ""
+      ? Number(creditsValue) + Number(marksSummary?.cgpa?.nonGradedRequirement || 0)
+      : Number.NaN;
+  const uniCCStatsCards = [
+    {
+      id: "attendance",
+      label: "Attendance",
+      value: attendanceValue,
+      onSelect: () => selectTab("calendar"),
+      ariaLabel: "Open attendance",
+    },
+    {
+      id: "od-hours",
+      label: "OD hours",
+      value: `${totalODHours}/40`,
+      onSelect: () => selectTab("od"),
+      ariaLabel: "Open OD hours",
+    },
+    ...(feedbackStatus
+      ? [
+          {
+            id: "feedback",
+            label: "Feedback",
+            wide: true,
+            body: (
+              <div className="mt-2 flex items-center justify-center gap-3 text-center">
+                <div className="flex flex-col items-center">
+                  <span className="whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">Mid Sem</span>
+                  <span
+                    className={`whitespace-nowrap text-base font-bold ${
+                      feedbackStatus.midGiven ? "text-green-500" : "text-red-500"
+                    }`}
+                  >
+                    {feedbackStatus.midGiven ? "Given" : "Not Given"}
+                  </span>
+                </div>
+                <div className="h-8 w-px shrink-0 rounded-full bg-gray-300 dark:bg-gray-600" aria-hidden="true" />
+                <div className="flex flex-col items-center">
+                  <span className="whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">End Sem</span>
+                  <span
+                    className={`whitespace-nowrap text-base font-bold ${
+                      feedbackStatus.endGiven ? "text-green-500" : "text-red-500"
+                    }`}
+                  >
+                    {feedbackStatus.endGiven ? "Given" : "Not Given"}
+                  </span>
+                </div>
+              </div>
+            ),
+            onSelect: openFeedbackStatus,
+            ariaLabel: "Open feedback status",
+          },
+        ]
+      : []),
+    ...(shouldShowGpa(settings)
+      ? [
+          {
+            id: "cgpa",
+            label: "CGPA",
+            value: <span data-private="cgpa">{cgpaIsPrivate ? "###" : String(cgpaValue ?? "—")}</span>,
+            onSelect: () => {
+              selectTab("academics");
+              setActiveSubTab("grades");
+            },
+            ariaLabel: "Open grades",
+          },
+        ]
+      : []),
+    {
+      id: "credits",
+      label: "Credits Earned",
+      value: Number.isFinite(totalCredits) ? String(totalCredits) : "—",
+      onSelect: () => {
+        selectTab("academics");
+        setActiveSubTab("curriculum");
+      },
+      ariaLabel: "Open curriculum and credits",
+    },
+  ];
 
   // Grades + feedback dialogs register themselves for system back via
   // BottomSheet; nothing to do here.
@@ -251,9 +427,13 @@ function DashboardContent({
   }
 
   return (
-    <div className="dashboard-shell w-full max-w-md md:max-w-full mx-auto overflow-visible">
+    <div
+      className={`dashboard-shell w-full ${shellId === "unicc" ? "overflow-hidden" : "overflow-visible"}`}
+      data-shell-experience={shellId}
+    >
       <NavigationTabs
         activeTab={activeTab}
+        activeScreenId={resolveRouteScreenId(activeTab)}
         onCollapseScreenChange={onCollapseScreenChange}
         setActiveTab={selectTab}
         handleLogOutRequest={handleLogOutRequest}
@@ -292,9 +472,10 @@ function DashboardContent({
       />
 
       <div
-        className={`dashboard-content relative bg-gray-50/50  dark:bg-black min-h-[100dvh] text-gray-900  dark:text-gray-100 transition-[padding] duration-200 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-0 ${settings.isSidebarCollapsed ? "md:pl-24" : "md:pl-80"} w-full overflow-x-clip`}
+        className={`dashboard-content relative ${contentBackgroundClass} min-h-[100dvh] transition-[padding] duration-300 ${contentFrameSpacingClass} w-full overflow-x-clip`}
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
+        {statsMode === "unicc" && activeTab !== "profile" ? <UniCCStatsStrip cards={uniCCStatsCards} /> : null}
         <AnimatePresence>
           {GradesDisplayIsOpen && (
             <GradesModal
@@ -316,7 +497,13 @@ function DashboardContent({
           onClose={() => setShowFeedbackStatus(false)}
           loginToVTOP={loginToVTOP}
         />
-        <div className="px-6 py-4 md:p-6 lg:p-10 max-w-7xl mx-auto w-full">
+        <div
+          className={
+            shellId === "unicc"
+              ? "mx-auto w-full px-4 pb-6 pt-0 md:px-6"
+              : "px-6 py-4 md:p-6 lg:p-10 max-w-7xl mx-auto w-full"
+          }
+        >
           <DashboardRoute route="home">
             <DashboardHomeFeature
               attendanceData={attendanceData}

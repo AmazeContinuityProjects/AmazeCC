@@ -1,3 +1,4 @@
+import { parseDayDate } from "@/lib/calendarDay";
 import { useState, useMemo } from "react";
 import { getDay } from "date-fns";
 import { AnimatePresence, m } from "framer-motion";
@@ -86,6 +87,48 @@ export interface AttendanceCalendarViewProps {
   compact?: boolean;
 }
 
+const MONTHS = [
+  "january",
+  "february",
+  "march",
+  "april",
+  "may",
+  "june",
+  "july",
+  "august",
+  "september",
+  "october",
+  "november",
+  "december",
+];
+
+/** The calendar's months plus any month with a marked class, oldest first. */
+function withMarkedMonths(calendars: any[], history: any[]): any[] {
+  const position = (cal: any) => {
+    const month = MONTHS.findIndex((m) =>
+      String(cal?.month ?? "")
+        .toLowerCase()
+        .includes(m),
+    );
+    return Number(cal?.year || new Date().getFullYear()) * 12 + month;
+  };
+  const have = new Set(calendars.map(position));
+  const added: any[] = [];
+  for (const entry of history ?? []) {
+    const d = parseDayDate(entry?.date);
+    const key = d.getFullYear() * 12 + d.getMonth();
+    if (Number.isNaN(key) || have.has(key)) continue;
+    have.add(key);
+    const length = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    added.push({
+      month: `${MONTHS[d.getMonth()].toUpperCase()} ${d.getFullYear()}`,
+      year: d.getFullYear(),
+      days: Array.from({ length }, (_, i) => ({ date: i + 1 })),
+    });
+  }
+  return added.length === 0 ? calendars : [...calendars, ...added].sort((a, b) => position(a) - position(b));
+}
+
 export default function AttendanceCalendarView({
   analyzeCalendars,
   historyList,
@@ -97,14 +140,37 @@ export default function AttendanceCalendarView({
   isODTracker = false,
   compact = false,
 }: AttendanceCalendarViewProps) {
-  const [activeIdx, setActiveIdx] = useState(0);
+  const [pickedIdx, setActiveIdx] = useState<number | null>(null);
+  const [openDay, setOpenDay] = useState<number | null>(null);
   const [selectedOverallDate, setSelectedOverallDate] = useState(null);
 
-  const safeCalendars = useMemo(() => {
-    if (!analyzeCalendars || !Array.isArray(analyzeCalendars)) return [];
-    return analyzeCalendars;
-  }, [analyzeCalendars]);
+  // The published calendar covers one semester, and not always all of it. Add
+  // every other month that has a class marked, or those classes never show.
+  const safeCalendars = useMemo(
+    () => withMarkedMonths(Array.isArray(analyzeCalendars) ? analyzeCalendars : [], historyList ?? []),
+    [analyzeCalendars, historyList],
+  );
 
+  // Opens on this month. When it has no classes marked yet, the latest month
+  // that does (people read an empty grid as broken).
+  const openIdx = useMemo(() => {
+    const indexOf = (d: Date) => {
+      const name = d.toLocaleString("en-US", { month: "long" }).toLowerCase();
+      return safeCalendars.findIndex(
+        (c) =>
+          String(c?.month ?? "")
+            .toLowerCase()
+            .includes(name) &&
+          (!c.year || Number(c.year) === d.getFullYear()),
+      );
+    };
+    const now = indexOf(new Date());
+    const marked = (historyList ?? []).map((h) => parseDayDate(h.date)).filter((d) => !Number.isNaN(d.getTime()));
+    const withClasses = marked.map(indexOf).filter((n) => n !== -1);
+    if (withClasses.length === 0 || withClasses.includes(now)) return Math.max(now, 0);
+    return Math.max(...withClasses);
+  }, [safeCalendars, historyList]);
+  const activeIdx = pickedIdx ?? openIdx;
   const activeMonth = safeCalendars[activeIdx];
   // Mon-first weekday headers from the canonical day order/labels.
   const weekdays = DAY_ORDER.map((d) => DAY_LABELS[d].slice(0, 3));
@@ -113,20 +179,7 @@ export default function AttendanceCalendarView({
     if (!activeMonth) return null;
 
     const monthStr = activeMonth.month?.toLowerCase() || "";
-    const mIndex = [
-      "january",
-      "february",
-      "march",
-      "april",
-      "may",
-      "june",
-      "july",
-      "august",
-      "september",
-      "october",
-      "november",
-      "december",
-    ].findIndex((m) => monthStr.includes(m));
+    const mIndex = MONTHS.findIndex((m) => monthStr.includes(m));
     const year = activeMonth.year || new Date().getFullYear();
 
     if (mIndex === -1) return null;
@@ -145,30 +198,41 @@ export default function AttendanceCalendarView({
 
     // Let's create a map for history dates
     const historyMap = {};
-    historyList.forEach((d) => {
-      const dateObj = new Date(d.date);
+    (historyList ?? []).forEach((d) => {
+      const dateObj = parseDayDate(d.date);
       if (dateObj.getFullYear() === year && dateObj.getMonth() === mIndex) {
         historyMap[dateObj.getDate()] = {
-          status: isOverall ? d.overallStatus : d.status.toLowerCase(),
+          status: String((isOverall ? d.overallStatus : d.status) ?? "").toLowerCase(),
           entry: d,
         };
       }
     });
 
     return { blanks, daysInMonth, historyMap, mIndex, year };
-  }, [activeMonth, historyList]);
+  }, [activeMonth, historyList, isOverall]);
 
   if (safeCalendars.length === 0 || !monthData) {
-    return (
-      <div className="p-8 text-center text-gray-500 dark:text-gray-400">
-        No calendar data available for this semester.
-      </div>
-    );
+    return <div className="p-8 text-center text-text-muted">No calendar data available for this semester.</div>;
   }
 
   // Compact mode: edge-to-edge squircle date grid. Dates carry their own
   // coloured tint + shape-only dot — no status words, no per-day actions.
   if (compact) {
+    const inMonth = (historyList ?? []).filter((h) => {
+      const d = parseDayDate(h.date);
+      return d.getFullYear() === monthData.year && d.getMonth() === monthData.mIndex;
+    });
+    const statusOf = (h: any) => String((isOverall ? h.overallStatus : h.status) ?? "").toLowerCase();
+    // A day can hold two classes of one subject; name both.
+    const openClasses = openDay === null ? [] : inMonth.filter((h) => parseDayDate(h.date).getDate() === openDay);
+    const openLabel =
+      openDay === null
+        ? ""
+        : new Date(monthData.year, monthData.mIndex, openDay).toLocaleDateString("en-GB", {
+            weekday: "short",
+            day: "numeric",
+            month: "short",
+          });
     return (
       <div className="w-full min-w-0 flex flex-col">
         {/* Month Selector */}
@@ -176,11 +240,17 @@ export default function AttendanceCalendarView({
           {safeCalendars.map((cal, idx) => (
             <button
               key={idx}
-              onClick={() => setActiveIdx(idx)}
+              // Bring the open month into view without moving the page.
+              ref={(el) => {
+                if (el && idx === activeIdx && el.parentElement)
+                  el.parentElement.scrollLeft = el.offsetLeft - el.parentElement.offsetLeft;
+              }}
+              onClick={() => {
+                setActiveIdx(idx);
+                setOpenDay(null);
+              }}
               className={`px-3 py-1.5 min-h-11 rounded-xl text-xs font-black whitespace-nowrap transition-all cursor-pointer shrink-0 active:scale-95 ${
-                idx === activeIdx
-                  ? "bg-indigo-600 text-white shadow-xs"
-                  : "bg-zinc-100 dark:bg-zinc-800/80 text-zinc-500 dark:text-zinc-400"
+                idx === activeIdx ? "bg-indigo-600 text-white shadow-xs" : "bg-surface-secondary text-text-muted"
               }`}
             >
               {cal.month}
@@ -188,8 +258,7 @@ export default function AttendanceCalendarView({
           ))}
         </div>
 
-        {/* Compact date grid. The weekday header lives inside the same grid, so
-            it scrolls with the cells instead of staying pinned over them. */}
+        {/* Compact date grid: all seven days fit a phone. */}
         <div className="w-full overflow-x-auto hide-scrollbar">
           <AnimatePresence mode="wait">
             <m.div
@@ -198,13 +267,10 @@ export default function AttendanceCalendarView({
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -10 }}
               transition={{ duration: 0.2 }}
-              className="w-full min-w-[420px] grid grid-cols-7 gap-1 text-center"
+              className="grid w-full grid-cols-7 gap-1 text-center"
             >
               {weekdays.map((day) => (
-                <div
-                  key={day}
-                  className="text-xs font-black uppercase tracking-wider text-zinc-400 dark:text-zinc-500 py-1"
-                >
+                <div key={day} className="text-xs font-black uppercase tracking-wider text-text-muted py-1">
                   {day.slice(0, 2)}
                 </div>
               ))}
@@ -218,13 +284,15 @@ export default function AttendanceCalendarView({
                 const dataObj = monthData.historyMap[date];
                 const tint = statusTint(dataObj?.status, isODTracker);
                 return (
-                  <div
+                  <button
                     key={date}
-                    title={dataObj?.status ? `${date}: ${dataObj.status}` : undefined}
-                    className={`aspect-square rounded-xl flex flex-col items-center justify-center gap-1 transition-all ${tint.bg}`}
+                    type="button"
+                    onClick={() => setOpenDay(date === openDay ? null : date)}
+                    aria-pressed={date === openDay}
+                    className={`aspect-square rounded-xl border flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${tint.bg} ${date === openDay ? "border-border-ink" : "border-transparent"}`}
                   >
                     <span
-                      className={`text-xs font-black font-outfit leading-none ${dataObj ? "text-zinc-900 dark:text-white" : "text-zinc-400 dark:text-zinc-600"}`}
+                      className={`text-xs font-black font-outfit leading-none ${dataObj ? "text-text-heading" : "text-text-muted"}`}
                     >
                       {date}
                     </span>
@@ -236,11 +304,40 @@ export default function AttendanceCalendarView({
                       <span className="w-1.5 h-1.5" />
                     )}
                     {dataObj?.status ? <span className="sr-only">{dataObj.status}</span> : null}
-                  </div>
+                  </button>
                 );
               })}
             </m.div>
           </AnimatePresence>
+        </div>
+
+        {/* The key doubles as the month's count, and a tapped day answers here. */}
+        <div className="mt-3 space-y-2 border-t border-border-muted pt-3 text-sm">
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-text-muted">
+            {(isODTracker
+              ? [
+                  ["valid od", "Valid"],
+                  ["wasted od", "Wasted"],
+                ]
+              : [
+                  ["present", "Present"],
+                  ["absent", "Absent"],
+                  ["on duty", "On duty"],
+                ]
+            ).map(([status, label]) => (
+              <li key={status} className="flex items-center gap-1.5">
+                <span aria-hidden="true" className={`${dotShape(status)} ${statusTint(status, isODTracker).dot}`} />
+                {label} {inMonth.filter((h) => statusOf(h) === status).length}
+              </li>
+            ))}
+          </ul>
+          <p className="text-text-secondary" aria-live="polite">
+            {openDay === null
+              ? "Tap a day to see that class."
+              : openClasses.length > 0
+                ? `${openLabel}: ${openClasses.map((h) => (isOverall ? h.overallStatus : h.status)).join(", ")}`
+                : `${openLabel}: no class marked`}
+          </p>
         </div>
 
         {/* Individual Notes Sheet for Overall Mode */}
@@ -259,11 +356,11 @@ export default function AttendanceCalendarView({
                   return (
                     <div
                       key={idx}
-                      className="flex items-center justify-between gap-4 bg-gray-50  dark:bg-gray-900/50 p-3 rounded-xl border border-gray-100  dark:border-gray-800"
+                      className="flex items-center justify-between gap-4 bg-surface-secondary/60 p-3 rounded-xl border border-border-muted"
                     >
                       <div>
-                        <p className="text-sm font-bold text-gray-900  dark:text-gray-200">{c.courseTitle}</p>
-                        <p className="text-xs text-gray-500 uppercase tracking-wider">
+                        <p className="text-sm font-bold text-text-primary">{c.courseTitle}</p>
+                        <p className="text-xs text-text-muted uppercase tracking-wider">
                           {c.courseCode} • {c.status}
                         </p>
                       </div>
@@ -272,7 +369,7 @@ export default function AttendanceCalendarView({
                         className={`flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-11 rounded-lg border text-xs font-semibold transition-all shrink-0 active:scale-95 ${
                           isSecured
                             ? "bg-emerald-100 text-emerald-700   dark:bg-emerald-900/30 dark:text-emerald-400"
-                            : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50    dark:bg-gray-900 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-800"
+                            : "bg-surface border border-border-muted text-text-muted hover:bg-surface-secondary"
                         }`}
                       >
                         {isSecured ? <CheckCircle2 size={14} /> : <FileText size={14} />}
@@ -300,7 +397,7 @@ export default function AttendanceCalendarView({
             className={`px-4 py-1.5 min-h-11 rounded-lg text-sm font-semibold transition-all whitespace-nowrap active:scale-95 ${
               idx === activeIdx
                 ? "bg-blue-600 text-white shadow-sm"
-                : "bg-gray-100  dark:bg-gray-900 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-slate-700"
+                : "bg-surface-secondary text-text-muted hover:bg-surface-secondary/80"
             }`}
           >
             {cal.month}
@@ -309,7 +406,7 @@ export default function AttendanceCalendarView({
       </div>
 
       {/* Calendar Grid */}
-      <div className="w-full overflow-hidden rounded-xl border border-gray-200  dark:border-gray-800 bg-white  dark:bg-black shadow-sm">
+      <div className="w-full overflow-hidden rounded-xl border border-border-muted bg-surface shadow-sm">
         <AnimatePresence mode="wait">
           <m.div
             key={activeIdx}
@@ -323,17 +420,14 @@ export default function AttendanceCalendarView({
               {weekdays.map((day) => (
                 <div
                   key={day}
-                  className="font-bold py-2 border-b border-gray-100  dark:border-gray-800 text-xs tracking-wider uppercase text-gray-500 dark:text-gray-400 bg-gray-50/50  dark:bg-gray-900/40"
+                  className="font-bold py-2 border-b border-border-muted text-xs tracking-wider uppercase text-text-muted bg-surface-secondary/50"
                 >
                   {day}
                 </div>
               ))}
 
               {monthData.blanks.map((_, i) => (
-                <div
-                  key={`blank-${i}`}
-                  className="h-14 sm:h-18 border-b border-r border-gray-100/50  dark:border-gray-800/30"
-                />
+                <div key={`blank-${i}`} className="h-14 sm:h-18 border-b border-r border-border-muted/40" />
               ))}
 
               {monthData.daysInMonth.map((dayInfo, i) => {
@@ -348,7 +442,7 @@ export default function AttendanceCalendarView({
                 // second, redundant channel. The lookup is memoised at module
                 // scope (see `statusFill`).
                 const tint = statusFill(status, isODTracker, true);
-                const bgClass = tint.bg || "bg-transparent hover:bg-gray-50/50 dark:hover:bg-gray-900/50";
+                const bgClass = tint.bg || "bg-transparent hover:bg-surface-secondary/40";
                 const dotColor = tint.dot;
 
                 const isLastCol = (monthData.blanks.length + i + 1) % 7 === 0;
@@ -372,12 +466,10 @@ export default function AttendanceCalendarView({
                     {...clickable(() => {
                       if (isOverall && isMissed) setSelectedOverallDate(entry);
                     })}
-                    className={`relative flex flex-col p-1.5 h-16 sm:h-20 border-b border-gray-100  dark:border-gray-800/50 transition-all ${bgClass} ${isLastCol ? "" : "border-r"} ${isOverall && isMissed ? "cursor-pointer hover:shadow-inner" : ""}`}
+                    className={`relative flex flex-col p-1.5 h-16 sm:h-20 border-b border-border-muted/60 transition-all ${bgClass} ${isLastCol ? "" : "border-r"} ${isOverall && isMissed ? "cursor-pointer hover:shadow-inner" : ""}`}
                   >
                     <div className="w-full flex justify-between items-start">
-                      <span
-                        className={`text-xs font-semibold ${status ? "text-gray-900  dark:text-gray-100" : "text-gray-500  dark:text-gray-400"}`}
-                      >
+                      <span className={`text-xs font-semibold ${status ? "text-text-primary" : "text-text-muted"}`}>
                         {date}
                       </span>
                       {dotColor && <div className={`w-2 h-2 rounded-full mt-1 ${dotColor}`} />}
@@ -416,7 +508,7 @@ export default function AttendanceCalendarView({
                             className={`relative hit-expand flex items-center justify-center gap-1 p-1 sm:px-2 sm:py-1 rounded-md border text-xs font-semibold transition-all shrink-0 mt-auto ${
                               hasNotes
                                 ? "bg-emerald-50 border border-emerald-200 text-emerald-700    dark:bg-emerald-900/20 dark:border-emerald-800/50 dark:text-emerald-400"
-                                : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50    dark:bg-gray-900 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-800"
+                                : "bg-surface border border-border-muted text-text-muted hover:bg-surface-secondary"
                             }`}
                           >
                             {hasNotes ? <CheckCircle2 size={12} /> : <FileText size={12} />}
@@ -449,11 +541,11 @@ export default function AttendanceCalendarView({
                 return (
                   <div
                     key={idx}
-                    className="flex items-center justify-between gap-4 bg-gray-50  dark:bg-gray-900/50 p-3 rounded-xl border border-gray-100  dark:border-gray-800"
+                    className="flex items-center justify-between gap-4 bg-surface-secondary/60 p-3 rounded-xl border border-border-muted"
                   >
                     <div>
-                      <p className="text-sm font-bold text-gray-900  dark:text-gray-200">{c.courseTitle}</p>
-                      <p className="text-xs text-gray-500 uppercase tracking-wider">
+                      <p className="text-sm font-bold text-text-primary">{c.courseTitle}</p>
+                      <p className="text-xs text-text-muted uppercase tracking-wider">
                         {c.courseCode} • {c.status}
                       </p>
                     </div>
@@ -462,7 +554,7 @@ export default function AttendanceCalendarView({
                       className={`flex items-center justify-center gap-1.5 px-3 py-1.5 min-h-11 rounded-lg border text-xs font-semibold transition-all shrink-0 active:scale-95 ${
                         isSecured
                           ? "bg-emerald-100 text-emerald-700   dark:bg-emerald-900/30 dark:text-emerald-400"
-                          : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50    dark:bg-gray-900 dark:border-gray-800 dark:text-gray-300 dark:hover:bg-gray-800"
+                          : "bg-surface border border-border-muted text-text-muted hover:bg-surface-secondary"
                       }`}
                     >
                       {isSecured ? <CheckCircle2 size={14} /> : <FileText size={14} />}
