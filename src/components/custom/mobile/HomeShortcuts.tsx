@@ -23,30 +23,7 @@ const MAX = 8;
  * Shortcut key -> module id, so each tile wears its module's colour. One
  * condensed tone map (our palette) rather than a per-module design token.
  */
-const SHORTCUT_MODULE: Record<string, string> = {
-  timetable: "calendar",
-  exams: "academics",
-  predictor: "attendance",
-  grades: "academics",
-  marks: "academics",
-  rooms: "tools",
-  od: "attendance",
-  classmates: "social",
-  faculty: "academics",
-  calendar: "calendar",
-  biometric: "attendance",
-  mess: "hostel",
-  tasks: "tools",
-};
-const MODULE_TONE: Record<string, string> = {
-  calendar: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
-  academics: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
-  attendance: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-  tools: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
-  social: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-  hostel: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
-};
-const tone = (key: string) => MODULE_TONE[SHORTCUT_MODULE[key] ?? ""] ?? "bg-surface-secondary text-text-muted";
+const tone = (_key: string) => "bg-surface-secondary text-text-secondary";
 
 /** Short names for the small tiles; the full name stays the accessible name. */
 const SHORT_LABEL: Record<string, string> = {

@@ -1,4 +1,4 @@
-﻿import * as React from "react";
+import * as React from "react";
 import { MotionConfig } from "framer-motion";
 import { ThemeProvider } from "@amazecontinuityprojects/amazeui";
 import { GoogleAnalytics } from "@next/third-parties/google";
@@ -34,7 +34,7 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: dark)", color: "#020617" },
   ],
   width: "device-width",
-  // The whole UI renders at 85% on mobile â€” phones show ~17% more of the app
+  // The whole UI renders at 85% on mobile — phones show ~17% more of the app
   // per screen, which is the density we want. This is a starting zoom level,
   // not a lock: pinch (and browser zoom) still work from here, so WCAG 1.4.4
   // is unaffected. Desktop browsers ignore the viewport meta tag entirely, so
@@ -50,17 +50,17 @@ export const viewport: Viewport = {
   // Breakpoint drift is inherent to this (it is what browser zoom-out does
   // too): media queries and `window.innerWidth` both measure the widened
   // layout viewport, so in DEVICE px the buckets now flip at
-  //   sm 544 (was 640) Â· md 653 (was 768) Â· lg 870 (was 1024) Â· xl 1088.
-  // Portrait phones (360-430 CSS px â†’ 424-506 layout px) stay in the same
+  //   sm 544 (was 640) · md 653 (was 768) · lg 870 (was 1024) · xl 1088.
+  // Portrait phones (360-430 CSS px → 424-506 layout px) stay in the same
   // bucket as before: identical structure, 15% smaller. The band that moves
-  // is small tablets (544-767 device px) and landscape phones (â‰¥870). CSS
+  // is small tablets (544-767 device px) and landscape phones (≥870). CSS
   // queries and JS width checks read the same number, so they shift together
-  // and can never disagree â€” do NOT compensate by shifting breakpoints
+  // and can never disagree — do NOT compensate by shifting breakpoints
   // manually: desktop ignores this meta tag entirely, and Tailwind bakes
   // media queries at build time, so "fixing" it would break desktop instead.
   initialScale: 0.85,
   // Pinching/zooming is left enabled on purpose: locking it (maximumScale 1 /
-  // userScalable false) fails WCAG 1.4.4 and iOS ignores the lock anyway â€”
+  // userScalable false) fails WCAG 1.4.4 and iOS ignores the lock anyway —
   // it only ever disabled zoom for Android users.
   // Without this every env(safe-area-inset-*) in the app resolves to 0px on
   // iOS, so the bottom nav, sheets and docked bars can sit under the home

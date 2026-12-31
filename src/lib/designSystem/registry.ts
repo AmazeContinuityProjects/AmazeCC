@@ -59,14 +59,14 @@ export function registerDesignSystemDef(def: DesignSystemDef): void {
   } else {
     customDesignSystems[existingIndex] = def;
   }
-  const module: DesignSystemModule = {
+  const designModule: DesignSystemModule = {
     id: def.id,
     label: def.label,
     defaultProviders: def.defaultProviders as DesignSystemModule["defaultProviders"],
     defaultComponents: def.defaultComponents as DesignSystemModule["defaultComponents"],
     defaultUx: def.defaultUx,
   };
-  registerDesignSystem(defaultUiEngineRegistry, module);
+  registerDesignSystem(defaultUiEngineRegistry, designModule);
 }
 
 /** Remove a custom design system from the runtime registry. Built-ins and unknown ids return false. */
