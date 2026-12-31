@@ -749,10 +749,11 @@ function NavigationTabs({
       const entry = registry.find((e) => e.id === id);
       return entry && isScreenNavEnabled(entry.id) ? toNavItem(entry) : undefined;
     };
+    const hostelNav = findNav("hostel");
     return [
       { item: findNav("calendar"), label: "Attendance" },
       { item: findNav("academics"), label: "Exams" },
-      { item: findNav("hostel"), label: "Hostel" },
+      hostelNav ? { item: hostelNav, label: "Hostel" } : { item: findNav("transport"), label: "Transport" },
     ].flatMap(({ item, label }) => (item ? [{ ...item, label }] : []));
   }, [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isScreenNavEnabled]);
 
