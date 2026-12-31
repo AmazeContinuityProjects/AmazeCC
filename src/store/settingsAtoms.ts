@@ -18,6 +18,8 @@ export const DEFAULT_SEMESTER_ID: string = LATEST_SEMESTER_ID;
 
 export type Settings = {
   decimalValues: boolean;
+  /** Strip decorative glows, gradients, and extra accents down to a restrained UniCC palette. */
+  calmPalette?: boolean;
   CGPAHidden: boolean;
   attendancePercentageOrString: "percentage" | "str";
   currSemesterID: string;
@@ -120,6 +122,7 @@ export type settings = Settings;
 
 export const defaultSettings: Settings = {
   decimalValues: false,
+  calmPalette: false,
   CGPAHidden: false,
   attendancePercentageOrString: "percentage",
   currSemesterID: DEFAULT_SEMESTER_ID,

@@ -165,6 +165,15 @@ function DashboardContent({
 
   const [isSubpageOpen, setIsSubpageOpen] = useState(false);
   const [showFeedbackStatus, setShowFeedbackStatus] = useState(false);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (settings.calmPalette) {
+      document.documentElement.setAttribute("data-calm-palette", "true");
+    } else {
+      document.documentElement.removeAttribute("data-calm-palette");
+    }
+  }, [settings.calmPalette]);
   const [ffcsFeedback, setFfcsFeedback] = useState<{
     MidSem?: { Curriculum?: unknown; Course?: unknown };
     EndSem?: { Curriculum?: unknown; Course?: unknown };

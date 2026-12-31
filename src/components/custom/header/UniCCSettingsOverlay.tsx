@@ -293,6 +293,21 @@ export default function UniCCSettingsOverlay({
             />
           </label>
 
+          <label className="flex cursor-pointer items-center justify-between gap-4">
+            <div className="space-y-0.5">
+              <span className="block text-base font-semibold text-text-heading">Calm Colors (UniCC palette)</span>
+              <span className="block text-xs text-text-muted">
+                Strips extra gradients, glows, and purple/neon accents to a quiet slate + blue palette.
+              </span>
+            </div>
+            <input
+              type="checkbox"
+              checked={Boolean(settings?.calmPalette)}
+              onChange={(e) => setSettings((prev) => ({ ...prev, calmPalette: e.target.checked }))}
+              className="h-4 w-4 shrink-0 accent-blue-500"
+            />
+          </label>
+
           <div className="space-y-2">
             <span className="text-sm font-semibold text-text-heading">Target attendance</span>
             <div className="grid grid-cols-4 gap-2">
