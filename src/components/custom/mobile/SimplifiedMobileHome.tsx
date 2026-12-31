@@ -279,7 +279,15 @@ function LiveClassProgress({
 const HomeInsightCarousel = React.memo(function HomeInsightCarousel({ slides }: { slides: readonly InsightSlide[] }) {
   const autoplayMs = useCarouselAutoplayPolicy();
   const carousel = useCarousel(slides.length, autoplayMs);
-  return <InsightCarousel slides={slides} carousel={carousel} ariaLabel="Rotating insights" className="min-w-0" />;
+  return (
+    <InsightCarousel
+      slides={slides}
+      carousel={carousel}
+      ariaLabel="Rotating insights"
+      height="min-h-[9rem] sm:min-h-[10rem] h-full"
+      className="min-w-0 p-5 sm:p-6"
+    />
+  );
 });
 
 export default function SimplifiedMobileHome({
