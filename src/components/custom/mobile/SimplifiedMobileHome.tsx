@@ -1960,41 +1960,28 @@ export default function SimplifiedMobileHome({
                             {/* Live Progress Background Fill Bar */}
                             {isLive && <LiveClassProgress time={cls.time} variant="compact-background" />}
 
-                            <div className="relative py-3 px-4 z-10 flex items-center justify-between gap-3">
-                              {/* Left: 2 Lines of info */}
+                            <div className="relative py-3.5 px-4 z-10 flex items-center justify-between gap-4">
+                              {/* Left: 2 calm lines */}
                               <div className={TEXT_BLOCK}>
-                                {/* Line 1: Slot + Title + Status */}
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <span className="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-primary/10 text-primary shrink-0 border border-border-muted">
-                                    {cls.slotName}
-                                  </span>
+                                {/* Line 1: Title • Classroom • Status */}
+                                <div className="flex items-baseline gap-2 min-w-0">
                                   <h3
-                                    className="font-bold text-sm text-text-heading truncate font-outfit leading-tight"
+                                    className="font-semibold text-sm text-text-heading truncate font-outfit leading-tight"
                                     title={cls.courseTitle}
                                   >
                                     {cls.courseTitle}
                                   </h3>
-                                  <span className="flex items-center gap-1 shrink-0 text-xs font-medium text-text-muted">
-                                    <MapPin className="w-3 h-3 text-text-muted" />
-                                    {cls.slotVenue || "Room Assigned"}
-                                  </span>
+                                  <span className="shrink-0 text-xs text-text-muted">{cls.slotVenue || "TBA"}</span>
                                   {isLive && <LiveClassBadge time={cls.time} />}
-                                  {isCompleted && (
-                                    <span className="text-xs font-bold text-text-muted bg-surface-secondary px-1.5 py-0.2 rounded shrink-0">
-                                      Done
-                                    </span>
-                                  )}
+                                  {isCompleted && <span className="text-xs text-text-muted shrink-0">Done</span>}
                                 </div>
 
-                                {/* Line 2: Time • Faculty • Bunkable count */}
-                                <div className={`flex items-center gap-2 mt-1.5 ${TEXT_CAPTION} flex-wrap`}>
-                                  <span className="flex items-center gap-1 font-semibold text-text-primary shrink-0">
-                                    <Clock className="w-3 h-3 text-primary" />
-                                    {cls.time}
-                                  </span>
+                                {/* Line 2: Time · Faculty · Slot (plain text, no pills or icons) */}
+                                <div className="flex items-center gap-1.5 mt-1 text-xs text-text-muted min-w-0">
+                                  <span className="shrink-0 tabular-nums text-text-secondary">{cls.time}</span>
                                   {cls.faculty && (
                                     <>
-                                      <span className="text-border-muted">•</span>
+                                      <span aria-hidden="true">·</span>
                                       <button
                                         type="button"
                                         onClick={(e) => {
@@ -2002,41 +1989,26 @@ export default function SimplifiedMobileHome({
                                           const erp = getFacultyErp(cls);
                                           handleOpenFacultySchedule(erp || cls.faculty);
                                         }}
-                                        className="inline-flex items-center gap-1 font-semibold text-text-muted hover:text-primary transition-colors cursor-pointer truncate max-w-[180px]"
-                                        title="View faculty timetable schedule"
+                                        className="hover:text-text-primary transition-colors cursor-pointer truncate max-w-[160px]"
+                                        title={cls.faculty}
                                       >
-                                        <span className="truncate">{cls.faculty}</span>
+                                        {String(cls.faculty).split(" - ")[0]}
                                       </button>
                                     </>
                                   )}
-                                  <span className="text-border-muted">•</span>
-                                  <span
-                                    className={`font-bold inline-flex items-center gap-1 px-1.5 py-0.2 rounded-md text-xs ${
-                                      bunkStatus === "safe"
-                                        ? "text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30"
-                                        : bunkStatus === "warning"
-                                          ? "text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30"
-                                          : "text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/30"
-                                    }`}
-                                  >
-                                    <span
-                                      className={`w-1.5 h-1.5 rounded-full ${
-                                        bunkStatus === "safe"
-                                          ? "bg-emerald-500"
-                                          : bunkStatus === "warning"
-                                            ? "bg-amber-500"
-                                            : "bg-red-500"
-                                      }`}
-                                    />
-                                    {bunkText}
-                                  </span>
+                                  {cls.slotName && (
+                                    <>
+                                      <span aria-hidden="true">·</span>
+                                      <span className="shrink-0 font-mono text-[11px]">{cls.slotName}</span>
+                                    </>
+                                  )}
                                 </div>
                               </div>
 
-                              {/* Right: Attendance Percentage & Ratio */}
+                              {/* Right: % + ratio · bunkable (quiet text, no badge pill) */}
                               <div className="text-right shrink-0 flex flex-col items-end justify-center pl-2">
                                 <span
-                                  className={`text-base font-black font-outfit tracking-tight leading-none ${
+                                  className={`text-base font-bold font-outfit tabular-nums tracking-tight leading-none ${
                                     currentPct >= targetAttendancePct + 5
                                       ? "text-emerald-600 dark:text-emerald-400"
                                       : currentPct >= targetAttendancePct
@@ -2046,8 +2018,19 @@ export default function SimplifiedMobileHome({
                                 >
                                   {currentPct.toFixed(0)}%
                                 </span>
-                                <span className="text-xs font-bold text-text-muted mt-0.5">
-                                  {attended}/{total}
+                                <span className="text-[11px] text-text-muted tabular-nums mt-1 whitespace-nowrap">
+                                  {attended}/{total} ·{" "}
+                                  <span
+                                    className={
+                                      bunkStatus === "critical"
+                                        ? "text-red-600 dark:text-red-400"
+                                        : bunkStatus === "warning"
+                                          ? "text-amber-600 dark:text-amber-400"
+                                          : "text-text-muted"
+                                    }
+                                  >
+                                    {bunkText}
+                                  </span>
                                 </span>
                               </div>
                             </div>
