@@ -283,6 +283,7 @@ const HomeInsightCarousel = React.memo(function HomeInsightCarousel({ slides }: 
     <InsightCarousel
       slides={slides}
       carousel={carousel}
+      headlineSize="lg"
       ariaLabel="Rotating insights"
       height="min-h-[9rem] sm:min-h-[10rem] h-full"
       className="min-w-0 p-5 sm:p-6"
