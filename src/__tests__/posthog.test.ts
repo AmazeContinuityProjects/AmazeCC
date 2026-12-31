@@ -44,6 +44,7 @@ vi.mock("@/lib/posthogClient", () => {
   };
   return {
     default: ph,
+    whenPostHogReady: (fn: () => void) => fn(),
     ...ph,
   };
 });

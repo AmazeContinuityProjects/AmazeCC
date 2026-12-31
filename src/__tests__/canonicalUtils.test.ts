@@ -1,7 +1,11 @@
 import { describe, it, expect } from "vitest";
 import { formatClock, formatMinutes24, parseTimeToMinutes, formatRelativeTime } from "../lib/timeUtils";
 import { isLabCourse, sanitizeCourseCode, sanitizeCourseTitle } from "../lib/courseClassifier";
-import { calculateAttendanceMargin } from "../lib/attendanceCalculators";
+import {
+  calculateAttendanceMargin,
+  calculateMissableClasses,
+  calculateRequiredClasses,
+} from "../lib/attendanceCalculators";
 import { getInitials } from "../lib/textUtils";
 
 describe("Canonical timeUtils", () => {
@@ -71,6 +75,13 @@ describe("Canonical attendanceCalculators", () => {
     expect(margin.isSafe).toBe(false);
     expect(margin.classesNeeded).toBeGreaterThan(0);
     expect(margin.canMiss).toBe(0);
+  });
+
+  it("does not add an extra class at an exact integer boundary", () => {
+    // 18/25 = 72%; attending 10 gives 28/35 = 80%. Float arithmetic used to ceil 10.000000000000004 to 11.
+    expect(calculateRequiredClasses(18, 25, 80)).toBe(10);
+    expect(calculateAttendanceMargin(18, 25, 80).classesNeeded).toBe(10);
+    expect(calculateMissableClasses(28, 35, 80)).toBe(0);
   });
 });
 

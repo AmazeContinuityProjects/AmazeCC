@@ -39,6 +39,7 @@ import {
   parseAttendanceTime,
 } from "@/lib/attendanceTimetable";
 import { summariseAttendance } from "@/lib/attendanceSummary";
+import { calculateMissableClasses, calculateRequiredClasses } from "@/lib/attendanceCalculators";
 import { shouldShowGpa, shouldShowProfilePhoto } from "@/lib/settingsVisibility";
 import { analyzeAllCalendars } from "@/lib/analyzeCalendar";
 import { getAssetPath } from "@/lib/utils";
@@ -1212,8 +1213,6 @@ export default function SimplifiedMobileHome({
       .trim()
       .toUpperCase()
       .startsWith("L");
-    const thresholdDec = targetAttendancePct / 100;
-
     let bunkStatus: "safe" | "warning" | "critical" = "safe";
     let bunkText = "";
     let bunkSubtext = "";
@@ -1221,23 +1220,25 @@ export default function SimplifiedMobileHome({
     if (total === 0) {
       bunkText = "No classes held yet";
       bunkStatus = "safe";
-    } else if (currentPct < targetAttendancePct) {
-      const needed = Math.ceil((thresholdDec * total - attended) / (1 - thresholdDec));
-      const neededValue = isLab ? Math.ceil(needed / 2) : Math.max(1, needed);
-      bunkStatus = "critical";
-      bunkText = `Need ${neededValue} class${neededValue > 1 ? "es" : ""}`;
-      bunkSubtext = `to reach ${targetAttendancePct}%`;
     } else {
-      const canMiss = Math.floor(attended / thresholdDec - total);
-      const canMissValue = isLab ? Math.floor(canMiss / 2) : canMiss;
-      if (canMissValue <= 0) {
-        bunkStatus = "warning";
-        bunkText = "0 bunkable";
-        bunkSubtext = "On safety margin";
+      const needed = calculateRequiredClasses(attended, total, targetAttendancePct);
+      if (needed > 0) {
+        const neededValue = isLab ? Math.ceil(needed / 2) : Math.max(1, needed);
+        bunkStatus = "critical";
+        bunkText = `Need ${neededValue} class${neededValue > 1 ? "es" : ""}`;
+        bunkSubtext = `to reach ${targetAttendancePct}%`;
       } else {
-        bunkStatus = "safe";
-        bunkText = `${canMissValue} bunkable`;
-        bunkSubtext = `Safe margin above ${targetAttendancePct}%`;
+        const canMiss = calculateMissableClasses(attended, total, targetAttendancePct);
+        const canMissValue = isLab ? Math.floor(canMiss / 2) : canMiss;
+        if (canMissValue <= 0) {
+          bunkStatus = "warning";
+          bunkText = "0 bunkable";
+          bunkSubtext = "On safety margin";
+        } else {
+          bunkStatus = "safe";
+          bunkText = `${canMissValue} bunkable`;
+          bunkSubtext = `Safe margin above ${targetAttendancePct}%`;
+        }
       }
     }
 

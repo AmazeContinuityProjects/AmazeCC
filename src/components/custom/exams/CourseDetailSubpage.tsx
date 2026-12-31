@@ -32,6 +32,7 @@ import {
 } from "@/lib/uiTokens";
 import { toneForGrade, gradePoints } from "@/lib/gradeHistory";
 import { buildAttendanceDayCardsMap, ATTENDANCE_DAYS } from "@/lib/attendanceTimetable";
+import { calculateMissableClasses, calculateRequiredClasses } from "@/lib/attendanceCalculators";
 import {
   XCircle,
   BookOpen,
@@ -1123,7 +1124,6 @@ export default function CourseDetailSubpage({
   const isEmbedded = selectedGroup?.theory && selectedGroup?.lab;
 
   const thresholdPct = getTargetAttendancePct();
-  const thresholdDec = thresholdPct / 100;
 
   // Per-component attendance data (log + predictor), OD-page style. Called
   // once per component, unconditionally, so hook order stays stable.
@@ -1247,23 +1247,25 @@ export default function CourseDetailSubpage({
     let marginHeadline = "—";
     let marginSubline = "No classes held yet";
     let marginTone: "emerald" | "amber" | "red" | "zinc" = "zinc";
-    if (total > 0 && pct < thresholdPct) {
-      const needed = Math.ceil((thresholdDec * total - attended) / (1 - thresholdDec));
-      const neededValue = isLab ? Math.ceil(needed / 2) : needed;
-      marginHeadline = `Need ${neededValue}`;
-      marginSubline = `more ${isLab ? "lab" : "class"}${neededValue > 1 ? (isLab ? "s" : "es") : ""} to reach ${thresholdPct}%`;
-      marginTone = "red";
-    } else if (total > 0) {
-      const canMiss = Math.floor(attended / thresholdDec - total);
-      const canMissValue = isLab ? Math.floor(canMiss / 2) : canMiss;
-      if (canMissValue <= 0) {
-        marginHeadline = "On edge";
-        marginSubline = `No misses left · at ${thresholdPct}% margin`;
-        marginTone = "amber";
+    if (total > 0) {
+      const needed = calculateRequiredClasses(attended, total, thresholdPct);
+      if (needed > 0) {
+        const neededValue = isLab ? Math.ceil(needed / 2) : needed;
+        marginHeadline = `Need ${neededValue}`;
+        marginSubline = `more ${isLab ? "lab" : "class"}${neededValue > 1 ? (isLab ? "s" : "es") : ""} to reach ${thresholdPct}%`;
+        marginTone = "red";
       } else {
-        marginHeadline = `${canMissValue} bunkable`;
-        marginSubline = `safe above ${thresholdPct}%`;
-        marginTone = "emerald";
+        const canMiss = calculateMissableClasses(attended, total, thresholdPct);
+        const canMissValue = isLab ? Math.floor(canMiss / 2) : canMiss;
+        if (canMissValue <= 0) {
+          marginHeadline = "On edge";
+          marginSubline = `No misses left · at ${thresholdPct}% margin`;
+          marginTone = "amber";
+        } else {
+          marginHeadline = `${canMissValue} bunkable`;
+          marginSubline = `safe above ${thresholdPct}%`;
+          marginTone = "emerald";
+        }
       }
     }
 

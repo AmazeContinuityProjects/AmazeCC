@@ -4,7 +4,10 @@ import {
   getCustomScreen,
   getCustomScreens,
   isScreenComponentEnabled,
+  resolveShellNavigationMode,
+  resolveShellSettingsMode,
   resolveShellSlot,
+  resolveShellStatsMode,
   type ComposableEngineConfig,
 } from "@/lib/ui-engine";
 
@@ -40,6 +43,21 @@ describe("ui-engine composition (shell slots, component toggles, custom screens)
     expect(resolveShellSlot("shell.stats-strip", "minimalist", config)).toBe("amazecc-stats");
     expect(resolveShellSlot("shell.navigation", "classic", config)).toBe("unicc-header");
     expect(resolveShellSlot("shell.stats-strip", "classic", config)).toBe("none");
+  });
+
+  it("normalizes shell slot values into rendered chrome modes", () => {
+    expect(resolveShellNavigationMode("unicc-header", "classic")).toBe("unicc-header");
+    expect(resolveShellNavigationMode("amazecc-sidebar", "minimalist")).toBe("sidebar");
+    expect(resolveShellNavigationMode("amazecc-bottom-nav", "minimalist")).toBe("bottom-nav");
+    expect(resolveShellNavigationMode("unknown", "unicc")).toBe("unicc-header");
+    expect(resolveShellNavigationMode("unknown", "classic")).toBe("sidebar");
+
+    expect(resolveShellStatsMode("unicc-stats")).toBe("unicc");
+    expect(resolveShellStatsMode("amazecc-stats")).toBe("amazecc");
+    expect(resolveShellStatsMode("none")).toBe("none");
+
+    expect(resolveShellSettingsMode("unicc-overlay")).toBe("overlay");
+    expect(resolveShellSettingsMode("full-page")).toBe("full-page");
   });
 
   it("toggles individual components per screen with screen -> ds -> global cascade", () => {

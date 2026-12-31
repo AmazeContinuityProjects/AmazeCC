@@ -10,6 +10,7 @@ import {
   type AttendanceDay,
 } from "@/lib/attendanceTimetable";
 import { clickable } from "@/lib/a11y";
+import { calculateMissableClasses, calculateRequiredClasses } from "@/lib/attendanceCalculators";
 
 const TimetableGrid = dynamic(() => import("./TimetableGrid"));
 
@@ -124,7 +125,7 @@ function AttendanceRing({ percentage, label, target }: { percentage: number; lab
  */
 export default function UniCCAttendanceClassesView({
   attendance,
-  targetAttendance,
+  targetAttendance = 75,
   decimalValues = false,
   saturdayOverride,
   onOpenCourse,
@@ -222,21 +223,20 @@ export default function UniCCAttendanceClassesView({
           const time = String(cls?.time || "");
           const lab = slotName.startsWith("L");
           const ongoing = isClassOngoing(time, activeDay);
-          const threshold = targetAttendance / 100;
           const pctLabel =
             decimalValues && total > 0 ? `${((attended / total) * 100).toFixed(1)}%` : `${Math.round(pct)}%`;
 
           let guidance: { tone: string; text: string } | null = null;
-          if (total > 0 && threshold > 0 && threshold < 1) {
-            if ((attended / total) * 100 < targetAttendance) {
-              const neededRaw = Math.ceil((threshold * total - attended) / (1 - threshold));
+          if (total > 0 && targetAttendance > 0 && targetAttendance < 100) {
+            const neededRaw = calculateRequiredClasses(attended, total, targetAttendance);
+            if (neededRaw > 0) {
               const needed = lab ? Math.ceil(neededRaw / 2) : neededRaw;
               guidance = {
                 tone: "text-red-500 dark:text-red-400",
                 text: `Need to attend ${needed} more ${lab ? (needed > 1 ? "labs" : "lab") : needed > 1 ? "classes" : "class"} to reach ${targetAttendance}%.`,
               };
             } else {
-              const canMissRaw = Math.floor(attended / threshold - total);
+              const canMissRaw = calculateMissableClasses(attended, total, targetAttendance);
               const canMiss = lab ? Math.floor(canMissRaw / 2) : canMissRaw;
               if (canMiss <= 0) {
                 guidance = {

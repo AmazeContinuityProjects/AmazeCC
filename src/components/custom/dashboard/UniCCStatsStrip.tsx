@@ -37,6 +37,7 @@ export default function UniCCStatsStrip({ cards }: UniCCStatsStripProps) {
     <div
       aria-label="Dashboard statistics"
       className="mx-4 overflow-x-auto snap-x snap-mandatory"
+      data-privacy-zone
       data-scrollable
       role="region"
       tabIndex={0}

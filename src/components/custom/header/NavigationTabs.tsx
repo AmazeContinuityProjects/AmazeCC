@@ -77,6 +77,11 @@ import {
 import { useDesignSystemId, useEngineConfig, useFeatureDecisions } from "@/lib/designSystem/useDesignSystem";
 import { isNavEntryEnabled } from "@/lib/navigation/navGating";
 import { getShellExperience } from "@/lib/ui-engine/core/shells";
+import {
+  resolveShellNavigationMode,
+  resolveShellSettingsMode,
+  resolveShellSlot,
+} from "@/lib/ui-engine/core/composition";
 import { defaultUiEngineRegistry } from "@/lib/ui-engine/core/bootstrap";
 import { resolveUxPattern } from "@/lib/ui-engine/core/resolver";
 import { useUiScreenId } from "@/lib/ui-engine/core/screenContext";
@@ -123,12 +128,16 @@ const tabInactive = "bg-gray-200 text-gray-700";
 const MobileBottomNav = memo(function MobileBottomNav({
   items,
   onItemTap,
+  alwaysVisible = false,
 }: {
   items: MobileNavItem[];
   onItemTap: (item: MobileNavItem) => void;
+  alwaysVisible?: boolean;
 }) {
   return (
-    <div className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[380px] z-40 bg-surface/95 border border-border-muted rounded-[24px] p-1.5 shadow-2xl flex items-center justify-around mobile-bottom-nav-bar">
+    <div
+      className={`${alwaysVisible ? "flex" : "md:hidden flex"} fixed bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[380px] z-40 bg-surface/95 border border-border-muted rounded-[24px] p-1.5 shadow-2xl items-center justify-around mobile-bottom-nav-bar`}
+    >
       {items.map((item) => (
         <button
           key={item.id}
@@ -237,8 +246,15 @@ function NavigationTabs({
 
   const designSystemId = useDesignSystemId();
   const featureDecisions = useFeatureDecisions();
+  const engineConfig = useEngineConfig();
   const shellExperience = getShellExperience(designSystemId);
-  const isUniCC = shellExperience.shellId === "unicc";
+  const navigationSlot = resolveShellSlot("shell.navigation", designSystemId, engineConfig);
+  const settingsSlot = resolveShellSlot("shell.settings", designSystemId, engineConfig);
+  const navigationMode = resolveShellNavigationMode(navigationSlot, shellExperience.shellId);
+  const settingsMode = resolveShellSettingsMode(settingsSlot);
+  const usesUniCCHeader = navigationMode === "unicc-header";
+  const usesSidebarNavigation = navigationMode === "sidebar";
+  const usesBottomNavigation = navigationMode === "bottom-nav";
   const [isUniCCSettingsOpen, setIsUniCCSettingsOpen] = useState(false);
   const sidebarStyleFeature =
     featureDecisions["sidebar-style"]?.variant ??
@@ -444,6 +460,35 @@ function NavigationTabs({
     [setActiveTab],
   );
 
+  const openFullSettingsPage = useCallback(() => {
+    setIsUniCCSettingsOpen(false);
+    selectTab("profile");
+    setActiveProfileSubTab("settings");
+  }, [selectTab, setActiveProfileSubTab]);
+
+  const openSettingsSurface = useCallback(() => {
+    if (settingsMode === "overlay") {
+      setIsUniCCSettingsOpen(true);
+      return;
+    }
+    openFullSettingsPage();
+  }, [settingsMode, openFullSettingsPage]);
+
+  useEffect(() => {
+    if (settingsMode !== "overlay") setIsUniCCSettingsOpen(false);
+  }, [settingsMode]);
+
+  const handleShellTabSelect = useCallback(
+    (tab: string) => {
+      if (tab === "profile" && settingsMode === "overlay") {
+        setIsUniCCSettingsOpen(true);
+        return;
+      }
+      selectTab(tab);
+    },
+    [settingsMode, selectTab],
+  );
+
   const toggleRailPopover = useCallback((groupId: string) => {
     setActiveRailGroup((current) => (current === groupId ? null : groupId));
   }, []);
@@ -619,7 +664,7 @@ function NavigationTabs({
   // Navigation Items Memoization
   const navCtx = useMemo(
     () => ({
-      selectTab,
+      selectTab: handleShellTabSelect,
       setActiveSubTab,
       setActiveAttendanceSubTab,
       setActiveToolsSubTab,
@@ -631,7 +676,7 @@ function NavigationTabs({
       residentialStatus,
     }),
     [
-      selectTab,
+      handleShellTabSelect,
       setActiveSubTab,
       setActiveAttendanceSubTab,
       setActiveToolsSubTab,
@@ -688,8 +733,7 @@ function NavigationTabs({
           return;
         }
         if (entry.id === "profile") {
-          selectTab("profile");
-          setActiveProfileSubTab("settings");
+          openSettingsSurface();
           return;
         }
         activateEntry(entry, navCtx);
@@ -1073,13 +1117,13 @@ function NavigationTabs({
             bright and tappable under the dim, swallowing outside-taps meant to
             dismiss, and covering popups that extended into its region. A bottom
             nav must dim with the page, not hover over modals. */}
-        {!isUniCC && (
+        {navigationMode !== "unicc-header" && (
           <div data-sidebar-style={navStyle}>
-            <MobileBottomNav items={rawNavItems} onItemTap={handleNavItemTap} />
+            <MobileBottomNav items={rawNavItems} onItemTap={handleNavItemTap} alwaysVisible={usesBottomNavigation} />
           </div>
         )}
 
-        {!isUniCC && showDoubleTapHint && (
+        {usesSidebarNavigation && showDoubleTapHint && (
           <div className="md:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+86px)] left-1/2 -translate-x-1/2 w-[calc(100%-3rem)] max-w-[360px] z-30 flex items-start gap-2 rounded-2xl border border-border-muted bg-surface/95 px-3 py-2 text-sm font-medium text-text-muted shadow-2xl">
             <span className="flex-1">Tip: tap the active tab again to go to its home.</span>
             <button
@@ -1110,7 +1154,7 @@ function NavigationTabs({
           onClose={() => setIsAppLibraryOpen(false)}
           settings={settings}
           setSettings={setSettings}
-          selectTab={selectTab}
+          selectTab={handleShellTabSelect}
           setActiveAttendanceSubTab={setActiveAttendanceSubTab}
           setActiveToolsSubTab={setActiveToolsSubTab}
           setActiveSubTab={setActiveSubTab}
@@ -1147,10 +1191,11 @@ function NavigationTabs({
 
   return (
     <>
-      {isUniCC && (
+      {usesUniCCHeader && (
         <header
           data-shell-experience={shellExperience.shellId}
-          data-shell-navigation={shellExperience.navigationLayout}
+          data-shell-navigation={navigationMode}
+          data-shell-navigation-slot={navigationSlot}
           data-scrollable
           className="unicc-header sticky top-0 z-30 w-full min-w-0"
         >
@@ -1158,7 +1203,7 @@ function NavigationTabs({
             <button
               type="button"
               data-unicc-settings-action="true"
-              onClick={() => setIsUniCCSettingsOpen(true)}
+              onClick={openSettingsSurface}
               aria-label={uniccSettingsItem.label}
               title={uniccSettingsItem.label}
               className="unicc-settings-action flex w-12 items-center justify-center bg-gray-400 text-white text-sm font-medium hover:bg-gray-500"
@@ -1226,7 +1271,7 @@ function NavigationTabs({
           </div>
         </header>
       )}
-      {isUniCC && isUniCCSettingsOpen && (
+      {settingsMode === "overlay" && isUniCCSettingsOpen && (
         <UniCCSettingsOverlay
           open={isUniCCSettingsOpen}
           onClose={() => setIsUniCCSettingsOpen(false)}
@@ -1240,7 +1285,7 @@ function NavigationTabs({
           password={password}
           setPassword={setPassword}
           onReload={handleReloadClick}
-          onOpenFullSettings={() => uniccSettingsItem && handleUniCCTabTap(uniccSettingsItem)}
+          onOpenFullSettings={openFullSettingsPage}
           onLogout={handleLogOutRequest}
         />
       )}
@@ -1251,7 +1296,7 @@ function NavigationTabs({
         data-sidebar-root="true"
         data-sidebar-style={sidebarStyle}
         aria-label="Primary navigation"
-        className={isUniCC ? "hidden" : sidebarRootClass}
+        className={usesSidebarNavigation ? sidebarRootClass : "hidden"}
         isOpen={isOpen}
         onOpenChange={(val) => persistSidebarState(!val)}
       >

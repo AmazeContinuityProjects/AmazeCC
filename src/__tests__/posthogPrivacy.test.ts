@@ -1,7 +1,11 @@
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const ph = vi.hoisted(() => ({ get_distinct_id: vi.fn(), get_property: vi.fn(), reset: vi.fn(), identify: vi.fn() }));
-vi.mock("posthog-js", () => ({ default: ph }));
+vi.mock("@/lib/posthogClient", () => ({
+  default: ph,
+  whenPostHogReady: (fn: () => void) => fn(),
+}));
 import {
   cleanAddress,
   forgetPostHogIdentity,
@@ -118,5 +122,13 @@ describe("studentGroup", () => {
     expect(studentGroup("24TST0001")).toEqual({ admission_year: 2024, branch: "TST" });
     expect(studentGroup("20626703")).toEqual({});
     expect(studentGroup("")).toEqual({});
+  });
+});
+
+describe("lazy PostHog boundary", () => {
+  it("does not statically import posthog-js from privacy startup code", () => {
+    const source = readFileSync("src/lib/posthogPrivacy.ts", "utf8");
+    expect(source).not.toMatch(/from\s+["']posthog-js["']/);
+    expect(source).toContain('from "./posthogClient"');
   });
 });

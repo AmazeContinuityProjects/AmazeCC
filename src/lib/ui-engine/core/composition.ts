@@ -89,6 +89,30 @@ export function resolveShellSlot(slot: ShellSlot, designSystemId: DesignSystemId
   return DEFAULT_SHELL_COMPOSITION[designSystemId]?.[slot] ?? DEFAULT_SHELL_COMPOSITION.classic[slot];
 }
 
+export type ShellNavigationMode = "unicc-header" | "sidebar" | "bottom-nav";
+export type ShellStatsMode = "unicc" | "amazecc" | "none";
+export type ShellSettingsMode = "overlay" | "full-page";
+
+/** Normalize the open-ended navigation slot values into the three rendered shells. */
+export function resolveShellNavigationMode(slot: string, fallbackShellId?: string): ShellNavigationMode {
+  if (slot === "unicc-header") return "unicc-header";
+  if (slot === "amazecc-bottom-nav") return "bottom-nav";
+  if (slot === "amazecc-sidebar") return "sidebar";
+  return fallbackShellId === "unicc" ? "unicc-header" : "sidebar";
+}
+
+/** Normalize the stats-strip slot. AmazeCC stats live in Home, so only UniCC renders the global strip. */
+export function resolveShellStatsMode(slot: string): ShellStatsMode {
+  if (slot === "none") return "none";
+  if (slot === "unicc-stats") return "unicc";
+  return "amazecc";
+}
+
+/** Normalize the settings slot into the UniCC overlay or the full Profile settings page. */
+export function resolveShellSettingsMode(slot: string): ShellSettingsMode {
+  return slot === "unicc-overlay" ? "overlay" : "full-page";
+}
+
 /**
  * Check whether an individual component/block inside a screen is enabled.
  * Cascade: screen flag -> design-system flag -> global flag -> defaultEnabled (true).

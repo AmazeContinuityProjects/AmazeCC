@@ -1,5 +1,5 @@
 "use client";
-import { resolveShellSlot } from "@/lib/ui-engine";
+import { resolveShellNavigationMode, resolveShellSlot, resolveShellStatsMode } from "@/lib/ui-engine";
 import NavigationTabs from "./header/NavigationTabs";
 import { useState, useEffect, useCallback, memo } from "react";
 import { useAtom } from "jotai";
@@ -27,10 +27,11 @@ import {
 import type { UnifiedUserIdentity } from "@/types";
 import dynamic from "next/dynamic";
 import { AnimatePresence } from "framer-motion";
-import { useDesignSystemId } from "@/lib/designSystem/useDesignSystem";
+import { useDesignSystemId, useEngineConfig } from "@/lib/designSystem/useDesignSystem";
 import { resolveRouteScreenId } from "@/lib/designSystem/routeScreens";
 import { getShellExperience } from "@/lib/ui-engine/core/shells";
 import { shouldShowGpa } from "@/lib/settingsVisibility";
+import { privacyCategories } from "@/lib/privacyMode";
 
 import { useDashboardWelcomeState } from "./dashboard/useDashboardWelcomeState";
 import UniCCStatsStrip from "./dashboard/UniCCStatsStrip";
@@ -93,13 +94,30 @@ function DashboardContent({
   const [registeredEvents, setRegisteredEvents] = useAtom(registeredEventsAtom);
   const [settings, setSettings] = useAtom(settingsAtom);
   const designSystemId = useDesignSystemId();
+  const engineConfig = useEngineConfig();
   const shellId = getShellExperience(designSystemId).shellId;
-  const contentFrameSpacingClass =
-    shellId === "unicc"
-      ? "pb-0"
-      : shellId === "anas"
-        ? `${settings.isSidebarCollapsed ? "md:pl-[72px]" : "md:pl-[72px] lg:pl-[280px]"} pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-0`
-        : `${settings.isSidebarCollapsed ? "md:pl-24" : "md:pl-24 lg:pl-80"} pb-[calc(6rem+env(safe-area-inset-bottom,0px))] md:pb-0`;
+  const navigationSlot = resolveShellSlot("shell.navigation", designSystemId, engineConfig);
+  const statsSlot = resolveShellSlot("shell.stats-strip", designSystemId, engineConfig);
+  const navigationMode = resolveShellNavigationMode(navigationSlot, shellId);
+  const statsMode = resolveShellStatsMode(statsSlot);
+  const hasSidebarNavigation = navigationMode === "sidebar";
+  const hasPersistentBottomNav = navigationMode === "bottom-nav";
+  const hasMobileBottomNav = navigationMode !== "unicc-header";
+  const sidebarSpacingClass =
+    shellId === "anas"
+      ? settings.isSidebarCollapsed
+        ? "md:pl-[72px]"
+        : "md:pl-[72px] lg:pl-[280px]"
+      : settings.isSidebarCollapsed
+        ? "md:pl-24"
+        : "md:pl-24 lg:pl-80";
+  const bottomNavPaddingClass = "pb-[calc(6rem+env(safe-area-inset-bottom,0px))]";
+  const contentFrameSpacingClass = [
+    hasSidebarNavigation ? sidebarSpacingClass : "",
+    hasPersistentBottomNav ? bottomNavPaddingClass : hasMobileBottomNav ? `${bottomNavPaddingClass} md:pb-0` : "pb-0",
+  ]
+    .filter(Boolean)
+    .join(" ");
   // UniCC (minimalist) paints its page in the reference's gray/slate/black
   // chrome instead of the semantic token surface.
   const contentBackgroundClass =
@@ -178,14 +196,14 @@ function DashboardContent({
 
   useEffect(() => {
     if (typeof document === "undefined") return;
-    const engineBorder = resolveShellSlot("shell.card-border", designSystemId);
+    const engineBorder = resolveShellSlot("shell.card-border", designSystemId, engineConfig);
     const effective = settings.cardBorder ?? engineBorder;
     if (effective === "strong") {
       document.documentElement.setAttribute("data-card-border", "strong");
     } else {
       document.documentElement.removeAttribute("data-card-border");
     }
-  }, [settings.cardBorder, designSystemId]);
+  }, [settings.cardBorder, designSystemId, engineConfig]);
   const [ffcsFeedback, setFfcsFeedback] = useState<{
     MidSem?: { Curriculum?: unknown; Course?: unknown };
     EndSem?: { Curriculum?: unknown; Course?: unknown };
@@ -262,6 +280,8 @@ function DashboardContent({
     cgpa?: { cgpa?: unknown; creditsEarned?: unknown; nonGradedRequirement?: unknown };
   } | null;
   const cgpaValue = marksSummary?.cgpa?.cgpa ?? unifiedAcademics.cgpa;
+  const cgpaIsPrivate =
+    privacyCategories(settings).includes("cgpa") || Boolean(settings.CGPAHidden || settings.blurGrades);
   const creditsValue =
     marksSummary?.cgpa?.creditsEarned ??
     (unifiedAcademics.grades as { cgpa?: { creditsEarned?: unknown } } | undefined)?.cgpa?.creditsEarned;
@@ -325,7 +345,7 @@ function DashboardContent({
           {
             id: "cgpa",
             label: "CGPA",
-            value: settings.CGPAHidden || settings.blurGrades ? "###" : String(cgpaValue ?? "—"),
+            value: <span data-private="cgpa">{cgpaIsPrivate ? "###" : String(cgpaValue ?? "—")}</span>,
             onSelect: () => {
               selectTab("academics");
               setActiveSubTab("grades");
@@ -455,7 +475,7 @@ function DashboardContent({
         className={`dashboard-content relative ${contentBackgroundClass} min-h-[100dvh] transition-[padding] duration-300 ${contentFrameSpacingClass} w-full overflow-x-clip`}
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
-        {shellId === "unicc" && activeTab !== "profile" ? <UniCCStatsStrip cards={uniCCStatsCards} /> : null}
+        {statsMode === "unicc" && activeTab !== "profile" ? <UniCCStatsStrip cards={uniCCStatsCards} /> : null}
         <AnimatePresence>
           {GradesDisplayIsOpen && (
             <GradesModal
