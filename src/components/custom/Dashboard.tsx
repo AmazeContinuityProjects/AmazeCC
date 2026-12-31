@@ -511,7 +511,6 @@ function DashboardContent({
                 onSystemBack={onSystemBack}
                 loginToVTOP={loginToVTOP}
                 resetKey={activePageResetKey}
-                isUniCC={shellId === "unicc"}
               />
             </DashboardRoute>
           ))}
@@ -535,7 +534,6 @@ function DashboardContent({
               courseDashboardTarget={courseDashboardTarget}
               onClearCourseTarget={clearCourseTarget}
               resetKey={activePageResetKey}
-              isUniCC={shellId === "unicc"}
             />
           </DashboardRoute>
 

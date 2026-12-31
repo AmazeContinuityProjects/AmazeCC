@@ -8,6 +8,7 @@ vi.mock("@/lib/designSystem/ScreenFrame", () => ({
 }));
 
 vi.mock("@/lib/designSystem/useDesignSystem", () => ({
+  useDesignSystemId: () => "classic",
   useResolvedScreen: () => ({
     enabledFeatures: ["calendar", "od-tracker", "day-detail"],
   }),

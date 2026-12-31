@@ -39,7 +39,8 @@ interface DashboardAttendanceFeatureProps {
 
 import CalendarSubpage from "../attendance/CalendarSubpage";
 import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
-import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
+import { useDesignSystemId, useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
+import { resolveScreenViewVariant } from "@/lib/ui-engine";
 
 const CircularsTab = dynamic(() => import("../exams/CircularsTab"));
 const OverallAttendancePredictor = dynamic(() => import("../attendance/OverallAttendancePredictor"));
@@ -70,9 +71,12 @@ export default function DashboardAttendanceFeature({
   onSystemBack,
   loginToVTOP,
   resetKey,
-  isUniCC = false,
+  isUniCC,
 }: DashboardAttendanceFeatureProps) {
   const [uniCCView, setUniCCView] = useState<UniCCAttendanceView>("classes");
+  const designSystemId = useDesignSystemId();
+  const useUniCCAttendanceView =
+    isUniCC ?? resolveScreenViewVariant("attendance", "view.attendance-classes", designSystemId) === "unicc";
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
   const unifiedIdentity = useAtomValue(unifiedIdentityAtom);
   const attendance: NormalizedCourse[] | any[] =
@@ -116,7 +120,7 @@ export default function DashboardAttendanceFeature({
   return (
     <ScreenFrame screenId="attendance">
       <div>
-        {calendarEnabled && activeSubTab === "calendar" && isUniCC && (
+        {calendarEnabled && activeSubTab === "calendar" && useUniCCAttendanceView && (
           <div className="space-y-4">
             <div
               className="flex w-full overflow-hidden rounded-lg border border-border-muted"
@@ -182,7 +186,7 @@ export default function DashboardAttendanceFeature({
           </div>
         )}
 
-        {calendarEnabled && activeSubTab === "calendar" && !isUniCC && (
+        {calendarEnabled && activeSubTab === "calendar" && !useUniCCAttendanceView && (
           <CalendarSubpage
             calendars={calendarData?.calendars}
             calendarType={settings.calendarType}

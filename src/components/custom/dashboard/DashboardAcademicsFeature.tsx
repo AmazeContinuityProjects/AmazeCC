@@ -10,7 +10,8 @@ import type { AllGradesRes } from "@/types/data/allgrades";
 import type { Settings } from "@/store/settingsAtoms";
 import type { Creds } from "../exams/courseHelpers";
 import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
-import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
+import { useDesignSystemId, useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
+import { resolveScreenViewVariant } from "@/lib/ui-engine";
 
 interface DashboardAcademicsFeatureProps {
   activeSubTab: string;
@@ -71,8 +72,14 @@ export default function DashboardAcademicsFeature({
   courseDashboardTarget,
   onClearCourseTarget,
   resetKey,
-  isUniCC = false,
+  isUniCC,
 }: DashboardAcademicsFeatureProps) {
+  const designSystemId = useDesignSystemId();
+  const useUniCCMarks = isUniCC ?? resolveScreenViewVariant("exams", "view.marks", designSystemId) === "unicc";
+  const useUniCCSchedule =
+    isUniCC ?? resolveScreenViewVariant("exams", "view.exam-schedule", designSystemId) === "unicc";
+  const useUniCCGrades = isUniCC ?? resolveScreenViewVariant("exams", "view.grades", designSystemId) === "unicc";
+  const showUniCCExamsBar = useUniCCMarks || useUniCCSchedule || useUniCCGrades;
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
   const unifiedMarks = useAtomValue(unifiedMarksAtom);
   void unifiedMarks;
@@ -117,7 +124,7 @@ export default function DashboardAcademicsFeature({
   return (
     <ScreenFrame screenId="exams">
       <div className="animate-fadeIn space-y-4">
-        {isUniCC && (
+        {showUniCCExamsBar && (
           <div
             className="flex w-full overflow-hidden rounded-lg border border-border-muted"
             role="tablist"
@@ -152,7 +159,7 @@ export default function DashboardAcademicsFeature({
           activeSubTab === "simplified-academics" ||
           activeSubTab === "overview" ||
           activeSubTab === "course-dashboard") &&
-          (isUniCC ? (
+          (useUniCCMarks ? (
             <UniCCMarksView marksData={marksData} />
           ) : (
             <CourseDashboard
@@ -178,7 +185,7 @@ export default function DashboardAcademicsFeature({
 
         {marksEnabled &&
           activeSubTab === "grades" &&
-          (isUniCC ? (
+          (useUniCCGrades ? (
             <UniCCGradesView
               data={allGradesData}
               handleFetchGrades={handleFetchGrades}
@@ -210,7 +217,7 @@ export default function DashboardAcademicsFeature({
 
         {examScheduleEnabled &&
           activeSubTab === "schedule" &&
-          (isUniCC ? (
+          (useUniCCSchedule ? (
             <UniCCScheduleView data={scheduleData} handleScheduleFetch={handleScheduleFetch} />
           ) : (
             <ExamSchedule
