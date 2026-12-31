@@ -60,6 +60,9 @@ const DashboardAcademicsFeature = dynamic(() => import("./dashboard/DashboardAca
   loading: FeatureLoading,
 });
 const AmazeOnboardingFlow = dynamic(() => import("./onboarding/AmazeOnboardingFlow"), { loading: FeatureLoading });
+const AmazeOnboardingFlowNeo = dynamic(() => import("./onboarding/AmazeOnboardingFlowNeo"), {
+  loading: FeatureLoading,
+});
 const DashboardToolsFeature = dynamic(() => import("./dashboard/DashboardToolsFeature"), { loading: FeatureLoading });
 const DashboardHostelFeature = dynamic(() => import("./dashboard/DashboardHostelFeature"), { loading: FeatureLoading });
 const DashboardProfileFeature = dynamic(() => import("./dashboard/DashboardProfileFeature"), {
@@ -400,8 +403,9 @@ function DashboardContent({
   }
 
   if (showInterfaceOnboarding) {
+    const OnboardingFlowActive = designSystemId === "neobrutalism" ? AmazeOnboardingFlowNeo : AmazeOnboardingFlow;
     return (
-      <AmazeOnboardingFlow
+      <OnboardingFlowActive
         initialStep={1}
         isStandaloneInterfacePicker={true}
         settings={settings}

@@ -105,7 +105,9 @@ const DAY_ORDER_MAP: Record<string, string> = {
 
 /** `"Thursday"` -> `"THU"`. Anything already three letters is upper-cased. */
 export function normalizeDay(raw: string | undefined | null): string {
-  return String(raw ?? "").slice(0, 3).toUpperCase();
+  return String(raw ?? "")
+    .slice(0, 3)
+    .toUpperCase();
 }
 
 /**
@@ -148,7 +150,7 @@ export function dayDate(d: DayLike | null | undefined): Date | null {
  */
 export function effectiveWeekday(
   weekday: string | undefined,
-  events: ReadonlyArray<PredictorDayEvent> | null | undefined
+  events: ReadonlyArray<PredictorDayEvent> | null | undefined,
 ): string {
   const own = normalizeDay(weekday);
   if (own !== "SAT" || !Array.isArray(events) || events.length === 0) return own;
@@ -170,9 +172,7 @@ export function effectiveWeekday(
  * and not on which course is being counted. The screen used to rebuild this same
  * map inside both of its counting helpers.
  */
-export function buildEffectiveDayMap(
-  days: ReadonlyArray<DayLike> | null | undefined
-): Map<string, string> {
+export function buildEffectiveDayMap(days: ReadonlyArray<DayLike> | null | undefined): Map<string, string> {
   const map = new Map<string, string>();
   for (const d of days ?? []) {
     const date = dayDate(d);
@@ -245,10 +245,7 @@ export type CourseDateSkips = Record<string, Record<number, true>>;
 
 export const GLOBAL_SKIP = "__all__";
 
-export function skipSetFor(
-  skips: CourseDateSkips | null | undefined,
-  courseCode: string
-): Set<number> {
+export function skipSetFor(skips: CourseDateSkips | null | undefined, courseCode: string): Set<number> {
   const raw = skips?.[courseCode];
   const out = new Set<number>();
   if (!raw) return out;
@@ -260,11 +257,7 @@ export function skipSetFor(
 }
 
 /** Toggle one date for one subject. Returns a new object; never mutates. */
-export function toggleCourseSkip(
-  skips: CourseDateSkips,
-  courseCode: string,
-  timestamp: number
-): CourseDateSkips {
+export function toggleCourseSkip(skips: CourseDateSkips, courseCode: string, timestamp: number): CourseDateSkips {
   const forCourse = { ...(skips[courseCode] ?? {}) };
   if (forCourse[timestamp]) delete forCourse[timestamp];
   else forCourse[timestamp] = true;
@@ -296,11 +289,7 @@ export function skipCountFor(skips: CourseDateSkips | null | undefined, courseCo
  * ceiling but is still bounded by the two LIDs - after the last instructional
  * day there is genuinely nothing left to attend.
  */
-export function courseCeiling(
-  mode: SimulationMode,
-  isLab: boolean,
-  dates: MilestoneDates
-): Date | null {
+export function courseCeiling(mode: SimulationMode, isLab: boolean, dates: MilestoneDates): Date | null {
   if (mode === "CAT1") return lockDateFor(milestoneDate(dates, "cat1"), CAT_LOCK_OFFSET_DAYS);
   if (mode === "CAT2") return lockDateFor(milestoneDate(dates, "cat2"), CAT_LOCK_OFFSET_DAYS);
   if (mode === "LID") return milestoneDate(dates, isLab ? "lidLab" : "lidTheory");
@@ -335,11 +324,7 @@ export function gridCeiling(mode: SimulationMode, dates: MilestoneDates): Date |
  * day - the screen used to build a `Set` of Thursday-and-Friday candidates and
  * frequently produce an empty one.
  */
-export function courseLockDate(
-  mode: SimulationMode,
-  isLab: boolean,
-  dates: MilestoneDates
-): Date | null {
+export function courseLockDate(mode: SimulationMode, isLab: boolean, dates: MilestoneDates): Date | null {
   return courseCeiling(mode, isLab, dates);
 }
 
@@ -359,6 +344,8 @@ export type ScheduleInput = {
   dateStates: DayStates | null | undefined;
   /** Dates skipped for *this* subject. */
   skips: ReadonlySet<number>;
+  /** When set, count upcoming absences independently of date overrides. */
+  skipCount?: number;
   ceiling: Date | null;
   lockDate: Date | null;
   threshold: number;
@@ -384,11 +371,42 @@ export type ScheduleResult = {
   skippedCount: number;
 };
 
+/**
+ * How many of the `left` scheduled classes can be skipped with the course still
+ * ending on target, beyond the ones already being skipped.
+ *
+ * A skipped class was going to be held anyway, so it only leaves the top of the
+ * fraction. This used to divide the slack by the target as if every skip added
+ * a class, which said 4 where the fourth skip ended at 71%.
+ */
+export function skipAllowance({
+  attended,
+  total,
+  left,
+  skipping = 0,
+  isLab,
+  target,
+}: {
+  attended: number;
+  total: number;
+  left: number;
+  skipping?: number;
+  isLab: boolean;
+  target: number;
+}): { canSkip: number; finalPct: number } {
+  const weight = isLab ? 2 : 1;
+  const finalAttended = attended + (left - skipping) * weight;
+  const finalTotal = total + left * weight;
+  // Whole numbers until the last step, so 75% exactly is not lost to rounding.
+  const slack = Math.floor((100 * finalAttended - target * finalTotal) / (100 * weight));
+  return {
+    canSkip: Math.max(0, Math.min(left - skipping, slack)),
+    finalPct: finalTotal > 0 ? (finalAttended / finalTotal) * 100 : 0,
+  };
+}
+
 /** The weekdays a course is timetabled on. */
-export function courseMeetingDays(
-  courseCode: string,
-  dayCardsMap: Record<string, any[]> | null | undefined
-): string[] {
+export function courseMeetingDays(courseCode: string, dayCardsMap: Record<string, any[]> | null | undefined): string[] {
   if (!courseCode || !dayCardsMap) return [];
   return Object.keys(dayCardsMap)
     .filter((day) => (dayCardsMap[day] ?? []).some((c) => c?.courseCode === courseCode))
@@ -400,7 +418,7 @@ export function courseMeetsOn(
   date: Date,
   courseCode: string,
   dayCardsMap: Record<string, any[]> | null | undefined,
-  effectiveMap: ReadonlyMap<string, string>
+  effectiveMap: ReadonlyMap<string, string>,
 ): boolean {
   const meeting = courseMeetingDays(courseCode, dayCardsMap);
   if (meeting.length === 0) return false;
@@ -424,7 +442,7 @@ export function courseMeetingDates(
   workingDays: ReadonlyArray<DayLike> | null | undefined,
   effectiveMap: ReadonlyMap<string, string>,
   ceiling: Date | null = null,
-  lockDate: Date | null = null
+  lockDate: Date | null = null,
 ): Date[] {
   const meeting = courseMeetingDays(courseCode, dayCardsMap);
   if (meeting.length === 0) return [];
@@ -457,17 +475,7 @@ export function courseMeetingDates(
  * number that is a ratio.
  */
 export function projectCourse(input: ScheduleInput): ScheduleResult {
-  const {
-    course,
-    dayCardsMap,
-    workingDays,
-    effectiveMap,
-    dateStates,
-    skips,
-    ceiling,
-    lockDate,
-    threshold,
-  } = input;
+  const { course, dayCardsMap, workingDays, effectiveMap, dateStates, skips, ceiling, lockDate, threshold } = input;
 
   const attended = toInt(course.attendedClasses);
   const total = toInt(course.totalClasses);
@@ -481,10 +489,10 @@ export function projectCourse(input: ScheduleInput): ScheduleResult {
     currentPct,
     meetingDays,
     isLab,
-    skippedCount: skips?.size ?? 0,
+    skippedCount: input.skipCount === undefined ? (skips?.size ?? 0) : 0,
   };
 
-  if (meetingDays.length === 0) {
+  if (meetingDays.length === 0 && input.skipCount === undefined) {
     return {
       ...base,
       futureDays: 0,
@@ -531,6 +539,10 @@ export function projectCourse(input: ScheduleInput): ScheduleResult {
     if (state === 1) missedDays++;
   }
 
+  if (input.skipCount !== undefined) {
+    missedDays = Number.isSafeInteger(input.skipCount) ? Math.max(0, Math.min(futureDays, input.skipCount)) : 0;
+  }
+
   // A lab session is two hours, so scale both sides.
   const weight = isLab ? 2 : 1;
   const futureClasses = futureDays * weight;
@@ -544,19 +556,27 @@ export function projectCourse(input: ScheduleInput): ScheduleResult {
   let safeBunks = 0;
   let classesNeeded = 0;
   if (ratio > 0 && ratio < 1) {
-    if (predictedPct >= threshold) {
-      const raw = Math.floor((predictedAttended - ratio * predictedTotal) / ratio);
-      safeBunks = Math.max(0, isLab ? Math.floor(raw / weight) : raw);
-    } else {
-      const raw = Math.ceil((ratio * predictedTotal - predictedAttended) / (1 - ratio));
-      classesNeeded = Math.max(0, isLab ? Math.ceil(raw / weight) : raw);
-    }
+    safeBunks = skipAllowance({
+      attended,
+      total,
+      left: futureDays,
+      skipping: missedDays,
+      isLab,
+      target: threshold,
+    }).canSkip;
+    const recoveryAttended = input.skipCount === undefined ? predictedAttended : attended;
+    const recoveryTotal = input.skipCount === undefined ? predictedTotal : total + missedClasses;
+    classesNeeded = Math.max(
+      0,
+      Math.ceil((threshold * recoveryTotal - 100 * recoveryAttended) / ((100 - threshold) * weight)),
+    );
   }
 
   return {
     ...base,
     futureDays,
     missedDays,
+    skippedCount: input.skipCount === undefined ? base.skippedCount : missedDays,
     predictedAttended,
     predictedTotal,
     predictedPct,
@@ -582,10 +602,7 @@ export type OverallSummary = {
   remainingDays: number;
 };
 
-export function summarise(
-  courses: readonly ScheduleResult[],
-  threshold: number
-): OverallSummary {
+export function summarise(courses: readonly ScheduleResult[], threshold: number): OverallSummary {
   let attended = 0;
   let total = 0;
   let predictedAttended = 0;
@@ -619,6 +636,35 @@ export function summarise(
     totalSafeBunks,
     remainingDays: maxCeilingDays,
   };
+}
+
+/**
+ * `summarise` for the predictor screen's rows, which carry the projector's
+ * numbers under UI names (currentAttended / currentTotal / futureClasses).
+ * Passing those rows straight to `summarise` summed undefined fields, so the
+ * header read "Now 0.0%" whatever the real attendance was.
+ */
+export function summarisePredictionRows(
+  rows: readonly {
+    currentAttended: number;
+    currentTotal: number;
+    futureClasses: number;
+    predictedAttended: number;
+    predictedTotal: number;
+    predictedPct: number;
+    safeBunks: number;
+  }[],
+  threshold: number,
+): OverallSummary {
+  return summarise(
+    rows.map((r) => ({
+      ...r,
+      attended: r.currentAttended,
+      total: r.currentTotal,
+      futureDays: r.futureClasses,
+    })) as unknown as ScheduleResult[],
+    threshold,
+  );
 }
 
 /** Two decimal places, or one when the app-wide setting says so. */

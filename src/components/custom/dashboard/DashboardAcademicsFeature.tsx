@@ -45,9 +45,12 @@ function FeatureLoading() {
 
 const CourseDashboard = dynamic(() => import("../exams/CourseDashboard"), { loading: FeatureLoading });
 const GradeInsights = dynamic(() => import("../exams/GradeInsights"), { loading: FeatureLoading });
+const GradeInsightsNeo = dynamic(() => import("../exams/GradeInsightsNeo"), { loading: FeatureLoading });
 const MarksHistoryTab = dynamic(() => import("../exams/MarksHistoryTab"), { loading: FeatureLoading });
 const CurriculumPage = dynamic(() => import("../exams/CurriculumPage"), { loading: FeatureLoading });
+const CurriculumPageNeo = dynamic(() => import("../exams/CurriculumPageNeo"), { loading: FeatureLoading });
 const ExamSchedule = dynamic(() => import("../exams/ScheduleDisplay"), { loading: FeatureLoading });
+const ExamScheduleNeo = dynamic(() => import("../exams/ScheduleDisplayNeo"), { loading: FeatureLoading });
 const MarksPredictorTab = dynamic(() => import("../exams/MarksPredictorTab"), { loading: FeatureLoading });
 const UniCCMarksView = dynamic(() => import("../exams/UniCCMarksView"), { loading: FeatureLoading });
 const UniCCScheduleView = dynamic(() => import("../exams/UniCCScheduleView"), { loading: FeatureLoading });
@@ -75,6 +78,10 @@ export default function DashboardAcademicsFeature({
   isUniCC,
 }: DashboardAcademicsFeatureProps) {
   const designSystemId = useDesignSystemId();
+  const isNeo = designSystemId === "neobrutalism";
+  const GradeInsightsActive = isNeo ? GradeInsightsNeo : GradeInsights;
+  const CurriculumPageActive = isNeo ? CurriculumPageNeo : CurriculumPage;
+  const ExamScheduleActive = isNeo ? ExamScheduleNeo : ExamSchedule;
   const useUniCCMarks = isUniCC ?? resolveScreenViewVariant("exams", "view.marks", designSystemId) === "unicc";
   const useUniCCSchedule =
     isUniCC ?? resolveScreenViewVariant("exams", "view.exam-schedule", designSystemId) === "unicc";
@@ -180,7 +187,7 @@ export default function DashboardAcademicsFeature({
           ))}
 
         {activeSubTab === "grade-insights" && (
-          <GradeInsights data={allGradesData} onBack={() => setActiveSubTab("grades")} />
+          <GradeInsightsActive data={allGradesData} onBack={() => setActiveSubTab("grades")} />
         )}
 
         {marksEnabled &&
@@ -203,7 +210,7 @@ export default function DashboardAcademicsFeature({
           ))}
 
         {gpaEnabled && (activeSubTab === "curriculum" || activeSubTab === "cgpa-predictor") && (
-          <CurriculumPage
+          <CurriculumPageActive
             marksData={marksData}
             allGradesData={allGradesData}
             gradesData={gradesData}
@@ -220,7 +227,7 @@ export default function DashboardAcademicsFeature({
           (useUniCCSchedule ? (
             <UniCCScheduleView data={scheduleData} handleScheduleFetch={handleScheduleFetch} />
           ) : (
-            <ExamSchedule
+            <ExamScheduleActive
               data={scheduleData}
               handleScheduleFetch={handleScheduleFetch}
               onBack={() => setActiveSubTab("courses-simplified")}

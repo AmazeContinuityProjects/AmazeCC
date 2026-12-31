@@ -37,6 +37,11 @@ export const NAV_SHORTCUTS: readonly NavShortcut[] = [
   { key: "s", desc: "Settings", target: { tab: "profile", profileSub: "settings" }, alt: true },
 ];
 
+/** The other theme (Alt+T). */
+export function nextTheme(theme?: string): "light" | "dark" {
+  return theme === "light" ? "dark" : "light";
+}
+
 /** How long after "g" the second key still counts. */
 export const SEQUENCE_TIMEOUT_MS = 1500;
 

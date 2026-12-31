@@ -4,9 +4,10 @@ import dynamic from "next/dynamic";
 import type { Creds } from "../exams/courseHelpers";
 
 import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
-import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
+import { useDesignSystemId, useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
 
 const MessDisplay = dynamic(() => import("../hostel/MessDisplay"));
+const MessDisplayNeo = dynamic(() => import("../hostel/MessDisplayNeo"));
 const LaundryDisplay = dynamic(() => import("../hostel/LaundryDisplay"));
 
 interface DashboardHostelFeatureProps {
@@ -25,6 +26,8 @@ export default function DashboardHostelFeature({
   onFetchHostelDetails,
 }: DashboardHostelFeatureProps) {
   const hostelScreen = useResolvedScreen("hostel");
+  const isNeo = useDesignSystemId() === "neobrutalism";
+  const MessActive = isNeo ? MessDisplayNeo : MessDisplay;
   const messEnabled = hostelScreen?.enabledFeatures.includes("mess-menu") ?? true;
   const laundryEnabled = hostelScreen?.enabledFeatures.includes("laundry") ?? true;
 
@@ -34,7 +37,7 @@ export default function DashboardHostelFeature({
         {laundryEnabled && activeSubTab === "laundry" ? (
           <LaundryDisplay hostelData={hostelData} handleHostelDetailsFetch={onFetchHostelDetails} />
         ) : (
-          messEnabled && <MessDisplay hostelData={hostelData} handleHostelDetailsFetch={onFetchHostelDetails} />
+          messEnabled && <MessActive hostelData={hostelData} handleHostelDetailsFetch={onFetchHostelDetails} />
         )}
       </div>
     </ScreenFrame>

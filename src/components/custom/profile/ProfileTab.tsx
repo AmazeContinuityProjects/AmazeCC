@@ -4,6 +4,8 @@ import { useState, useEffect } from "react";
 import { useAtomValue } from "jotai";
 import { unifiedIdentityAtom } from "@/store";
 import ProfilePage from "../header/ProfilePage";
+import ProfilePageNeo from "../header/ProfilePageNeo";
+import { useDesignSystemId } from "@/lib/designSystem/useDesignSystem";
 import { clearApiCache } from "../exams/GenericApiView";
 
 interface ProfileTabProps {
@@ -57,6 +59,7 @@ function useCredentialSection(loginToVTOP: () => Promise<any>) {
 }
 
 export default function ProfileTab(props: ProfileTabProps) {
+  const ProfilePageActive = useDesignSystemId() === "neobrutalism" ? ProfilePageNeo : ProfilePage;
   const {
     activeProfileSubTab,
     setActiveProfileSubTab,
@@ -74,7 +77,7 @@ export default function ProfileTab(props: ProfileTabProps) {
 
   return (
     <div className="animate-fadeIn w-full max-w-7xl mx-auto">
-      <ProfilePage
+      <ProfilePageActive
         {...profilePageProps}
         loginToVTOP={loginToVTOP}
         username={resolvedUsername}

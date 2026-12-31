@@ -18,17 +18,24 @@ const CabShareTab = dynamic(() => import("../hostel/CabShare/CabShareTab"));
 const BusFinder = dynamic(() => import("../dayscholar/BusFinder"));
 const UniCCTransportView = dynamic(() => import("../dayscholar/UniCCTransportView"));
 const PaymentsTab = dynamic(() => import("../PaymentsTab"));
+const PaymentsTabNeo = dynamic(() => import("../PaymentsTabNeo"));
 const LibrariesTab = dynamic(() => import("../libraries/LibrariesTab"));
 const EventHubTab = dynamic(() => import("../events/EventHubTab"));
+const EventHubTabNeo = dynamic(() => import("../events/EventHubTabNeo"));
 const ClubHubTab = dynamic(() => import("../clubs/ClubHubTab"));
+const ClubHubTabNeo = dynamic(() => import("../clubs/ClubHubTabNeo"));
 const CommunityFeed = dynamic(() => import("../clubs/CommunityFeed"));
+const CommunityFeedNeo = dynamic(() => import("../clubs/CommunityFeedNeo"));
 const FreeClassroomsTab = dynamic(() => import("../exams/FreeClassroomsTab"));
+const FreeClassroomsTabNeo = dynamic(() => import("../exams/FreeClassroomsTabNeo"));
 const FacultyScheduleTab = dynamic(() => import("../exams/FacultyScheduleTab"));
+const FacultyScheduleTabNeo = dynamic(() => import("../exams/FacultyScheduleTabNeo"));
 const FriendFinderTab = dynamic(() => import("../friendfinder/FriendFinderTab"));
 const PaperScannerPage = dynamic(() => import("../tools/scanner/PaperScannerPage"));
 const MoreTab = dynamic(() => import("../more/MoreTab"));
 const AboutTab = dynamic(() => import("../AboutTab"));
 const FeedbackReportPage = dynamic(() => import("../feedback/FeedbackReportPage"));
+const FeedbackReportPageNeo = dynamic(() => import("../feedback/FeedbackReportPageNeo"));
 const StudentReportPage = dynamic(() => import("../reports/StudentReportPage"));
 
 type DashboardAboutRouteProps = { onBack?: () => void; Component?: ComponentType<{ onBack?: () => void }> };
@@ -47,10 +54,12 @@ type DashboardFeedbackRouteProps = {
   Component?: ComponentType<{ onBack?: () => void }>;
 };
 
-export function DashboardFeedbackRoute({ onBack, Component = FeedbackReportPage }: DashboardFeedbackRouteProps) {
+export function DashboardFeedbackRoute({ onBack, Component }: DashboardFeedbackRouteProps) {
+  const isNeo = useDesignSystemId() === "neobrutalism";
+  const ActiveComponent = Component ?? (isNeo ? FeedbackReportPageNeo : FeedbackReportPage);
   return (
     <GatedScreen screenId="feedback" featureId="feedback" fallback={null}>
-      <Component onBack={onBack} />
+      <ActiveComponent onBack={onBack} />
     </GatedScreen>
   );
 }
@@ -103,14 +112,13 @@ type DashboardFreeClassroomsRouteProps = FreeClassroomsTabProps & {
   Component?: ComponentType<FreeClassroomsTabProps>;
 };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardFreeClassroomsRoute({
-  Component = FreeClassroomsTab,
-  ...props
-}: DashboardFreeClassroomsRouteProps) {
+export function DashboardFreeClassroomsRoute({ Component, ...props }: DashboardFreeClassroomsRouteProps) {
+  const ActiveComponent =
+    Component ?? (useDesignSystemId() === "neobrutalism" ? FreeClassroomsTabNeo : FreeClassroomsTab);
   const rest = props as FreeClassroomsTabProps;
   return (
     <GatedScreen screenId="free-classrooms" featureId="free-classrooms" fallback={null}>
-      <Component {...rest} />
+      <ActiveComponent {...rest} />
     </GatedScreen>
   );
 }
@@ -120,14 +128,13 @@ type DashboardFacultyScheduleRouteProps = FacultyScheduleTabProps & {
   Component?: ComponentType<FacultyScheduleTabProps>;
 };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardFacultyScheduleRoute({
-  Component = FacultyScheduleTab,
-  ...props
-}: DashboardFacultyScheduleRouteProps) {
+export function DashboardFacultyScheduleRoute({ Component, ...props }: DashboardFacultyScheduleRouteProps) {
+  const ActiveComponent =
+    Component ?? (useDesignSystemId() === "neobrutalism" ? FacultyScheduleTabNeo : FacultyScheduleTab);
   const rest = props as FacultyScheduleTabProps;
   return (
     <GatedScreen screenId="faculty-schedule" featureId="faculty-schedule" fallback={null}>
-      <Component {...rest} />
+      <ActiveComponent {...rest} />
     </GatedScreen>
   );
 }
@@ -135,11 +142,12 @@ export function DashboardFacultyScheduleRoute({
 type CommunityFeedProps = ComponentProps<typeof CommunityFeed>;
 type DashboardCommunityRouteProps = CommunityFeedProps & { Component?: ComponentType<CommunityFeedProps> };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardCommunityRoute({ Component = CommunityFeed, ...props }: DashboardCommunityRouteProps) {
+export function DashboardCommunityRoute({ Component, ...props }: DashboardCommunityRouteProps) {
   const rest = props as CommunityFeedProps;
+  const ActiveComponent = Component ?? (useDesignSystemId() === "neobrutalism" ? CommunityFeedNeo : CommunityFeed);
   return (
     <GatedScreen screenId="community" featureId="community-feed" fallback={null}>
-      <Component {...rest} />
+      <ActiveComponent {...rest} />
     </GatedScreen>
   );
 }
@@ -157,11 +165,12 @@ export function DashboardCabShareRoute({ onBack, Component = CabShareTab }: Dash
 type PaymentsTabProps = ComponentProps<typeof PaymentsTab>;
 type DashboardPaymentsRouteProps = PaymentsTabProps & { Component?: ComponentType<PaymentsTabProps> };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardPaymentsRoute({ Component = PaymentsTab, ...props }: DashboardPaymentsRouteProps) {
+export function DashboardPaymentsRoute({ Component, ...props }: DashboardPaymentsRouteProps) {
   const rest = props as PaymentsTabProps;
+  const ActiveComponent = Component ?? (useDesignSystemId() === "neobrutalism" ? PaymentsTabNeo : PaymentsTab);
   return (
     <GatedScreen screenId="payments" featureId="payments" fallback={null}>
-      <Component {...rest} />
+      <ActiveComponent {...rest} />
     </GatedScreen>
   );
 }
@@ -205,12 +214,13 @@ type DashboardEventsRouteProps = EventHubTabProps & {
   Component?: ComponentType<EventHubTabProps & { eventDetailEnabled?: boolean }>;
 };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardEventsRoute({ Component = EventHubTab, ...props }: DashboardEventsRouteProps) {
+export function DashboardEventsRoute({ Component, ...props }: DashboardEventsRouteProps) {
+  const ActiveComponent = Component ?? (useDesignSystemId() === "neobrutalism" ? EventHubTabNeo : EventHubTab);
   const rest = props as EventHubTabProps;
   const eventDetailEnabled = useResolvedScreen("events")?.enabledFeatures.includes("event-detail") ?? true;
   return (
     <GatedScreen screenId="events" featureId="event-list" fallback={null}>
-      <Component {...rest} eventDetailEnabled={eventDetailEnabled} />
+      <ActiveComponent {...rest} eventDetailEnabled={eventDetailEnabled} />
     </GatedScreen>
   );
 }
@@ -218,11 +228,12 @@ export function DashboardEventsRoute({ Component = EventHubTab, ...props }: Dash
 type ClubHubTabProps = ComponentProps<typeof ClubHubTab>;
 type DashboardClubsRouteProps = ClubHubTabProps & { Component?: ComponentType<ClubHubTabProps> };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardClubsRoute({ Component = ClubHubTab, ...props }: DashboardClubsRouteProps) {
+export function DashboardClubsRoute({ Component, ...props }: DashboardClubsRouteProps) {
+  const ActiveComponent = Component ?? (useDesignSystemId() === "neobrutalism" ? ClubHubTabNeo : ClubHubTab);
   const rest = props as ClubHubTabProps;
   return (
     <GatedScreen screenId="clubs" featureId="club-hub" fallback={null}>
-      <Component {...rest} />
+      <ActiveComponent {...rest} />
     </GatedScreen>
   );
 }

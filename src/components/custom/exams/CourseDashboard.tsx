@@ -1,7 +1,10 @@
 "use client";
 import { useState, useEffect } from "react";
 import SimplifiedAcademicsPage from "./SimplifiedAcademicsPage";
+import SimplifiedAcademicsPageNeo from "./SimplifiedAcademicsPageNeo";
 import CourseDetailSubpage from "./CourseDetailSubpage";
+import CourseDetailSubpageNeo from "./CourseDetailSubpageNeo";
+import { useDesignSystemId } from "@/lib/designSystem/useDesignSystem";
 import { Creds } from "./courseHelpers";
 import { getTypedStorageItem, removeTypedStorageItem } from "@/lib/storage";
 import { extractBaseCourseCode } from "@/lib/courseNormalizer";
@@ -37,6 +40,9 @@ export default function CourseDashboard({
 }) {
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
   const [initialTab, setInitialTab] = useState("overview");
+  const isNeo = useDesignSystemId() === "neobrutalism";
+  const AcademicsPage = isNeo ? SimplifiedAcademicsPageNeo : SimplifiedAcademicsPage;
+  const CourseDetail = isNeo ? CourseDetailSubpageNeo : CourseDetailSubpage;
 
   useEffect(() => {
     if (resetKey !== undefined && resetKey > 0) {
@@ -91,7 +97,7 @@ export default function CourseDashboard({
   // ---- LANDING VIEW: ALL COURSES & MARKS ----
   if (!selectedCode) {
     return (
-      <SimplifiedAcademicsPage
+      <AcademicsPage
         marksData={marksData}
         allGradesData={allGradesData}
         pastSemesterData={pastSemesterData}
@@ -105,7 +111,7 @@ export default function CourseDashboard({
   }
 
   return (
-    <CourseDetailSubpage
+    <CourseDetail
       marksData={marksData}
       attendanceData={attendanceData}
       allGradesData={allGradesData}
