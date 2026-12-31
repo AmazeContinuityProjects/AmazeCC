@@ -48,6 +48,9 @@ const MarksHistoryTab = dynamic(() => import("../exams/MarksHistoryTab"), { load
 const CurriculumPage = dynamic(() => import("../exams/CurriculumPage"), { loading: FeatureLoading });
 const ExamSchedule = dynamic(() => import("../exams/ScheduleDisplay"), { loading: FeatureLoading });
 const MarksPredictorTab = dynamic(() => import("../exams/MarksPredictorTab"), { loading: FeatureLoading });
+const UniCCMarksView = dynamic(() => import("../exams/UniCCMarksView"), { loading: FeatureLoading });
+const UniCCScheduleView = dynamic(() => import("../exams/UniCCScheduleView"), { loading: FeatureLoading });
+const UniCCGradesView = dynamic(() => import("../exams/UniCCGradesView"), { loading: FeatureLoading });
 
 /** Academic subpages and their feature-specific navigation/data contract. */
 export default function DashboardAcademicsFeature({
@@ -148,38 +151,49 @@ export default function DashboardAcademicsFeature({
         {(activeSubTab === "courses-simplified" ||
           activeSubTab === "simplified-academics" ||
           activeSubTab === "overview" ||
-          activeSubTab === "course-dashboard") && (
-          <CourseDashboard
-            marksData={marksData}
-            allGradesData={allGradesData}
-            pastSemesterData={pastSemesterData}
-            attendanceData={attendanceData}
-            loginToVTOP={loginToVTOP}
-            setActiveSubTab={setActiveSubTab}
-            calendars={calendarData?.calendars}
-            decimalValues={settings.decimalValues}
-            isDayscholarWithBus={settings.isDayscholarWithBus}
-            targetCourseCode={courseDashboardTarget?.courseCode}
-            targetTab={courseDashboardTarget?.targetTab}
-            onClearTarget={onClearCourseTarget}
-            resetKey={resetKey}
-          />
-        )}
+          activeSubTab === "course-dashboard") &&
+          (isUniCC ? (
+            <UniCCMarksView marksData={marksData} />
+          ) : (
+            <CourseDashboard
+              marksData={marksData}
+              allGradesData={allGradesData}
+              pastSemesterData={pastSemesterData}
+              attendanceData={attendanceData}
+              loginToVTOP={loginToVTOP}
+              setActiveSubTab={setActiveSubTab}
+              calendars={calendarData?.calendars}
+              decimalValues={settings.decimalValues}
+              isDayscholarWithBus={settings.isDayscholarWithBus}
+              targetCourseCode={courseDashboardTarget?.courseCode}
+              targetTab={courseDashboardTarget?.targetTab}
+              onClearTarget={onClearCourseTarget}
+              resetKey={resetKey}
+            />
+          ))}
 
         {activeSubTab === "grade-insights" && (
           <GradeInsights data={allGradesData} onBack={() => setActiveSubTab("grades")} />
         )}
 
-        {marksEnabled && activeSubTab === "grades" && (
-          <MarksHistoryTab
-            data={allGradesData}
-            marksData={marksData}
-            gradesData={gradesData}
-            pastSemesters={pastSemesterData}
-            onRefresh={handleFetchGrades}
-            onBack={() => setActiveSubTab("overview")}
-          />
-        )}
+        {marksEnabled &&
+          activeSubTab === "grades" &&
+          (isUniCC ? (
+            <UniCCGradesView
+              data={allGradesData}
+              handleFetchGrades={handleFetchGrades}
+              onOpenPredictor={() => setActiveSubTab("cgpa-predictor")}
+            />
+          ) : (
+            <MarksHistoryTab
+              data={allGradesData}
+              marksData={marksData}
+              gradesData={gradesData}
+              pastSemesters={pastSemesterData}
+              onRefresh={handleFetchGrades}
+              onBack={() => setActiveSubTab("overview")}
+            />
+          ))}
 
         {gpaEnabled && (activeSubTab === "curriculum" || activeSubTab === "cgpa-predictor") && (
           <CurriculumPage
@@ -194,13 +208,17 @@ export default function DashboardAcademicsFeature({
           />
         )}
 
-        {examScheduleEnabled && activeSubTab === "schedule" && (
-          <ExamSchedule
-            data={scheduleData}
-            handleScheduleFetch={handleScheduleFetch}
-            onBack={() => setActiveSubTab("courses-simplified")}
-          />
-        )}
+        {examScheduleEnabled &&
+          activeSubTab === "schedule" &&
+          (isUniCC ? (
+            <UniCCScheduleView data={scheduleData} handleScheduleFetch={handleScheduleFetch} />
+          ) : (
+            <ExamSchedule
+              data={scheduleData}
+              handleScheduleFetch={handleScheduleFetch}
+              onBack={() => setActiveSubTab("courses-simplified")}
+            />
+          ))}
 
         {gradeCalculatorEnabled && activeSubTab === "marks-predictor" && (
           <MarksPredictorTab
