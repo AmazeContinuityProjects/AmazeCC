@@ -2,7 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 import { cn } from "@amazecontinuityprojects/amazeui";
-import { TILE, TONE_BADGE, TONE_TEXT } from "@/lib/uiTokens";
+import { TILE, TONE_TEXT } from "@/lib/uiTokens";
 import type { CarouselState } from "./useCarousel";
 import { useHorizontalSwipe } from "./useHorizontalSwipe";
 
@@ -30,7 +30,6 @@ import { useHorizontalSwipe } from "./useHorizontalSwipe";
 
 const LABEL =
   "text-xs font-bold uppercase tracking-wider text-text-muted dark:text-text-secondary font-outfit truncate";
-const BADGE = "text-xs font-extrabold uppercase px-2 py-0.5 rounded-md border shrink-0";
 const SUBLINE = "text-xs text-text-secondary dark:text-text-muted font-medium truncate";
 const HEADLINE: Record<string, string> = {
   sm: "text-2xl leading-tight tabular-nums",
@@ -157,9 +156,6 @@ export function InsightCarousel({
 
       <div className="flex items-center justify-between gap-1 relative z-10 pointer-events-none">
         <span className={LABEL}>{slide.label}</span>
-        {slide.badge ? (
-          <span className={cn(BADGE, slide.badgeClassName ?? TONE_BADGE[tone] ?? TONE_BADGE.zinc)}>{slide.badge}</span>
-        ) : null}
       </div>
 
       <div className="flex min-h-0 flex-1 items-center min-w-0 relative z-10 pointer-events-none">

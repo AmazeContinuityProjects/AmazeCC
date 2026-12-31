@@ -1940,6 +1940,20 @@ export default function ProfilePage({
           </div>
           <Switch checked={decimalValues} onCheckedChange={setDecimalValues} />
         </div>
+
+        {/* Calm Colors & Simplified Icons (Classic mode) */}
+        <div className="flex items-center justify-between py-1">
+          <div>
+            <p className="text-sm font-bold text-zinc-800 dark:text-zinc-200">Calm Colors &amp; Icons (Classic)</p>
+            <p className={TEXT_META}>
+              Reduce Classic mode colors, gradients, and icons to a quiet UniCC-style slate + blue palette
+            </p>
+          </div>
+          <Switch
+            checked={Boolean(settings?.calmPalette)}
+            onCheckedChange={(val) => updateSetting("calmPalette", val)}
+          />
+        </div>
       </div>
 
       {/* Pomodoro Focus & Study Defaults */}
