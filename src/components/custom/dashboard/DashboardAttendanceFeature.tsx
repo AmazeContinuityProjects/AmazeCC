@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useAtomValue } from "jotai";
 import { unifiedAcademicsAtom, unifiedIdentityAtom } from "@/store";
@@ -34,6 +34,7 @@ interface DashboardAttendanceFeatureProps {
   onSystemBack: () => void;
   loginToVTOP: () => Promise<Creds>;
   resetKey: number;
+  isUniCC?: boolean;
 }
 
 import CalendarSubpage from "../attendance/CalendarSubpage";
@@ -43,6 +44,10 @@ import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
 const CircularsTab = dynamic(() => import("../exams/CircularsTab"));
 const OverallAttendancePredictor = dynamic(() => import("../attendance/OverallAttendancePredictor"));
 const ODTrackerSubpage = dynamic(() => import("../attendance/ODTrackerSubpage"));
+const UniCCAttendanceClassesView = dynamic(() => import("../attendance/UniCCAttendanceClassesView"));
+const TimetableGrid = dynamic(() => import("../attendance/TimetableGrid"));
+
+type UniCCAttendanceView = "classes" | "calendar" | "timetable";
 
 /** Attendance, calendar, predictor, circulars, and OD screens (screen-definition driven). */
 export default function DashboardAttendanceFeature({
@@ -66,7 +71,9 @@ export default function DashboardAttendanceFeature({
   onSystemBack,
   loginToVTOP,
   resetKey,
+  isUniCC = false,
 }: DashboardAttendanceFeatureProps) {
+  const [uniCCView, setUniCCView] = useState<UniCCAttendanceView>("classes");
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
   const unifiedIdentity = useAtomValue(unifiedIdentityAtom);
   const attendance: NormalizedCourse[] | any[] =
@@ -110,7 +117,79 @@ export default function DashboardAttendanceFeature({
   return (
     <ScreenFrame screenId="attendance">
       <div>
-        {calendarEnabled && activeSubTab === "calendar" && (
+        {calendarEnabled && activeSubTab === "calendar" && isUniCC && (
+          <div className="space-y-4">
+            <div
+              className="flex w-full overflow-hidden rounded-lg border border-border-muted"
+              role="tablist"
+              aria-label="Attendance views"
+            >
+              {(
+                [
+                  { id: "classes", label: "Classes" },
+                  { id: "calendar", label: "Calendar" },
+                  { id: "timetable", label: "Timetable" },
+                ] as const
+              ).map((tab) => {
+                const active = uniCCView === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setUniCCView(tab.id)}
+                    className={`flex-1 py-2 text-sm font-medium transition-colors ${
+                      active
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-surface-secondary text-text-secondary hover:bg-surface-hover"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {uniCCView === "classes" && (
+              <UniCCAttendanceClassesView
+                attendance={attendance}
+                targetAttendance={settings.targetAttendance}
+                decimalValues={settings.decimalValues}
+                saturdayOverride={unifiedAcademics.saturdayOverride}
+                onOpenCourse={onOpenCourse}
+              />
+            )}
+
+            {uniCCView === "calendar" && (
+              <CalendarSubpage
+                calendars={calendarData?.calendars}
+                calendarType={settings.calendarType}
+                handleCalendarFetch={handleCalendarFetch}
+                moodleData={moodleData}
+                scheduleData={scheduleData}
+                attendanceData={attendanceData}
+                ODhoursData={ODhoursData}
+                handleFetchMoodle={handleFetchMoodle}
+                IDs={IDs?.VtopUsername ? IDs : { ...IDs, VtopUsername: unifiedIdentity.regNumber }}
+                currSemesterID={settings.currSemesterID}
+                targetAttendance={settings.targetAttendance}
+                onOpenCirculars={() => setActiveSubTab("circulars")}
+                onOpenCourse={onOpenCourse}
+                onBack={onSystemBack}
+                dayDetailEnabled={dayDetailEnabled}
+              />
+            )}
+
+            {uniCCView === "timetable" && (
+              <div className="rounded-xl border border-border-muted bg-surface p-3 sm:p-4">
+                <TimetableGrid attendance={attendance} />
+              </div>
+            )}
+          </div>
+        )}
+
+        {calendarEnabled && activeSubTab === "calendar" && !isUniCC && (
           <CalendarSubpage
             calendars={calendarData?.calendars}
             calendarType={settings.calendarType}

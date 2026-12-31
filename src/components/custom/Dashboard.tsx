@@ -381,7 +381,7 @@ function DashboardContent({
 
   return (
     <div
-      className={`dashboard-shell w-full max-w-md md:max-w-full mx-auto ${shellId === "unicc" ? "overflow-hidden" : "overflow-visible"}`}
+      className={`dashboard-shell w-full ${shellId === "unicc" ? "overflow-hidden" : "overflow-visible"}`}
       data-shell-experience={shellId}
     >
       <NavigationTabs
@@ -511,6 +511,7 @@ function DashboardContent({
                 onSystemBack={onSystemBack}
                 loginToVTOP={loginToVTOP}
                 resetKey={activePageResetKey}
+                isUniCC={shellId === "unicc"}
               />
             </DashboardRoute>
           ))}
