@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
-import { LogOut, Moon, RefreshCcw, Settings, Sparkles, Sun, X } from "lucide-react";
+import { Eye, EyeOff, LogOut, Moon, RefreshCcw, Save, Settings, Sparkles, Sun, X } from "lucide-react";
 import { useSetDesignSystem } from "@/lib/designSystem/useDesignSystem";
+import { SEMESTER_IDS } from "@/lib/social/schedule";
 import type { Settings as AppSettings } from "@/store/settingsAtoms";
 
 export interface UniCCSettingsOverlayProps {
@@ -11,6 +12,13 @@ export interface UniCCSettingsOverlayProps {
   onClose: () => void;
   settings: AppSettings;
   setSettings: (update: AppSettings | ((prev: AppSettings) => AppSettings)) => void;
+  currSemesterID?: string;
+  setCurrSemesterID?: (id: string) => void;
+  handleLogin?: (semesterId?: string) => Promise<unknown>;
+  setIsReloading?: (loading: boolean) => void;
+  username?: string;
+  password?: string;
+  setPassword?: (creds: [string, string]) => void;
   onReload: () => void;
   onOpenFullSettings: () => void;
   onLogout: () => void;
@@ -30,8 +38,19 @@ const LOOK_OPTIONS = [
 
 const TARGET_OPTIONS = [75, 80, 85, 90] as const;
 
+function formatSemesterLabel(id: string): string {
+  const term = id.endsWith("01")
+    ? "FALLSEM"
+    : id.endsWith("05")
+      ? "WINTERSEM"
+      : id.endsWith("07")
+        ? "SUMMERSEM"
+        : "SEM";
+  return id.length >= 8 ? `${term} ${id.slice(4, -4)}-${id.slice(6, -2)}` : id;
+}
+
 /**
- * Simplified full-screen Settings overlay for the UniCC shell, mirroring
+ * Full-screen Settings overlay mirroring
  * `/home/sugeethjsa/GitHub/arya4930/UniCC/src/components/custom/header/SettingsPage.tsx`.
  */
 export default function UniCCSettingsOverlay({
@@ -39,12 +58,33 @@ export default function UniCCSettingsOverlay({
   onClose,
   settings,
   setSettings,
+  currSemesterID = "",
+  setCurrSemesterID,
+  handleLogin,
+  setIsReloading,
+  username = "",
+  password = "",
+  setPassword,
   onReload,
   onOpenFullSettings,
   onLogout,
 }: UniCCSettingsOverlayProps) {
   const { theme, setTheme } = useTheme();
   const setDesignSystem = useSetDesignSystem();
+
+  const [selectedSemester, setSelectedSemester] = useState(currSemesterID);
+  const [changeUsername, setChangeUsername] = useState(username);
+  const [changePassword, setChangePassword] = useState(password);
+  const [showPassword, setShowPassword] = useState(false);
+
+  useEffect(() => {
+    setSelectedSemester(currSemesterID);
+  }, [currSemesterID]);
+
+  useEffect(() => {
+    setChangeUsername(username);
+    setChangePassword(password);
+  }, [username, password]);
 
   useEffect(() => {
     if (!open) return;
@@ -59,6 +99,26 @@ export default function UniCCSettingsOverlay({
 
   const activeTheme = theme === "light" || theme === "midnight" ? theme : "dark";
   const currentTarget = Number(settings?.targetAttendance ?? 75);
+  const semesterOptions =
+    SEMESTER_IDS.length > 0
+      ? SEMESTER_IDS.map((s) => ({ id: s, label: formatSemesterLabel(s) }))
+      : currSemesterID
+        ? [{ id: currSemesterID, label: formatSemesterLabel(currSemesterID) }]
+        : [];
+
+  const handleSaveSemester = async () => {
+    if (!selectedSemester || selectedSemester === currSemesterID) return;
+    setIsReloading?.(true);
+    onClose();
+    await handleLogin?.(selectedSemester);
+    setCurrSemesterID?.(selectedSemester);
+  };
+
+  const canSaveCreds =
+    Boolean(setPassword) &&
+    Boolean(changeUsername) &&
+    Boolean(changePassword) &&
+    (changeUsername !== username || changePassword !== password);
 
   return (
     <div
@@ -67,7 +127,7 @@ export default function UniCCSettingsOverlay({
       aria-label="Settings"
       className="fixed inset-0 z-50 flex flex-col items-center justify-start overflow-y-auto bg-background/95 p-6 backdrop-blur-sm"
     >
-      <div className="mb-6 flex w-full max-w-2xl items-center justify-between">
+      <div className="mb-6 flex w-full max-w-3xl items-center justify-between">
         <h2 className="text-2xl font-semibold text-text-heading">Settings</h2>
         <button
           type="button"
@@ -79,67 +139,141 @@ export default function UniCCSettingsOverlay({
         </button>
       </div>
 
-      <div className="w-full max-w-2xl space-y-5">
-        {/* Theme picker (Light / Dark midnight-blue / Midnight AMOLED) */}
-        <section className="unicc-stat-card space-y-3 p-5">
-          <h3 className="text-sm font-semibold text-text-heading">Theme</h3>
-          <div className="grid grid-cols-3 gap-2">
-            {THEME_OPTIONS.map(({ id, label, Icon }) => {
-              const active = activeTheme === id;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setTheme(id)}
-                  className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                    active
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-surface-secondary text-text-secondary hover:bg-surface-hover"
-                  }`}
-                >
-                  <Icon className="h-4 w-4" />
-                  <span>{label}</span>
-                </button>
-              );
-            })}
+      <div className="w-full max-w-3xl divide-y divide-border-muted">
+        {/* Select Semester */}
+        <section className="flex flex-wrap items-end justify-between gap-3 pb-5">
+          <div className="flex min-w-[200px] flex-1 flex-col">
+            <label htmlFor="unicc-semester-select" className="mb-2 text-base font-semibold text-text-heading">
+              Select Semester
+            </label>
+            <select
+              id="unicc-semester-select"
+              value={selectedSemester}
+              onChange={(e) => setSelectedSemester(e.target.value)}
+              className="rounded-lg border border-border-muted bg-surface px-4 py-2 text-sm text-text-primary focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+            >
+              {semesterOptions.map((opt) => (
+                <option key={opt.id} value={opt.id}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleSaveSemester()}
+            disabled={!selectedSemester || selectedSemester === currSemesterID}
+            className="inline-flex items-center justify-center gap-1 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:bg-surface-tertiary disabled:text-text-disabled"
+          >
+            <Save className="h-4 w-4" />
+            Save
+          </button>
+        </section>
+
+        {/* Change VTOP Credentials */}
+        <section className="flex flex-wrap items-end justify-between gap-3 py-5">
+          <div className="flex min-w-[240px] flex-1 flex-col gap-2.5">
+            <label htmlFor="unicc-vtop-user" className="text-base font-semibold text-text-heading">
+              Change VTOP Credentials <span className="text-xs font-normal text-text-muted">(Inside UniCC)</span>
+            </label>
+            <input
+              id="unicc-vtop-user"
+              type="text"
+              value={changeUsername}
+              onChange={(e) => setChangeUsername(e.target.value)}
+              placeholder="Enter new username"
+              className="w-full rounded-lg border border-border-muted bg-surface px-4 py-2 text-sm text-text-primary placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+            />
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                value={changePassword}
+                onChange={(e) => setChangePassword(e.target.value)}
+                placeholder="Enter new password"
+                className="w-full rounded-lg border border-border-muted bg-surface px-4 py-2 pr-11 text-sm text-text-primary placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setPassword?.([changeUsername, changePassword]);
+            }}
+            disabled={!canSaveCreds}
+            className="inline-flex items-center justify-center gap-1 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:bg-surface-tertiary disabled:text-text-disabled"
+          >
+            <Save className="h-4 w-4" />
+            Save
+          </button>
+        </section>
+
+        {/* Theme & Look */}
+        <section className="space-y-4 py-5">
+          <div className="space-y-2">
+            <h3 className="text-base font-semibold text-text-heading">Theme</h3>
+            <div className="grid grid-cols-3 gap-2">
+              {THEME_OPTIONS.map(({ id, label, Icon }) => {
+                const active = activeTheme === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setTheme(id)}
+                    className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                      active
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-surface-secondary text-text-secondary hover:bg-surface-hover"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" />
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <h3 className="text-base font-semibold text-text-heading">Look</h3>
+            <div className="grid grid-cols-3 gap-2">
+              {LOOK_OPTIONS.map(({ id, label }) => {
+                const active = id === "minimalist";
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setDesignSystem(id);
+                      onClose();
+                    }}
+                    className={`rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                      active
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-surface-secondary text-text-secondary hover:bg-surface-hover"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </section>
 
-        {/* Interface / Look picker */}
-        <section className="unicc-stat-card space-y-3 p-5">
-          <h3 className="text-sm font-semibold text-text-heading">Look</h3>
-          <div className="grid grid-cols-3 gap-2">
-            {LOOK_OPTIONS.map(({ id, label }) => {
-              const active = id === "minimalist";
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    setDesignSystem(id);
-                    onClose();
-                  }}
-                  className={`rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                    active
-                      ? "bg-primary text-primary-foreground"
-                      : "bg-surface-secondary text-text-secondary hover:bg-surface-hover"
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* Display preferences */}
-        <section className="unicc-stat-card space-y-4 p-5">
-          <h3 className="text-sm font-semibold text-text-heading">Display</h3>
-
+        {/* Display toggles */}
+        <section className="space-y-4 py-5">
           <label className="flex cursor-pointer items-center justify-between gap-4">
-            <span className="text-sm text-text-primary">Show decimal attendance values</span>
+            <span className="text-base font-semibold text-text-heading">Show Values Upto One Decimal Place</span>
             <input
               type="checkbox"
               checked={Boolean(settings?.decimalValues)}
@@ -149,7 +283,7 @@ export default function UniCCSettingsOverlay({
           </label>
 
           <div className="space-y-2">
-            <span className="text-sm text-text-primary">Target attendance</span>
+            <span className="text-sm font-semibold text-text-heading">Target attendance</span>
             <div className="grid grid-cols-4 gap-2">
               {TARGET_OPTIONS.map((pct) => {
                 const active = currentTarget === pct;
@@ -173,8 +307,8 @@ export default function UniCCSettingsOverlay({
           </div>
         </section>
 
-        {/* Actions */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {/* Utilities */}
+        <section className="grid grid-cols-1 gap-3 py-5 sm:grid-cols-2">
           <button
             type="button"
             onClick={() => {
@@ -198,19 +332,22 @@ export default function UniCCSettingsOverlay({
             <Settings className="h-4 w-4" />
             All Settings
           </button>
+        </section>
 
+        {/* Log Out */}
+        <section className="pt-5">
           <button
             type="button"
             onClick={() => {
               onClose();
               onLogout();
             }}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-red-700"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-red-700"
           >
             <LogOut className="h-4 w-4" />
             Log Out
           </button>
-        </div>
+        </section>
       </div>
     </div>
   );

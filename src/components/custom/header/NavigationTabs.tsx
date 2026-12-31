@@ -1232,6 +1232,13 @@ function NavigationTabs({
           onClose={() => setIsUniCCSettingsOpen(false)}
           settings={settings}
           setSettings={setSettings}
+          currSemesterID={currSemesterID}
+          setCurrSemesterID={setCurrSemesterID}
+          handleLogin={handleLogin}
+          setIsReloading={setIsReloading}
+          username={username}
+          password={password}
+          setPassword={setPassword}
           onReload={handleReloadClick}
           onOpenFullSettings={() => uniccSettingsItem && handleUniCCTabTap(uniccSettingsItem)}
           onLogout={handleLogOutRequest}
