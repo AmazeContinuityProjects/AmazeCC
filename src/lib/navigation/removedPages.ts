@@ -10,8 +10,9 @@ const REMOVED_TABS = new Set([
   "paper-scanner",
   "student-report",
   "more",
+  "cabshare",
 ]);
-const REMOVED_TOOLS = new Set(["qbank", "tasks", "social"]);
+const REMOVED_TOOLS = new Set(["qbank", "tasks", "social", "cabshare"]);
 const REMOVED_HOSTEL = new Set(["overview", "leave", "counselling", "payment"]);
 
 export const isRemovedTab = (tab: string) => REMOVED_TABS.has(tab);

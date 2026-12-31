@@ -4,7 +4,6 @@ import { useState } from "react";
 import { navigateToFFCSPlanner } from "@/lib/ffcsNavigation";
 import {
   UserCheck,
-  Car,
   DoorOpen,
   Compass,
   ChevronRight,
@@ -59,13 +58,6 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
       subtitle: "Simulate test marks, weightage lost & FAT targets",
       category: "academic",
       icon: Sparkles,
-    },
-    {
-      id: "cabshare",
-      title: "Cab Share",
-      subtitle: "Find travel partners & split cab fares",
-      category: "campus",
-      icon: Car,
     },
     {
       id: "free-class",

@@ -36,7 +36,6 @@ import {
   LogOut,
   Blocks,
   X,
-  CarTaxiFront,
   Rss,
   Layers,
   DoorOpen,
@@ -462,7 +461,6 @@ function NavigationTabs({
         icon: <UserSearch className="h-5 w-5 stroke-[2]" />,
         label: getPinLabel("faculty-schedule"),
       },
-      cabshare: { icon: <CarTaxiFront className="h-5 w-5 stroke-[2]" />, label: getPinLabel("cabshare") },
       transport: { icon: <Bus className="h-5 w-5 stroke-[2]" />, label: getPinLabel("transport") },
       profile: { icon: <User className="h-5 w-5 stroke-[2]" />, label: getPinLabel("profile") },
       credentials: { icon: <Key className="h-5 w-5 stroke-[2]" />, label: getPinLabel("credentials") },
@@ -814,14 +812,6 @@ function NavigationTabs({
         isActive: activeTab === "faculty-schedule",
         onSelect: () => {
           selectTab("faculty-schedule");
-        },
-      },
-      cabshare: {
-        label: "Cab Share",
-        icon: CarTaxiFront,
-        isActive: activeTab === "cabshare",
-        onSelect: () => {
-          selectTab("cabshare");
         },
       },
       transport: {
@@ -1915,7 +1905,7 @@ function NavigationTabs({
                           activeTab,
                         )
                       : group.id === "tools"
-                        ? activeTab === "tools" || activeTab === "cabshare"
+                        ? activeTab === "tools"
                         : activeTab === "profile" || activeTab === "about";
 
                 return (

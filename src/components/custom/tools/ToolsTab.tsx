@@ -5,7 +5,6 @@ import ToolsHub from "./ToolsHub";
 import FacultyInfoTab from "../exams/FacultyInfoTab";
 import FreeClassroomsTab from "../exams/FreeClassroomsTab";
 import FFCSTimetableTab from "../exams/FFCSTimetableTab";
-import CabShareTab from "../hostel/CabShare/CabShareTab";
 import OverallAttendancePredictor from "../attendance/OverallAttendancePredictor";
 import { buildAttendanceDayCardsMap } from "@/lib/attendanceTimetable";
 import { buildMilestoneDates } from "@/lib/milestoneDates";
@@ -92,12 +91,6 @@ export default function ToolsTab({
               attendance={attendanceData?.attendance}
               setActiveSubTab={setActiveToolsSubTab}
             />
-          </div>
-        )}
-
-        {activeToolsSubTab === "cabshare" && (
-          <div>
-            <CabShareTab onBack={() => setActiveToolsSubTab("overview")} />
           </div>
         )}
 

@@ -14,7 +14,7 @@ beforeEach(() => {
 });
 
 describe("a saved screen that was removed", () => {
-  it.each(["payments", "libraries", "events", "friend-finder", "paper-scanner", "student-report", "more"])(
+  it.each(["payments", "libraries", "events", "friend-finder", "paper-scanner", "student-report", "more", "cabshare"])(
     "opens Home instead of %s",
     (tab) => {
       store.set(activeTabAtom, tab);
@@ -23,14 +23,17 @@ describe("a saved screen that was removed", () => {
     },
   );
 
-  it.each(["tasks", "qbank", "social"])("opens Home instead of the %s tool, and leaves other tools alone", (tool) => {
-    store.set(activeTabAtom, "tools");
-    open();
-    expect(store.get(activeTabAtom)).toBe("tools");
-    store.set(activeToolsSubTabAtom, tool);
-    open();
-    expect(store.get(activeTabAtom)).toBe("home");
-  });
+  it.each(["tasks", "qbank", "social", "cabshare"])(
+    "opens Home instead of the %s tool, and leaves other tools alone",
+    (tool) => {
+      store.set(activeTabAtom, "tools");
+      open();
+      expect(store.get(activeTabAtom)).toBe("tools");
+      store.set(activeToolsSubTabAtom, tool);
+      open();
+      expect(store.get(activeTabAtom)).toBe("home");
+    },
+  );
 
   it.each(["overview", "leave", "counselling", "payment"])("opens the mess menu instead of hostel %s", (page) => {
     store.set(activeTabAtom, "hostel");

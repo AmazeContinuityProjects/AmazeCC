@@ -41,7 +41,7 @@ export function getSectionRootTab(tabId: string): string {
 }
 
 /** Tabs that are a single screen, so "home" is just "the tab". */
-export const SINGLE_SCREEN_TABS = ["home", "clubs", "community", "free-class", "faculty-schedule", "cabshare"] as const;
+export const SINGLE_SCREEN_TABS = ["home", "clubs", "community", "free-class", "faculty-schedule"] as const;
 
 /**
  * Icons with no section to go home to.

@@ -269,9 +269,6 @@ export default function DashboardUtilityRoutes({
 
   return (
     <>
-      <DashboardRoute route="cabshare">
-        <DashboardCabShareRoute onBack={onSystemBack} />
-      </DashboardRoute>
       {/* BusFinder owns page chrome; refresh remains in the app shell action slot. */}
       <DashboardRoute route="dayscholar">
         <DashboardBusFinderRoute {...busProps} buses={dayscholarBuses} />
