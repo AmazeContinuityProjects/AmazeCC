@@ -725,7 +725,7 @@ export default function SimplifiedMobileHome({
         creditsVal !== undefined && creditsVal !== null && creditsVal !== "" && Number.isFinite(creditsNum)
           ? `${creditsNum} cr`
           : "—",
-      subline: "Degree Curriculum Earned",
+      subline: "Degree earned",
       badge: "Degree",
       onClick: () => {
         setActiveTab("academics");
@@ -1386,8 +1386,8 @@ export default function SimplifiedMobileHome({
                   <p
                     className={
                       designSystemId === "neobrutalism"
-                        ? "font-hand text-[22px] font-bold text-primary leading-none mb-0.5"
-                        : "font-label text-xs font-semibold text-text-muted leading-none mb-1"
+                        ? "font-hand text-[22px] font-bold text-primary leading-none mt-2 mb-0.5"
+                        : "font-label text-xs font-semibold text-text-muted leading-none mt-2 mb-1"
                     }
                   >
                     <TimeBasedGreeting />,
@@ -1462,13 +1462,13 @@ export default function SimplifiedMobileHome({
                     </button>
                   ) : null}
 
-                  {/* Bug Report Top-Right Button */}
+                  {/* Bug Report (desktop only; keeps mobile header calm with Search + Sync) */}
                   <button
                     onClick={() => {
                       setFeedbackCategory("bug");
                       setIsFeedbackOpen(true);
                     }}
-                    className="p-2.5 rounded-[10px] border-2 border-border-ink bg-surface hover:bg-rose-50 dark:hover:bg-rose-950/30 text-text-primary hover:text-rose-600 dark:hover:text-rose-400 transition-all active:scale-95 cursor-pointer shadow-brutal-sm"
+                    className="hidden md:inline-flex p-2.5 rounded-[10px] border-2 border-border-ink bg-surface hover:bg-rose-50 dark:hover:bg-rose-950/30 text-text-primary hover:text-rose-600 dark:hover:text-rose-400 transition-all active:scale-95 cursor-pointer shadow-brutal-sm"
                     title="Report a Bug / Glitch"
                     aria-label="Report a Bug / Glitch"
                   >
