@@ -5,14 +5,11 @@ import ToolsHub from "./ToolsHub";
 import FacultyInfoTab from "../exams/FacultyInfoTab";
 import FreeClassroomsTab from "../exams/FreeClassroomsTab";
 import FFCSTimetableTab from "../exams/FFCSTimetableTab";
-import SocialTab from "../social/SocialTab";
 import CabShareTab from "../hostel/CabShare/CabShareTab";
-import QBankSubpage from "../qbank/QBankSubpage";
 import OverallAttendancePredictor from "../attendance/OverallAttendancePredictor";
 import { buildAttendanceDayCardsMap } from "@/lib/attendanceTimetable";
 import { buildMilestoneDates } from "@/lib/milestoneDates";
 import MarksPredictorTab from "../exams/MarksPredictorTab";
-import TasksTab from "../tasks/TasksTab";
 
 interface ToolsTabProps {
   marksData: any;
@@ -81,15 +78,6 @@ export default function ToolsTab({
           <ToolsHub setActiveToolsSubTab={setActiveToolsSubTab} setActiveTab={setActiveTab} />
         )}
 
-        {activeToolsSubTab === "qbank" && (
-          <QBankSubpage
-            allGradesData={allGradesData}
-            marksData={marksData}
-            username={IDs?.VtopUsername}
-            setActiveSubTab={setActiveToolsSubTab}
-          />
-        )}
-
         {activeToolsSubTab === "faculty-info" && (
           <div>
             <FacultyInfoTab loginToVTOP={loginToVTOP} setActiveSubTab={setActiveToolsSubTab} />
@@ -104,12 +92,6 @@ export default function ToolsTab({
               attendance={attendanceData?.attendance}
               setActiveSubTab={setActiveToolsSubTab}
             />
-          </div>
-        )}
-
-        {activeToolsSubTab === "social" && (
-          <div>
-            <SocialTab attendanceData={attendanceData} isDemo={IDs?.VtopUsername === "demo"} />
           </div>
         )}
 
@@ -145,12 +127,6 @@ export default function ToolsTab({
         {activeToolsSubTab === "ffcs" && (
           <div>
             <FFCSTimetableTab />
-          </div>
-        )}
-
-        {activeToolsSubTab === "tasks" && (
-          <div>
-            <TasksTab onBack={() => setActiveToolsSubTab("overview")} />
           </div>
         )}
       </div>

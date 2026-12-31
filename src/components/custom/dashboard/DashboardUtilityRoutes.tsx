@@ -3,9 +3,9 @@
 import dynamic from "next/dynamic";
 import type { ComponentProps, ComponentType } from "react";
 import { useAtomValue } from "jotai";
-import { unifiedIdentityAtom, unifiedAcademicsAtom } from "@/store";
+import { unifiedIdentityAtom } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
-import { DashboardRoute, useDashboardNavigator } from "./DashboardNavigator";
+import { DashboardRoute } from "./DashboardNavigator";
 import type BusFinderComponent from "../dayscholar/BusFinder";
 import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
 import { GatedScreen } from "@/lib/designSystem/GatedScreen";
@@ -256,18 +256,8 @@ export default function DashboardUtilityRoutes({
   attendanceData,
   isSubpageOpen,
 }: DashboardUtilityRoutesProps) {
-  const { activeMoreSubTab, setActiveMoreSubTab } = useDashboardNavigator();
   const unifiedIdentity: UnifiedUserIdentity = useAtomValue(unifiedIdentityAtom);
-  const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
   const resolvedIDs = IDs?.VtopUsername ? IDs : { ...IDs, VtopUsername: unifiedIdentity.regNumber };
-  const resolvedAttendanceData =
-    attendanceData ||
-    (unifiedAcademics.courses.length > 0
-      ? {
-          attendance: unifiedAcademics.courses,
-          semester: unifiedAcademics.semesterId,
-        }
-      : attendanceData);
 
   const busProps = {
     transportData,
@@ -289,21 +279,6 @@ export default function DashboardUtilityRoutes({
       <DashboardRoute route="transport">
         <DashboardBusFinderRoute {...busProps} buses={transportBuses} />
       </DashboardRoute>
-      <DashboardRoute route="payments">
-        <DashboardPaymentsRoute loginToVTOP={loginToVTOP} onBack={onSystemBack} />
-      </DashboardRoute>
-      <DashboardRoute route="libraries">
-        <DashboardLibrariesRoute loginToVTOP={loginToVTOP} onBack={onSystemBack} />
-      </DashboardRoute>
-      <DashboardRoute route="events">
-        <DashboardEventsRoute
-          IDs={resolvedIDs}
-          onBack={onSystemBack}
-          setIsSubpageOpen={setIsSubpageOpen}
-          registeredEvents={registeredEvents}
-          setRegisteredEvents={setRegisteredEvents}
-        />
-      </DashboardRoute>
       <DashboardRoute route="clubs">
         <DashboardClubsRoute IDs={resolvedIDs} loginToVTOP={loginToVTOP} onBack={onSystemBack} />
       </DashboardRoute>
@@ -315,26 +290,6 @@ export default function DashboardUtilityRoutes({
       </DashboardRoute>
       <DashboardRoute route="faculty-schedule">
         <DashboardFacultyScheduleRoute onBack={onSystemBack} handleReloadRequest={handleReloadRequest} />
-      </DashboardRoute>
-      <DashboardRoute route="friend-finder">
-        <DashboardFriendFinderRoute onBack={onSystemBack} />
-      </DashboardRoute>
-      <DashboardRoute route="paper-scanner">
-        <DashboardPaperScannerRoute onBack={onSystemBack} />
-      </DashboardRoute>
-      <DashboardRoute route="student-report">
-        <DashboardStudentReportRoute />
-      </DashboardRoute>
-      <DashboardRoute route="more">
-        <DashboardMoreRoute
-          attendanceData={resolvedAttendanceData}
-          activeMoreSubTab={activeMoreSubTab}
-          setActiveMoreSubTab={setActiveMoreSubTab}
-          IDs={resolvedIDs}
-          loginToVTOP={loginToVTOP}
-          isSubpageOpen={isSubpageOpen}
-          setIsSubpageOpen={setIsSubpageOpen}
-        />
       </DashboardRoute>
       <DashboardRoute route="about">
         <DashboardAboutRoute onBack={onSystemBack} />

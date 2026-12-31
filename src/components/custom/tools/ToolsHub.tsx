@@ -3,9 +3,7 @@
 import { useState } from "react";
 import { navigateToFFCSPlanner } from "@/lib/ffcsNavigation";
 import {
-  Database,
   UserCheck,
-  Users,
   Car,
   DoorOpen,
   Compass,
@@ -14,7 +12,6 @@ import {
   CalendarCheck,
   Layers,
   Sparkles,
-  CheckSquare,
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
@@ -43,25 +40,11 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
   // well, and the Lucide glyph carries the meaning without a status colour.
   const tools = [
     {
-      id: "tasks",
-      title: "Tasks & Study Schedule",
-      subtitle: "Homework, tests, week scheduling, pomodoro & LMS sync",
-      category: "academic",
-      icon: CheckSquare,
-    },
-    {
       id: "attendance-predictor",
       title: "Attendance Predictor",
       subtitle: "Simulate attendance percentages and safe bunk margins",
       category: "academic",
       icon: CalendarCheck,
-    },
-    {
-      id: "qbank",
-      title: "Question Bank",
-      subtitle: "Previous years CAT & FAT question papers",
-      category: "academic",
-      icon: Database,
     },
     {
       id: "faculty-info",
@@ -76,13 +59,6 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
       subtitle: "Simulate test marks, weightage lost & FAT targets",
       category: "academic",
       icon: Sparkles,
-    },
-    {
-      id: "social",
-      title: "Social Timetable",
-      subtitle: "Share schedules & find common free slots",
-      category: "social",
-      icon: Users,
     },
     {
       id: "cabshare",
@@ -108,7 +84,7 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
   ];
 
   /** The four tools students reach for most; the rest sit behind a disclosure. */
-  const frequentIds = ["tasks", "attendance-predictor", "qbank", "faculty-info"];
+  const frequentIds = ["attendance-predictor", "faculty-info", "marks-predictor", "free-class"];
 
   /** At most three chips — the remaining categories stay reachable via search. */
   const categories = [

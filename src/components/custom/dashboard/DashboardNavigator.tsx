@@ -13,6 +13,7 @@ import {
 } from "react";
 import { useAtom } from "jotai";
 import { ATTENDANCE_PAGE_TABS } from "@/lib/attendancePages";
+import { isRemovedHostelPage, isRemovedTab, isRemovedTool } from "@/lib/navigation/removedPages";
 import {
   activeAttendanceSubTabAtom,
   activeDayscholarSubTabAtom,
@@ -125,12 +126,11 @@ export function DashboardNavigatorProvider({ children }: { children: ReactNode }
     if (activeTab === "academics" && !academicsScreens.has(activeSubTab)) {
       setActiveSubTab(academicsHome);
     }
-    if (activeTab === "more" && activeMoreSubTab === "qbank") {
-      setActiveTab("tools");
-      setActiveToolsSubTab("qbank");
+    if (isRemovedTab(activeTab) || (activeTab === "tools" && isRemovedTool(activeToolsSubTab))) {
+      setActiveTab("home");
     }
-    if (activeTab === "hostel" && hostelActiveSubTab === "payment") {
-      setActiveTab("payments");
+    if (activeTab === "hostel" && isRemovedHostelPage(hostelActiveSubTab)) {
+      setHostelActiveSubTab("mess");
     }
     if (activeTab === "profile" && activeProfileSubTab === "preferences") {
       setActiveProfileSubTab("settings");
@@ -138,12 +138,12 @@ export function DashboardNavigatorProvider({ children }: { children: ReactNode }
   }, [
     activeTab,
     activeSubTab,
-    activeMoreSubTab,
+    activeToolsSubTab,
     hostelActiveSubTab,
     activeProfileSubTab,
     setActiveSubTab,
     setActiveTab,
-    setActiveToolsSubTab,
+    setHostelActiveSubTab,
     setActiveProfileSubTab,
   ]);
 
