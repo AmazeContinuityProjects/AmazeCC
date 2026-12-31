@@ -2,6 +2,8 @@
 
 import { AnimatePresence } from "framer-motion";
 import SyncNotification from "@/components/custom/shared/SyncNotification";
+import SyncNotificationNeo from "@/components/custom/shared/SyncNotificationNeo";
+import { useDesignSystemId } from "@/lib/designSystem/useDesignSystem";
 import UniccPermissionSheet from "@/components/custom/shared/UniccPermissionSheet";
 import { dismissSyncSession, formatSessionMessage, useSyncSession } from "@/lib/sync-engine/sync-session";
 import { cancelAllRequests } from "@/lib/sync-engine";
@@ -31,13 +33,14 @@ export default function SyncSessionHost({
 }: SyncSessionHostProps = {}) {
   const session = useSyncSession();
   const [isReloading, setIsReloading] = useAtom(isReloadingAtom);
+  const NotificationActive = useDesignSystemId() === "neobrutalism" ? SyncNotificationNeo : SyncNotification;
 
   return (
     <>
       <UniccPermissionSheet />
       <AnimatePresence>
         {session.open && session.presentation === "sheet" && (
-          <SyncNotification
+          <NotificationActive
             message={formatSessionMessage(session.lines)}
             progress={session.progress}
             active={session.open}

@@ -15,11 +15,14 @@ import BorrowedBooksPanel from "../libraries/BorrowedBooksPanel";
 type BusFinderProps = ComponentProps<typeof BusFinderComponent>;
 
 const CabShareTab = dynamic(() => import("../hostel/CabShare/CabShareTab"));
+const CabShareTabNeo = dynamic(() => import("../hostel/CabShare/CabShareTabNeo"));
 const BusFinder = dynamic(() => import("../dayscholar/BusFinder"));
+const BusFinderNeo = dynamic(() => import("../dayscholar/BusFinderNeo"));
 const UniCCTransportView = dynamic(() => import("../dayscholar/UniCCTransportView"));
 const PaymentsTab = dynamic(() => import("../PaymentsTab"));
 const PaymentsTabNeo = dynamic(() => import("../PaymentsTabNeo"));
 const LibrariesTab = dynamic(() => import("../libraries/LibrariesTab"));
+const LibrariesTabNeo = dynamic(() => import("../libraries/LibrariesTabNeo"));
 const EventHubTab = dynamic(() => import("../events/EventHubTab"));
 const EventHubTabNeo = dynamic(() => import("../events/EventHubTabNeo"));
 const ClubHubTab = dynamic(() => import("../clubs/ClubHubTab"));
@@ -31,19 +34,24 @@ const FreeClassroomsTabNeo = dynamic(() => import("../exams/FreeClassroomsTabNeo
 const FacultyScheduleTab = dynamic(() => import("../exams/FacultyScheduleTab"));
 const FacultyScheduleTabNeo = dynamic(() => import("../exams/FacultyScheduleTabNeo"));
 const FriendFinderTab = dynamic(() => import("../friendfinder/FriendFinderTab"));
+const FriendFinderTabNeo = dynamic(() => import("../friendfinder/FriendFinderTabNeo"));
 const PaperScannerPage = dynamic(() => import("../tools/scanner/PaperScannerPage"));
+const PaperScannerPageNeo = dynamic(() => import("../tools/scanner/PaperScannerPageNeo"));
 const MoreTab = dynamic(() => import("../more/MoreTab"));
 const AboutTab = dynamic(() => import("../AboutTab"));
+const AboutTabNeo = dynamic(() => import("../AboutTabNeo"));
 const FeedbackReportPage = dynamic(() => import("../feedback/FeedbackReportPage"));
 const FeedbackReportPageNeo = dynamic(() => import("../feedback/FeedbackReportPageNeo"));
 const StudentReportPage = dynamic(() => import("../reports/StudentReportPage"));
+const StudentReportPageNeo = dynamic(() => import("../reports/StudentReportPageNeo"));
 
 type DashboardAboutRouteProps = { onBack?: () => void; Component?: ComponentType<{ onBack?: () => void }> };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardAboutRoute({ onBack, Component = AboutTab }: DashboardAboutRouteProps = {}) {
+export function DashboardAboutRoute({ onBack, Component }: DashboardAboutRouteProps = {}) {
+  const ActiveComponent = Component ?? (useDesignSystemId() === "neobrutalism" ? AboutTabNeo : AboutTab);
   return (
     <GatedScreen screenId="about" featureId="about" fallback={null}>
-      <Component onBack={onBack} />
+      <ActiveComponent onBack={onBack} />
     </GatedScreen>
   );
 }
@@ -66,10 +74,12 @@ export function DashboardFeedbackRoute({ onBack, Component }: DashboardFeedbackR
 
 type DashboardStudentReportRouteProps = { Component?: ComponentType };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardStudentReportRoute({ Component = StudentReportPage }: DashboardStudentReportRouteProps = {}) {
+export function DashboardStudentReportRoute({ Component }: DashboardStudentReportRouteProps = {}) {
+  const ActiveComponent =
+    Component ?? (useDesignSystemId() === "neobrutalism" ? StudentReportPageNeo : StudentReportPage);
   return (
     <GatedScreen screenId="more" featureId="more-hub" fallback={null}>
-      <Component />
+      <ActiveComponent />
     </GatedScreen>
   );
 }
@@ -89,20 +99,23 @@ export function DashboardMoreRoute({ Component = MoreTab, ...props }: DashboardM
 
 type DashboardPaperScannerRouteProps = { onBack?: () => void; Component?: ComponentType<{ onBack?: () => void }> };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardPaperScannerRoute({ onBack, Component = PaperScannerPage }: DashboardPaperScannerRouteProps) {
+export function DashboardPaperScannerRoute({ onBack, Component }: DashboardPaperScannerRouteProps) {
+  const ActiveComponent =
+    Component ?? (useDesignSystemId() === "neobrutalism" ? PaperScannerPageNeo : PaperScannerPage);
   return (
     <GatedScreen screenId="paper-scanner" featureId="paper-scanner" fallback={null}>
-      <Component onBack={onBack} />
+      <ActiveComponent onBack={onBack} />
     </GatedScreen>
   );
 }
 
 type DashboardFriendFinderRouteProps = { onBack?: () => void; Component?: ComponentType<{ onBack?: () => void }> };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardFriendFinderRoute({ onBack, Component = FriendFinderTab }: DashboardFriendFinderRouteProps) {
+export function DashboardFriendFinderRoute({ onBack, Component }: DashboardFriendFinderRouteProps) {
+  const ActiveComponent = Component ?? (useDesignSystemId() === "neobrutalism" ? FriendFinderTabNeo : FriendFinderTab);
   return (
     <GatedScreen screenId="friend-finder" featureId="friend-finder" fallback={null}>
-      <Component onBack={onBack} />
+      <ActiveComponent onBack={onBack} />
     </GatedScreen>
   );
 }
@@ -154,10 +167,11 @@ export function DashboardCommunityRoute({ Component, ...props }: DashboardCommun
 
 type DashboardCabShareRouteProps = { onBack?: () => void; Component?: ComponentType<{ onBack?: () => void }> };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardCabShareRoute({ onBack, Component = CabShareTab }: DashboardCabShareRouteProps) {
+export function DashboardCabShareRoute({ onBack, Component }: DashboardCabShareRouteProps) {
+  const ActiveComponent = Component ?? (useDesignSystemId() === "neobrutalism" ? CabShareTabNeo : CabShareTab);
   return (
     <GatedScreen screenId="cabshare" featureId="cabshare" fallback={null}>
-      <Component onBack={onBack} />
+      <ActiveComponent onBack={onBack} />
     </GatedScreen>
   );
 }
@@ -182,9 +196,11 @@ export function DashboardBusFinderRoute({ Component, ...props }: DashboardBusFin
   const designSystemId = useDesignSystemId();
   const ActiveComponent =
     Component ??
-    (resolveScreenViewVariant("transport", "view.transport", designSystemId) === "unicc"
-      ? UniCCTransportView
-      : BusFinder);
+    (designSystemId === "neobrutalism"
+      ? BusFinderNeo
+      : resolveScreenViewVariant("transport", "view.transport", designSystemId) === "unicc"
+        ? UniCCTransportView
+        : BusFinder);
   return (
     <GatedScreen screenId="transport" featureId="bus-finder" fallback={null}>
       <ActiveComponent {...rest} />
@@ -195,7 +211,8 @@ export function DashboardBusFinderRoute({ Component, ...props }: DashboardBusFin
 type LibrariesTabProps = ComponentProps<typeof LibrariesTab>;
 type DashboardLibrariesRouteProps = LibrariesTabProps & { Component?: ComponentType<LibrariesTabProps> };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardLibrariesRoute({ Component = LibrariesTab, ...props }: DashboardLibrariesRouteProps) {
+export function DashboardLibrariesRoute({ Component, ...props }: DashboardLibrariesRouteProps) {
+  const ActiveComponent = Component ?? (useDesignSystemId() === "neobrutalism" ? LibrariesTabNeo : LibrariesTab);
   const rest = props as LibrariesTabProps;
   const librariesScreen = useResolvedScreen("libraries");
   const borrowedBooksEnabled = librariesScreen?.enabledFeatures.includes("borrowed-books") ?? true;
@@ -203,7 +220,7 @@ export function DashboardLibrariesRoute({ Component = LibrariesTab, ...props }: 
     <GatedScreen screenId="libraries" fallback={null}>
       <div className="space-y-4">
         {borrowedBooksEnabled ? <BorrowedBooksPanel /> : null}
-        <Component {...rest} />
+        <ActiveComponent {...rest} />
       </div>
     </GatedScreen>
   );

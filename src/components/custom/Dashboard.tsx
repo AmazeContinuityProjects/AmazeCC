@@ -53,6 +53,7 @@ function FeatureLoading() {
 // when their tab/subtab is selected. This keeps a signed-in home visit from
 // paying the parse/execute cost for every other product area up front.
 const GradesModal = dynamic(() => import("./exams/GradesModal"), { loading: FeatureLoading });
+const GradesModalNeo = dynamic(() => import("./exams/GradesModalNeo"), { loading: FeatureLoading });
 const DashboardAttendanceFeature = dynamic(() => import("./dashboard/DashboardAttendanceFeature"), {
   loading: FeatureLoading,
 });
@@ -98,6 +99,7 @@ function DashboardContent({
   const [settings, setSettings] = useAtom(settingsAtom);
   const designSystemId = useDesignSystemId();
   const engineConfig = useEngineConfig();
+  const GradesModalActive = designSystemId === "neobrutalism" ? GradesModalNeo : GradesModal;
   const shellId = getShellExperience(designSystemId).shellId;
   const navigationSlot = resolveShellSlot("shell.navigation", designSystemId, engineConfig);
   const statsSlot = resolveShellSlot("shell.stats-strip", designSystemId, engineConfig);
@@ -482,7 +484,7 @@ function DashboardContent({
         {statsMode === "unicc" && activeTab !== "profile" ? <UniCCStatsStrip cards={uniCCStatsCards} /> : null}
         <AnimatePresence>
           {GradesDisplayIsOpen && (
-            <GradesModal
+            <GradesModalActive
               allGradesData={allGradesData}
               GradesData={GradesData}
               marksData={marksData}

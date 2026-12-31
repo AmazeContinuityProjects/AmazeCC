@@ -16,7 +16,7 @@ import { CycleWord } from "../landing/LandingMotion";
  * timeline, roadmap, FAQ) moved here from `LoginForm`. It stays behind a
  * dynamic import so a guest paints the hero above the fold first.
  */
-const loadLandingSections = () => import("../landing/LandingSections");
+const loadLandingSections = () => import("../landing/LandingSectionsNeo");
 
 const LandingSections = dynamic(loadLandingSections, {
   ssr: false,

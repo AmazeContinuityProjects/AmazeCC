@@ -123,7 +123,7 @@ import {
   AssessmentRow,
 } from "./courseHelpers";
 
-const AttendanceCalendarView = dynamic(() => import("../attendance/AttendanceCalendarView"), { ssr: false });
+const AttendanceCalendarView = dynamic(() => import("../attendance/AttendanceCalendarViewNeo"), { ssr: false });
 
 interface CourseDetailSubpageProps {
   marksData: UnifiedSemesterMarks | Record<string, any> | any;

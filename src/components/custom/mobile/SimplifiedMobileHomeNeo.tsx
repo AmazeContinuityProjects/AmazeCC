@@ -69,7 +69,7 @@ import { ICON_BUTTON, TONE_BADGE, TONE_ICON_TILE } from "@/lib/uiTokens";
 import { facultyDisplayName, facultyTitleCase, greetingName } from "@/lib/displayNames";
 import { privacyCategories, type PrivacyCategory } from "@/lib/privacyMode";
 import BrandLogo from "../shared/BrandLogo";
-import DesktopCourseDetail from "../attendance/DesktopCourseDetail";
+import DesktopCourseDetail from "../attendance/DesktopCourseDetailNeo";
 import BottomSheet from "../shared/BottomSheet";
 import { useSyncTrigger } from "../shared/useSyncTrigger";
 import {
