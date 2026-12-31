@@ -1534,11 +1534,11 @@ export default function SimplifiedMobileHome({
             answer and `ml-auto` keeps it right-aligned when it wraps to a line
             of its own. */}
                 <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                  <div className="min-w-0">
+                  <div className="min-w-0 space-y-1">
                     <h2 className="truncate text-base font-extrabold leading-tight text-text-heading font-outfit sm:text-lg">
                       {getSelectedDayFormattedDate()}
                     </h2>
-                    <p className={`${TEXT_CAPTION} font-medium`}>
+                    <p className={`${TEXT_CAPTION} font-medium leading-snug`}>
                       {isLabFatDay ? (
                         <span className="inline-flex items-center gap-1.5">
                           <span className="font-extrabold text-red-600 dark:text-red-400">
