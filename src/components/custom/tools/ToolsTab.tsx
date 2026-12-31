@@ -89,6 +89,8 @@ export default function ToolsTab({
               marksData={marksData}
               marksStats={marksStats}
               attendance={attendanceData?.attendance}
+              allGradesData={allGradesData}
+              semesterId={attendanceData?.semester || attendanceData?.semesterId}
               setActiveSubTab={setActiveToolsSubTab}
             />
           </div>

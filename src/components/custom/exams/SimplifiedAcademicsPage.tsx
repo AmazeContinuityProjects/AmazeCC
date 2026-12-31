@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback } from "react";
+import { courseCredits } from "@/lib/credits";
 import { ChipTabs, EmptyPanel, PageShell, SelectField } from "../shared/primitives";
 import { SEARCH_FIELD, TILE_INTERACTIVE_ROW, TEXT_CAPTION, SEARCH_ICON, TEXT_BLOCK } from "@/lib/uiTokens";
 import { formatSemesterName } from "@/lib/formatSemesterName";
@@ -578,6 +579,7 @@ export default function SimplifiedAcademicsPage({
         ? "Lab Only"
         : "Theory Only";
 
+    const credits = courseCredits(course);
     const grandWeightage = calculateGrandWeightage(course, decimalValues);
 
     // Stat styling based on performance percentage
@@ -625,7 +627,7 @@ export default function SimplifiedAcademicsPage({
             {/* Subtitle containing course type, credits and slot */}
             <p className="text-xs text-text-muted font-medium truncate mt-0.5">
               {courseTypeLabel}
-              {(norm.credits ?? course.credits) > 0 ? ` • ${norm.credits ?? course.credits} Credits` : ""}
+              {credits > 0 ? ` • ${credits} Credits` : ""}
               {norm.slotDisplay || main?.slotName || main?.slot
                 ? ` • ${norm.slotDisplay || main.slotName || main.slot}`
                 : ""}

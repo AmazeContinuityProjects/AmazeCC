@@ -35,6 +35,8 @@ import { resolveOperation, isFailoverStatus } from "../apis/registry";
 import type { ApiAuth } from "../apis/types";
 import { dpopProof } from "../dpop";
 import { getValidAccessToken } from "../oauth2";
+import { keepPasswordHere, PrivateSignInError, staysWithAmazeCC } from "../privateSignIn/guard";
+import { askToUseUnicc } from "../uniccPermission";
 import { AuthError, TransientError, sleep, backoff, isAuthFailMessage } from "./errors";
 import type { AuthDomain } from "./types";
 
@@ -108,6 +110,8 @@ type ResolvedMount = {
   method: "GET" | "POST" | "PATCH";
   /** What the route itself asks for, when it says. */
   auth?: ApiAuth;
+  /** Run by someone else: needs the student's permission before anything is sent. */
+  thirdParty?: boolean;
 };
 
 function waitWithSignal<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
@@ -188,7 +192,9 @@ function maybeThrowAuthFail(json: any, auth: "vtop" | "eventhub" | "amazeId" | "
 async function amazeIdHeaders(method: string, url: string): Promise<Record<string, string>> {
   const token = await getValidAccessToken().catch(() => null);
   if (!token) return {};
-  return { Authorization: `DPoP ${token}`, DPoP: await dpopProof(method, url, token) };
+  // htu is the URI without query or fragment (RFC 9449), matching the API check.
+  const htu = url.split(/[?#]/)[0];
+  return { Authorization: `DPoP ${token}`, DPoP: await dpopProof(method, htu, token) };
 }
 
 async function runMountChain(opts: {
@@ -205,7 +211,8 @@ async function runMountChain(opts: {
   parse?: "json" | "raw" | "text" | "blob";
   allowFailover?: boolean;
 }): Promise<any> {
-  const mounts = opts.mounts;
+  const safeBody = keepPasswordHere(opts.pathLabel, opts.body);
+  let mounts = staysWithAmazeCC(safeBody) ? opts.mounts.filter((m) => !m.thirdParty) : opts.mounts;
   if (mounts.length === 0) throw new TransientError(`No API mount serves '${opts.pathLabel}'`, 0);
   const effectiveSignal = opts.signal ?? getActiveSignal();
   if (effectiveSignal?.aborted) throw effectiveSignal.reason ?? new DOMException("Request cancelled", "AbortError");
@@ -215,7 +222,12 @@ async function runMountChain(opts: {
   let lastErr: unknown;
   let mountIndex = 0;
   for (let attempt = 0; attempt <= max; attempt++) {
-    const mount = mounts[Math.min(mountIndex, mounts.length - 1)];
+    let mount = mounts[Math.min(mountIndex, mounts.length - 1)];
+    if (mount.thirdParty && !(await waitWithSignal(askToUseUnicc(), effectiveSignal))) {
+      mounts = mounts.filter((m) => !m.thirdParty);
+      if (mountIndex >= mounts.length) throw lastErr ?? new TransientError(`No API answered '${opts.pathLabel}'`, 0);
+      mount = mounts[mountIndex];
+    }
     try {
       const actualMethod = (mount.method || opts.method) as "GET" | "POST" | "PATCH";
       const headers: Record<string, string> = {
@@ -224,14 +236,14 @@ async function runMountChain(opts: {
         ...(opts.auth === "amazeId" || mount.auth === "amazeId" ? await amazeIdHeaders(actualMethod, mount.url) : {}),
       };
       let body: BodyInit | undefined;
-      if ((actualMethod === "POST" || actualMethod === "PATCH") && opts.body !== undefined) {
-        if (opts.body instanceof FormData) body = opts.body;
-        else if (typeof opts.body === "string") {
-          body = opts.body;
+      if ((actualMethod === "POST" || actualMethod === "PATCH") && safeBody !== undefined) {
+        if (safeBody instanceof FormData) body = safeBody;
+        else if (typeof safeBody === "string") {
+          body = safeBody;
           headers["Content-Type"] = headers["Content-Type"] || "application/x-www-form-urlencoded";
         } else {
           const merged =
-            opts.auth === "vtop" || opts.auth === "eventhub" ? await attachAuthBody(opts.auth, opts.body) : opts.body;
+            opts.auth === "vtop" || opts.auth === "eventhub" ? await attachAuthBody(opts.auth, safeBody) : safeBody;
           body = JSON.stringify(merged ?? {});
           headers["Content-Type"] = headers["Content-Type"] || "application/json";
         }
@@ -259,7 +271,7 @@ async function runMountChain(opts: {
       throw new HttpError(res.status, json?.message || json?.error || `HTTP ${res.status}`, json);
     } catch (err) {
       lastErr = err;
-      if (err instanceof AuthError || err instanceof HttpError) throw err;
+      if (err instanceof AuthError || err instanceof HttpError || err instanceof PrivateSignInError) throw err;
       if (effectiveSignal?.aborted || (err instanceof Error && err.name === "AbortError" && effectiveSignal)) throw err;
       if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError") && !effectiveSignal) {
         const timeoutErr = new TransientError(
@@ -307,6 +319,7 @@ export async function request(path: string, body?: unknown, opts: RequestOpts = 
     url: r.url,
     method: r.method,
     auth: r.route?.auth,
+    thirdParty: r.mount?.id === "unicc",
   }));
   const dedupeKey = opts.dedupeKey ?? `${method}:${path}:${JSON.stringify(body ?? "")}`;
   const callerSignal = opts.signal ?? getActiveSignal();
@@ -365,14 +378,15 @@ export async function apiRequest(path: string, opts: ApiOptions = {}): Promise<a
   if (/^https?:\/\//.test(path)) {
     if (callerSignal?.aborted) throw callerSignal.reason ?? new DOMException("Request cancelled", "AbortError");
     const headers: Record<string, string> = { ...(opts.headers || {}) };
+    const safeBody = keepPasswordHere(path, opts.body);
     let body: BodyInit | undefined;
-    if ((method === "POST" || method === "PATCH") && opts.body !== undefined) {
-      if (opts.body instanceof FormData) body = opts.body;
-      else if (typeof opts.body === "string") {
-        body = opts.body;
+    if ((method === "POST" || method === "PATCH") && safeBody !== undefined) {
+      if (safeBody instanceof FormData) body = safeBody;
+      else if (typeof safeBody === "string") {
+        body = safeBody;
         headers["Content-Type"] = headers["Content-Type"] || "application/x-www-form-urlencoded";
       } else {
-        const merged = auth === "vtop" || auth === "eventhub" ? await attachAuthBody(auth, opts.body) : opts.body;
+        const merged = auth === "vtop" || auth === "eventhub" ? await attachAuthBody(auth, safeBody) : safeBody;
         body = JSON.stringify(merged ?? {});
         headers["Content-Type"] = headers["Content-Type"] || "application/json";
       }
@@ -403,6 +417,7 @@ export async function apiRequest(path: string, opts: ApiOptions = {}): Promise<a
     url: withQuery(r.url, opts.query),
     method: (r.route?.method ?? method) as "GET" | "POST" | "PATCH",
     auth: r.route?.auth as ApiAuth | undefined,
+    thirdParty: r.mount?.id === "unicc",
   }));
   const dedupeKey = `${method}:${clean}:${JSON.stringify(opts.query ?? "")}:${JSON.stringify(opts.body ?? "")}:${auth}`;
   return withDedupe(

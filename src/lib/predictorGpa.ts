@@ -24,6 +24,11 @@ export type GpaCourse = {
   optimal?: string | null;
   /** Absolute-ceiling letter (`100 − points lost` under fixed boundaries). */
   maximisable?: string | null;
+  /**
+   * The published CGPA already includes this course (a released NPTEL grade).
+   * It counts towards the SGPA but is not projected onto the CGPA again.
+   */
+  inPublishedCgpa?: boolean;
 };
 
 export type GpaBreakdown = {
@@ -62,6 +67,9 @@ export type GpaBreakdown = {
    * a grade.
    */
   desirableCgpa: number | null;
+  /** The semester side of `optimalCgpa`: the SGPA minus courses the anchor already includes. */
+  cgpaCredits: number;
+  cgpaSgpa: number;
   /** Credits the published CGPA anchor was earned over. */
   cumulativeCredits: number;
   /** True when the optimal projection is the published figure untouched (nothing pace-graded yet). */
@@ -93,7 +101,7 @@ function projectedCumulative(
   cumulativeCredits: number,
   published: number,
   sgpa: number,
-  gradedCredits: number
+  gradedCredits: number,
 ): { value: number | null; isAnchor: boolean } {
   // No published figure to anchor on: nothing can be projected, whichever
   // side is asking. A blend onto a zero anchor would read as a real decline.
@@ -106,20 +114,13 @@ function projectedCumulative(
     return { value: round2(published), isAnchor: true };
   }
   return {
-    value: round2(
-      (cumulativeCredits * published + gradedCredits * sgpa) /
-        (cumulativeCredits + gradedCredits)
-    ),
+    value: round2((cumulativeCredits * published + gradedCredits * sgpa) / (cumulativeCredits + gradedCredits)),
     isAnchor: false,
   };
 }
 
-export function predictGpa(
-  courses: readonly GpaCourse[],
-  cumulative?: CGPA | null
-): GpaBreakdown {
-  const creditOf = (c: GpaCourse) =>
-    Number.isFinite(c.credits) && c.credits > 0 ? c.credits : 0;
+export function predictGpa(courses: readonly GpaCourse[], cumulative?: CGPA | null): GpaBreakdown {
+  const creditOf = (c: GpaCourse) => (Number.isFinite(c.credits) && c.credits > 0 ? c.credits : 0);
 
   // Each reading sums over its own origin: only courses whose letter the
   // engine actually produced.
@@ -127,6 +128,11 @@ export function predictGpa(
   let optimalWeighted = 0;
   let maximisableCredits = 0;
   let maximisableWeighted = 0;
+  // The part of each reading the published CGPA already contains.
+  let countedOptimalCredits = 0;
+  let countedOptimalWeighted = 0;
+  let countedMaximisableCredits = 0;
+  let countedMaximisableWeighted = 0;
   for (const c of courses) {
     const credits = creditOf(c);
     if (credits === 0) continue;
@@ -134,23 +140,37 @@ export function predictGpa(
     if (optimalPoints !== null) {
       optimalCredits += credits;
       optimalWeighted += optimalPoints * credits;
+      if (c.inPublishedCgpa) {
+        countedOptimalCredits += credits;
+        countedOptimalWeighted += optimalPoints * credits;
+      }
     }
     const maximisablePoints = gradePoints(c.maximisable);
     if (maximisablePoints !== null) {
       maximisableCredits += credits;
       maximisableWeighted += maximisablePoints * credits;
+      if (c.inPublishedCgpa) {
+        countedMaximisableCredits += credits;
+        countedMaximisableWeighted += maximisablePoints * credits;
+      }
     }
   }
   const semesterCredits = courses.reduce((sum, c) => sum + creditOf(c), 0);
 
   const optimalSgpa = optimalCredits > 0 ? round2(optimalWeighted / optimalCredits) : 0;
-  const maximisableSgpa =
-    maximisableCredits > 0 ? round2(maximisableWeighted / maximisableCredits) : 0;
+  const maximisableSgpa = maximisableCredits > 0 ? round2(maximisableWeighted / maximisableCredits) : 0;
 
   const cumulativeCredits = toNumber(cumulative?.creditsEarned);
   const published = toNumber(cumulative?.cgpa);
-  const optimalProjection = projectedCumulative(cumulativeCredits, published, optimalSgpa, optimalCredits);
-  const desirableProjection = projectedCumulative(cumulativeCredits, published, maximisableSgpa, maximisableCredits);
+  const project = (weighted: number, credits: number) =>
+    projectedCumulative(cumulativeCredits, published, credits > 0 ? round2(weighted / credits) : 0, credits);
+  const optimalProjection = project(optimalWeighted - countedOptimalWeighted, optimalCredits - countedOptimalCredits);
+  const desirableProjection = project(
+    maximisableWeighted - countedMaximisableWeighted,
+    maximisableCredits - countedMaximisableCredits,
+  );
+
+  const cgpaCredits = optimalCredits - countedOptimalCredits;
 
   return {
     optimalSgpa,
@@ -160,6 +180,8 @@ export function predictGpa(
     semesterCredits,
     optimalCgpa: optimalProjection.value,
     desirableCgpa: desirableProjection.value,
+    cgpaCredits,
+    cgpaSgpa: cgpaCredits > 0 ? round2((optimalWeighted - countedOptimalWeighted) / cgpaCredits) : 0,
     cumulativeCredits,
     optimalCgpaIsAnchor: optimalProjection.isAnchor,
     desirableCgpaIsAnchor: desirableProjection.isAnchor,

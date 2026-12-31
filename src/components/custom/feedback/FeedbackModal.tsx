@@ -23,7 +23,6 @@ import {
 import { useDashboardNavigator } from "../dashboard/DashboardNavigator";
 import { useResolvedUxPattern } from "@/lib/designSystem/useResolvedComponent";
 import { feedbackContainerPaddingClass, isCompactFeedbackPattern } from "@/lib/ui-engine/core/uxPatterns";
-import { getActiveDisplayName } from "@/lib/social/identity";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import buildInfo from "@/data/buildInfo.json";
 import {
@@ -168,7 +167,6 @@ export default function FeedbackModal() {
 
     const sentiment = rating >= 4 ? "positive" : rating === 3 ? "neutral" : "negative";
     const userReg = resolveCanonicalDistinctId();
-    const userName = getActiveDisplayName() || undefined;
 
     const fullMessage = [
       `**Category**: ${category.toUpperCase()}`,
@@ -191,7 +189,6 @@ export default function FeedbackModal() {
         rating,
         message: fullMessage,
         contact: contact.trim() || undefined,
-        name: userName || (userReg !== "anonymous" ? userReg : undefined),
         includeSessionRecording: shouldAttachRecording,
         metadata: {
           activeTab,

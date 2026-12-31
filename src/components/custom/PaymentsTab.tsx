@@ -196,6 +196,7 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
   // Per-receipt detail cache so reopening a sheet never refetches
   const [receiptDetails, setReceiptDetails] = useState<Record<string, PaymentReceiptTable[]>>({});
   const [detailLoading, setDetailLoading] = useState<Record<string, boolean>>({});
+  const [detailError, setDetailError] = useState<Record<string, string | undefined>>({});
   const [openReceipt, setOpenReceipt] = useState<PaymentReceipt | null>(null);
 
   // One segmented control drives the single ledger list (attendance-log style)
@@ -358,6 +359,9 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
       const key = receiptDetailKey(receipt);
       if (!key || receiptDetails[key] || detailLoading[key]) return;
       setDetailLoading((prev) => ({ ...prev, [key]: true }));
+      setDetailError((prev) => ({ ...prev, [key]: undefined }));
+      const failed = (why?: string) =>
+        setDetailError((prev) => ({ ...prev, [key]: why || "Couldn't load this receipt. Close it and try again." }));
       void (async () => {
         try {
           await getCreds();
@@ -365,7 +369,9 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
           const tables = (res?.receiptDetail?.tables || res?.tables || []) as PaymentReceiptTable[];
           if (tables.length) {
             setReceiptDetails((prev) => ({ ...prev, [key]: tables }));
-          }
+          } else if (res?.success === false) failed(res.error);
+        } catch {
+          failed();
         } finally {
           setDetailLoading((prev) => ({ ...prev, [key]: false }));
         }
@@ -716,7 +722,7 @@ export default function PaymentsTab({ loginToVTOP, onBack }: PaymentsTabProps) {
               ) : (
                 !openDetailLoading && (
                   <p className="text-xs text-zinc-400 dark:text-zinc-500 font-medium text-center py-2">
-                    No invoice breakdown available for this receipt.
+                    {(detailKey && detailError[detailKey]) || "No invoice breakdown available for this receipt."}
                   </p>
                 )
               )}

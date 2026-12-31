@@ -8,6 +8,12 @@ import { useAtomValue } from "jotai";
 import { unifiedCampusServicesAtom } from "@/store";
 import type { BusRoute, TransportData } from "@/types";
 
+/** The saved registration. A failed answer saved by an older version is not one. */
+function savedRegistration(): TransportData | null {
+  const saved = getTypedStorageItem("transportData") as (TransportData & { error?: string }) | null;
+  return saved && !saved.error ? saved : null;
+}
+
 /** Owns browser-cached transport data and the public bus-route refresh. */
 export function useDashboardTransportState() {
   const { activeTab } = useDashboardNavigator();
@@ -21,7 +27,7 @@ export function useDashboardTransportState() {
     return [];
   });
   const [transportData, setTransportData] = useState<TransportData | null>(() => {
-    return getTypedStorageItem("transportData") ?? unifiedCampus?.transport?.userRegistration ?? null;
+    return savedRegistration() ?? unifiedCampus?.transport?.userRegistration ?? null;
   });
   const [transportLoading, setTransportLoading] = useState(true);
   const [transportBuses, setTransportBuses] = useState<BusRoute[]>(() => {
@@ -35,7 +41,7 @@ export function useDashboardTransportState() {
   const [transportBusesLoading, setTransportBusesLoading] = useState(false);
 
   const loadTransportData = useCallback(() => {
-    const cached = getTypedStorageItem("transportData");
+    const cached = savedRegistration();
     if (cached) {
       setTransportData(cached);
     } else if (unifiedCampus?.transport?.userRegistration) {

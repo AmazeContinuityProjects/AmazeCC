@@ -1,3 +1,4 @@
+import { isPrivateSignIn } from "../privateSignIn/preference";
 import { setTypedStorageItem, storage } from "../storage";
 import { predictorData } from "../predictorData";
 import { credentialManager } from "./credential-manager";
@@ -15,6 +16,7 @@ import {
 } from "../social/storage";
 import type { SocialSyncPayload } from "../social/types";
 import { getActiveRegNumber } from "../social/identity";
+import { gradesOwner, knownGrades, restoreUnchanged, type SavedGrades } from "../gradesSync";
 import { fetchViewDetailForComp, readCoursePageViewCache, writeCoursePageViewCache } from "../vtopCourseDetail";
 import { activeRegNumberAtom } from "../../store/socialAtoms";
 import {
@@ -148,11 +150,23 @@ function whoamiToProfileImages(data: any): Record<string, unknown> | null {
   return Object.keys(images).length > 0 ? images : null;
 }
 
+/** The server skips this page with Private sign-in on. If VTOP won't show it now, keep the last copy. */
+async function linkedAccountsReadHere(): Promise<{ credentials: unknown[]; ranks: unknown[] }> {
+  try {
+    const { fetchLinkedAccounts } = await import("../privateSignIn");
+    return await fetchLinkedAccounts(await credentialManager.ensureVtopSession());
+  } catch {
+    const last = storage.cache.get(WHOAMI_CACHE_KEY) as any;
+    return { credentials: last?.credentials ?? [], ranks: last?.ranks ?? [] };
+  }
+}
+
 async function fetchWhoami(ctx: OpCtx): Promise<any> {
   const data = await ctx.request("whoami", {}, { auth: "vtop", retry: { max: 1 } });
   if (!data || data.success === false) {
     throw new Error((data && (data.error || data.message)) || "Failed to fetch whoami");
   }
+  if (isPrivateSignIn()) Object.assign(data, await linkedAccountsReadHere());
   storage.cache.set(WHOAMI_CACHE_KEY, data);
   const profile = whoamiToProfile(data);
   if (profile) {
@@ -483,17 +497,27 @@ defineOp({
 
 // --- Core bundle children -------------------------------------------------
 
+/** One grades request; courses already saved for this student come back without their mark details. */
+async function requestGrades(ctx: OpCtx, semesterId: string | undefined, label: string): Promise<any> {
+  const owner = gradesOwner(ctx.ids.VtopUsername);
+  const saved = storage.allGrades.get() as SavedGrades | null;
+  const known = knownGrades(saved, owner);
+  const body = Object.keys(known).length > 0 ? { semesterId, known } : { semesterId };
+  const response = await ctx.request("grades", body, { auth: "vtop" });
+  assertApiSuccess(response, label);
+  return restoreUnchanged(response, saved, owner);
+}
+
 async function fetchUnifiedGrades(ctx: OpCtx, semesterId: string) {
-  return trackedRequest(ctx, "grades", () =>
-    ctx.request("grades", { semesterId }, { auth: "vtop" }).then((r: any) => (assertApiSuccess(r, "Grades"), r)),
-  );
+  return trackedRequest(ctx, "grades", () => requestGrades(ctx, semesterId, "Grades"));
 }
 
 function applyUnifiedGrades(ctx: OpCtx, unified: any): { gradesSummary: any; allGrades: any } {
   if (unified === null || unified === undefined) {
     return { gradesSummary: null, allGrades: null };
   }
-  const { gradesSummary, allGrades } = adaptUnifiedGradesResponse(unified);
+  const { gradesSummary, allGrades: adapted } = adaptUnifiedGradesResponse(unified);
+  const allGrades = { ...adapted, owner: gradesOwner(ctx.ids.VtopUsername) };
   persist("grades", gradesSummary);
   persist("allGrades", allGrades);
   ctx.bridge.setAtom(dataAtoms.gradesDataAtom, gradesSummary);
@@ -526,11 +550,7 @@ async function fetchCalendar(ctx: OpCtx, semesterId: string, calendarType: strin
 
 async function fetchAllGrades(ctx: OpCtx, semesterId?: string) {
   // Unified endpoint: fetching grades returns history too. Reuse it and adapt.
-  return trackedRequest(ctx, "all-grades", () =>
-    ctx
-      .request("grades", { semesterId }, { auth: "vtop" })
-      .then((r: any) => (assertApiSuccess(r, "All grades history"), r)),
-  );
+  return trackedRequest(ctx, "all-grades", () => requestGrades(ctx, semesterId, "All grades history"));
 }
 
 /** The five modules `core` bundles, in bundle order (profile-images is gone;
@@ -984,6 +1004,10 @@ defineOp({
   },
   async run(ctx) {
     const data = await ctx.request("transport", {}, { auth: "vtop" });
+    // A failed read is not "no bus": keep what was saved before.
+    if (!data || data.error || data.success === false) {
+      throw new Error(data?.error || "Couldn't read your bus registration from VTOP.");
+    }
     persist("transportData", data);
     return data;
   },
@@ -1207,7 +1231,12 @@ defineOp({
     try {
       const username = args?.username as string | undefined;
       const pass = (args?.pass ?? args?.password) as string | undefined;
-      const body: Record<string, unknown> = username && pass ? { username, pass } : {};
+      let body: Record<string, unknown> = username && pass ? { username, pass } : {};
+      if (username && pass && isPrivateSignIn()) {
+        const moodleSession = await (await import("../privateSignIn")).signInToMoodle(username, pass);
+        if (!moodleSession) return null;
+        body = { moodleSession };
+      }
       const res = await ctx.request("lms-data", body, { auth: "vtop", retry: { max: 0 } });
       if (Array.isArray(res)) {
         try {

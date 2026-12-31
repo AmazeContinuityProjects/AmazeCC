@@ -1,7 +1,6 @@
 "use client";
 
 import { syncEngine } from "@/lib/sync-engine";
-import { updatePostHogPersonName } from "@/lib/posthog";
 import { switchApiHost, hasBackupApi, getActiveApiUrl, BACKUP_API_URL, type ApiHostChoice } from "@/lib/fetch-utils";
 import { getMountOrder, listMounts, preferMount, resetMountOrder, setMountOrder } from "@/lib/apis/registry";
 import {
@@ -763,7 +762,6 @@ export default function ProfilePage({
           };
           setProfileData(profile as any);
           localStorage.setItem("profile", JSON.stringify(profile));
-          updatePostHogPersonName();
         }
       } catch (e) {
         console.error("Failed to fetch profile", e);

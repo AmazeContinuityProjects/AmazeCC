@@ -14,7 +14,8 @@
  *  - forms post only to this origin or EventHub (the one cross-site form);
  *  - workers come only from this origin, blob: URLs or the OCR CDN.
  *
- * `connect-src` and `img-src` stay open to any https host on purpose: the
+ * `connect-src` (with `wss:` for the Private sign-in relay) and `img-src` stay
+ * open to any https host on purpose: the
  * profile page lets a student point the app at their own API URL, and
  * images come from many campus and library hosts. Tightening those needs the
  * site on a host that can send headers (for nonces) and is a follow-up.
@@ -46,7 +47,7 @@ export function buildContentSecurityPolicy(): string {
     "font-src": ["'self'", "data:"],
     "img-src": ["'self'", "data:", "blob:", "https:"],
     "media-src": ["'self'", "data:", "blob:", "https:"],
-    "connect-src": ["'self'", "https:"],
+    "connect-src": ["'self'", "https:", "wss:"],
     "frame-src": ["'self'", "https:"],
     "manifest-src": ["'self'"],
     "object-src": ["'none'"],

@@ -2,6 +2,7 @@
 
 import { AnimatePresence } from "framer-motion";
 import SyncNotification from "@/components/custom/shared/SyncNotification";
+import UniccPermissionSheet from "@/components/custom/shared/UniccPermissionSheet";
 import { dismissSyncSession, formatSessionMessage, useSyncSession } from "@/lib/sync-engine/sync-session";
 import { cancelAllRequests } from "@/lib/sync-engine";
 import { isReloadingAtom } from "@/store";
@@ -31,35 +32,38 @@ export default function SyncSessionHost({
   const [isReloading, setIsReloading] = useAtom(isReloadingAtom);
 
   return (
-    <AnimatePresence>
-      {session.open && session.presentation === "sheet" && (
-        <SyncNotification
-          message={formatSessionMessage(session.lines)}
-          progress={session.progress}
-          active={session.open}
-          attentionVersion={session.attentionVersion}
-          outcome={session.outcome}
-          notice={session.notice}
-          loginLight={session.loginLight}
-          modeId={activeModeId}
-          defaultModeId={activeModeId}
-          modes={modes}
-          modeLabel={modeLabel}
-          onSelectMode={onSelectMode}
-          onOpenEditor={onOpenEditor}
-          onChangePassword={() => {
-            dismissSyncSession();
-            if (isReloading) setIsReloading(false);
-            onChangePassword();
-          }}
-          onRetry={onRetry}
-          onDismiss={() => {
-            cancelAllRequests("User dismissed sync");
-            dismissSyncSession();
-            if (isReloading) setIsReloading(false);
-          }}
-        />
-      )}
-    </AnimatePresence>
+    <>
+      <UniccPermissionSheet />
+      <AnimatePresence>
+        {session.open && session.presentation === "sheet" && (
+          <SyncNotification
+            message={formatSessionMessage(session.lines)}
+            progress={session.progress}
+            active={session.open}
+            attentionVersion={session.attentionVersion}
+            outcome={session.outcome}
+            notice={session.notice}
+            loginLight={session.loginLight}
+            modeId={activeModeId}
+            defaultModeId={activeModeId}
+            modes={modes}
+            modeLabel={modeLabel}
+            onSelectMode={onSelectMode}
+            onOpenEditor={onOpenEditor}
+            onChangePassword={() => {
+              dismissSyncSession();
+              if (isReloading) setIsReloading(false);
+              onChangePassword();
+            }}
+            onRetry={onRetry}
+            onDismiss={() => {
+              cancelAllRequests("User dismissed sync");
+              dismissSyncSession();
+              if (isReloading) setIsReloading(false);
+            }}
+          />
+        )}
+      </AnimatePresence>
+    </>
   );
 }

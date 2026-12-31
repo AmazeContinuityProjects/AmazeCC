@@ -23,7 +23,8 @@ import { syncEngine } from "@/lib/sync-engine";
 import { storage } from "@/lib/storage";
 import { getDefaultStore } from "jotai";
 import { credentialsAtom, isLoggedInAtom, demoModeAtom } from "@/store";
-import { syncCurrentUserPostHogIdentity, trackFeatureUsage } from "@/lib/posthog";
+import { trackFeatureUsage } from "@/lib/posthog";
+import PrivateSignInOption from "./PrivateSignInOption";
 import {
   Loader2,
   RefreshCw,
@@ -324,17 +325,6 @@ export default function SyncNotification({
       store.set(demoModeAtom, false);
       store.set(isLoggedInAtom, true);
 
-      // 6. PostHog registration
-      syncCurrentUserPostHogIdentity({
-        route: "sync_engine",
-        semester: appSemester,
-        username: cleanUsername,
-        authorizedID: creds?.authorizedID,
-        extraProperties: {
-          sync_mode: isNewStudent ? "quarterly" : "daily",
-          login_source: "sync_bottom_sheet",
-        },
-      });
       trackFeatureUsage("sync_engine", "login_completed", {
         is_new_user: isNewStudent,
       });
@@ -840,6 +830,8 @@ export default function SyncNotification({
                       </button>
                     </div>
                   </div>
+
+                  <PrivateSignInOption disabled={isLoggingIn} />
 
                   <div className="rounded-xl p-3 bg-surface-secondary/60 border border-border-muted text-xs text-text-muted leading-relaxed mt-1">
                     <p className="font-medium">

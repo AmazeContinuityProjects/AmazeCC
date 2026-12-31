@@ -1,9 +1,8 @@
 "use client";
 
 import posthog from "@/lib/posthogClient";
-import { getActiveDisplayName, getActiveRegNumber } from "./social/identity";
-import { getCachedRegisterNumber } from "./introSong/gate";
 import { prepareEvent, takeOpenedFrom } from "./posthogEvents";
+import { forgetPostHogIdentity, isRegistrationNumber } from "./posthogPrivacy";
 
 /**
  * Checks whether PostHog project credentials are present and runtime is client-side.
@@ -43,6 +42,7 @@ export function initPostHogClient(): boolean {
       persistence: "localStorage+cookie",
       before_send: prepareEvent,
     } as any);
+    forgetPostHogIdentity();
     return true;
   } catch (err) {
     console.debug("[PostHog init]", err);
@@ -65,260 +65,6 @@ export function isPostHogLoaded(): boolean {
     initPostHogClient();
   }
   return isPostHogConfigured() && Boolean((posthog as unknown as { __loaded?: boolean }).__loaded);
-}
-
-/**
- * Test whether an identifier matches the standard VIT registration number format (e.g. 25BLC1081, 21BCE0001).
- * Typically: 2 digits (admission year) + 2-5 uppercase letters (branch/school) + 3-5 digits (sequence).
- * Purely numeric IDs (e.g. 20626703, 2025001264) are application/enrollment numbers, not registration numbers.
- */
-export function isRegistrationNumber(value: unknown): value is string {
-  if (typeof value !== "string") return false;
-  const trimmed = value.trim().toUpperCase();
-  return /^[0-9]{2}[A-Z]{2,5}[0-9]{3,5}$/.test(trimmed);
-}
-
-/**
- * Merge two distinct identities in PostHog (e.g. linking enrollment number 20626703 to registration number 25BLC1081).
- */
-export function aliasPostHogUser(alias: string, original?: string): void {
-  if (!isPostHogConfigured() || !alias) return;
-  try {
-    (posthog as unknown as { alias?: (alias: string, original?: string) => void }).alias?.(alias, original);
-  } catch (err) {
-    console.debug("[PostHog alias]", err);
-  }
-}
-
-export interface PostHogUserIdentity {
-  distinctId: string;
-  registrationNumber?: string;
-  enrollmentNumber?: string;
-  /**
-   * The reader's name as VTOP knows it — the `name` field on the student
-   * profile segment (`localStorage.profile`, written by ProfilePage and the
-   * sync engine from `/api/whoami`; the demo payload spells it
-   * `studentName`). Sent as a *person property* so the PostHog person reads
-   * as a student rather than as a bare registration number. Never an
-   * identifier: the distinct id stays the registration number, so a name — or
-   * a rename — cannot split one person into two.
-   */
-  name?: string;
-}
-
-/**
- * Resolves the user's primary registration number for PostHog identification.
- * Prioritizes actual registration numbers (like 25BLC1081) across profile, payments,
- * attendance, credentials, and active atoms over purely numeric enrollment numbers (like 20626703).
- */
-export function getPostHogUserIdentifiers(options?: {
-  authorizedID?: string | null;
-  username?: string | null;
-  activeReg?: string | null;
-}): PostHogUserIdentity | null {
-  const regCandidates: string[] = [];
-  const enrollmentCandidates: string[] = [];
-
-  const addCandidate = (val: unknown) => {
-    if (typeof val === "string") {
-      const trimmed = val.trim().toUpperCase();
-      if (!trimmed || trimmed === "DEMO" || trimmed === "DEMO123") return;
-      if (isRegistrationNumber(trimmed)) {
-        if (!regCandidates.includes(trimmed)) regCandidates.push(trimmed);
-      } else if (/^\d{6,12}$/.test(trimmed)) {
-        if (!enrollmentCandidates.includes(trimmed)) enrollmentCandidates.push(trimmed);
-      } else if (/^[0-9]{2}[A-Z]+[0-9]+$/.test(trimmed)) {
-        // Less strict fallback for variant registration numbers
-        if (!regCandidates.includes(trimmed)) regCandidates.push(trimmed);
-      }
-    }
-  };
-
-  // 1. Explicitly provided arguments (e.g. from React atoms)
-  if (options?.activeReg) addCandidate(options.activeReg);
-  if (options?.username) addCandidate(options.username);
-  if (options?.authorizedID) addCandidate(options.authorizedID);
-
-  // 2. Cached payments payload (authoritative source for registerNo in VTOP)
-  try {
-    addCandidate(getCachedRegisterNumber());
-  } catch {}
-
-  // 3. Active reg number derived from profile/attendance
-  try {
-    addCandidate(getActiveRegNumber());
-  } catch {}
-
-  // 4. Inspect localStorage directly if in browser environment
-  if (typeof window !== "undefined") {
-    try {
-      const profileRaw = window.localStorage.getItem("profile");
-      if (profileRaw) {
-        const p = JSON.parse(profileRaw);
-        if (p && typeof p === "object") {
-          addCandidate(p.registerNo);
-          addCandidate(p.registerNumber);
-          addCandidate(p.regNo);
-          addCandidate(p.regNumber);
-          addCandidate(p.applicationNumber);
-        }
-      }
-    } catch {}
-
-    try {
-      const attRaw = window.localStorage.getItem("attendance");
-      if (attRaw) {
-        const a = JSON.parse(attRaw);
-        const info = a?.studentInfo;
-        if (info && typeof info === "object") {
-          addCandidate(info.registerNo);
-          addCandidate(info.registerNumber);
-          addCandidate(info.regNo);
-          addCandidate(info.regNumber);
-          addCandidate(info.applicationNumber);
-        }
-      }
-    } catch {}
-
-    try {
-      const idsRaw = window.localStorage.getItem("IDs");
-      if (idsRaw) {
-        const ids = JSON.parse(idsRaw);
-        addCandidate(ids?.VtopUsername);
-      }
-    } catch {}
-  }
-
-  const primaryReg = regCandidates[0];
-  const primaryEnrollment = enrollmentCandidates[0];
-
-  // The name rides along with whichever identifier won, so both return paths
-  // below carry it. `getActiveDisplayName()` reads the same profile blob the
-  // identity walk above already inspected — it is the canonical reader for the
-  // two live spellings (`name` / `studentName`).
-  const name = getActiveDisplayName() || undefined;
-
-  if (primaryReg) {
-    return {
-      distinctId: primaryReg,
-      registrationNumber: primaryReg,
-      enrollmentNumber: primaryEnrollment,
-      name,
-    };
-  }
-
-  if (primaryEnrollment) {
-    return {
-      distinctId: primaryEnrollment,
-      enrollmentNumber: primaryEnrollment,
-      name,
-    };
-  }
-
-  return null;
-}
-
-/**
- * Associate events with a verified user identity and persist person properties.
- * Also registers `registration_number` as a super property on all future events.
- *
- * The reader's name is folded in here too (caller-supplied `name` wins, the
- * profile segment is the fallback) so no caller can identify a person without
- * also labelling them.
- */
-export function identifyPostHogUser(distinctId: string, properties?: Record<string, unknown>): void {
-  if (!isPostHogConfigured() || !distinctId) return;
-  try {
-    const given = typeof properties?.name === "string" ? properties.name.trim() : "";
-    const name = given || getActiveDisplayName();
-    posthog.identify(distinctId, name ? { ...properties, name } : properties);
-    const reg = (properties?.registration_number as string) || distinctId;
-    posthog.register(name ? { registration_number: reg, name } : { registration_number: reg });
-  } catch (err) {
-    console.debug("[PostHog identify]", err);
-  }
-}
-
-/**
- * Automatically resolves and registers the active user's verified identity in PostHog.
- * Checks storage, active session, and credentials to identify the user by their registration
- * number (e.g. 25BLC1081), sets person name, super properties, and aliases any numeric
- * enrollment numbers.
- */
-export function syncCurrentUserPostHogIdentity(options?: {
-  route?: string;
-  semester?: string;
-  authorizedID?: string | null;
-  username?: string | null;
-  activeReg?: string | null;
-  extraProperties?: Record<string, unknown>;
-}): PostHogUserIdentity | null {
-  if (typeof window === "undefined" || !isPostHogConfigured()) return null;
-
-  const identity = getPostHogUserIdentifiers({
-    authorizedID: options?.authorizedID,
-    username: options?.username,
-    activeReg: options?.activeReg,
-  });
-
-  if (!identity || !identity.distinctId) return null;
-
-  try {
-    const currentPhId = (posthog as unknown as { get_distinct_id?: () => string }).get_distinct_id?.();
-    if (currentPhId && currentPhId !== identity.distinctId && /^\d{6,12}$/.test(currentPhId)) {
-      aliasPostHogUser(identity.distinctId, currentPhId);
-    }
-  } catch (err) {
-    console.debug("[PostHog alias]", err);
-  }
-
-  const regNumber = identity.registrationNumber || identity.distinctId;
-  const studentName = identity.name;
-
-  try {
-    posthog.identify(identity.distinctId, {
-      ...(studentName ? { name: studentName } : {}),
-      registration_number: regNumber,
-      reg_number: regNumber,
-      enrollment_number: identity.enrollmentNumber,
-      application_number: identity.enrollmentNumber,
-      ...(options?.semester ? { semester: options.semester } : {}),
-      ...(options?.route ? { initial_route: options.route } : {}),
-      ...(options?.extraProperties || {}),
-    });
-
-    posthog.register({
-      registration_number: regNumber,
-      ...(studentName ? { name: studentName } : {}),
-    });
-  } catch (err) {
-    console.debug("[PostHog syncCurrentUserPostHogIdentity]", err);
-  }
-
-  return identity;
-}
-
-/**
- * Push the reader's VTOP name onto the person PostHog already knows, and onto
- * every event after it.
- *
- * The identify pass runs on hydration/sync, but the student profile segment
- * can land *after* it: ProfilePage refetching `/api/whoami` writes the blob
- * without changing anything Main's identify effect depends on, so the name
- * would otherwise never reach the person. Called at that write instead. The
- * distinct id does not move — only the label does.
- *
- * @param name Defaults to the name currently sitting in the profile segment.
- */
-export function updatePostHogPersonName(name: string = getActiveDisplayName()): void {
-  const trimmed = typeof name === "string" ? name.trim() : "";
-  if (!trimmed || !isPostHogLoaded()) return;
-  try {
-    posthog.people.set({ name: trimmed });
-    posthog.register({ name: trimmed });
-  } catch (err) {
-    console.debug("[PostHog person name]", err);
-  }
 }
 
 /**
@@ -527,6 +273,42 @@ export function resolveModalInfo(modalId: string): {
   };
 }
 
+const feature = (feature_category: string, feature_name: string) => ({ feature_category, feature_name });
+
+/** Every page by the name students see, in the same categories as its windows. */
+const SCREEN_FEATURE: Record<string, { feature_category: string; feature_name: string }> = {
+  home: feature("home", "Home"),
+  calendar: feature("attendance", "Calendar"),
+  attendance: feature("attendance", "Attendance Tracker"),
+  od: feature("attendance", "OD Hours"),
+  predictor: feature("attendance", "Skip plan"),
+  circulars: feature("circulars", "Circulars"),
+  academics: feature("academics", "Academics & Grades"),
+  grade_prediction: feature("marks_predictor", "Grade predictor"),
+  tasks: feature("tasks", "Task Manager"),
+  social: feature("social", "Social Timetables"),
+  more: feature("social", "Social Timetables"),
+  hostel: feature("hostel", "Hostel & Leaves"),
+  events: feature("events_and_clubs", "Events"),
+  clubs: feature("events_and_clubs", "Club Hub"),
+  community: feature("events_and_clubs", "Announcements"),
+  transport: feature("bus_finder", "Transport"),
+  dayscholar: feature("bus_finder", "Bus Finder"),
+  libraries: feature("library", "Libraries"),
+  payments: feature("payments", "Payments"),
+  cabshare: feature("cab_share", "Cab Share"),
+  "free-class": feature("free_classrooms", "Free Classrooms"),
+  "faculty-schedule": feature("faculty", "Faculty"),
+  "friend-finder": feature("friend_finder", "Find Classmates"),
+  friend_finder: feature("friend_finder", "Find Classmates"),
+  "paper-scanner": feature("paper_scanner", "Paper Scanner"),
+  "student-report": feature("student_report", "Student Report"),
+  profile: feature("profile", "Profile & Settings"),
+  settings: feature("profile", "Profile & Settings"),
+  about: feature("about", "About"),
+  feedback: feature("feedback", "Feedback"),
+};
+
 /**
  * Resolves feature category and readable name for a tab and subtab.
  */
@@ -553,6 +335,9 @@ export function resolveScreenFeature(
     }
     if (normSub.includes("librar")) return { feature_category: "library", feature_name: "Library Catalog" };
     if (normSub.includes("cab")) return { feature_category: "cab_share", feature_name: "Cab Share" };
+    if (normSub === "attendance-predictor") return SCREEN_FEATURE.predictor;
+    if (normSub === "free-class") return SCREEN_FEATURE["free-class"];
+    if (SCREEN_FEATURE[normSub]) return SCREEN_FEATURE[normSub];
     return { feature_category: "tools", feature_name: "Campus Tools" };
   }
 
@@ -563,24 +348,14 @@ export function resolveScreenFeature(
     return { feature_category: "ffcs_planner", feature_name: "FFCS Planner" };
   }
 
-  if (normScreen === "attendance") return { feature_category: "attendance", feature_name: "Attendance Tracker" };
-  if (normScreen === "academics") return { feature_category: "academics", feature_name: "Academics & Grades" };
-  if (normScreen === "tasks") return { feature_category: "tasks", feature_name: "Task Manager" };
-  if (normScreen === "social") return { feature_category: "social", feature_name: "Social Timetables" };
-  if (normScreen === "hostel") return { feature_category: "hostel", feature_name: "Hostel & Leaves" };
-  if (normScreen === "events" || normScreen === "clubs")
-    return { feature_category: "events_and_clubs", feature_name: "Events & Clubs" };
-  if (normScreen === "dayscholar") return { feature_category: "bus_finder", feature_name: "Bus Finder" };
-  if (normScreen === "profile" || normScreen === "settings")
-    return { feature_category: "profile", feature_name: "Profile & Settings" };
-  if (normScreen === "about") return { feature_category: "about", feature_name: "About" };
+  const known = SCREEN_FEATURE[normScreen];
+  if (known) return known;
 
   return { feature_category: normScreen || "general", feature_name: screenName || "General" };
 }
 
 /**
- * Explicitly records feature engagement anywhere in the app.
- * Perfect for building feature popularity leaderboards and breakdowns in PostHog.
+ * Something was done, not just opened: pages and windows count themselves.
  */
 export function trackFeatureUsage(featureCategory: string, action: string, properties?: Record<string, unknown>): void {
   if (!isPostHogConfigured() || !featureCategory) return;
@@ -596,7 +371,8 @@ export function trackFeatureUsage(featureCategory: string, action: string, prope
 }
 
 /**
- * Tracks a screen, tab or subtab transition.
+ * A page was opened. One event, `$pageview`, so PostHog's own web reports and
+ * the feature charts count the same visits.
  * Sets `current_screen`, `current_subtab`, and `current_feature` super properties so subsequent
  * clicks, logs, and errors inherit the active view context.
  */
@@ -612,8 +388,7 @@ export function trackScreenView(screenName: string, subTab?: string, properties?
       feature_category: featureInfo.feature_category,
       feature_name: featureInfo.feature_name,
       opened_from: takeOpenedFrom(),
-      url: typeof window !== "undefined" ? window.location.href : undefined,
-      pathname: typeof window !== "undefined" ? window.location.pathname : undefined,
+      page_title: `${screenName}${subTab ? ` - ${subTab}` : ""}`,
       ...properties,
     };
 
@@ -626,20 +401,7 @@ export function trackScreenView(screenName: string, subTab?: string, properties?
       current_feature: featureInfo.feature_category,
     });
 
-    posthog.capture("screen_view", payload);
-    posthog.capture("$pageview", {
-      $current_url: typeof window !== "undefined" ? window.location.href : undefined,
-      page_title: `${screenName}${subTab ? ` - ${subTab}` : ""}`,
-      ...payload,
-    });
-
-    posthog.capture("feature_used", {
-      feature_category: featureInfo.feature_category,
-      feature_name: featureInfo.feature_name,
-      action: "view_screen",
-      target: subTab || screenName,
-      ...properties,
-    });
+    posthog.capture("$pageview", payload);
   } catch (err) {
     console.debug("[PostHog trackScreenView]", err);
   }
@@ -665,15 +427,6 @@ export function trackModalOpen(modalId: string, metadata?: Record<string, unknow
       modal_id: modalId,
       modal_name: info.modal_name,
       feature_category: info.feature_category,
-      timestamp: Date.now(),
-      ...metadata,
-    });
-
-    posthog.capture("feature_used", {
-      feature_category: info.feature_category,
-      feature_name: info.modal_name,
-      action: "modal_opened",
-      target: modalId,
       ...metadata,
     });
   } catch (err) {
@@ -681,80 +434,14 @@ export function trackModalOpen(modalId: string, metadata?: Record<string, unknow
   }
 }
 
-/**
- * Records user interaction (touch, click, typing) inside an active modal.
- */
-export function trackModalInteraction(modalId: string, action: string, metadata?: Record<string, unknown>): void {
+/** A modal closed: later events belong to the window under it, or to the page. Sends nothing. */
+export function trackModalClose(modalId: string, parentModalId?: string | null): void {
   if (!isPostHogConfigured() || !modalId) return;
   try {
-    const info = resolveModalInfo(modalId);
-    posthog.capture("modal_interaction", {
-      modal_id: modalId,
-      modal_name: info.modal_name,
-      feature_category: info.feature_category,
-      action,
-      ...metadata,
-    });
-  } catch (err) {
-    console.debug("[PostHog trackModalInteraction]", err);
-  }
-}
-
-/**
- * Records specific custom action performed within a modal (e.g. submit, export, filter).
- */
-export function trackModalAction(modalId: string, actionName: string, properties?: Record<string, unknown>): void {
-  if (!isPostHogConfigured() || !modalId) return;
-  try {
-    const info = resolveModalInfo(modalId);
-    posthog.capture("modal_action", {
-      modal_id: modalId,
-      modal_name: info.modal_name,
-      feature_category: info.feature_category,
-      action_name: actionName,
-      ...properties,
-    });
-
-    posthog.capture("feature_used", {
-      feature_category: info.feature_category,
-      feature_name: info.modal_name,
-      action: actionName,
-      target: modalId,
-      ...properties,
-    });
-  } catch (err) {
-    console.debug("[PostHog trackModalAction]", err);
-  }
-}
-
-/**
- * Records that a modal was closed, including duration and interaction metrics.
- * Restores the previous modal in stack or unregisters the `current_modal` super property.
- */
-export function trackModalClose(
-  modalId: string,
-  metadata?: {
-    duration_ms?: number;
-    interacted?: boolean;
-    interaction_count?: number;
-    parentModalId?: string | null;
-    [key: string]: unknown;
-  },
-): void {
-  if (!isPostHogConfigured() || !modalId) return;
-  try {
-    const info = resolveModalInfo(modalId);
-    posthog.capture("modal_closed", {
-      modal_id: modalId,
-      modal_name: info.modal_name,
-      feature_category: info.feature_category,
-      ...metadata,
-    });
-
-    if (metadata?.parentModalId) {
-      const parentInfo = resolveModalInfo(metadata.parentModalId);
-      posthog.register({ current_modal: metadata.parentModalId });
+    if (parentModalId) {
+      const parentInfo = resolveModalInfo(parentModalId);
       posthog.register({
+        current_modal: parentModalId,
         current_feature: parentInfo.feature_category,
         current_modal_name: parentInfo.modal_name,
       });
@@ -1102,7 +789,6 @@ export async function sendPostHogSupportTicket(data: {
   category: string;
   rating?: number;
   contact?: string;
-  name?: string;
   includeSessionRecording?: boolean;
   metadata?: Record<string, unknown>;
   newTicket?: boolean;
@@ -1114,7 +800,7 @@ export async function sendPostHogSupportTicket(data: {
     startPostHogSessionRecording(true);
   }
 
-  // 2. Attach personal/contact email and name to PostHog Person so Support dashboard links replies
+  // 2. Attach the contact email they typed to the PostHog person so support replies can reach them
   if (data.contact) {
     try {
       posthog.people.set({
@@ -1122,7 +808,6 @@ export async function sendPostHogSupportTicket(data: {
         contact_email: data.contact,
         ...(data.metadata?.personal_email ? { personal_email: data.metadata.personal_email } : {}),
         ...(data.metadata?.college_email ? { college_email: data.metadata.college_email } : {}),
-        ...(data.name ? { name: data.name } : {}),
       });
     } catch {}
   }
@@ -1130,20 +815,6 @@ export async function sendPostHogSupportTicket(data: {
   const replayUrl = data.includeSessionRecording ? getPostHogSessionReplayUrl() : null;
   const sessionId = getPostHogSessionId();
   const canonicalId = resolveCanonicalDistinctId();
-  const currentPhId = getPostHogDistinctId();
-
-  // If canonicalId is a real registration number and PostHog currently holds an application number,
-  // alias and re-identify so PostHog permanently switches the session to the registration number.
-  if (isRegistrationNumber(canonicalId) && currentPhId && currentPhId !== canonicalId) {
-    try {
-      aliasPostHogUser(canonicalId, currentPhId);
-      identifyPostHogUser(canonicalId, {
-        registration_number: canonicalId,
-        reg_number: canonicalId,
-        application_number: currentPhId,
-      });
-    } catch {}
-  }
 
   // Also ensure HMAC identity verification is synced if secret is available
   try {
@@ -1162,7 +833,6 @@ export async function sendPostHogSupportTicket(data: {
       const response = await client.sendMessage(
         ticketMessage,
         {
-          name: data.name,
           email: data.contact,
           feedback_category: data.category,
           feedback_rating: data.rating,
@@ -1172,7 +842,6 @@ export async function sendPostHogSupportTicket(data: {
           $session_id: sessionId,
           recording_opt_in: Boolean(data.includeSessionRecording),
           distinct_id: canonicalId,
-          registration_number: canonicalId,
           ...data.metadata,
         },
         data.newTicket ?? true,
@@ -1232,7 +901,6 @@ export function applyPostHogIdentityVerification(distinctId: string, identityHas
       identity_distinct_id: distinctId,
       identity_hash: identityHash,
       disable_scroll_properties: true,
-      before_send: prepareEvent,
     } as any);
   } catch (err) {
     console.error("[PostHog applyIdentityVerification]", err);
@@ -1240,25 +908,11 @@ export function applyPostHogIdentityVerification(distinctId: string, identityHas
 }
 
 /**
- * Resolves the true registration number as the canonical PostHog distinct ID,
- * prioritizing registration numbers (e.g. 21BCE0001) over numeric application numbers (e.g. 2024001234).
+ * The ID analytics and feedback are filed under: the student's code, or a random
+ * ID before they sign in. Never their registration number.
  */
 export function resolveCanonicalDistinctId(): string {
-  const reg = getActiveRegNumber();
-  if (reg && isRegistrationNumber(reg)) {
-    return reg.toUpperCase().trim();
-  }
-
-  const identity = getPostHogUserIdentifiers();
-  if (identity?.registrationNumber && isRegistrationNumber(identity.registrationNumber)) {
-    return identity.registrationNumber.toUpperCase().trim();
-  }
-
-  const current = getPostHogDistinctId();
-  if (current) return current;
-
-  if (identity?.distinctId) return identity.distinctId;
-  return "anonymous";
+  return getPostHogDistinctId() ?? "anonymous";
 }
 
 /**
@@ -1313,4 +967,4 @@ export async function syncPostHogIdentityVerification(distinctId: string): Promi
   return "";
 }
 
-export { posthog };
+export { isRegistrationNumber, posthog };

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { FEATURE_FLAGS, useShownFeatures, type SwitchedFeature } from "@/lib/featureSwitches";
 import { navigateToFFCSPlanner } from "@/lib/ffcsNavigation";
 import {
   UserCheck,
@@ -31,6 +32,7 @@ interface ToolsHubProps {
 }
 
 export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
+  const shownFeatures = useShownFeatures();
   const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [showAll, setShowAll] = useState(false);
@@ -73,7 +75,7 @@ export default function ToolsHub({ setActiveToolsSubTab }: ToolsHubProps) {
       category: "academic",
       icon: Compass,
     },
-  ];
+  ].filter((tool) => !(tool.id in FEATURE_FLAGS) || shownFeatures.includes(tool.id as SwitchedFeature));
 
   /** The four tools students reach for most; the rest sit behind a disclosure. */
   const frequentIds = ["attendance-predictor", "faculty-info", "marks-predictor", "free-class"];

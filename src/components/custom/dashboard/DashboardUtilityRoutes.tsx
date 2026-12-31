@@ -288,7 +288,7 @@ export default function DashboardUtilityRoutes({
         <DashboardClubsRoute IDs={resolvedIDs} loginToVTOP={loginToVTOP} onBack={onSystemBack} />
       </DashboardRoute>
       <DashboardRoute route="community">
-        <DashboardCommunityRoute IDs={resolvedIDs} loginToVTOP={loginToVTOP} onBack={onSystemBack} />
+        <DashboardCommunityRoute IDs={resolvedIDs} onBack={onSystemBack} />
       </DashboardRoute>
       <DashboardRoute route="free-class">
         <DashboardFreeClassroomsRoute onBack={onSystemBack} handleReloadRequest={handleReloadRequest} />

@@ -2,21 +2,14 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import posthog from "@/lib/posthogClient";
 import { installLocalStorage } from "./helpers/localStorage";
 import {
-  identifyPostHogUser,
-  syncCurrentUserPostHogIdentity,
   resetPostHogUser,
   trackScreenView,
   trackModalOpen,
-  trackModalInteraction,
-  trackModalAction,
   trackModalClose,
   submitPostHogFeedback,
   trackCustomEvent,
   isFeatureEnabled,
   isRegistrationNumber,
-  aliasPostHogUser,
-  getPostHogUserIdentifiers,
-  updatePostHogPersonName,
   resolveModalInfo,
   resolveScreenFeature,
   trackFeatureUsage,
@@ -24,6 +17,7 @@ import {
   trackMetricGauge,
   trackMetricHistogram,
 } from "../lib/posthog";
+import { noteOpenedFrom } from "../lib/posthogEvents";
 
 vi.mock("@/lib/posthogClient", () => {
   const ph = {
@@ -71,47 +65,6 @@ describe("posthog integration utilities", () => {
     process.env = originalEnv;
   });
 
-  it("identifies user with distinctId and properties", () => {
-    window.localStorage.clear();
-    identifyPostHogUser("21BCE0001", { campus: "chennai", theme: "dark" });
-    expect(posthog.identify).toHaveBeenCalledWith("21BCE0001", {
-      campus: "chennai",
-      theme: "dark",
-    });
-  });
-
-  it("folds the student profile's name into identify and registers it as a super property", () => {
-    window.localStorage.clear();
-    window.localStorage.setItem("profile", JSON.stringify({ registerNo: "25BLC1081", name: "Aarav Sharma" }));
-
-    identifyPostHogUser("25BLC1081", { campus: "chennai" });
-
-    expect(posthog.identify).toHaveBeenCalledWith("25BLC1081", {
-      campus: "chennai",
-      name: "Aarav Sharma",
-    });
-    // …and on every later event, not only on the identify call itself.
-    expect(posthog.register).toHaveBeenCalledWith({
-      registration_number: "25BLC1081",
-      name: "Aarav Sharma",
-    });
-  });
-
-  it("updates the person when the profile segment lands after identify", () => {
-    window.localStorage.clear();
-    // Nothing to say yet — no profile blob at all.
-    updatePostHogPersonName();
-    expect(posthog.people.set).not.toHaveBeenCalled();
-
-    window.localStorage.setItem("profile", JSON.stringify({ registerNo: "25BLC1081", name: "Aarav Sharma" }));
-    updatePostHogPersonName();
-
-    // The distinct id does not move, only the label on the person.
-    expect(posthog.identify).not.toHaveBeenCalled();
-    expect(posthog.people.set).toHaveBeenCalledWith({ name: "Aarav Sharma" });
-    expect(posthog.register).toHaveBeenCalledWith({ name: "Aarav Sharma" });
-  });
-
   it("resets user on logout", () => {
     resetPostHogUser();
     expect(posthog.reset).toHaveBeenCalled();
@@ -129,22 +82,19 @@ describe("posthog integration utilities", () => {
       current_subtab: "calendar",
     });
 
-    expect(posthog.capture).toHaveBeenCalledWith(
-      "screen_view",
-      expect.objectContaining({
-        screen_name: "attendance",
-        sub_tab: "calendar",
-        mode: "preview",
-      }),
-    );
+    // One event for one page: three used up the monthly allowance.
+    expect(vi.mocked(posthog.capture).mock.calls).toEqual([
+      ["$pageview", expect.objectContaining({ screen_name: "attendance", sub_tab: "calendar", mode: "preview" })],
+    ]);
+  });
 
-    expect(posthog.capture).toHaveBeenCalledWith(
-      "$pageview",
-      expect.objectContaining({
-        page_title: "attendance - calendar",
-        screen_name: "attendance",
-      }),
-    );
+  it("says which menu opened a page, once", () => {
+    noteOpenedFrom("more_menu");
+    trackScreenView("libraries");
+    trackScreenView("home");
+    const [first, second] = vi.mocked(posthog.capture).mock.calls.map(([, p]) => p);
+    expect(first).toMatchObject({ opened_from: "more_menu", feature_name: "Libraries", feature_category: "library" });
+    expect(second?.opened_from).toBeUndefined();
   });
 
   it("tracks modal opens and registers active modal super property", () => {
@@ -163,55 +113,12 @@ describe("posthog integration utilities", () => {
     );
   });
 
-  it("tracks modal interactions", () => {
-    trackModalInteraction("ffcs-settings", "tab_switch", { tab: "clashes" });
-
-    expect(posthog.capture).toHaveBeenCalledWith(
-      "modal_interaction",
-      expect.objectContaining({
-        modal_id: "ffcs-settings",
-        action: "tab_switch",
-        tab: "clashes",
-      }),
-    );
-  });
-
-  it("tracks modal actions", () => {
-    trackModalAction("qbank-upload", "submit_paper", { subject: "CSE1001" });
-
-    expect(posthog.capture).toHaveBeenCalledWith(
-      "modal_action",
-      expect.objectContaining({
-        modal_id: "qbank-upload",
-        action_name: "submit_paper",
-        subject: "CSE1001",
-      }),
-    );
-  });
-
-  it("tracks modal closes and restores previous modal or unregisters", () => {
-    trackModalClose("ffcs-settings", {
-      duration_ms: 1500,
-      interacted: true,
-      interaction_count: 3,
-      parentModalId: "dashboard-palette",
-    });
-
-    expect(posthog.capture).toHaveBeenCalledWith(
-      "modal_closed",
-      expect.objectContaining({
-        modal_id: "ffcs-settings",
-        duration_ms: 1500,
-        interacted: true,
-      }),
-    );
-
-    expect(posthog.register).toHaveBeenCalledWith({
-      current_modal: "dashboard-palette",
-    });
-
-    trackModalClose("dashboard-palette", { parentModalId: null });
+  it("goes back to the modal underneath without sending anything", () => {
+    trackModalClose("ffcs-settings", "dashboard-palette");
+    expect(posthog.register).toHaveBeenCalledWith(expect.objectContaining({ current_modal: "dashboard-palette" }));
+    trackModalClose("dashboard-palette", null);
     expect(posthog.unregister).toHaveBeenCalledWith("current_modal");
+    expect(posthog.capture).not.toHaveBeenCalled();
   });
 
   it("submits user feedback into PostHog custom events and native surveys", () => {
@@ -340,14 +247,7 @@ describe("posthog integration utilities", () => {
         feature_category: "free_classrooms",
       }),
     );
-    expect(posthog.capture).toHaveBeenCalledWith(
-      "feature_used",
-      expect.objectContaining({
-        feature_category: "free_classrooms",
-        action: "modal_opened",
-        target: "room-inspector",
-      }),
-    );
+    expect(posthog.capture).toHaveBeenCalledTimes(2);
   });
 
   describe("registration number vs enrollment number resolution", () => {
@@ -365,113 +265,9 @@ describe("posthog integration utilities", () => {
       expect(isRegistrationNumber(null)).toBe(false);
       expect(isRegistrationNumber(undefined)).toBe(false);
     });
-
-    it("prioritizes registration number 25BLC1081 over enrollment number 20626703", () => {
-      window.localStorage.clear();
-      window.localStorage.setItem(
-        "profile",
-        JSON.stringify({
-          registerNo: "25BLC1081",
-          applicationNumber: "20626703",
-        }),
-      );
-
-      const identity = getPostHogUserIdentifiers({
-        authorizedID: "20626703",
-        username: "20626703",
-      });
-
-      expect(identity).not.toBeNull();
-      expect(identity?.distinctId).toBe("25BLC1081");
-      expect(identity?.registrationNumber).toBe("25BLC1081");
-      expect(identity?.enrollmentNumber).toBe("20626703");
-    });
-
-    it("identifies by username when username is already a registration number", () => {
-      window.localStorage.clear();
-      const identity = getPostHogUserIdentifiers({
-        authorizedID: "20626703",
-        username: "25BLC1081",
-      });
-
-      expect(identity?.distinctId).toBe("25BLC1081");
-      expect(identity?.registrationNumber).toBe("25BLC1081");
-    });
-
-    it("falls back to enrollment number if no registration number has been assigned yet", () => {
-      window.localStorage.clear();
-      const identity = getPostHogUserIdentifiers({
-        authorizedID: "20626703",
-      });
-
-      expect(identity?.distinctId).toBe("20626703");
-      expect(identity?.registrationNumber).toBeUndefined();
-      expect(identity?.enrollmentNumber).toBe("20626703");
-    });
-
-    it("aliases distinct identities in PostHog safely", () => {
-      aliasPostHogUser("25BLC1081", "20626703");
-      expect(posthog.alias).toHaveBeenCalledWith("25BLC1081", "20626703");
-    });
   });
 
-  describe("VTOP name collection", () => {
-    it("reads the name off the live student profile segment", () => {
-      window.localStorage.clear();
-      window.localStorage.setItem("profile", JSON.stringify({ registerNo: "25BLC1081", name: "Aarav Sharma" }));
-
-      const identity = getPostHogUserIdentifiers({ authorizedID: "25BLC1081" });
-
-      expect(identity?.name).toBe("Aarav Sharma");
-      // The name rides along; it never becomes the identity itself.
-      expect(identity?.distinctId).toBe("25BLC1081");
-    });
-
-    it("reads the demo payload's spelling of the same field", () => {
-      window.localStorage.clear();
-      window.localStorage.setItem(
-        "profile",
-        JSON.stringify({ registerNumber: "22BCE1234", studentName: "Demo Student" }),
-      );
-
-      expect(getPostHogUserIdentifiers({ authorizedID: "22BCE1234" })?.name).toBe("Demo Student");
-    });
-
-    it("leaves the name unset when the profile carries none", () => {
-      window.localStorage.clear();
-      window.localStorage.setItem("profile", JSON.stringify({ registerNo: "25BLC1081" }));
-
-      expect(getPostHogUserIdentifiers({ authorizedID: "25BLC1081" })?.name).toBeUndefined();
-    });
-  });
-
-  describe("syncCurrentUserPostHogIdentity", () => {
-    it("identifies user and registers super properties from stored credentials and profile", () => {
-      window.localStorage.clear();
-      window.localStorage.setItem("profile", JSON.stringify({ registerNo: "25BLC1081", name: "BALA MURUGAN" }));
-
-      const identity = syncCurrentUserPostHogIdentity({
-        route: "friend_finder",
-        semester: "CH20262705",
-      });
-
-      expect(identity?.distinctId).toBe("25BLC1081");
-      expect(identity?.name).toBe("BALA MURUGAN");
-      expect(posthog.identify).toHaveBeenCalledWith(
-        "25BLC1081",
-        expect.objectContaining({
-          registration_number: "25BLC1081",
-          name: "BALA MURUGAN",
-          initial_route: "friend_finder",
-          semester: "CH20262705",
-        }),
-      );
-      expect(posthog.register).toHaveBeenCalledWith({
-        registration_number: "25BLC1081",
-        name: "BALA MURUGAN",
-      });
-    });
-
+  describe("modal metadata", () => {
     it("resolves friend-finder in modal metadata", () => {
       const info = resolveModalInfo("friend-finder");
       expect(info.feature_category).toBe("friend_finder");

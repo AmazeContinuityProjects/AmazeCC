@@ -68,6 +68,10 @@ interface MarksPredictorTabProps {
   marksData: any;
   marksStats?: Record<string, any>;
   attendance?: any[];
+  /** VTOP's grade history, the source of released NPTEL / online course grades. */
+  allGradesData?: { grades?: unknown } | null;
+  /** The semester `marksData` and `attendance` describe. */
+  semesterId?: string;
   setActiveSubTab?: (subTab: string) => void;
   /** Standalone hosts (the /predictor route) drop the reading-column cap. */
   fullWidth?: boolean;
@@ -160,6 +164,8 @@ export default function MarksPredictorTab({
   marksData,
   marksStats = EMPTY_MARKS_STATS,
   attendance = [],
+  allGradesData,
+  semesterId,
   setActiveSubTab,
   fullWidth = false,
   standaloneLogo = false,
@@ -233,8 +239,8 @@ export default function MarksPredictorTab({
 
   // Parse all enrolled courses from VTOP marksData and attendance
   const enrolledCourses: EnrolledCourseItem[] = useMemo(
-    () => buildEnrolledCourses(marksData, attendance, customCourses),
-    [marksData, attendance, customCourses],
+    () => buildEnrolledCourses(marksData, attendance, customCourses, { grades: allGradesData?.grades, semesterId }),
+    [marksData, attendance, customCourses, allGradesData, semesterId],
   );
 
   const activeCourse = useMemo(
@@ -307,15 +313,12 @@ export default function MarksPredictorTab({
     return byCode;
   }, [enrolledCourses, cohortStats, refreshTrigger]);
 
-  const sortedCourses = useMemo(
-    () =>
-      [...enrolledCourses].sort(
-        (a, b) =>
-          (predictions.get(b.courseCode)?.pointsLostScaled ?? 0) -
-          (predictions.get(a.courseCode)?.pointsLostScaled ?? 0),
-      ),
-    [enrolledCourses, predictions],
-  );
+  // A released grade has no room left to improve, so it sorts last.
+  const sortedCourses = useMemo(() => {
+    const room = (c: EnrolledCourseItem) =>
+      c.releasedGrade ? -1 : (predictions.get(c.courseCode)?.pointsLostScaled ?? 0);
+    return [...enrolledCourses].sort((a, b) => room(b) - room(a));
+  }, [enrolledCourses, predictions]);
 
   // The engine-derived letters the GPA pair aggregates: the pace grade per
   // course (current performance continued) and the absolute ceiling
@@ -366,8 +369,10 @@ export default function MarksPredictorTab({
           .filter((c) => !ignoredCodes.has(c.courseCode) && !isNonGradedCourse(c.courseCode))
           .map((c) => ({
             credits: c.credits,
-            optimal: paceGrades[c.courseCode] ?? null,
-            maximisable: ceilingGrades[c.courseCode] ?? null,
+            // A released grade is final: it is both the pace and the ceiling.
+            optimal: c.releasedGrade?.letter ?? paceGrades[c.courseCode] ?? null,
+            maximisable: c.releasedGrade?.letter ?? ceilingGrades[c.courseCode] ?? null,
+            inPublishedCgpa: c.releasedGrade?.inPublishedCgpa,
           })),
         marksData?.cgpa,
       ),
@@ -386,7 +391,7 @@ export default function MarksPredictorTab({
    * full page. Tablets and desktop keep the direct route.
    */
   const openCourseOrGauge = (course: EnrolledCourseItem) => {
-    if (!isMobileViewport) {
+    if (!isMobileViewport || course.releasedGrade) {
       openCourse(course.courseCode);
       return;
     }
@@ -450,9 +455,15 @@ export default function MarksPredictorTab({
         <ToneBadge tone="zinc" size="sm">
           {activeCourse.courseType}
         </ToneBadge>
-        <ToneBadge tone="violet" size="sm">
-          {activePrediction?.theoryCredits ?? 0}T + {activePrediction?.labCredits ?? 0}L
-        </ToneBadge>
+        {activeCourse.releasedGrade ? (
+          <ToneBadge tone="emerald" size="sm">
+            Grade released
+          </ToneBadge>
+        ) : (
+          <ToneBadge tone="violet" size="sm">
+            {activePrediction?.theoryCredits ?? 0}T + {activePrediction?.labCredits ?? 0}L
+          </ToneBadge>
+        )}
       </span>
     ) : (
       titleBadge
@@ -598,6 +609,8 @@ export default function MarksPredictorTab({
                   {sortedCourses.map((course) => {
                     const prediction = predictions.get(course.courseCode)!;
                     const deficit = prediction.pointsLostScaled;
+                    const released = course.releasedGrade;
+                    const letter = released?.letter ?? prediction.optimalGrade?.letter;
                     const isIgnored = ignoredCodes.has(course.courseCode);
                     const isNonGraded = isNonGradedCourse(course.courseCode);
                     // Every test already carries a faculty-posted mark: there
@@ -644,7 +657,7 @@ export default function MarksPredictorTab({
                                   : isIgnored
                                     ? TONE_BADGE.emerald
                                     : TONE_BADGE.zinc
-                                : (TONE_BADGE[toneForGrade(prediction.optimalGrade?.letter ?? "")] ?? TONE_BADGE.zinc)
+                                : (TONE_BADGE[toneForGrade(letter)] ?? TONE_BADGE.zinc)
                             }`}
                           >
                             {isEditMode ? (
@@ -656,7 +669,7 @@ export default function MarksPredictorTab({
                                 <EyeOff className="w-4 h-4" />
                               )
                             ) : (
-                              (prediction.optimalGrade?.letter ?? "–")
+                              (letter ?? "–")
                             )}
                           </span>
                           <span className="sr-only">
@@ -666,14 +679,21 @@ export default function MarksPredictorTab({
                                 : isIgnored
                                   ? "Include subject in GPA"
                                   : "Exclude subject from GPA"
-                              : `Predicted grade ${prediction.optimalGrade?.letter ?? "not available"}`}
+                              : `${released ? "Released" : "Predicted"} grade ${letter ?? "not available"}`}
                           </span>
                           <ListRowText
                             title={course.courseTitle}
                             subtitle={`${course.courseCode} · ${typeLabel(course)} · ${course.credits} credits`}
                           />
                           <span className="flex items-center gap-3 shrink-0">
-                            {isNarrowDualPane || isIgnored ? null : allPosted ? (
+                            {isNarrowDualPane || isIgnored ? null : released ? (
+                              <span className="w-20 text-right">
+                                <span className="block text-sm font-black font-outfit tabular-nums text-success-foreground">
+                                  {released.total ?? "—"}
+                                </span>
+                                <span className={`block ${MICRO_LABEL}`}>released</span>
+                              </span>
+                            ) : allPosted ? (
                               <span className="w-20 text-right text-sm font-black font-outfit tabular-nums text-emerald-600 dark:text-emerald-400">
                                 {prediction.currentStandingPct.toFixed(1)}%
                               </span>

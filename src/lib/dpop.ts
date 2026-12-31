@@ -60,6 +60,23 @@ export async function getDpopKeys(): Promise<CryptoKeyPair> {
   return pair;
 }
 
+/**
+ * Forget the stored key pair, so the next proof uses a brand-new key.
+ *
+ * Needed after a 401 that survives a fresh sign-in: a token is bound to the key
+ * that requested it (cnf.jkt), so if this browser's key was lost or replaced the
+ * old token can never match again.
+ */
+export async function resetDpopKeys(): Promise<void> {
+  cachedKeys = null;
+  await new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(DB_NAME);
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => resolve();
+  });
+}
+
 /** RFC 7638 thumbprint of the JWK. */
 export async function dpopThumbprint(): Promise<string> {
   const pair = await getDpopKeys();
@@ -90,7 +107,10 @@ export async function dpopProof(method: string, url: string, accessToken?: strin
   const payload: Record<string, string | number> = {
     jti: b64url(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))),
     htm: method.toUpperCase(),
-    htu: url,
+    // RFC 9449: htu is the HTTP URI without query or fragment. The API checks
+    // it against origin+pathname, so keeping ?query here makes every proof for
+    // a queried request fail.
+    htu: url.split(/[?#]/)[0],
     iat: Math.floor(Date.now() / 1000),
   };
   if (accessToken) {

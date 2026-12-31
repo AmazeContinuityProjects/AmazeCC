@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useLayoutEffect, type ReactNode } from "react";
-import { useAtomValue, useSetAtom } from "jotai";
+import { useSetAtom } from "jotai";
 import { LazyMotion } from "framer-motion";
 import { credentialsAtom, demoModeAtom, isLoggedInAtom } from "@/store";
 import { storage } from "@/lib/storage";
 import { hasStoredVtopCredentials } from "@/components/custom/app/readBootstrapSnapshot";
-import { syncCurrentUserPostHogIdentity } from "@/lib/posthog";
 import { useSyncSessionBridge } from "@/components/custom/app/useSyncSessionBridge";
 import SyncSessionHost from "@/components/custom/app/SyncSessionHost";
 
@@ -30,7 +29,7 @@ export interface AppHousingProps {
 /**
  * Shared App Housing:
  * Provides universal session hydration from storage, global sync-engine bridge,
- * PostHog identification, and mounts the unified Sync Engine bottom sheet.
+ * and mounts the unified Sync Engine bottom sheet.
  * Used across Main, Friend Finder, FFCS, and other standalone routes.
  */
 export default function AppHousing({
@@ -39,7 +38,6 @@ export default function AppHousing({
   semester = "CH20262705",
   mountSyncHost = true,
 }: AppHousingProps) {
-  const isLoggedIn = useAtomValue(isLoggedInAtom);
   const setIsLoggedIn = useSetAtom(isLoggedInAtom);
   const setDemoMode = useSetAtom(demoModeAtom);
   const setIDs = useSetAtom(credentialsAtom);
@@ -94,16 +92,6 @@ export default function AppHousing({
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   }, [setIsLoggedIn, setDemoMode, setIDs]);
-
-  // 3. Keep PostHog registered whenever user is logged in
-  useEffect(() => {
-    if (isLoggedIn) {
-      syncCurrentUserPostHogIdentity({
-        route,
-        semester,
-      });
-    }
-  }, [isLoggedIn, route, semester]);
 
   return (
     <LazyMotion features={loadFeatures}>

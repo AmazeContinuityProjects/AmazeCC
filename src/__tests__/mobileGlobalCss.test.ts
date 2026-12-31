@@ -32,6 +32,15 @@ describe("globals.css mobile rules", () => {
     expect(css.indexOf("font-size: 16px")).toBeGreaterThan(css.indexOf("@media (pointer: coarse)"));
   });
 
+  it("pins the phone root so OEM browser defaults cannot change the layout", () => {
+    // OnePlus and other Chinese skins default larger than stock Android, and
+    // text autosizing inflates further: without a fixed phone base the same
+    // build laid out correctly on one phone and broke on another.
+    expect(css).toMatch(/-webkit-text-size-adjust: 100%/);
+    expect(css).toMatch(/text-size-adjust: 100%/);
+    expect(css).toMatch(/@media \(max-width: 639px\) \{\s*html \{\s*font-size: 14px;/);
+  });
+
   it("gives every tappable element pressed feedback when hover is unavailable", () => {
     expect(css).toMatch(/@media \(hover: none\)/);
     expect(css).toMatch(/:active \{\s*opacity: 0\.75;/);

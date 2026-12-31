@@ -4,15 +4,6 @@ import AppHousing from "../components/custom/app/AppHousing";
 import { installLocalStorage } from "./helpers/localStorage";
 import { getDefaultStore } from "jotai";
 import { isLoggedInAtom, credentialsAtom } from "@/store";
-import * as posthogModule from "@/lib/posthog";
-
-vi.mock("@/lib/posthog", async () => {
-  const actual = await vi.importActual<typeof posthogModule>("@/lib/posthog");
-  return {
-    ...actual,
-    syncCurrentUserPostHogIdentity: vi.fn(),
-  };
-});
 
 describe("AppHousing", () => {
   let ls: Storage;
@@ -57,10 +48,5 @@ describe("AppHousing", () => {
 
     expect(getDefaultStore().get(isLoggedInAtom)).toBe(true);
     expect(getDefaultStore().get(credentialsAtom)?.VtopUsername).toBe("25BLC1081");
-    expect(posthogModule.syncCurrentUserPostHogIdentity).toHaveBeenCalledWith(
-      expect.objectContaining({
-        route: "friend_finder",
-      }),
-    );
   });
 });

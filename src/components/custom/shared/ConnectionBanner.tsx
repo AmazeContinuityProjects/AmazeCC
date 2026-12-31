@@ -5,6 +5,7 @@ import { useAtomValue } from "jotai";
 import { CloudOff, Loader2, ServerCrash, X } from "lucide-react";
 import { isOfflineAtom } from "@/store/uiAtoms";
 import { checkVtopNow, getVtopState, subscribeVtopState, watchVtopState } from "@/lib/vtopStatus";
+import { getAssetPath } from "@/lib/utils";
 
 /**
  * One line at the top of the signed-in app when data cannot be refreshed:
@@ -57,7 +58,10 @@ export default function ConnectionBanner({ enabled }: { enabled: boolean }) {
           ) : (
             <>
               <strong>VTOP isn&apos;t responding right now.</strong> This is on VIT&apos;s side, not your password.
-              Showing your saved data; we&apos;ll check again in a few minutes.
+              Showing your saved data; we&apos;ll check again in a few minutes.{" "}
+              <a href={getAssetPath("/status/")} className="font-bold underline underline-offset-2">
+                Status
+              </a>
             </>
           )}
         </p>

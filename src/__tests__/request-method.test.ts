@@ -14,9 +14,16 @@ describe("request method", () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it.each(["clubs/details", "events", "cabshare/hubs", "social/semester"])("reads %s with GET", async (op) => {
+  it.each(["clubs/details", "cabshare/hubs", "social/semester"])("reads %s with GET", async (op) => {
     await apiRequest(op);
     expect(sent()).toEqual({ url: `https://api.amazecc.com/api/${op}`, method: "GET" });
+  });
+
+  it("reads the public event list from the cache, and from the API when the cache is down", async () => {
+    fetchMock.mockImplementationOnce(async () => new Response("{}", { status: 502 }));
+    await apiRequest("events");
+    expect(sent(0)).toEqual({ url: "https://cache.amazecc.com/events", method: "GET" });
+    expect(sent(1)).toEqual({ url: "https://api.amazecc.com/api/events", method: "GET" });
   });
 
   it("sends POST for sync requests and bodies, and PATCH when asked", async () => {

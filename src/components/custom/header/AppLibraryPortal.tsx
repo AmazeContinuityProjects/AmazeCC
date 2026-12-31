@@ -14,7 +14,6 @@ import { formatSemesterName } from "@/lib/formatSemesterName";
 import { ChevronRight, ExternalLink, Home, Lightbulb, Moon, Pin, Sun } from "lucide-react";
 import { BrandSheet as AppLibrary } from "../shared/primitives/BrandSheet";
 import { acquireBodyScrollLock } from "@/lib/bodyScrollLock";
-import { useOverlayBack } from "@/lib/overlayStack";
 import config from "../../../../config.json";
 import {
   activateEntry,
@@ -24,6 +23,7 @@ import {
   type ModuleEntry,
   type NavContext,
 } from "@/lib/navigation/registry";
+import { shownPins, useShownFeatures } from "@/lib/featureSwitches";
 
 import { useDesignSystemId, useFeatureDecisions, useFeatureVariant } from "@/lib/designSystem/useDesignSystem";
 import { isNavEntryEnabled } from "@/lib/navigation/navGating";
@@ -74,8 +74,7 @@ const AppLibraryPortal = memo(
       return acquireBodyScrollLock();
     }, [open]);
 
-    useOverlayBack("app-library", open, onClose);
-
+    const shownFeatures = useShownFeatures();
     const ctx = useMemo<NavContext>(
       () => ({
         selectTab,
@@ -88,6 +87,7 @@ const AppLibraryPortal = memo(
         handleLogOutRequest,
         isHosteller,
         residentialStatus,
+        shownFeatures,
       }),
       [
         selectTab,
@@ -100,6 +100,7 @@ const AppLibraryPortal = memo(
         handleLogOutRequest,
         isHosteller,
         residentialStatus,
+        shownFeatures,
       ],
     );
 
@@ -163,7 +164,8 @@ const AppLibraryPortal = memo(
     // and for attendance/sync status, never for a category.
     const NEUTRAL_TINT = "bg-surface-secondary text-primary";
 
-    const pinnedIds: string[] = settings?.pinnedNavTabs ?? [];
+    const pinnedIds: string[] = shownPins(settings?.pinnedNavTabs ?? [], shownFeatures);
+    const pinChoices = shownPins(quickPinTabs, shownFeatures);
     const pinSlotsLeft = Math.max(0, 4 - pinnedIds.length);
     const pinLimitText =
       pinSlotsLeft === 0
@@ -360,7 +362,7 @@ const AppLibraryPortal = memo(
             <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">{pinLimitText}</span>
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {(editingPins ? quickPinTabs : quickPinTabs.filter((tab) => pinnedIds.includes(tab.id))).map((tab) => {
+            {(editingPins ? pinChoices : pinChoices.filter((tab) => pinnedIds.includes(tab.id))).map((tab) => {
               const isPinned = pinnedIds.includes(tab.id);
               const atLimit = !isPinned && pinnedIds.length >= 4;
               return (
