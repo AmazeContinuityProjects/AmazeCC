@@ -183,7 +183,7 @@ export default function HomeShortcuts({
                   <button
                     type="button"
                     onClick={onClick}
-                    className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl border border-border-muted bg-surface px-3.5 py-2.5 text-left text-text-primary transition-transform active:scale-95"
+                    className="flex min-h-[56px] max-h-[64px] w-full cursor-pointer items-center gap-3.5 rounded-xl border border-border-muted bg-surface px-3.5 py-2 text-left text-text-primary transition-transform active:scale-95"
                   >
                     <Icon className="h-5 w-5 shrink-0 text-text-secondary" aria-hidden />
                     <span className="min-w-0 line-clamp-2 text-sm font-semibold leading-tight text-text-heading">
@@ -219,9 +219,9 @@ export default function HomeShortcuts({
                   type="button"
                   onClick={onClick}
                   aria-label={label}
-                  className="flex h-[72px] sm:h-[76px] w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-border-muted bg-surface px-2 py-2.5 text-text-primary shadow-2xs transition-transform active:scale-95"
+                  className="flex h-[60px] sm:h-[64px] w-full cursor-pointer flex-col items-center justify-center gap-2.5 rounded-xl border border-border-muted bg-surface px-2 py-2 text-text-primary shadow-2xs transition-transform active:scale-95"
                 >
-                  <Icon className="h-5 w-5 shrink-0 text-text-secondary" strokeWidth={2} aria-hidden />
+                  <Icon className="h-4 w-4 shrink-0 text-text-secondary" strokeWidth={2} aria-hidden />
                   <span aria-hidden className="w-full truncate text-center text-xs font-semibold leading-none">
                     {SHORT_LABEL[key] ?? label}
                   </span>
@@ -238,9 +238,9 @@ export default function HomeShortcuts({
                 }}
                 aria-haspopup="dialog"
                 aria-expanded={open}
-                className="flex h-[72px] sm:h-[76px] w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-border-muted bg-surface px-2 py-2.5 text-text-primary shadow-2xs transition-transform active:scale-95"
+                className="flex h-[60px] sm:h-[64px] w-full cursor-pointer flex-col items-center justify-center gap-2.5 rounded-xl border border-border-muted bg-surface px-2 py-2 text-text-primary shadow-2xs transition-transform active:scale-95"
               >
-                <LayoutGrid className="h-5 w-5 shrink-0" aria-hidden />
+                <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden />
                 <span className="text-xs font-semibold leading-none">More</span>
               </button>
             </li>
