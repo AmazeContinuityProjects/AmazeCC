@@ -1,5 +1,6 @@
 import type {
   ComponentImplementation,
+  ContractId,
   DesignSystemModule,
   PrimitiveProviderModule,
   UxPatternModule,
@@ -41,10 +42,10 @@ export function registerUxPattern(reg: UiEngineRegistry, mod: UxPatternModule) {
 export function listDesignSystems(reg: UiEngineRegistry) {
   return [...reg.designSystems.values()];
 }
-export function listProvidersForContract(reg: UiEngineRegistry, contract: string) {
-  return [...reg.providers.values()].filter((p) => p.supportedContracts.includes(contract as any));
+export function listProvidersForContract(reg: UiEngineRegistry, contract: ContractId) {
+  return [...reg.providers.values()].filter((p) => p.supportedContracts.includes(contract));
 }
-export function isProviderCompatible(reg: UiEngineRegistry, providerId: string, contract: string) {
+export function isProviderCompatible(reg: UiEngineRegistry, providerId: string, contract: ContractId) {
   const p = reg.providers.get(providerId);
-  return !!p && p.supportedContracts.includes(contract as any);
+  return !!p && p.supportedContracts.includes(contract);
 }

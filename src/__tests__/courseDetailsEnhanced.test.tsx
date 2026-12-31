@@ -4,6 +4,7 @@ import CourseWeeklySchedule from "@/components/custom/exams/CourseWeeklySchedule
 import CourseFacultyCard, { parseFacultyInfo } from "@/components/custom/exams/CourseFacultyCard";
 import CourseDetailSubpage from "@/components/custom/exams/CourseDetailSubpage";
 import type { AttendanceDayCardsMap } from "@/lib/attendanceTimetable";
+import type { Creds } from "@/components/custom/exams/courseHelpers";
 
 describe("parseFacultyInfo", () => {
   it("parses faculty name with employee id and school acronym", () => {
@@ -242,7 +243,7 @@ describe("CourseDetailSubpage Plan tab with QCM", () => {
             },
           ],
         }}
-        loginToVTOP={() => Promise.resolve({} as any)}
+        loginToVTOP={() => Promise.resolve({ cookies: [], authorizedID: "", csrf: "" } satisfies Creds)}
         setActiveSubTab={() => {}}
         selectedCode="BCSE301L"
         initialTab="plan"

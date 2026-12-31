@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/sync-engine";
 import { Calendar, Check, Clock, Inbox, MapPin, Phone, Send, X } from "lucide-react";
 import ShareTripButton from "./ShareTripButton";
@@ -67,11 +67,7 @@ export default function MyTrips({
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  useEffect(() => {
-    fetchTrips();
-  }, []);
-
-  const fetchTrips = async () => {
+  const fetchTrips = useCallback(async () => {
     setLoading(true);
     try {
       const res = await api(`cabshare/trips/me?reg_number=${cabShareUser.reg_number}`, { parse: "raw" });
@@ -88,7 +84,11 @@ export default function MyTrips({
       setJoinedTrips([]);
     }
     setLoading(false);
-  };
+  }, [cabShareUser.reg_number]);
+
+  useEffect(() => {
+    fetchTrips();
+  }, [fetchTrips]);
 
   const handleMatchAction = async (match_id: number, action: string) => {
     try {

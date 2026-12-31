@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import {
@@ -19,7 +20,6 @@ import {
 import { useAtomValue } from "jotai";
 import { isLoggedInAtom } from "@/store";
 import ThemeToggle from "@/components/custom/ThemeToggle";
-import { getAssetPath } from "@/lib/utils";
 import { useOverlayBackBoundary } from "@/lib/overlayStack";
 import { trackScreenView } from "@/lib/posthog";
 import AppHousing from "@/components/custom/app/AppHousing";
@@ -104,11 +104,11 @@ export default function FriendFinderPageView() {
                 className="flex items-center gap-2.5 group transition-transform active:scale-95"
                 title="AmazeCC Home"
               >
-                <img
-                  loading="lazy"
-                  decoding="async"
-                  src={getAssetPath("/favicon/favicon.svg")}
+                <Image
+                  src="/favicon/favicon.svg"
                   alt="AmazeCC"
+                  width={32}
+                  height={32}
                   className="h-8 w-8 object-contain"
                 />
                 <div className="flex items-center gap-2">

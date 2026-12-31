@@ -23,9 +23,7 @@ export default function MoreTab({
       </div>
 
       <div>
-        {activeMoreSubTab === "social" && (
-          <SocialTab attendanceData={attendanceData} isDemo={IDs?.VtopUsername === "demo"} />
-        )}
+        {activeMoreSubTab === "social" && <SocialTab isDemo={IDs?.VtopUsername === "demo"} />}
         {activeMoreSubTab === "ffcs" && <FFCSTimetableTab />}
       </div>
     </div>

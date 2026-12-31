@@ -13,7 +13,7 @@ import ClassicHorizontalTimetableGrid from "./ClassicHorizontalTimetableGrid";
 import type { AttendanceTone } from "./SlotDetailSheet";
 
 export interface HorizontalTimetableGridProps {
-  courses: (AddedCourse | NormalizedCourse | any)[];
+  courses: (AddedCourse | NormalizedCourse)[];
   theoryPeriods: TimetablePeriod[];
   labPeriods: TimetablePeriod[];
   days?: { id: string; name: string }[];

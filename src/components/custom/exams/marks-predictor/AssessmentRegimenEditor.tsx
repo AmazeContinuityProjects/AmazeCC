@@ -111,7 +111,7 @@ export default function AssessmentRegimenEditor({
     setCurrentList((prev) => prev.filter((it) => it.id !== id));
   };
 
-  const handleEditItem = (id: string, field: keyof PredictorAssessment, val: any) => {
+  const handleEditItem = (id: string, field: keyof PredictorAssessment, val: string) => {
     setCurrentList((prev) =>
       prev.map((item) => {
         if (item.id !== id) return item;

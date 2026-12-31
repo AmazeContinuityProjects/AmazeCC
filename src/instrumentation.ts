@@ -1,3 +1,4 @@
+import type { Logger } from "@opentelemetry/api-logs";
 import { OTLPLogExporter } from "@opentelemetry/exporter-logs-otlp-http";
 import { resourceFromAttributes } from "@opentelemetry/resources";
 import { LoggerProvider, SimpleLogRecordProcessor } from "@opentelemetry/sdk-logs";
@@ -24,6 +25,6 @@ export function register() {
     });
 
     // make the logger available globally
-    (globalThis as any).__posthogLogger = loggerProvider.getLogger(serviceName);
+    (globalThis as unknown as { __posthogLogger?: Logger }).__posthogLogger = loggerProvider.getLogger(serviceName);
   }
 }

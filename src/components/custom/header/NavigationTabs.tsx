@@ -1186,7 +1186,7 @@ function NavigationTabs({
   const railActiveStyles = isModernSidebar ? railActiveStylesModern : railActiveStylesRounded;
   const navInactiveStyles = isModernSidebar
     ? "text-text-muted hover:bg-surface-secondary hover:text-text-primary"
-    : "text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground";
+    : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground";
   const navItemRadius = isModernSidebar ? "rounded-[10px]" : "rounded-lg";
 
   return (
@@ -1591,14 +1591,14 @@ function NavigationTabs({
                         <WifiOff className="h-3.5 w-3.5 shrink-0" />
                       ) : (
                         <RefreshCcw
-                          className={`h-3.5 w-3.5 transition-transform ${isSpinning ? "animate-spin text-indigo-500" : "group-hover:rotate-180 duration-500"}`}
+                          className={`h-3.5 w-3.5 transition-transform ${isSpinning ? "animate-spin text-primary" : "group-hover:rotate-180 duration-500"}`}
                         />
                       )}
                       <span>{isOffline ? "Offline" : "Sync"}</span>
                     </button>
                     <button
                       onClick={() => persistSidebarState(!settings.isSidebarCollapsed)}
-                      className={`relative group rounded-xl p-1.5 text-sidebar-foreground/ transition-all duration-300 hover:bg-sidebar-accent hover:text-sidebar-foreground hover:scale-105 ${navButtonBase}`}
+                      className={`relative group rounded-xl p-1.5 text-sidebar-foreground/70 transition-all duration-300 hover:bg-sidebar-accent hover:text-sidebar-foreground hover:scale-105 ${navButtonBase}`}
                       title="Collapse sidebar"
                       aria-label="Collapse sidebar"
                     >
@@ -1647,10 +1647,10 @@ function NavigationTabs({
                                 return next;
                               });
                             }}
-                            className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/ hover:text-sidebar-foreground"
+                            className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/70 hover:text-sidebar-foreground"
                             title="Click to show/hide CGPA"
                           >
-                            <span className="text-sidebar-foreground/">CGPA</span>
+                            <span className="text-sidebar-foreground/70">CGPA</span>
                             <span
                               data-private
                               className={`font-semibold text-sidebar-foreground transition-all duration-300 ${settings.CGPAHidden ? "blur-[4.5px] select-none" : ""}`}
@@ -1670,10 +1670,10 @@ function NavigationTabs({
                               return next;
                             });
                           }}
-                          className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/ hover:text-sidebar-foreground"
+                          className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/70 hover:text-sidebar-foreground"
                           title="Click to toggle attendance format"
                         >
-                          <span className="text-sidebar-foreground/">Attendance</span>
+                          <span className="text-sidebar-foreground/70">Attendance</span>
                           {(() => {
                             const target = Number(settings?.targetAttendance) || 75;
                             const below = attendancePercentage?.percentage < target;
@@ -1694,10 +1694,10 @@ function NavigationTabs({
                         </button>
                         <button
                           onClick={() => setGradesDisplayIsOpen(true)}
-                          className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/ hover:text-sidebar-foreground"
+                          className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/70 hover:text-sidebar-foreground"
                           title="Click to view credits & grades details"
                         >
-                          <span className="text-sidebar-foreground/">Credits</span>
+                          <span className="text-sidebar-foreground/70">Credits</span>
                           <span data-private className="font-semibold text-sidebar-foreground">
                             {credits}
                           </span>
@@ -1707,10 +1707,10 @@ function NavigationTabs({
                             onClick={() => {
                               selectTab("od");
                             }}
-                            className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/ hover:text-sidebar-foreground"
+                            className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/70 hover:text-sidebar-foreground"
                             title="Click to view OD tracker details"
                           >
-                            <span className="text-sidebar-foreground/">OD Hours</span>
+                            <span className="text-sidebar-foreground/70">OD Hours</span>
                             <span className="font-semibold text-sidebar-foreground">{totalODHours}/40</span>
                           </button>
                         ) : null}
@@ -1720,14 +1720,14 @@ function NavigationTabs({
                       data-sidebar-nav="true"
                       onClick={openCommandPalette}
                       onKeyDown={(event) => handleNavKeyDown(event, openCommandPalette)}
-                      className={`group flex w-full items-center gap-2 rounded-xl border border-sidebar-border bg-sidebar-accent/50 px-3 py-2 text-left text-sm text-sidebar-foreground/ transition-all duration-300 hover:bg-sidebar-accent hover:border-sidebar-border hover:shadow-sm hover:scale-[1.02] ${navButtonBase}`}
+                      className={`group flex w-full items-center gap-2 rounded-xl border border-sidebar-border bg-sidebar-accent/50 px-3 py-2 text-left text-sm text-sidebar-foreground/70 transition-all duration-300 hover:bg-sidebar-accent hover:border-sidebar-border hover:shadow-sm hover:scale-[1.02] ${navButtonBase}`}
                       aria-label="Open command palette"
                     >
-                      <Command className="h-4 w-4 shrink-0 text-sidebar-foreground/ transition-colors group-hover:text-sidebar-foreground/" />
-                      <span className="flex-1 truncate transition-colors group-hover:text-sidebar-foreground/">
+                      <Command className="h-4 w-4 shrink-0 text-sidebar-foreground/70 transition-colors group-hover:text-sidebar-foreground/70" />
+                      <span className="flex-1 truncate transition-colors group-hover:text-sidebar-foreground/70">
                         Search anything...
                       </span>
-                      <kbd className="rounded-md bg-sidebar-accent border border-sidebar-border px-1.5 py-0.5 text-xs font-bold text-sidebar-foreground/ shadow-sm transition-colors group-hover:bg-sidebar-accent group-hover:text-sidebar-foreground">
+                      <kbd className="rounded-md bg-sidebar-accent border border-sidebar-border px-1.5 py-0.5 text-xs font-bold text-sidebar-foreground/70 shadow-sm transition-colors group-hover:bg-sidebar-accent group-hover:text-sidebar-foreground">
                         Ctrl K
                       </kbd>
                     </button>
@@ -1742,7 +1742,7 @@ function NavigationTabs({
                   >
                     <button
                       onClick={openCommandPalette}
-                      className={`flex h-8 w-8 items-center justify-center rounded-lg text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground transition-colors ${navButtonBase}`}
+                      className={`flex h-8 w-8 items-center justify-center rounded-lg text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-colors ${navButtonBase}`}
                       title="Search anything... (Ctrl+K)"
                     >
                       <Command className="h-4 w-4" />
@@ -1876,7 +1876,7 @@ function NavigationTabs({
                   <div className="space-y-4">
                     <button
                       onClick={() => setShowHostelPanel(false)}
-                      className="flex items-center gap-2 px-2 py-1 text-sm font-bold text-sidebar-foreground/ hover:text-sidebar-foreground transition-colors"
+                      className="flex items-center gap-2 px-2 py-1 text-sm font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors"
                     >
                       <ArrowLeft className="h-3.5 w-3.5" />
                       <span>Back</span>
@@ -1923,7 +1923,7 @@ function NavigationTabs({
                           className={`flex h-10 w-10 items-center justify-center rounded-xl transition-[transform,color,background-color,border-color,box-shadow] duration-200 hover:scale-105 ${
                             item.isActive
                               ? railActiveStyles
-                              : "text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground border border-transparent"
+                              : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground border border-transparent"
                           } ${navButtonBase}`}
                           title={item.label}
                           aria-label={`Open ${item.label}`}
@@ -1965,7 +1965,7 @@ function NavigationTabs({
                       className={`flex h-10 w-10 items-center justify-center rounded-xl transition-[transform,color,background-color,border-color,box-shadow] duration-200 hover:scale-105 ${
                         isActive
                           ? railActiveStyles
-                          : "text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground border border-transparent"
+                          : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground border border-transparent"
                       } ${navButtonBase}`}
                       title={group.label}
                       aria-label={`Open ${group.label} menu`}
@@ -2050,7 +2050,7 @@ function NavigationTabs({
             >
               {activeRailGroup === "account" ? (
                 <div>
-                  <div className="px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-sidebar-foreground/ border-b border-sidebar-border pb-1.5 mb-1.5">
+                  <div className="px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-sidebar-foreground/70 border-b border-sidebar-border pb-1.5 mb-1.5">
                     Account
                   </div>
                   <div className="space-y-1">
@@ -2067,11 +2067,11 @@ function NavigationTabs({
                           className={`group relative flex w-full items-center gap-2.5 ${navItemRadius} px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
                             item.isActive
                               ? sidebarActiveStyles
-                              : "text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                              : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
                           }`}
                         >
                           <item.icon
-                            className={`h-4 w-4 shrink-0 ${item.isActive ? "text-info" : "text-sidebar-foreground/"}`}
+                            className={`h-4 w-4 shrink-0 ${item.isActive ? "text-info" : "text-sidebar-foreground/70"}`}
                           />
                           <span className="truncate">{item.label}</span>
                         </button>
@@ -2087,9 +2087,9 @@ function NavigationTabs({
                         handleLogOutRequest();
                         setActiveRailGroup(null);
                       }}
-                      className="group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground mt-1.5 border-t border-sidebar-border pt-1.5"
+                      className="group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground mt-1.5 border-t border-sidebar-border pt-1.5"
                     >
-                      <LogOut className="h-4 w-4 shrink-0 text-sidebar-foreground/" />
+                      <LogOut className="h-4 w-4 shrink-0 text-sidebar-foreground/70" />
                       <span className="truncate">Log out</span>
                     </button>
                   </div>
@@ -2098,7 +2098,7 @@ function NavigationTabs({
                 <div>
                   <button
                     onClick={() => setActiveRailGroup("study")}
-                    className="flex items-center gap-1.5 px-2.5 py-1 text-sm font-bold text-sidebar-foreground/ hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
+                    className="flex items-center gap-1.5 px-2.5 py-1 text-sm font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
                   >
                     <ArrowLeft className="h-3 w-3" />
                     <span>Back to Study</span>
@@ -2117,7 +2117,7 @@ function NavigationTabs({
                             className={`group relative flex w-full items-center ${navItemRadius} px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
                               item.isActive
                                 ? sidebarActiveStyles
-                                : "text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                                : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
                             }`}
                           >
                             <item.icon
@@ -2134,7 +2134,7 @@ function NavigationTabs({
                 <div>
                   <button
                     onClick={() => setActiveRailGroup("campus")}
-                    className="flex items-center gap-1.5 px-2.5 py-1 text-sm font-bold text-sidebar-foreground/ hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
+                    className="flex items-center gap-1.5 px-2.5 py-1 text-sm font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
                   >
                     <ArrowLeft className="h-3 w-3" />
                     <span>Back to Campus</span>
@@ -2150,7 +2150,7 @@ function NavigationTabs({
                         className={`group relative flex w-full items-center ${navItemRadius} px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
                           item.isActive
                             ? sidebarActiveStyles
-                            : "text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                            : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
                         }`}
                       >
                         <item.icon
@@ -2165,7 +2165,7 @@ function NavigationTabs({
                 <div>
                   <button
                     onClick={() => setActiveRailGroup("tools")}
-                    className="flex items-center gap-1.5 px-2.5 py-1 text-sm font-bold text-sidebar-foreground/ hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
+                    className="flex items-center gap-1.5 px-2.5 py-1 text-sm font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
                   >
                     <ArrowLeft className="h-3 w-3" />
                     <span>Back to Tools</span>
@@ -2190,7 +2190,7 @@ function NavigationTabs({
                 </div>
               ) : (
                 <div>
-                  <div className="px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-sidebar-foreground/ border-b border-sidebar-border pb-1.5 mb-1.5">
+                  <div className="px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-sidebar-foreground/70 border-b border-sidebar-border pb-1.5 mb-1.5">
                     {activeRailGroup === "study" && "Study"}
                     {activeRailGroup === "campus" && "Campus"}
                     {activeRailGroup === "tools" && "Tools"}
@@ -2219,15 +2219,15 @@ function NavigationTabs({
                                 ? railActiveStyles
                                 : isModernSidebar
                                   ? "border-transparent text-text-muted hover:bg-surface-secondary hover:text-text-primary"
-                                  : "border-transparent text-sidebar-foreground/ hover:bg-sidebar-accent hover:text-sidebar-foreground hover:translate-x-1"
+                                  : "border-transparent text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground hover:translate-x-1"
                             }`}
                           >
                             <item.icon
-                              className={`h-4.5 w-4.5 shrink-0 transition-all duration-300 ${item.isActive ? "text-info scale-110" : "text-sidebar-foreground/ group-hover:text-sidebar-foreground"}`}
+                              className={`h-4.5 w-4.5 shrink-0 transition-all duration-300 ${item.isActive ? "text-info scale-110" : "text-sidebar-foreground/70 group-hover:text-sidebar-foreground"}`}
                             />
                             <span className="truncate transition-transform duration-300">{item.label}</span>
                             {item.isExpandable && (
-                              <ChevronRight className="h-3.5 w-3.5 ml-auto text-sidebar-foreground/" />
+                              <ChevronRight className="h-3.5 w-3.5 ml-auto text-sidebar-foreground/70" />
                             )}
                           </button>
                         );

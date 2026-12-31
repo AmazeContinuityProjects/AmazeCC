@@ -112,7 +112,7 @@ export interface FFCSDashboardHeaderProps {
   hasLab?: boolean;
   onOpenSlotSearch?: () => void;
   onAddCourse?: (e: React.FormEvent) => void;
-  courseAlternativesPool?: any[];
+  courseAlternativesPool?: ParsedCourse[];
   onOpenFacultyReview?: (target: { name: string; employeeId?: string; courseCode?: string }) => void;
 
   // Social & Friends
@@ -341,6 +341,13 @@ export default function FFCSDashboardHeader({
         if (a.reviews !== b.reviews) return b.reviews - a.reviews;
         return a.option.FACULTY.localeCompare(b.option.FACULTY);
       });
+    // `selectedCourseCode` and `vitfacCatalogRevision` are deliberate
+    // recomputation triggers, not inputs: the former gates the catalog
+    // effect that bumps the latter, and the latter forces a fresh read of
+    // `getFacultyReview` once the catalog has loaded. The callback below
+    // uses neither directly, so ESLint flags both — keeping them is the
+    // refresh mechanism, not dead weight.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [availableSlots, blockedSlots, courses, enableVitfacIntegration, selectedCourseCode, vitfacCatalogRevision]);
 
   useEffect(() => {

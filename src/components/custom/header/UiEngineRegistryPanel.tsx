@@ -177,7 +177,7 @@ export function UiEngineRegistryPanel() {
           <ul className="space-y-1 text-text-muted">
             {providers.map((p) => (
               <li key={p.id}>
-                <span className="font-medium text-text-primary">{p.id}</span> ??"{" "}
+                <span className="font-medium text-text-primary">{p.id}</span> —
                 {p.supportedContracts.length ? p.supportedContracts.join(", ") : "adapter pending"}
               </li>
             ))}
@@ -198,7 +198,7 @@ export function UiEngineRegistryPanel() {
           <ul className="space-y-1 text-text-muted">
             {ux.map((p) => (
               <li key={p.id}>
-                <span className="font-medium text-text-primary">{p.id}</span> ??" {p.label}
+                <span className="font-medium text-text-primary">{p.id}</span> — {p.label}
               </li>
             ))}
           </ul>

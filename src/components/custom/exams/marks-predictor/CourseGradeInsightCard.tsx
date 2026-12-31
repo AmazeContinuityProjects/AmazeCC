@@ -5,7 +5,7 @@ import { computeCoursePrediction } from "@/lib/marksPredictor";
 import { PREDICTOR_PUBLIC_SEMESTER } from "@/lib/predictorSemester";
 import SubjectMeterCard from "./SubjectMeterCard";
 import { buildCourseConfig, type EnrolledCourseItem } from "./useCoursePredictionScope";
-import { useCourseStatsSources } from "./useCourseStatsSources";
+import { useCourseStatsSources, type BaseStats } from "./useCourseStatsSources";
 
 export default function CourseGradeInsightCard({
   course,
@@ -13,7 +13,7 @@ export default function CourseGradeInsightCard({
   semesterId = PREDICTOR_PUBLIC_SEMESTER.vtopId,
 }: {
   course: EnrolledCourseItem;
-  baseStats: Record<string, any>;
+  baseStats: BaseStats;
   semesterId?: string;
 }) {
   const courses = useMemo(() => [course], [course]);

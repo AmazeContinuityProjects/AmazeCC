@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
 import { resolveScreen } from "@/lib/designSystem";
+import type { FeatureDecisionMap } from "@/lib/designSystem/features";
 import { isNavEntryEnabled, getNavGateMap, normalizeCommandNavId } from "@/lib/navigation/navGating";
 
 describe("nav hiding contract (sub-feature/route coverage)", () => {
@@ -30,11 +31,11 @@ describe("nav hiding contract (sub-feature/route coverage)", () => {
     expect(normalizeCommandNavId("registry-tool-od-hours")).toBe("tool-od-hours");
     expect(normalizeCommandNavId("tool-feedback-status")).toBe("tool-feedback-status");
 
-    const decisions = {
+    const decisions: FeatureDecisionMap = {
       payments: { enabled: false },
       "od-tracker": { enabled: false },
       feedback: { enabled: false },
-    } as any;
+    };
     expect(isNavEntryEnabled(normalizeCommandNavId("registry-payments"), "neobrutalism", decisions)).toBe(false);
     expect(isNavEntryEnabled(normalizeCommandNavId("registry-tool-od-hours"), "neobrutalism", decisions)).toBe(false);
     expect(isNavEntryEnabled(normalizeCommandNavId("registry-help-feedback"), "neobrutalism", decisions)).toBe(false);
@@ -42,7 +43,7 @@ describe("nav hiding contract (sub-feature/route coverage)", () => {
     expect(
       isNavEntryEnabled(normalizeCommandNavId("registry-payments"), "neobrutalism", {
         payments: { enabled: true },
-      } as any),
+      }),
     ).toBe(true);
   });
 
@@ -64,9 +65,9 @@ describe("nav hiding contract (sub-feature/route coverage)", () => {
         tasks: { enabled: false },
         "quick-actions": { enabled: false },
         games: { enabled: false },
-      } as any),
+      }),
     ).toBe(false);
-    expect(isNavEntryEnabled("home", "classic", { "quick-actions": { enabled: false } } as any)).toBe(true);
+    expect(isNavEntryEnabled("home", "classic", { "quick-actions": { enabled: false } })).toBe(true);
     // acad-circulars mapped to attendance screen (no featureId) - hidden only when whole screen has no enabled features
     expect(isNavEntryEnabled("acad-circulars", "classic", { "course-list": { enabled: false } })).toBe(true);
     expect(

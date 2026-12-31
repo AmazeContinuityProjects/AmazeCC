@@ -18,8 +18,33 @@ const DEFAULT_DAYS: { id: string; name: string }[] = DAY_ORDER.slice(0, 5).map((
   name: DAY_LABELS[id],
 }));
 
+/**
+ * The grid renders `AddedCourse`s (string `faculty`, non-null `venue` /
+ * `credits`). `NormalizedCourse`s carry those as an object / `string | null` /
+ * `number | null`, so adapt them here; an `AddedCourse` passes through
+ * untouched.
+ */
+function isNormalizedCourse(course: AddedCourse | NormalizedCourse): course is NormalizedCourse {
+  return typeof course.faculty !== "string";
+}
+
+function toAddedCourse(course: AddedCourse | NormalizedCourse): AddedCourse {
+  if (!isNormalizedCourse(course)) return course;
+  return {
+    id: course.id,
+    code: course.code,
+    title: course.title,
+    slots: course.slots,
+    faculty: course.faculty.name || course.faculty.raw,
+    venue: course.venue ?? "",
+    credits: course.credits == null ? "0" : String(course.credits),
+    type: course.componentType,
+    color: course.ffcs?.color ?? "bg-blue-600",
+  };
+}
+
 export interface ModernHorizontalTimetableGridProps {
-  courses: (AddedCourse | NormalizedCourse | any)[];
+  courses: (AddedCourse | NormalizedCourse)[];
   theoryPeriods: TimetablePeriod[];
   labPeriods: TimetablePeriod[];
   days?: { id: string; name: string }[];
@@ -54,6 +79,7 @@ export default function ModernHorizontalTimetableGrid({
    * its original "rule this slot out" meaning instead.
    */
   const [activeCell, setActiveCell] = useState<{ cell: Cell; dayName: string } | null>(null);
+  const adaptedCourses = courses.map(toAddedCourse);
 
   const effectiveTheory = ensureLunchPeriod(theoryPeriods);
   const effectiveLab = ensureLunchPeriod(labPeriods);
@@ -221,11 +247,11 @@ export default function ModernHorizontalTimetableGrid({
                   }
 
                   // Respell for law school aliases if a course occupies it
-                  const theorySlot = rawTheorySlot ? ownSlotSpelling(courses, rawTheorySlot) : undefined;
-                  const labSlot = rawLabSlot ? ownSlotSpelling(courses, rawLabSlot) : undefined;
+                  const theorySlot = rawTheorySlot ? ownSlotSpelling(adaptedCourses, rawTheorySlot) : undefined;
+                  const labSlot = rawLabSlot ? ownSlotSpelling(adaptedCourses, rawLabSlot) : undefined;
 
-                  const tCourse = theorySlot ? courses.find((c) => hasSlot(c.slots, theorySlot)) : null;
-                  const lCourse = labSlot ? courses.find((c) => hasSlot(c.slots, labSlot)) : null;
+                  const tCourse = theorySlot ? adaptedCourses.find((c) => hasSlot(c.slots, theorySlot)) : null;
+                  const lCourse = labSlot ? adaptedCourses.find((c) => hasSlot(c.slots, labSlot)) : null;
 
                   const isTBlocked = Boolean(
                     theorySlot &&
@@ -254,7 +280,7 @@ export default function ModernHorizontalTimetableGrid({
 
                   const renderSlotHalf = (
                     slotName?: string,
-                    course?: (AddedCourse | NormalizedCourse | any) | null,
+                    course?: AddedCourse | null,
                     isBlocked?: boolean,
                     inGap?: boolean,
                     isLab?: boolean,
@@ -283,7 +309,7 @@ export default function ModernHorizontalTimetableGrid({
 
                     if (course) {
                       const colorHex =
-                        COLOR_HEX_MAP[course.color] || (course.color?.startsWith("#") ? course.color : "#2563eb");
+                        COLOR_HEX_MAP[course.color] || (course.color.startsWith("#") ? course.color : "#2563eb");
 
                       const handleTap = () => {
                         // The planner owns the tap: it has always meant "rule
@@ -302,7 +328,7 @@ export default function ModernHorizontalTimetableGrid({
                           label: slotName,
                           shortLabel: slotName,
                           slots: [slotName],
-                          course: course as Cell["course"],
+                          course,
                           half: isLab ? "lab" : "theory",
                           kind: "course",
                           blocked: false,

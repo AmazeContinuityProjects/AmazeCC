@@ -98,7 +98,7 @@ export default function PrivacyPolicyPage() {
               <p>
                 To calculate global class statistics (mean and standard deviation) for the Grade Prediction feature,
                 your academic marks are temporarily sent to our server via an encrypted connection. The server strictly
-                processes the numbers in-memory to incrementally update the class-wide averages using Welford's
+                processes the numbers in-memory to incrementally update the class-wide averages using Welford&rsquo;s
                 Algorithm and then <strong>immediately discards</strong> your individual marks. We do not store, map, or
                 link any marks to any user. The process is completely anonymous.
               </p>

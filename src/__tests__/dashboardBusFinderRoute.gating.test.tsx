@@ -10,6 +10,7 @@ vi.mock("next/dynamic", () => ({
 }));
 
 import { DashboardBusFinderRoute } from "@/components/custom/dashboard/DashboardUtilityRoutes";
+import type { ComponentProps } from "react";
 import { setFeatureDecision } from "@/lib/designSystem/features";
 
 function ensureLocalStorage() {
@@ -45,7 +46,7 @@ describe("DashboardBusFinderRoute (real exported route component)", () => {
       onRefresh: vi.fn(),
       refreshing: false,
       onBack: vi.fn(),
-    } as any;
+    } satisfies ComponentProps<typeof DashboardBusFinderRoute>;
     const { rerender, container } = render(<DashboardBusFinderRoute {...props} />);
     expect(screen.getByTestId("bus-finder")).toBeTruthy();
     expect(container.querySelector('[data-screen="transport"]')?.getAttribute("data-features")).toContain("bus-finder");

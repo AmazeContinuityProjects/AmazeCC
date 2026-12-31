@@ -312,14 +312,22 @@ export class EventHubError extends Error {
   }
 }
 
-export async function eventHubRequest<T = any>(
+/** Envelope every Event Hub route wraps its result in before returning it. */
+interface EventHubEnvelope {
+  reauthenticate?: boolean;
+  error?: string;
+  reason?: string;
+  [key: string]: unknown;
+}
+
+export async function eventHubRequest<T = unknown>(
   ids: Ids,
   path: string,
   body: Record<string, unknown> = {},
   opts: { method?: "GET" | "POST" } = {},
 ): Promise<T> {
   const demoMode = ids?.VtopUsername === "demo";
-  const send = async (): Promise<any> => {
+  const send = async (): Promise<EventHubEnvelope> => {
     const jsessionid = demoMode ? "" : await credentialManager.ensureEventHubSession(ids, { demoMode });
     const method = opts.method ?? (Object.keys(body).length > 0 ? "POST" : "GET");
     const merged = { ...body, ...(jsessionid ? { jsessionid } : {}) };

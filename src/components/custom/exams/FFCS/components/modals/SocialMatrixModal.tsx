@@ -57,8 +57,9 @@ export function SocialMatrixModal({
               How it works
             </h4>
             <p className="text-sm text-text-heading/80 leading-relaxed max-w-3xl">
-              The Social Score is a percentage indicating how well your timetable aligns with your friends' timetables.
-              It awards points for <strong className="text-text-heading">Shared Classes</strong> (+3 per slot),
+              The Social Score is a percentage indicating how well your timetable aligns with your friends&apos;
+              timetables. It awards points for <strong className="text-text-heading">Shared Classes</strong> (+3 per
+              slot),
               <strong className="text-text-heading"> Shared Free Half-Days</strong> (+5), and
               <strong className="text-text-heading"> Mutually Free Slots</strong> (+1), measured against the maximum
               possible score if you had the exact same timetable.

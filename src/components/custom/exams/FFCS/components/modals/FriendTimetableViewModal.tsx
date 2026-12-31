@@ -1,7 +1,7 @@
 import React from "react";
 import { AnimatePresence } from "framer-motion";
 import { Eye, ArrowLeft, ArrowRight } from "lucide-react";
-import { TimetableState, AddedCourse } from "@/lib/ffcsTypes";
+import { TimetableState, AddedCourse, TimetablePeriod } from "@/lib/ffcsTypes";
 import { getBatchColorClass } from "@/lib/utils";
 import { TimetableGrid } from "../TimetableGrid";
 import { CourseListTable } from "@amazecontinuityprojects/amazeui";
@@ -18,8 +18,8 @@ export interface SelectedFriendTimetableData {
 export interface FriendTimetableViewModalProps {
   data: SelectedFriendTimetableData | null;
   setData: React.Dispatch<React.SetStateAction<SelectedFriendTimetableData | null>>;
-  theoryPeriods: any[];
-  labPeriods: any[];
+  theoryPeriods: TimetablePeriod[];
+  labPeriods: TimetablePeriod[];
 }
 
 export function FriendTimetableViewModal({ data, setData, theoryPeriods, labPeriods }: FriendTimetableViewModalProps) {

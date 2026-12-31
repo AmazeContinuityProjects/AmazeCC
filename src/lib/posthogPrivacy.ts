@@ -121,7 +121,6 @@ export function setGoogleAnalyticsAddress(address: string): void {
   const queue = (w.dataLayer ??= []);
   // gtag only understands an `arguments` object, not an array.
   (function (..._command: unknown[]) {
-    // eslint-disable-next-line prefer-rest-params
     queue.push(arguments);
   })("set", {
     page_location: cleanAddress(new URL(address, window.location.href).href),

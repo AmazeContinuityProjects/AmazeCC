@@ -32,6 +32,25 @@ interface CircularItem {
   children?: CircularItem[];
 }
 
+interface CircularsData {
+  success?: boolean;
+  error?: string;
+  circulars?: CircularItem[];
+}
+
+/** Parse a cached / API payload into CircularsData, or null when it isn't one. */
+function parseCircularsData(value: unknown): CircularsData | null {
+  if (typeof value === "string") {
+    try {
+      value = JSON.parse(value) as unknown;
+    } catch {
+      return null;
+    }
+  }
+  if (!value || typeof value !== "object") return null;
+  return value as CircularsData;
+}
+
 interface CircularsTabProps {
   loginToVTOP: () => Promise<Creds>;
   onBack?: () => void;
@@ -260,7 +279,7 @@ function NewCircularsModal({ circulars, onClose }: { circulars: CircularItem[]; 
 
 export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: CircularsTabProps) {
   const [creds, setCreds] = useState<Creds | null>(null);
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<CircularsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [newCirculars, setNewCirculars] = useState<CircularItem[]>([]);
@@ -269,7 +288,7 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
 
   // Shared ingest: seen-tracking + persistence for both the silent mount
   // fetch and the engine-backed refresh below.
-  const ingestCirculars = (result: any) => {
+  const ingestCirculars = useCallback((result: CircularsData) => {
     setData(result);
 
     const storedSeen = getTypedStorageItem(LS_SEEN_KEY) as string[] | string | null;
@@ -293,7 +312,7 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
 
     setTypedStorageItem(LS_SEEN_KEY, currentIds);
     setTypedStorageItem(LS_KEY, result);
-  };
+  }, []);
 
   // Header reload + error retry: exactly this screen's endpoint through the
   // engine — session opens, progress hits 100, sheet closes.
@@ -301,49 +320,49 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
     setError(null);
     setLoading(true);
     try {
-      const res = await runPageSync<any>({
+      const res = await runPageSync<CircularsData>({
         title: "Circulars",
         steps: [{ op: "circulars", apply: ingestCirculars }],
         doneLine: "Circulars reloaded successfully",
       });
       if (!res) return;
-    } catch (e: any) {
-      setError(e?.message ?? "Could not reach VTOP.");
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : "Could not reach VTOP.");
     } finally {
       setLoading(false);
     }
   };
-  const fetchData = async (c: Creds, force = false) => {
-    if (!force) {
-      try {
-        const cached = getTypedStorageItem(LS_KEY) as any;
-        if (cached) {
-          const parsed = typeof cached === "string" ? JSON.parse(cached) : cached;
+  const fetchData = useCallback(
+    async (c: Creds, force = false) => {
+      if (!force) {
+        try {
+          const parsed = parseCircularsData(getTypedStorageItem(LS_KEY));
           if (parsed && parsed.success !== false) {
             setData(parsed);
             setLoading(false);
             return;
           }
-        }
-      } catch {}
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      const { cookies, authorizedID, csrf } = c;
-      const result = (await api("circulars", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: { cookies, authorizedID, csrf },
-      })) as any;
-      if (result.success === false) setError(result.error || "Failed to load");
-      else ingestCirculars(result);
-    } catch (err: any) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+        } catch {}
+      }
+      setLoading(true);
+      setError(null);
+      try {
+        const { cookies, authorizedID, csrf } = c;
+        const result = (await api("circulars", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: { cookies, authorizedID, csrf },
+        })) as unknown as CircularsData;
+        if (result.success === false) setError(result.error || "Failed to load");
+        else ingestCirculars(result);
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : "Failed to load");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [ingestCirculars],
+  );
 
   useEffect(() => {
     // The `.catch` used to only clear `loading`, which left `creds` null — and
@@ -360,11 +379,11 @@ export default function CircularsTab({ loginToVTOP, onBack, setActiveTab }: Circ
         setError("Could not reach VTOP to load circulars. Check your connection and try again.");
         setLoading(false);
       });
-  }, []);
+  }, [fetchData, loginToVTOP]);
 
   const leave = onBack ?? (() => setActiveTab?.("calendar"));
 
-  const circulars: CircularItem[] = data?.circulars || [];
+  const circulars = useMemo<CircularItem[]>(() => data?.circulars ?? [], [data]);
   const releases = useMemo(() => flattenReleases(circulars), [circulars]);
 
   const offices = useMemo(() => {

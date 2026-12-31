@@ -3,6 +3,7 @@ import { render, act } from "@testing-library/react";
 import { useState } from "react";
 import { createTapTracker, getSectionRootTab, sectionHomeFor } from "@/lib/sectionHome";
 import CourseDashboard from "@/components/custom/exams/CourseDashboard";
+import type { Creds } from "@/components/custom/exams/courseHelpers";
 
 describe("mobile bottom nav double tap linkers", () => {
   it("reliably maps credentials double tap to profile root tab", () => {
@@ -72,7 +73,7 @@ describe("mobile bottom nav double tap linkers", () => {
   it("CourseDashboard resets selected course and clears target on resetKey increment", () => {
     const onClearTarget = vi.fn();
     const setActiveSubTab = vi.fn();
-    const loginToVTOP = vi.fn().mockResolvedValue({} as any);
+    const loginToVTOP = vi.fn<() => Promise<Creds>>().mockResolvedValue({ cookies: [], authorizedID: "", csrf: "" });
 
     function TestWrapper() {
       const [resetKey, setResetKey] = useState(0);

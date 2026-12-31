@@ -31,7 +31,7 @@ describe("UniCC permission", () => {
     cleanup();
     vi.unstubAllGlobals();
   });
-  const sync = (request: (p: string, b: unknown, o: object) => Promise<any>, op = "grades") =>
+  const sync = (request: (p: string, b: unknown, o: object) => Promise<unknown>, op = "grades") =>
     request(op, {}, { auth: "vtop", retry: { max: 3, baseMs: 1 } });
 
   it("sends nothing to UniCC until the student agrees", async () => {

@@ -821,25 +821,22 @@ export default function SimplifiedAcademicsPage({
         {/* Marks Predictor Featured Hero Card */}
         <button
           onClick={() => setActiveSubTab?.("marks-predictor")}
-          className="w-full p-4 rounded-[24px] border border-indigo-500/30 bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-pink-500/10 hover:from-indigo-500/15 hover:to-pink-500/15 shadow-2xs hover:shadow-xs flex items-center justify-between gap-3 group transition-all duration-200 cursor-pointer text-left"
+          className="w-full p-4 rounded-[24px] border border-border-muted bg-surface hover:border-border-strong shadow-2xs hover:shadow-xs flex items-center justify-between gap-3 group transition-all duration-200 cursor-pointer text-left"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
               <Sparkles className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs sm:text-sm font-black font-outfit text-text-heading truncate flex items-center gap-2">
-                <span>Marks Predictor & Simulator</span>
-                <span className="px-1.5 py-0.2 rounded-md bg-indigo-600 text-white text-xs font-black uppercase">
-                  New
-                </span>
+              <p className="text-xs sm:text-sm font-black font-outfit text-text-heading truncate">
+                Marks Predictor & Simulator
               </p>
               <p className={`${TEXT_CAPTION} truncate`}>
                 Simulate what-if scores, calculate points lost & solve FAT targets
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-1 text-xs font-black text-indigo-600 dark:text-indigo-400 font-outfit group-hover:translate-x-0.5 transition-transform shrink-0">
+          <div className="flex items-center gap-1 text-xs font-black text-primary font-outfit group-hover:translate-x-0.5 transition-transform shrink-0">
             <span>Predictor</span>
             <ChevronRight className="w-4 h-4" />
           </div>

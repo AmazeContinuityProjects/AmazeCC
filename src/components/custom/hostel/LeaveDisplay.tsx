@@ -34,9 +34,10 @@ import {
   TONE_TEXT,
 } from "@/lib/uiTokens";
 import { HOSTEL_CONTACTS, HOSTEL_CONTACT_CAVEAT, VTOP_HOSTEL_URL } from "./hostelContactData";
+import type { leaveItem } from "@/types/data/hostel";
 
 interface LeaveDisplayProps {
-  leaveData: any[];
+  leaveData: leaveItem[];
   handleHostelDetailsFetch: () => void;
 }
 
@@ -85,7 +86,8 @@ export default function LeaveDisplay({ leaveData, handleHostelDetailsFetch }: Le
     );
   }
 
-  const parseDate = (dateStr: string) => {
+  const parseDate = (dateStr?: string) => {
+    if (!dateStr) return new Date(NaN);
     const parts = dateStr.split(/[-/ ]/);
     if (parts.length === 3) {
       const [day, monthStr, year] = parts;
@@ -110,7 +112,7 @@ export default function LeaveDisplay({ leaveData, handleHostelDetailsFetch }: Le
   // Pending leaves
   const pendingLeaves = leaveData.filter((leave) => leave.status?.toUpperCase().includes("PENDING"));
 
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status?: string) => {
     if (!status) return "bg-surface-tertiary text-text-muted border-border-muted";
     const norm = status.toUpperCase().trim();
     if (norm.includes("APPROVED") || norm.includes("CLOSED")) {

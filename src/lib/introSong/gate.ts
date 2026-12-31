@@ -46,7 +46,7 @@ export type ResolvedIntroSong = {
 
 export function getCachedRegisterNumber(): string | null {
   try {
-    const cached = storage.cache.get(PAYMENTS_CACHE) as Record<string, any> | null;
+    const cached = storage.cache.get(PAYMENTS_CACHE) as Record<string, unknown> | null;
     const info = cached?.studentInfo ?? cached;
     if (!info || typeof info !== "object") return null;
     for (const key of REGISTER_KEYS) {

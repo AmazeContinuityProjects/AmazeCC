@@ -29,11 +29,12 @@ function ScoreRing({ weighted, weightPercent }: { weighted: number; weightPercen
           cy="50"
           r={radius}
           fill="none"
-          stroke="#22C55E"
+          stroke="currentColor"
           strokeWidth="8"
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={dashOffset}
+          className="text-primary"
         />
       </svg>
       <span className="absolute inset-0 flex items-center justify-center text-xs font-bold tabular-nums text-text-heading">
@@ -93,11 +94,7 @@ export default function UniCCMarksView({ marksData }: { marksData: any }) {
                 <span className="break-words text-sm font-medium text-text-heading sm:text-base">
                   {course.courseCode} - {course.courseTitle}
                 </span>
-                {course.courseType && (
-                  <span className="rounded-full border border-border-strong bg-surface-secondary px-3 py-0.5 text-xs text-text-secondary">
-                    {course.courseType}
-                  </span>
-                )}
+                {course.courseType && <span className="text-xs text-text-muted">{course.courseType}</span>}
               </div>
               <ScoreRing weighted={totals.weighted} weightPercent={totals.weightPercent} />
             </button>

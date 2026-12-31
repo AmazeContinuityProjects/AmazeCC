@@ -28,12 +28,15 @@ async function probeUrl(
     const res = await fetch(url, { method: "GET", signal: controller.signal, cache: "no-store" });
     clearTimeout(t);
     return { ok: res.ok, status: res.status, latencyMs: Date.now() - start };
-  } catch (e: any) {
+  } catch (e: unknown) {
     clearTimeout(t);
+    // fetch aborts throw DOMException, not Error, so check both.
+    const isAbort = (e instanceof Error || e instanceof DOMException) && e.name === "AbortError";
+    const message = e instanceof Error || e instanceof DOMException ? e.message : undefined;
     return {
       ok: false,
       latencyMs: Date.now() - start,
-      error: e?.name === "AbortError" ? "timeout" : e?.message || String(e),
+      error: isAbort ? "timeout" : message || String(e),
     };
   }
 }

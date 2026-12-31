@@ -668,7 +668,7 @@ export default function LandingSections() {
             <div className="w-12 h-4 bg-slate-100 dark:bg-slate-800 rounded-full mx-auto mb-4" />
             <div className="space-y-4 select-none">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-900 dark:text-white uppercase">Today's Hub</span>
+                <span className="text-xs font-bold text-slate-900 dark:text-white uppercase">Today&apos;s Hub</span>
                 <span className="text-xs text-indigo-600 dark:text-indigo-400 font-bold font-mono">22BCE1234</span>
               </div>
               <div className="bg-slate-50 dark:bg-neutral-900 p-2.5 rounded-xl space-y-2">

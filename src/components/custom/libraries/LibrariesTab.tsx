@@ -386,8 +386,8 @@ export default function LibrariesTab({ loginToVTOP, onBack }: LibrariesTabProps)
       // integration to log into any more.
       setLoginError("Library integration is no longer available.");
       return;
-    } catch (e: any) {
-      setLoginError(e?.message || "Could not reach the library system");
+    } catch (e: unknown) {
+      setLoginError(e instanceof Error ? e.message : "Could not reach the library system");
     } finally {
       setLoginBusy(false);
     }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
-import { Eye, EyeOff, LogOut, Moon, RefreshCcw, Save, Settings, Sparkles, Sun, X } from "lucide-react";
+import { Eye, EyeOff, LogOut, Moon, MoonStar, RefreshCcw, Save, Settings, Sun, X } from "lucide-react";
 import { useSetDesignSystem } from "@/lib/designSystem/useDesignSystem";
 import { SEMESTER_IDS } from "@/lib/social/schedule";
 import type { Settings as AppSettings } from "@/store/settingsAtoms";
@@ -27,7 +27,7 @@ export interface UniCCSettingsOverlayProps {
 const THEME_OPTIONS = [
   { id: "light", label: "Light", Icon: Sun },
   { id: "dark", label: "Dark", Icon: Moon },
-  { id: "midnight", label: "Midnight", Icon: Sparkles },
+  { id: "midnight", label: "Midnight", Icon: MoonStar },
 ] as const;
 
 const LOOK_OPTIONS = [
@@ -185,7 +185,7 @@ export default function UniCCSettingsOverlay({
         <section className="flex flex-wrap items-end justify-between gap-3 py-5">
           <div className="flex min-w-[240px] flex-1 flex-col gap-2.5">
             <label htmlFor="unicc-vtop-user" className="text-base font-semibold text-text-heading">
-              Change VTOP Credentials <span className="text-xs font-normal text-text-muted">(Inside UniCC)</span>
+              Change VTOP Credentials
             </label>
             <input
               id="unicc-vtop-user"
@@ -241,8 +241,8 @@ export default function UniCCSettingsOverlay({
                     onClick={() => setTheme(id)}
                     className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                       active
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-surface-secondary text-text-secondary hover:bg-surface-hover"
+                        ? "border border-primary bg-primary text-primary-foreground"
+                        : "border border-border-muted bg-surface-secondary text-text-secondary hover:bg-surface-hover"
                     }`}
                   >
                     <Icon className="h-4 w-4" />
@@ -269,8 +269,8 @@ export default function UniCCSettingsOverlay({
                     }}
                     className={`rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                       active
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-surface-secondary text-text-secondary hover:bg-surface-hover"
+                        ? "border border-primary bg-primary text-primary-foreground"
+                        : "border border-border-muted bg-surface-secondary text-text-secondary hover:bg-surface-hover"
                     }`}
                   >
                     {label}
@@ -284,27 +284,25 @@ export default function UniCCSettingsOverlay({
         {/* Display toggles */}
         <section className="space-y-4 py-5">
           <label className="flex cursor-pointer items-center justify-between gap-4">
-            <span className="text-base font-semibold text-text-heading">Show Values Upto One Decimal Place</span>
+            <span className="text-base font-semibold text-text-heading">Show Values Up to One Decimal Place</span>
             <input
               type="checkbox"
               checked={Boolean(settings?.decimalValues)}
               onChange={(e) => setSettings((prev) => ({ ...prev, decimalValues: e.target.checked }))}
-              className="h-4 w-4 accent-blue-500"
+              className="h-4 w-4 accent-primary"
             />
           </label>
 
           <label className="flex cursor-pointer items-center justify-between gap-4">
             <div className="space-y-0.5">
-              <span className="block text-base font-semibold text-text-heading">Calm Colors (UniCC palette)</span>
-              <span className="block text-xs text-text-muted">
-                Strips extra gradients, glows, and purple/neon accents to a quiet slate + blue palette.
-              </span>
+              <span className="block text-base font-semibold text-text-heading">Calm colors</span>
+              <span className="block text-xs text-text-muted">Use a muted slate and blue palette in Classic mode.</span>
             </div>
             <input
               type="checkbox"
               checked={Boolean(settings?.calmPalette)}
               onChange={(e) => setSettings((prev) => ({ ...prev, calmPalette: e.target.checked }))}
-              className="h-4 w-4 shrink-0 accent-blue-500"
+              className="h-4 w-4 shrink-0 accent-primary"
             />
           </label>
 
@@ -321,8 +319,8 @@ export default function UniCCSettingsOverlay({
                     onClick={() => setSettings((prev) => ({ ...prev, targetAttendance: pct }))}
                     className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                       active
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-surface-secondary text-text-secondary hover:bg-surface-hover"
+                        ? "border border-primary bg-primary text-primary-foreground"
+                        : "border border-border-muted bg-surface-secondary text-text-secondary hover:bg-surface-hover"
                     }`}
                   >
                     {pct}%

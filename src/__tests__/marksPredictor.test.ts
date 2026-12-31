@@ -220,7 +220,7 @@ describe("Marks Predictor Calculation Engine", () => {
         courseType: "Theory Only",
         theoryAssessments: assessments,
         classStats: curveStats,
-      } as any);
+      });
 
       expect(prediction.optimalGrade?.letter).toBe("C");
       expect(prediction.isCurved).toBe(false);

@@ -5,20 +5,34 @@ import GenericApiView from "../exams/GenericApiView";
 import { Skeleton } from "@amazecontinuityprojects/amazeui";
 import { Sparkles } from "lucide-react";
 import { ICON_WELL, SECTION_TITLE, TEXT_CAPTION, TILE_CARD, TONE_ICON_TILE } from "@/lib/uiTokens";
+import type { VtopCreds } from "@/lib/sync-engine/types";
+
+/** Shape `GenericApiView` expects: the cookie jar as an array. */
+interface CounsellingCreds {
+  cookies: string[];
+  authorizedID: string;
+  csrf: string;
+}
 
 interface CounsellingProps {
-  loginToVTOP: () => Promise<any>;
+  loginToVTOP: () => Promise<VtopCreds>;
   refreshKey: number;
 }
 
 export default function HostelCounsellingView({ loginToVTOP, refreshKey }: CounsellingProps) {
-  const [creds, setCreds] = useState<any>(null);
+  const [creds, setCreds] = useState<CounsellingCreds | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setLoading(true);
     loginToVTOP()
-      .then(setCreds)
+      .then((result) =>
+        setCreds({
+          cookies: Array.isArray(result.cookies) ? result.cookies : [result.cookies],
+          authorizedID: result.authorizedID,
+          csrf: result.csrf,
+        }),
+      )
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [refreshKey, loginToVTOP]);

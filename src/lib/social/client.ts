@@ -159,12 +159,19 @@ async function socialRequest(
 /**
  * Throws if the body is an error envelope, or is missing what we need.
  *
- * `require` probes the RAW body, so it is typed `(v: any)`: a runtime shape
- * check cannot be expressed against the declared `T`, which for some routes is
- * narrower than what the predicate needs to look at. The returned `T` is still
- * the caller's declared type, so callers keep their own type safety.
+ * `require` probes the RAW body as `unknown`: a runtime shape check cannot be
+ * expressed against the declared `T`, which for some routes is narrower than
+ * what the predicate needs to look at. Callers narrow with `asRecord`.
+ * The returned `T` is still the caller's declared type, so callers keep their
+ * own type safety.
  */
-function unwrap<T>(json: unknown, require: (v: any) => boolean, what: string): T {
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : undefined;
+}
+
+function unwrap<T>(json: unknown, require: (v: unknown) => boolean, what: string): T {
   const body = (json ?? {}) as Record<string, unknown>;
   if (body.success === false) {
     throw new SocialApiError(
@@ -172,7 +179,7 @@ function unwrap<T>(json: unknown, require: (v: any) => boolean, what: string): T
       typeof body.detail === "string" ? body.detail : undefined,
     );
   }
-  if (!require(json as T)) {
+  if (!require(json)) {
     // A 2xx-shaped body that is not the shape we asked for. Usually a proxy
     // answering instead of the API, so the message says so rather than
     // pretending the peer does not exist.
@@ -202,14 +209,17 @@ export async function syncIdentity(proposedSemesterId?: string): Promise<SyncRes
           ...(json as Record<string, unknown>),
           handles: Array.isArray((json as Record<string, unknown>).handles)
             ? (json as Record<string, unknown>).handles
-            : [(json as Record<string, any>).identity?.handle].filter(
+            : [asRecord(asRecord(json)?.identity)?.handle].filter(
                 (handle): handle is string => typeof handle === "string",
               ),
         }
       : json;
   return unwrap<SyncResponse>(
     compatibleJson,
-    (v) => Boolean(v?.identity?.handle) && Array.isArray(v?.handles),
+    (v) => {
+      const record = asRecord(v);
+      return Boolean(asRecord(record?.identity)?.handle) && Array.isArray(record?.handles);
+    },
     "an identity and its AMZ handles",
   );
 }
@@ -218,12 +228,19 @@ export async function lookupPerson(handle: string): Promise<PersonResponse> {
   const json = await socialRequest("social/people", { handle });
   // The field check is the part that matters: without it a `handle_not_found`
   // body (or a proxy's HTML) resolves as a person-shaped object.
-  return unwrap<PersonResponse>(json, (v) => typeof v?.person?.handle === "string", "a person");
+  return unwrap<PersonResponse>(json, (v) => typeof asRecord(asRecord(v)?.person)?.handle === "string", "a person");
 }
 
 export async function claimPair(handle: string, visibility: SocialVisibility = "full"): Promise<ClaimResponse> {
   const json = await socialRequest("social/pair/claim", { handle, visibility });
-  return unwrap<ClaimResponse>(json, (v) => Boolean(v?.grantId && v?.secret), "a pairing");
+  return unwrap<ClaimResponse>(
+    json,
+    (v) => {
+      const record = asRecord(v);
+      return Boolean(record?.grantId && record?.secret);
+    },
+    "a pairing",
+  );
 }
 
 /**
@@ -242,12 +259,12 @@ export async function readPeerTimetable(
     handle,
     ...(semester ? { semester } : {}),
   });
-  return unwrap<PeerTimetableResponse>(json, (v) => Boolean(v?.identity?.handle), "a timetable");
+  return unwrap<PeerTimetableResponse>(json, (v) => Boolean(asRecord(asRecord(v)?.identity)?.handle), "a timetable");
 }
 
 export async function revokeGrant(grantId: string, secret: string): Promise<{ success: boolean }> {
   const json = await socialRequest("social/grant/revoke", { grantId, secret });
-  return unwrap<{ success: boolean }>(json, (v) => Boolean(v?.grantId), "a revocation");
+  return unwrap<{ success: boolean }>(json, (v) => Boolean(asRecord(v)?.grantId), "a revocation");
 }
 
 export async function setGrantVisibility(
@@ -257,7 +274,7 @@ export async function setGrantVisibility(
   const json = await socialRequest("social/grant/visibility", { grantId, visibility });
   return unwrap<{ success: boolean; visibility: SocialVisibility }>(
     json,
-    (v) => Boolean(v?.grantId),
+    (v) => Boolean(asRecord(v)?.grantId),
     "a visibility change",
   );
 }
@@ -265,5 +282,5 @@ export async function setGrantVisibility(
 /** This route only needs Amaze ID; it does not need to log in to VTOP. */
 export async function fetchCurrentSemester(): Promise<SemesterResponse> {
   const json = await socialRequest("social/semester", undefined, { method: "GET", needsVtop: false });
-  return unwrap<SemesterResponse>(json, (v) => typeof v?.semesterId === "string", "a semester");
+  return unwrap<SemesterResponse>(json, (v) => typeof asRecord(v)?.semesterId === "string", "a semester");
 }

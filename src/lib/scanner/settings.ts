@@ -107,7 +107,7 @@ export function _resetSessionApiKey(): void {
 /** Current settings, or defaults when storage is empty, corrupt or forbidden. */
 export function loadScannerSettings(): ScannerSettings {
   try {
-    const raw = getTypedStorageItem(SCANNER_SETTINGS_KEY as any);
+    const raw = getTypedStorageItem(SCANNER_SETTINGS_KEY);
     if (!raw) return { ...ScannerSettingsDefaults, ocrApiKey: sessionApiKey };
     const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
     return sanitizeScannerSettings({ ...parsed, ocrApiKey: sessionApiKey });
@@ -132,7 +132,10 @@ export function saveScannerSettings(patch: Partial<ScannerSettings>): ScannerSet
   const next = sanitizeScannerSettings({ ...loadScannerSettings(), ...patch, ocrApiKey: sessionApiKey });
   try {
     const { ocrApiKey: _omit, ...safeSettings } = next;
-    setTypedStorageItem(SCANNER_SETTINGS_KEY as any, safeSettings as any);
+    // Persisted record intentionally omits the session-only key; the storage
+    // schema still types this key as the full ScannerSettings, so bridge
+    // through unknown rather than widening the stored shape.
+    setTypedStorageItem(SCANNER_SETTINGS_KEY, safeSettings as unknown as ScannerSettings);
   } catch {
     /* quota or private mode: the session keeps working with `next` */
   }

@@ -26,14 +26,12 @@ export {
 };
 export type { ClassTaskSummary, ChunkOverlap };
 
-import type {
-  Task,
-  TaskComponent,
-  TaskKind,
-  TaskStatus,
-  WeekChunk,
-  PomodoroSession,
-} from "@/types/tasks";
+import type { Task, TaskComponent, TaskKind, TaskStatus, WeekChunk, PomodoroSession } from "@/types/tasks";
+import type { LegacyHomeworkEntry } from "@/types/storage";
+
+function isLegacyHomeworkEntry(value: unknown): value is LegacyHomeworkEntry {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
 function uid(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -42,7 +40,6 @@ function uid(): string {
 function nowIso(): string {
   return new Date().toISOString();
 }
-
 
 /** Validate + normalize a task draft. Throws on invalid data. */
 
@@ -55,8 +52,8 @@ export function normalizeTask(input: Partial<Task> & { title: string }): Task {
       (input.reminders || [])
         .map((r) => new Date(r))
         .filter((d) => !isNaN(d.getTime()))
-        .map((d) => d.toISOString())
-    )
+        .map((d) => d.toISOString()),
+    ),
   ).sort();
 
   const schedule: WeekChunk[] = (input.schedule || []).map((c) => {
@@ -117,9 +114,7 @@ export function createTask(input: Partial<Task> & { title: string }): Task[] {
 
 export function updateTask(id: string, patch: Partial<Task>): Task[] {
   return persistTasks(
-    getTasks().map((t) =>
-      t.id === id ? normalizeTask({ ...t, ...patch, id, updatedAt: nowIso() } as Task) : t
-    )
+    getTasks().map((t) => (t.id === id ? normalizeTask({ ...t, ...patch, id, updatedAt: nowIso() } as Task) : t)),
   );
 }
 
@@ -138,8 +133,8 @@ export function cycleTaskStatus(id: string): Task[] {
             completedAt: next === "done" ? nowIso() : undefined,
             updatedAt: nowIso(),
           }
-        : t
-    )
+        : t,
+    ),
   );
 }
 
@@ -151,13 +146,13 @@ export function deleteTask(id: string): Task[] {
 export function migrateCustomHomework(): Task[] {
   const existing = getTasks();
   if (existing.length > 0) return existing;
-  let raw: any = null;
+  let raw: unknown = null;
   try {
     raw = storage.customHomework.get();
   } catch {
     return existing;
   }
-  const list = Array.isArray(raw) ? raw : [];
+  const list = Array.isArray(raw) ? raw.filter(isLegacyHomeworkEntry) : [];
   if (list.length === 0) return existing;
   const migrated: Task[] = [];
   for (const hw of list) {
@@ -168,7 +163,7 @@ export function migrateCustomHomework(): Task[] {
           kind: "homework",
           courseCode: sanitizeCourseCode(hw.courseName || ""),
           dueDate: hw.dueDate ? new Date(hw.dueDate).toISOString() : undefined,
-        })
+        }),
       );
     } catch {}
   }
@@ -179,12 +174,9 @@ export function migrateCustomHomework(): Task[] {
 // Pomodoro session logging
 // ---------------------------------------------------------------------------
 
-
 const MAX_SESSIONS = 200;
 
-export function logPomodoroSession(
-  session: Omit<PomodoroSession, "id">
-): PomodoroSession[] {
+export function logPomodoroSession(session: Omit<PomodoroSession, "id">): PomodoroSession[] {
   let list: PomodoroSession[] = [];
   try {
     list = storage.pomodoroSessions.get() || [];

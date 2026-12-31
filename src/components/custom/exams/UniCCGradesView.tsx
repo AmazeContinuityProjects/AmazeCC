@@ -53,7 +53,7 @@ export default function UniCCGradesView({
         </div>
       ) : (
         <>
-          <div className="flex w-full overflow-x-auto rounded-lg border border-border-muted">
+          <div className="flex w-full divide-x divide-border-muted overflow-x-auto rounded-lg border border-border-muted">
             {semesterKeys.map((sem) => {
               const active = activeSem === sem;
               return (
@@ -98,19 +98,15 @@ export default function UniCCGradesView({
                   <span className="block break-words text-sm font-medium text-text-heading sm:text-base">
                     {course.courseCode} - {course.courseTitle}
                   </span>
-                  {course.courseType && (
-                    <span className="mt-2 inline-flex items-center rounded-full border border-border-strong bg-surface-secondary px-3 py-0.5 text-xs text-text-secondary">
-                      {course.courseType}
-                    </span>
-                  )}
+                  {course.courseType && <span className="mt-1 block text-xs text-text-muted">{course.courseType}</span>}
                 </div>
 
-                <div className="flex shrink-0 flex-col items-end gap-2 text-right text-sm">
-                  <span className="whitespace-nowrap rounded-full bg-blue-100 px-3 py-1 font-medium text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                <div className="flex shrink-0 flex-col items-end gap-1.5 text-right text-sm">
+                  <span className="whitespace-nowrap rounded-full border border-border-muted bg-surface-secondary px-2.5 py-0.5 text-xs font-medium text-text-heading">
                     Grade: {course.grade ?? "-"}
                   </span>
                   {course.grandTotal !== undefined && course.grandTotal !== null && (
-                    <span className="whitespace-nowrap rounded-full bg-green-100 px-3 py-1 font-medium text-green-800 dark:bg-green-900 dark:text-green-200">
+                    <span className="whitespace-nowrap text-xs font-medium tabular-nums text-text-muted">
                       Total: {course.grandTotal}
                     </span>
                   )}

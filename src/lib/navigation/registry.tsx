@@ -23,6 +23,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { navigateToFFCSPlanner } from "@/lib/ffcsNavigation";
+import type { SwitchedFeature } from "@/lib/featureSwitches";
 
 export type SubtabKey = "academics" | "tools" | "hostel" | "attendance" | "profile" | "more" | "transport";
 
@@ -47,7 +48,7 @@ export type NavContext = {
   setGradesDisplayIsOpen?: (v: boolean) => void;
   isHosteller?: boolean | null;
   residentialStatus?: string | null;
-  [key: string]: any;
+  shownFeatures?: readonly SwitchedFeature[];
 };
 
 export type ModuleEntry = {

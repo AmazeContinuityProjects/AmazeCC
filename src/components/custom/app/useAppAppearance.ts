@@ -3,7 +3,10 @@
 import { useEffect } from "react";
 import type { Settings } from "@/store/settingsAtoms";
 
-type AppearanceSettings = Pick<Settings, "privacyMode" | "colorPalette" | "customPalette" | "cardSurfaceZinc">;
+type AppearanceSettings = Pick<
+  Settings,
+  "privacyMode" | "colorPalette" | "customPalette" | "cardSurfaceZinc" | "calmPalette"
+>;
 const COLOR_PALETTES: Record<string, { accent: string; background?: string; surface?: string }> = {
   default: { accent: "" },
   neonPink: { accent: "#ff2bd6", background: "#fff7fd", surface: "#ffffff" },

@@ -501,7 +501,7 @@ function DashboardContent({
           className={
             shellId === "unicc"
               ? "mx-auto w-full px-4 pb-6 pt-0 md:px-6"
-              : "px-6 py-4 md:p-6 lg:p-10 max-w-7xl mx-auto w-full"
+              : "px-4 py-4 md:p-6 lg:p-10 max-w-7xl mx-auto w-full"
           }
         >
           <DashboardRoute route="home">

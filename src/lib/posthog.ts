@@ -1,6 +1,7 @@
 "use client";
 
 import posthog from "@/lib/posthogClient";
+import { getActiveApiUrl } from "./fetch-utils";
 import { prepareEvent, takeOpenedFrom } from "./posthogEvents";
 import { forgetPostHogIdentity, isRegistrationNumber } from "./posthogPrivacy";
 
@@ -41,7 +42,7 @@ export function initPostHogClient(): boolean {
       autocapture: false,
       persistence: "localStorage+cookie",
       before_send: prepareEvent,
-    } as any);
+    });
     forgetPostHogIdentity();
     return true;
   } catch (err) {
@@ -901,7 +902,7 @@ export function applyPostHogIdentityVerification(distinctId: string, identityHas
       identity_distinct_id: distinctId,
       identity_hash: identityHash,
       disable_scroll_properties: true,
-    } as any);
+    });
   } catch (err) {
     console.error("[PostHog applyIdentityVerification]", err);
   }
@@ -951,15 +952,17 @@ export async function syncPostHogIdentityVerification(distinctId: string): Promi
   if (!distinctId || typeof window === "undefined") return "";
 
   try {
-    const apiBase = process.env.NEXT_PUBLIC_API_URL || "";
-    if (apiBase) {
-      const res = await fetch(`${apiBase}/support/identity-hash?distinct_id=${encodeURIComponent(distinctId)}`);
-      if (res.ok) {
-        const data = await res.json();
-        if (data?.identity_hash) {
-          applyPostHogIdentityVerification(distinctId, data.identity_hash);
-          return data.identity_hash;
-        }
+    const apiBase = getActiveApiUrl().replace(/\/+$/, "");
+    const res = await fetch(`${apiBase}/support/identity-hash?distinct_id=${encodeURIComponent(distinctId)}`);
+    if (res.ok) {
+      const data: unknown = await res.json();
+      const identityHash =
+        data && typeof data === "object" && "identity_hash" in data && typeof data.identity_hash === "string"
+          ? data.identity_hash
+          : "";
+      if (identityHash) {
+        applyPostHogIdentityVerification(distinctId, identityHash);
+        return identityHash;
       }
     }
   } catch {}

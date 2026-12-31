@@ -115,30 +115,12 @@ export function AppearanceSettings({
             ]}
           />
         </SettingLine>
-      </SettingBox>
-      <SettingBox name="Numbers" icon={Percent} tone="sky">
         <SettingSwitch
-          title="Decimals in attendance"
-          hint="Shows 82.4% instead of 82%."
-          checked={settings?.decimalValues === true}
-          onChange={(on) => update("decimalValues", on)}
-        />
-        <SettingSwitch
-          title="Calm colors & icons (Classic)"
-          hint="Reduces Classic mode colors, gradients, and icons to a quiet UniCC-style slate + blue palette."
+          title="Calm colors"
+          hint="Use a muted slate and blue palette in Classic mode."
           checked={Boolean(settings?.calmPalette)}
           onChange={(on) => update("calmPalette", on)}
         />
-        <SettingLine title="Class card layout" hint="Compact rows or detailed cards on Home.">
-          <SegmentedControl
-            value={settings?.timetablePillStyle === "detailed" ? "detailed" : "compact"}
-            onChange={(value) => update("timetablePillStyle", value)}
-            options={[
-              { value: "compact", label: "Compact" },
-              { value: "detailed", label: "Detailed" },
-            ]}
-          />
-        </SettingLine>
         <SettingLine title="Card borders" hint="Subtle hairline or stronger contrast across all cards.">
           <SegmentedControl
             value={settings?.cardBorder === "strong" ? "strong" : "subtle"}
@@ -149,6 +131,14 @@ export function AppearanceSettings({
             ]}
           />
         </SettingLine>
+      </SettingBox>
+      <SettingBox name="Numbers" icon={Percent} tone="sky">
+        <SettingSwitch
+          title="Decimals in attendance"
+          hint="Shows 82.4% instead of 82%."
+          checked={settings?.decimalValues === true}
+          onChange={(on) => update("decimalValues", on)}
+        />
       </SettingBox>
     </div>
   );

@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import SimplifiedMobileHome from "../components/custom/mobile/SimplifiedMobileHome";
@@ -27,7 +28,9 @@ const TODAY = new Date(2026, 8, 29, 10, 0, 0); // a Tuesday, 10am local
  * 1 Oct. That strictness is the app's, not the test's, and this fixture has to
  * respect it or the day types quietly stop being detected.
  */
-function props(over: Record<string, unknown> = {}) {
+function props(
+  over: Partial<ComponentProps<typeof SimplifiedMobileHome>> = {},
+): ComponentProps<typeof SimplifiedMobileHome> {
   return {
     attendanceData: { attendance: [] },
     marksData: {},
@@ -64,10 +67,10 @@ function props(over: Record<string, unknown> = {}) {
     handleReloadRequest: vi.fn(),
     onOpenCommandPalette: vi.fn(),
     ...over,
-  } as any;
+  };
 }
 
-function renderHome(over: Record<string, unknown> = {}) {
+function renderHome(over: Partial<ComponentProps<typeof SimplifiedMobileHome>> = {}) {
   return render(<SimplifiedMobileHome {...props(over)} />);
 }
 

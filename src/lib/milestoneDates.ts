@@ -1,4 +1,5 @@
 import { analyzeAllCalendars } from "./analyzeCalendar";
+import type { CalendarResult, ImportantEvent } from "@/types/data/semTT";
 
 /**
  * The four dates the attendance predictor projects against.
@@ -23,10 +24,10 @@ export type MilestoneDateSet = {
 
 export type AnalyzedCalendars = {
   /** The per-month results the predictor reads working days from. */
-  results: any[];
+  results: CalendarResult[];
   impDates: MilestoneDateSet;
   /** The raw `importantEvents` map, for anything that wants a milestone blurb. */
-  importantEvents: Map<string, any>;
+  importantEvents: Map<string, ImportantEvent>;
 };
 
 const EMPTY: MilestoneDateSet = {
@@ -44,8 +45,11 @@ const EMPTY: MilestoneDateSet = {
  * student whose calendar has not loaded gets `null` for every date, which the
  * predictor reads as "no ceiling and no lock" rather than as an error.
  */
-export function buildMilestoneDates(calendarData: any): AnalyzedCalendars {
-  const calendars = calendarData?.calendars;
+export function buildMilestoneDates(calendarData: unknown): AnalyzedCalendars {
+  const calendars =
+    calendarData !== null && typeof calendarData === "object" && "calendars" in calendarData
+      ? calendarData.calendars
+      : undefined;
   if (!Array.isArray(calendars) || calendars.length === 0) {
     return { results: [], impDates: { ...EMPTY }, importantEvents: new Map() };
   }

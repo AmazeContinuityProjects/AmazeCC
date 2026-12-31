@@ -81,10 +81,12 @@ function finishSafe(response, url, look, switchable) {
   return switchable ? finish(response, url, look) : response;
 }
 
-export default {
+const worker = {
   // If anything in here breaks, Cloudflare sends the request straight to the normal site.
   fetch(request, env, ctx) {
     ctx.passThroughOnException();
     return handle(request, env);
   },
 };
+
+export default worker;

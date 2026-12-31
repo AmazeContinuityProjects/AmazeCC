@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, type RenderResult } from "@testing-library/react";
 import { getDefaultStore } from "jotai";
 import { demoModeAtom, isLoggedInAtom } from "../store";
 import { FRIEND_FINDER_REFRESH_EVENT, type ClassmatesState } from "../lib/ffcsClassmates";
@@ -91,7 +91,7 @@ const joinedWithMatch = () =>
   );
 
 async function renderTab(onBack?: () => void, semesterId?: string) {
-  let res: any;
+  let res: RenderResult;
   await act(async () => {
     res = render(<FriendFinderTab onBack={onBack} semesterId={semesterId} />);
   });

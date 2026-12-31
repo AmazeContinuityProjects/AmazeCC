@@ -158,7 +158,14 @@ self.onmessage = (event: MessageEvent<ScannerWorkerRequest>) => {
       }
 
       default: {
-        post({ type: "error", id, message: `Unknown scanner worker action type: ${(req as any).type}` });
+        const unknownReq: unknown = req;
+        const unknownType: unknown =
+          typeof unknownReq === "object" && unknownReq !== null && "type" in unknownReq ? unknownReq.type : undefined;
+        post({
+          type: "error",
+          id,
+          message: `Unknown scanner worker action type: ${String(unknownType)}`,
+        });
         break;
       }
     }

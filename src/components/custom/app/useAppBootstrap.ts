@@ -114,8 +114,8 @@ export function useAppBootstrap() {
     } catch {}
 
     try {
-      const bootSemester = (settingsRaw as any)?.currSemesterID as string | undefined;
-      if (bootSemester) {
+      const bootSemester = settingsRaw?.currSemesterID;
+      if (typeof bootSemester === "string" && bootSemester) {
         const storedOd = storage.officialOd.get(bootSemester);
         if (storedOd) setOfficialOdData(storedOd);
       }

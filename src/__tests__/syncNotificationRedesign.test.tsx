@@ -63,12 +63,15 @@ describe("SyncNotification Redesign", () => {
     expect(screen.getByText("Marks & Grades")).toBeDefined();
     expect(screen.getByText("Local Storage & Finalize")).toBeDefined();
 
-    // Bottom Red Neon Cancel Button (pill + sheet both carry one)
+    // Bottom cancel button (pill + sheet both carry one). The neon glow
+    // shadows were removed in the token cleanse; the button keeps its rose
+    // border and hover/active feedback instead.
     const cancelBtns = screen.getAllByRole("button", { name: /cancel sync/i });
     const cancelBtn = cancelBtns.find((b) => b.className.includes("border-rose-500"))!;
     expect(cancelBtn).toBeDefined();
-    expect(cancelBtn.className).toContain("border-rose-500");
-    expect(cancelBtn.className).toContain("shadow-");
+    expect(cancelBtn.className).toContain("border-rose-500/30");
+    expect(cancelBtn.className).toContain("hover:bg-rose-500/15");
+    expect(cancelBtn.className).toContain("active:bg-rose-500/20");
     fireEvent.click(cancelBtn);
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });

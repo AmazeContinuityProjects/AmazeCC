@@ -7,7 +7,7 @@
 
 import type { NormalizedCourse } from "./course";
 import type { FFCSSettings, FFCSCourseLock } from "./storage";
-import type { TimetableState } from "../lib/ffcsTypes";
+import type { FriendGroup, TimetableState } from "../lib/ffcsTypes";
 
 export interface UnifiedFFCSState {
   /** FFCS generator preference settings */
@@ -25,5 +25,5 @@ export interface UnifiedFFCSState {
   /** Whether the introductory faculty guide was dismissed */
   isFacultyGuideDismissed: boolean;
   /** Friend groups integrated with FFCS */
-  friendGroups?: any[];
+  friendGroups?: FriendGroup[];
 }

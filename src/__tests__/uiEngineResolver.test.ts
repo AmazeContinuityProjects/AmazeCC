@@ -61,7 +61,7 @@ describe("ui-engine core (D68 foundation)", () => {
     registerProvider(reg, {
       id: "radix",
       label: "Radix",
-      supportedContracts: ["dialog", "dropdowns", "popover"] as any,
+      supportedContracts: ["dialog", "dropdowns", "popover"],
     });
     expect(isProviderCompatible(reg, "radix", "dialog")).toBe(true);
     expect(isProviderCompatible(reg, "radix", "table")).toBe(false);

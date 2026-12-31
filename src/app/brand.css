@@ -902,8 +902,8 @@ html[data-motion="reduced"] .brutal-press {
    and sage in light, deep teal in dark, barely there in Night) over the dot
    grid. Glows and dots stay fixed while the page scrolls (team review
    2026-12-20: the fixed background was better; it was lost on 12-08). */
-.dashboard-content,
-.page-dots {
+[data-design-system="neobrutalism"] .dashboard-content,
+[data-design-system="neobrutalism"] .page-dots {
   background-image:
     radial-gradient(120% 60% at 15% -10%, var(--page-glow), transparent 60%),
     radial-gradient(90% 50% at 100% 0%, var(--page-glow-2), transparent 55%),
@@ -1447,7 +1447,7 @@ html[data-motion="reduced"] .brutal-press {
 /* Modules sheet background (owner: "I want the background to look good,
    with good colors"). The brand atmosphere from onboarding: soft ochre,
    sage and teal washes in the corners over the dot grid, toned per theme. */
-.modules-sheet {
+[data-design-system="neobrutalism"] .modules-sheet {
   background-image:
     radial-gradient(70% 45% at 100% 0%, color-mix(in oklab, #f9bc60 30%, transparent), transparent 70%),
     radial-gradient(60% 40% at 0% 35%, color-mix(in oklab, #abd1c6 45%, transparent), transparent 70%),
@@ -1461,14 +1461,14 @@ html[data-motion="reduced"] .brutal-press {
   background-repeat: no-repeat, no-repeat, no-repeat, repeat;
   background-attachment: local, local, local, local;
 }
-.dark .modules-sheet {
+.dark[data-design-system="neobrutalism"] .modules-sheet {
   background-image:
     radial-gradient(70% 45% at 100% 0%, color-mix(in oklab, #f9bc60 16%, transparent), transparent 70%),
     radial-gradient(60% 40% at 0% 35%, color-mix(in oklab, #2f9e8f 22%, transparent), transparent 70%),
     radial-gradient(80% 45% at 100% 100%, color-mix(in oklab, #e16162 10%, transparent), transparent 70%),
     radial-gradient(var(--page-dot) 1.1px, transparent 1.5px);
 }
-.dark.night .modules-sheet {
+.dark.night[data-design-system="neobrutalism"] .modules-sheet {
   background-image:
     radial-gradient(70% 45% at 100% 0%, color-mix(in oklab, #f9bc60 17%, transparent), transparent 70%),
     radial-gradient(60% 40% at 0% 35%, color-mix(in oklab, #3a8f84 30%, transparent), transparent 70%),
@@ -1624,6 +1624,16 @@ html[data-motion="reduced"] .brutal-press {
   --neutral-300: #94a3b8;
   --theme-accent: #2563eb;
   --radius: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 24px;
+  --shadow-2xs: 0 1px rgb(0 0 0 / 0.05);
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+  --shadow-2xl: 0 25px 50px -12px rgb(0 0 0 / 0.25);
   color-scheme: light;
 }
 .dark[data-design-system="classic"] {
@@ -1886,6 +1896,9 @@ html[data-motion="reduced"] .brutal-press {
   background-image: none !important;
   background-color: var(--background) !important;
 }
+[data-calm-palette="true"] .modules-sheet {
+  background-image: none !important;
+}
 [data-design-system="classic"][data-calm-palette="true"] .shadow-brutal,
 [data-design-system="classic"][data-calm-palette="true"] .shadow-brutal-sm,
 [data-design-system="classic"][data-calm-palette="true"] .shadow-brutal-lg {
@@ -2003,7 +2016,14 @@ html[data-motion="reduced"] .brutal-press {
   :is(.from-indigo-500, .from-purple-500, .from-violet-500, .via-purple-500, .to-pink-500, .to-indigo-500) {
   background-image: none !important;
 }
-[data-design-system="classic"][data-calm-palette="true"] svg.lucide {
+[data-design-system="classic"][data-calm-palette="true"]
+  svg.lucide:not(button.bg-primary svg):not(a.bg-primary svg):not(.bg-primary svg):not([aria-current="page"] svg):not(
+    .text-primary-foreground svg
+  ):not(.text-white svg):not(svg.text-primary-foreground):not(svg.text-white):not(svg.text-primary):not(
+    svg.text-success
+  ):not(svg.text-success-foreground):not(svg.text-warning):not(svg.text-warning-foreground):not(svg.text-danger):not(
+    svg.text-danger-foreground
+  ):not(svg.text-info):not(svg.text-info-foreground) {
   color: var(--text-secondary) !important;
 }
 /* User & UX-engine toggle (`settings.cardBorder` / `shell.card-border`) */

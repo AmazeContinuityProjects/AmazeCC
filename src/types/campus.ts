@@ -5,7 +5,7 @@
  * and student wallet balances.
  */
 
-import type { CabShareTrip, CabShareUser } from "./storage";
+import type { CabShareTrip, CabShareUser, HostelData } from "./storage";
 import type { BusRoute, TransportData } from "./transport";
 import type { PaymentsDuesData, PaymentReceipt, PaymentWalletData } from "./payments";
 
@@ -24,5 +24,5 @@ export interface UnifiedCampusServices {
     receipts: PaymentReceipt[];
     wallet: PaymentWalletData;
   };
-  hostel?: any;
+  hostel?: HostelData;
 }

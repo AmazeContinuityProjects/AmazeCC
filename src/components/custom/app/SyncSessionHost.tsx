@@ -7,10 +7,11 @@ import { dismissSyncSession, formatSessionMessage, useSyncSession } from "@/lib/
 import { cancelAllRequests } from "@/lib/sync-engine";
 import { isReloadingAtom } from "@/store";
 import { useAtom } from "jotai";
+import type { SyncMode } from "@/lib/sync-engine/sync-modes";
 
 interface SyncSessionHostProps {
   activeModeId?: string;
-  modes?: any[];
+  modes?: SyncMode[];
   modeLabel?: string;
   onSelectMode?: (modeId: string) => void;
   onOpenEditor?: () => void;

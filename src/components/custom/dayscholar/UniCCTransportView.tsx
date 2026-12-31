@@ -85,7 +85,7 @@ export default function UniCCTransportView({
       {transportData?.hasRegistration && (
         <div className="unicc-stat-card mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-3 p-4">
           <div className="space-y-1">
-            <p className="text-xs font-medium uppercase tracking-wide text-text-muted">Registered Bus</p>
+            <p className="text-xs font-medium text-text-muted">Registered Bus</p>
             <p className="text-base font-semibold text-text-heading">
               {transportData.routeSelected || transportData.busRouteId || "Active registration"}
             </p>
@@ -143,7 +143,7 @@ export default function UniCCTransportView({
                     {bus.id}
                   </span>
                   {bus.type && (
-                    <span className="rounded-full border border-border-strong bg-surface-secondary px-2.5 py-0.5 text-xs text-text-secondary">
+                    <span className="rounded-full border border-border-muted bg-surface-secondary px-2.5 py-0.5 text-xs text-text-secondary">
                       {bus.type}
                     </span>
                   )}
@@ -202,11 +202,9 @@ export default function UniCCTransportView({
               <X className="h-5 w-5" />
             </button>
 
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-semibold text-primary">
-              <Bus className="h-3.5 w-3.5" />
-              {selectedRoute.id}
-            </span>
-            <h2 className="mt-2 pr-10 text-lg font-semibold text-text-heading">{selectedRoute.route}</h2>
+            <h2 className="pr-10 text-lg font-semibold text-text-heading">
+              {selectedRoute.id} — {selectedRoute.route}
+            </h2>
 
             {(selectedRoute.driverName || selectedRoute.driverPhone) && (
               <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-text-secondary">

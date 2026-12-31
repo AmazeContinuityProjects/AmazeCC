@@ -647,17 +647,17 @@ export default function SyncNotification({
           {/* Energy bar fill — the capsule itself is the progress track */}
           <div
             aria-hidden="true"
-            className="absolute inset-y-0 left-0 bg-gradient-to-r from-blue-500/20 via-blue-500/30 to-cyan-400/35 dark:from-blue-500/30 dark:via-blue-600/35 dark:to-cyan-400/35 transition-[width] duration-500 ease-out"
+            className="absolute inset-y-0 left-0 bg-primary/20 transition-[width] duration-500 ease-out"
             style={{ width: `${Math.min(100, Math.max(3, progress))}%` }}
           />
-          {/* Leading-edge glow */}
+          {/* Leading-edge indicator */}
           {progress < 100 && (
             <div
               aria-hidden="true"
               className="absolute inset-y-0 transition-[left] duration-500 ease-out"
               style={{ left: `calc(${Math.min(100, Math.max(3, progress))}% - 2px)` }}
             >
-              <div className="h-full w-0.5 bg-blue-400/90 dark:bg-blue-400 shadow-[0_0_10px_2px_rgba(59,130,246,0.55)]" />
+              <div className="h-full w-0.5 bg-primary/60" />
             </div>
           )}
 
@@ -698,7 +698,7 @@ export default function SyncNotification({
               </button>
               <button
                 onClick={handleCancelSync}
-                className="p-2 rounded-xl text-rose-500 hover:text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer shadow-[0_0_8px_rgba(244,63,94,0.15)]"
+                className="p-2 rounded-xl text-rose-500 hover:text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors cursor-pointer"
                 title="Cancel sync"
               >
                 <X size={15} strokeWidth={2.5} />
@@ -907,16 +907,13 @@ export default function SyncNotification({
                   transition={{ type: "spring", damping: 26, stiffness: 320 }}
                   className="flex flex-col items-center text-center py-6 px-3 sm:px-4 w-full"
                 >
-                  {/* Glowing Rose Halo + ServerOff Icon */}
-                  <div className="relative flex items-center justify-center">
-                    <div className="absolute inset-0 rounded-2xl bg-rose-500/25 blur-xl animate-pulse" />
-                    <div className="relative w-16 h-16 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-500 dark:text-rose-400 flex items-center justify-center shadow-[0_0_24px_rgba(244,63,94,0.4)] ring-2 ring-rose-500/30">
-                      <ServerOff className="w-8 h-8 drop-shadow-[0_0_8px_rgba(244,63,94,0.8)]" strokeWidth={2.4} />
-                    </div>
+                  {/* ServerOff Icon */}
+                  <div className="w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                    <ServerOff className="w-8 h-8" strokeWidth={2.4} />
                   </div>
 
                   {/* BOLD HEADLINE */}
-                  <h3 className="mt-4 text-2xl font-black text-rose-600 dark:text-rose-400 font-outfit uppercase tracking-tight drop-shadow-[0_0_12px_rgba(244,63,94,0.25)]">
+                  <h3 className="mt-4 text-2xl font-black text-rose-600 dark:text-rose-400 font-outfit uppercase tracking-tight">
                     VTOP is Down
                   </h3>
 
@@ -1457,7 +1454,7 @@ export default function SyncNotification({
                   {/* High performance spring progress bar */}
                   <div className="w-full bg-slate-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden relative">
                     <motion.div
-                      className="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-blue-600 rounded-full"
+                      className="h-full bg-primary rounded-full"
                       animate={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
                       transition={{ type: "spring", damping: 24, stiffness: 140 }}
                     />
@@ -1517,7 +1514,7 @@ export default function SyncNotification({
                   <motion.div
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 flex items-start gap-2.5 shadow-[0_0_16px_rgba(244,63,94,0.18)]"
+                    className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 flex items-start gap-2.5"
                   >
                     <ServerOff className="w-4 h-4 text-rose-500 shrink-0 mt-0.5" />
                     <div className="space-y-0.5 min-w-0 flex-1">
@@ -1625,17 +1622,14 @@ export default function SyncNotification({
                   )}
                 </AnimatePresence>
 
-                {/* 6. RED NEON CANCEL SYNC BUTTON */}
+                {/* 6. CANCEL SYNC BUTTON */}
                 <div className="pt-1.5 w-full">
                   <button
                     onClick={handleCancelSync}
-                    className="group relative w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-rose-500/80 dark:border-rose-500 bg-rose-500/[0.08] hover:bg-rose-500/[0.18] active:bg-rose-500/[0.28] dark:bg-rose-950/40 dark:hover:bg-rose-950/70 text-rose-600 dark:text-rose-400 font-black text-xs uppercase tracking-wider transition-all duration-200 active:scale-[0.985] cursor-pointer shadow-[0_0_15px_rgba(244,63,94,0.35),inset_0_0_8px_rgba(244,63,94,0.12)] hover:shadow-[0_0_24px_rgba(244,63,94,0.6),inset_0_0_12px_rgba(244,63,94,0.22)] ring-1 ring-rose-500/40 dark:ring-rose-400/50"
+                    className="group relative w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/15 active:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-black text-xs uppercase tracking-wider transition-all duration-200 active:scale-[0.985] cursor-pointer"
                   >
-                    <X
-                      size={15}
-                      className="stroke-[2.7] text-rose-500 dark:text-rose-400 drop-shadow-[0_0_4px_rgba(244,63,94,0.8)]"
-                    />
-                    <span className="drop-shadow-[0_0_6px_rgba(244,63,94,0.4)]">Cancel Sync</span>
+                    <X size={15} className="stroke-[2.7] text-rose-600 dark:text-rose-400" />
+                    <span>Cancel Sync</span>
                   </button>
                 </div>
               </>

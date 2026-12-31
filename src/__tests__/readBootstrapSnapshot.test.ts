@@ -40,7 +40,9 @@ describe("readBootstrapSnapshot", () => {
       storage.ids.set({
         VtopUsername: "21BCE1234",
         VtopPassword: "password123",
-      } as any);
+        MoodleUsername: "",
+        MoodlePassword: "",
+      });
       expect(hasStoredAppSession()).toBe(true);
     });
 

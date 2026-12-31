@@ -4,7 +4,6 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from "react"
 import {
   Clock,
   MapPin,
-  Sparkles,
   RefreshCcw,
   ChevronRight,
   ChevronLeft,
@@ -252,7 +251,7 @@ function LiveClassProgress({
   if (variant === "compact-background" || variant === "detailed-background") {
     return (
       <div
-        className="absolute inset-0 bg-indigo-500/10 pointer-events-none transition-[width] duration-200 ease-out"
+        className="absolute inset-0 bg-primary/10 pointer-events-none transition-[width] duration-200 ease-out"
         style={{ width: `${progressPct}%` }}
       />
     );
@@ -267,7 +266,7 @@ function LiveClassProgress({
       }
     >
       <div
-        className="h-full bg-indigo-500/70 rounded-full transition-[width] duration-200 ease-out"
+        className="h-full bg-primary/70 rounded-full transition-[width] duration-200 ease-out"
         style={{ width: `${progressPct}%` }}
       />
     </div>
@@ -866,7 +865,7 @@ export default function SimplifiedMobileHome({
           s.id === "alerts"
             ? "red"
             : s.id === "cgpa"
-              ? "indigo"
+              ? "primary"
               : s.id === "credits"
                 ? "blue"
                 : s.id === "exam"
@@ -1409,7 +1408,7 @@ export default function SimplifiedMobileHome({
                         <span>Offline</span>
                       </>
                     ) : (
-                      <RefreshCcw className={`w-4 h-4 ${isSpinning ? "animate-spin text-indigo-500" : ""}`} />
+                      <RefreshCcw className={`w-4 h-4 ${isSpinning ? "animate-spin text-primary" : ""}`} />
                     )}
                   </button>
 
@@ -1665,7 +1664,7 @@ export default function SimplifiedMobileHome({
                             {item.isToday ? (
                               <span
                                 aria-hidden
-                                className="absolute left-1/2 top-[-2px] h-1 w-6 -translate-x-1/2 rounded-b-[3px] bg-indigo-500"
+                                className="absolute left-1/2 top-[-2px] h-1 w-6 -translate-x-1/2 rounded-b-[3px] bg-primary"
                               />
                             ) : null}
                           </button>
@@ -1677,14 +1676,9 @@ export default function SimplifiedMobileHome({
 
                 {/* Day Order Override Banner (Auto-detected from Academic Calendar) */}
                 {selectedDayMeta?.orderInfo && !isExamDay && !isHolidayOrOff && (
-                  <div className="p-3 rounded-2xl bg-primary/10 border border-border-muted text-xs font-bold text-primary flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-primary shrink-0" />
-                      <span>{selectedDayMeta.orderInfo} (Applied)</span>
-                    </div>
-                    <span className="text-xs uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-md bg-primary/10 text-primary">
-                      Calendar Auto
-                    </span>
+                  <div className="p-3 rounded-2xl bg-primary/10 border border-border-muted text-xs font-bold text-primary flex items-center gap-2">
+                    <CalendarIcon className="w-4 h-4 text-primary shrink-0" />
+                    <span>{selectedDayMeta.orderInfo} (Applied)</span>
                   </div>
                 )}
 
@@ -1790,7 +1784,7 @@ export default function SimplifiedMobileHome({
                         }}
                         className="inline-flex items-center gap-1.5 text-xs font-bold text-primary bg-primary/10 border border-border-muted px-3.5 py-2 rounded-[10px] active:scale-95 transition-all cursor-pointer"
                       >
-                        Free Classroom <ChevronRight className="w-3.5 h-3.5" />
+                        Free Classroom
                       </button>
                     </div>
                   </div>
@@ -1846,7 +1840,7 @@ export default function SimplifiedMobileHome({
                               isSelectedCourse ? "lg:ring-2 lg:ring-primary/80 lg:border-primary shadow-sm" : ""
                             } ${
                               isLive
-                                ? "bg-surface border-primary shadow-md ring-1 ring-primary/20"
+                                ? "bg-surface border-primary shadow-md"
                                 : isCompleted
                                   ? "bg-surface-secondary/60 border-border-muted opacity-75 hover:opacity-100"
                                   : "card-surface border-border-muted shadow-xs hover:border-border-ink/40"
@@ -1945,7 +1939,7 @@ export default function SimplifiedMobileHome({
                             isSelectedCourse ? "lg:ring-2 lg:ring-primary/80 lg:border-primary shadow-sm" : ""
                           } ${
                             isLive
-                              ? "bg-surface border-primary shadow-md ring-1 ring-primary/20"
+                              ? "bg-surface border-primary shadow-md"
                               : isCompleted
                                 ? "bg-surface-secondary/60 border-border-muted opacity-75 hover:opacity-100"
                                 : "card-surface border-border-muted shadow-xs hover:border-border-ink/40"
