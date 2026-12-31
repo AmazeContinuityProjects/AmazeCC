@@ -1590,7 +1590,7 @@ export default function SimplifiedMobileHome({
                             if (weekOffset !== 0) goToWeek(0, 0 < weekOffset ? 1 : -1);
                             setSelectedDay(todayDayCode);
                           }}
-                          className="relative order-1 inline-flex h-9 cursor-pointer items-center rounded-xl bg-primary px-3 text-xs font-bold uppercase tracking-wider text-primary-foreground shadow-sm transition-transform active:scale-95 after:absolute after:-inset-1 after:content-['']"
+                          className="relative order-1 inline-flex h-9 cursor-pointer items-center justify-center rounded-xl bg-primary px-3.5 text-xs font-bold uppercase leading-none tracking-wider indent-[0.05em] text-primary-foreground shadow-sm transition-transform active:scale-95 after:absolute after:-inset-1 after:content-['']"
                           title="Back to today"
                         >
                           Today
