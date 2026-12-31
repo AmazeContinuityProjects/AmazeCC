@@ -7,28 +7,32 @@ import type { DesignSystemId, EngineConfigV1 } from "./contracts";
  * with the UniCC top header, or UniCC midnight-blue tokens with the AmazeCC
  * sidebar + bottom nav bar.
  */
-export const SHELL_SLOTS = ["shell.navigation", "shell.stats-strip", "shell.settings"] as const;
+export const SHELL_SLOTS = ["shell.navigation", "shell.stats-strip", "shell.settings", "shell.card-border"] as const;
 export type ShellSlot = (typeof SHELL_SLOTS)[number];
 
 export type ShellNavigationVariant = "unicc-header" | "amazecc-sidebar" | "amazecc-bottom-nav" | (string & {});
 export type ShellStatsVariant = "unicc-stats" | "amazecc-stats" | "none" | (string & {});
 export type ShellSettingsVariant = "unicc-overlay" | "full-page" | (string & {});
+export type ShellCardBorderVariant = "subtle" | "strong" | (string & {});
 
 export const DEFAULT_SHELL_COMPOSITION: Record<string, Record<ShellSlot, string>> = {
   classic: {
     "shell.navigation": "amazecc-sidebar",
     "shell.stats-strip": "amazecc-stats",
     "shell.settings": "full-page",
+    "shell.card-border": "subtle",
   },
   neobrutalism: {
     "shell.navigation": "amazecc-sidebar",
     "shell.stats-strip": "amazecc-stats",
     "shell.settings": "full-page",
+    "shell.card-border": "strong",
   },
   minimalist: {
     "shell.navigation": "unicc-header",
     "shell.stats-strip": "unicc-stats",
     "shell.settings": "unicc-overlay",
+    "shell.card-border": "subtle",
   },
 };
 

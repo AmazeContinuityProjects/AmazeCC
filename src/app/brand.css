@@ -1974,6 +1974,10 @@ html[data-motion="reduced"] .brutal-press {
 [data-design-system="classic"][data-calm-palette="true"] svg.lucide {
   color: var(--text-secondary) !important;
 }
+/* User & UX-engine toggle (`settings.cardBorder` / `shell.card-border`) */
+[data-card-border="strong"] :is(.card-surface, .unicc-stat-card) {
+  border-color: var(--border-strong) !important;
+}
 /* Also calm stat card headline colors, bunkables, class cards, and day chips
    across Classic when Calm colors & icons is enabled. */
 [data-design-system="classic"][data-calm-palette="true"]

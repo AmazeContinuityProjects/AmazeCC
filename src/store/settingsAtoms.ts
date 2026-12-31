@@ -19,6 +19,8 @@ export const DEFAULT_SEMESTER_ID: string = LATEST_SEMESTER_ID;
 export type Settings = {
   /** Home class card density: compact 2-line rows or detailed cards. */
   decimalValues: boolean;
+  /** Card border weight across all surfaces: subtle hairline or strong contrast. */
+  cardBorder?: "subtle" | "strong";
   /** Strip decorative glows, gradients, and extra accents down to a restrained UniCC palette. */
   calmPalette?: boolean;
   CGPAHidden: boolean;
@@ -123,6 +125,7 @@ export type settings = Settings;
 
 export const defaultSettings: Settings = {
   decimalValues: false,
+  cardBorder: "subtle",
   calmPalette: false,
   CGPAHidden: false,
   attendancePercentageOrString: "percentage",

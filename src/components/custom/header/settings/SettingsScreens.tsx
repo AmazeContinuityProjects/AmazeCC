@@ -139,6 +139,16 @@ export function AppearanceSettings({
             ]}
           />
         </SettingLine>
+        <SettingLine title="Card borders" hint="Subtle hairline or stronger contrast across all cards.">
+          <SegmentedControl
+            value={settings?.cardBorder === "strong" ? "strong" : "subtle"}
+            onChange={(value) => update("cardBorder", value)}
+            options={[
+              { value: "subtle", label: "Subtle" },
+              { value: "strong", label: "Strong" },
+            ]}
+          />
+        </SettingLine>
       </SettingBox>
     </div>
   );

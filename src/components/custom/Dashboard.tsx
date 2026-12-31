@@ -1,4 +1,5 @@
 "use client";
+import { resolveShellSlot } from "@/lib/ui-engine";
 import NavigationTabs from "./header/NavigationTabs";
 import { useState, useEffect, useCallback, memo } from "react";
 import { useAtom } from "jotai";
@@ -174,6 +175,17 @@ function DashboardContent({
       document.documentElement.removeAttribute("data-calm-palette");
     }
   }, [settings.calmPalette]);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const engineBorder = resolveShellSlot("shell.card-border", designSystemId);
+    const effective = settings.cardBorder ?? engineBorder;
+    if (effective === "strong") {
+      document.documentElement.setAttribute("data-card-border", "strong");
+    } else {
+      document.documentElement.removeAttribute("data-card-border");
+    }
+  }, [settings.cardBorder, designSystemId]);
   const [ffcsFeedback, setFfcsFeedback] = useState<{
     MidSem?: { Curriculum?: unknown; Course?: unknown };
     EndSem?: { Curriculum?: unknown; Course?: unknown };
