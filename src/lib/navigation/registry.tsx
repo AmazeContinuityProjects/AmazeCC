@@ -149,8 +149,7 @@ export const moduleRegistry: ModuleEntry[] = [
     paletteIcon: "📚",
     target: { kind: "tabSub", tab: "academics", subtabKey: "academics", subtab: "courses-simplified" },
     surfaces: {
-      sidebar: true,
-      sidebarGroup: "study",
+      sidebar: false,
       appLibraryPrimary: true,
       appLibrarySearch: true,
       commandPalette: true,
