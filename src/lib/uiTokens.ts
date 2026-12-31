@@ -36,7 +36,7 @@ import { GRADE_BADGE_CLASS, GRADE_ICON_TILE_CLASS, GRADE_TEXT_CLASS } from "@/li
  * read as one wash. `--border-strong` is the step that survives on white; see
  * the border tokens in `src/app/brand.css`.
  */
-const TILE_SURFACE = "rounded-[24px] card-surface border border-border-strong dark:border-border shadow-xs";
+const TILE_SURFACE = "rounded-[24px] card-surface border border-border-muted shadow-xs";
 
 export const TILE = `${TILE_SURFACE} p-4 sm:p-5 flex flex-col justify-between text-left relative overflow-hidden`;
 
@@ -78,7 +78,7 @@ export const TILE_CARD = `${TILE_SURFACE} p-4 sm:p-5 overflow-hidden`;
 
 /** The boxed search input, shared by the Libraries catalog and Social people search. */
 export const SEARCH_FIELD =
-  "w-full px-4 py-2.5 rounded-2xl bg-surface dark:bg-surface-secondary border border-border-strong dark:border-border text-sm font-bold text-text-heading dark:text-text-heading placeholder:text-text-muted placeholder:font-medium focus:outline-none focus:border-border-strong";
+  "w-full px-4 py-2.5 rounded-2xl bg-surface dark:bg-surface-secondary border border-border-muted text-sm font-bold text-text-heading dark:text-text-heading placeholder:text-text-muted placeholder:font-medium focus:outline-none focus:border-border-strong";
 
 export const LIST_SHELL =
   "overflow-hidden rounded-2xl card-surface border border-border-strong dark:border-border shadow-xs divide-y divide-border-muted dark:divide-border/70";
