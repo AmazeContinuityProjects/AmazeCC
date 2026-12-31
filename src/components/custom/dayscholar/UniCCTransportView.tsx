@@ -27,6 +27,25 @@ export default function UniCCTransportView({
   const [query, setQuery] = useState("");
   const [selectedRoute, setSelectedRoute] = useState<BusRoute | null>(null);
 
+  const routesByDriver = useMemo(() => {
+    const map = new Map<string, BusRoute[]>();
+    for (const bus of buses) {
+      const key = (bus.driverPhone || bus.driverName || "").trim().toLowerCase();
+      if (!key) continue;
+      const list = map.get(key) ?? [];
+      list.push(bus);
+      map.set(key, list);
+    }
+    return map;
+  }, [buses]);
+
+  const otherDriverRoutes = useMemo(() => {
+    if (!selectedRoute) return [];
+    const key = (selectedRoute.driverPhone || selectedRoute.driverName || "").trim().toLowerCase();
+    if (!key) return [];
+    return (routesByDriver.get(key) ?? []).filter((r) => r.id !== selectedRoute.id);
+  }, [selectedRoute, routesByDriver]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return buses;
@@ -139,6 +158,11 @@ export default function UniCCTransportView({
                       <span className="truncate">{firstStop}</span>
                     </p>
                   )}
+                  {bus.driverName && (
+                    <p className="truncate text-xs text-text-muted">
+                      Driver: <span className="text-text-secondary">{bus.driverName}</span>
+                    </p>
+                  )}
                   <div className="flex items-center justify-between gap-2 text-xs text-text-muted">
                     <span>
                       {stopCount} {stopCount === 1 ? "stop" : "stops"}
@@ -240,6 +264,27 @@ export default function UniCCTransportView({
                       <span className="font-medium text-text-heading">{p.zone}</span>
                       <span className="text-xs tabular-nums text-text-muted">{p.dispersalTime}</span>
                     </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {otherDriverRoutes.length > 0 && (
+              <div className="mt-4 space-y-2">
+                <h3 className="text-sm font-semibold text-text-heading">Other routes by this driver</h3>
+                <div className="flex flex-wrap gap-2">
+                  {otherDriverRoutes.map((route) => (
+                    <button
+                      key={route.id}
+                      type="button"
+                      onClick={() => setSelectedRoute(route)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-border-muted bg-surface-secondary px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:border-primary hover:bg-surface-hover"
+                    >
+                      <Bus className="h-3.5 w-3.5 text-primary" />
+                      <span>
+                        {route.id} — {route.route}
+                      </span>
+                    </button>
                   ))}
                 </div>
               </div>
