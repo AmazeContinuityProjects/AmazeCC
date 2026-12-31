@@ -894,6 +894,13 @@ html[data-motion="reduced"] .brutal-press {
   background-repeat: no-repeat, no-repeat, repeat;
   background-attachment: fixed, fixed, fixed;
 }
+/* UniCC (minimalist) keeps the reference app's flat gray canvas — no dot grid
+   or corner glows on the dashboard surface. The layered background above is
+   an AmaenCC classic/neobrutalism treatment and stays for those shells. */
+[data-design-system="minimalist"] .dashboard-content,
+[data-design-system="minimalist"] .page-dots {
+  background-image: none;
+}
 .dashboard-content::before,
 .page-dots::before {
   content: none;

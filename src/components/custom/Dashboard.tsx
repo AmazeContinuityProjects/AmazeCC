@@ -229,9 +229,14 @@ function DashboardContent({
     rawAttendanceValue !== undefined && rawAttendanceValue !== null
       ? `${rawAttendanceValue}${settings.attendancePercentageOrString === "percentage" ? "%" : ""}`
       : normalizedOverallAttendance || "—";
-  const feedbackValue = ffcsFeedback
-    ? `Mid Sem: ${ffcsFeedback?.MidSem?.Curriculum && ffcsFeedback?.MidSem?.Course ? "Given" : "Not Given"} · End Sem: ${ffcsFeedback?.EndSem?.Curriculum && ffcsFeedback?.EndSem?.Course ? "Given" : "Not Given"}`
-    : undefined;
+  // Structured Mid/End feedback state for the compact UniCC stat card; the
+  // reference shows two status columns instead of one long sentence.
+  const feedbackStatus = ffcsFeedback
+    ? {
+        midGiven: Boolean(ffcsFeedback?.MidSem?.Curriculum && ffcsFeedback?.MidSem?.Course),
+        endGiven: Boolean(ffcsFeedback?.EndSem?.Curriculum && ffcsFeedback?.EndSem?.Course),
+      }
+    : null;
   const marksSummary = marksData as {
     cgpa?: { cgpa?: unknown; creditsEarned?: unknown; nonGradedRequirement?: unknown };
   } | null;
@@ -258,12 +263,37 @@ function DashboardContent({
       onSelect: () => setODhoursIsOpen(true),
       ariaLabel: "Open OD hours",
     },
-    ...(feedbackValue
+    ...(feedbackStatus
       ? [
           {
             id: "feedback",
             label: "Feedback",
-            value: feedbackValue,
+            wide: true,
+            body: (
+              <div className="mt-2 flex items-center justify-center gap-3 text-center">
+                <div className="flex flex-col items-center">
+                  <span className="whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">Mid Sem</span>
+                  <span
+                    className={`whitespace-nowrap text-base font-bold ${
+                      feedbackStatus.midGiven ? "text-green-500" : "text-red-500"
+                    }`}
+                  >
+                    {feedbackStatus.midGiven ? "Given" : "Not Given"}
+                  </span>
+                </div>
+                <div className="h-8 w-px shrink-0 rounded-full bg-gray-300 dark:bg-gray-600" aria-hidden="true" />
+                <div className="flex flex-col items-center">
+                  <span className="whitespace-nowrap text-xs text-gray-500 dark:text-gray-400">End Sem</span>
+                  <span
+                    className={`whitespace-nowrap text-base font-bold ${
+                      feedbackStatus.endGiven ? "text-green-500" : "text-red-500"
+                    }`}
+                  >
+                    {feedbackStatus.endGiven ? "Given" : "Not Given"}
+                  </span>
+                </div>
+              </div>
+            ),
             onSelect: openFeedbackStatus,
             ariaLabel: "Open feedback status",
           },

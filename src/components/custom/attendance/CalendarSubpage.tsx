@@ -657,7 +657,7 @@ export default function CalendarSubpage({
               onClick={() => handleMonthChange(Math.max(0, effectiveIndex - 1))}
               disabled={effectiveIndex <= 0}
               aria-label="Previous month"
-              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 disabled:opacity-30 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-text-secondary hover:bg-surface-hover disabled:opacity-30"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden />
             </button>
@@ -669,7 +669,7 @@ export default function CalendarSubpage({
               onClick={() => handleMonthChange(Math.min(months.length - 1, effectiveIndex + 1))}
               disabled={effectiveIndex >= months.length - 1}
               aria-label="Next month"
-              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 disabled:opacity-30 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-text-secondary hover:bg-surface-hover disabled:opacity-30"
             >
               <ChevronRight className="h-4 w-4" aria-hidden />
             </button>
@@ -680,7 +680,7 @@ export default function CalendarSubpage({
               onClick={() => openDay(today)}
               title={todaySummary(today, dayCardsMap)}
               aria-label={`Open today: ${todaySummary(today, dayCardsMap)}`}
-              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-zinc-200 bg-zinc-100 px-2.5 text-xs font-bold uppercase tracking-wider text-zinc-700 cursor-pointer dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
+              className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border-muted bg-surface-secondary px-2.5 text-xs font-bold uppercase tracking-wider text-text-secondary cursor-pointer transition-colors hover:bg-surface-hover"
             >
               <ToneDot tone={todayTone(today)} size="md" />
               Today

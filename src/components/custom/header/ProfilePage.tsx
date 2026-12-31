@@ -3459,7 +3459,7 @@ export default function ProfilePage({
         return (
           <ScreenFrame screenId="settings">
             <PageShell
-              eyebrow="Settings"
+              eyebrow={sec || drill ? "Settings" : undefined}
               title={sec?.label ?? drill?.label ?? "Settings"}
               subtitle={sec ? sec.subtitle : drill ? drill.subtitle : "Categories, appearance, sync and account"}
               onBack={screens.canGoBack ? screens.back : undefined}

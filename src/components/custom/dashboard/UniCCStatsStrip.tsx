@@ -5,7 +5,19 @@ import type { ReactNode } from "react";
 export interface UniCCStatsStripCard {
   id: string;
   label: ReactNode;
-  value: ReactNode;
+  /** Big statistic. Ignored when `body` is provided. */
+  value?: ReactNode;
+  /**
+   * Custom card body for stats that are not a single big number (e.g. the
+   * Mid/End Sem feedback status). Rendered under the label; the caller owns
+   * its typography so a long status sentence never inherits `text-3xl`.
+   */
+  body?: ReactNode;
+  /**
+   * Take a full snap page on phones. Dense bodies (two status columns) do not
+   * fit the half-width card; on `md`+ every card returns to the quarter row.
+   */
+  wide?: boolean;
   onSelect?: () => void;
   ariaLabel?: string;
 }
@@ -34,10 +46,13 @@ export default function UniCCStatsStrip({ cards }: UniCCStatsStripProps) {
           const content = (
             <>
               <h3 className="unicc-stat-label text-lg font-semibold">{card.label}</h3>
-              <p className="unicc-stat-value mt-2 text-3xl font-bold">{card.value}</p>
+              {card.body ?? <p className="unicc-stat-value mt-2 text-3xl font-bold">{card.value}</p>}
             </>
           );
-          const className = `${CARD_BASE_CLASS} w-[calc(50%-8px)] md:w-[calc(25%-12px)]`;
+          const widthClass = card.wide
+            ? "w-[calc(100%-8px)] md:w-[calc(25%-12px)]"
+            : "w-[calc(50%-8px)] md:w-[calc(25%-12px)]";
+          const className = `${CARD_BASE_CLASS} ${widthClass}`;
 
           return card.onSelect ? (
             <button
