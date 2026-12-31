@@ -103,6 +103,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
+      data-design-system="classic"
       suppressHydrationWarning
       className={`${geist.className} ${geistMono.className} ${dmSans.className}`}
     >

@@ -54,7 +54,7 @@ function subscribeFeatures(cb: () => void) {
 }
 
 export function useDesignSystemId(): DesignSystemId {
-  return useSyncExternalStore(subscribeDesignSystem, getDesignSystem, () => "neobrutalism");
+  return useSyncExternalStore(subscribeDesignSystem, getDesignSystem, () => "classic");
 }
 
 export function useFeatureDecisions(): FeatureDecisionMap {

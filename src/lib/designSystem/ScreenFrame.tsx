@@ -20,7 +20,7 @@ export function ScreenFrame({ screenId, children }: { screenId: ScreenId; childr
     <UiScreenProvider screenId={screenId}>
       <div
         data-screen={screenId}
-        data-design-system={screen?.designSystem ?? "neobrutalism"}
+        data-design-system={screen?.designSystem ?? "classic"}
         data-features={(screen?.enabledFeatures ?? []).join(",")}
       >
         {children}

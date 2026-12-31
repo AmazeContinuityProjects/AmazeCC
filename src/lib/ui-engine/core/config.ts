@@ -6,7 +6,7 @@ export function defaultEngineConfig(): EngineConfigV1 {
   return {
     version: 1,
     global: {
-      designSystem: "neobrutalism",
+      designSystem: "classic",
       theme: "system",
       fontPreset: "default",
       providers: {},

@@ -195,9 +195,9 @@ describe("ui-engine extension mechanisms and compatibility fallback (P3 ultimate
     expect(impl.source).toBe("fallback");
   });
 
-  it("keeps default registry module defaults honest for neobrutalism", () => {
+  it("keeps default registry module defaults honest for classic", () => {
     const cfg = defaultEngineConfig();
-    expect(cfg.global.designSystem).toBe("neobrutalism");
+    expect(cfg.global.designSystem).toBe("classic");
 
     const tabs = resolveProvider(cfg, "tabs", { registry: defaultUiEngineRegistry });
     expect(tabs.value).toBe("radix");

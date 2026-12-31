@@ -172,7 +172,7 @@ describe("UiEngineRegistryPanel settings experience", () => {
 
   it("shows registered options and resolved sources, and persists control changes", () => {
     const cfg = defaultEngineConfig();
-    cfg.global.designSystem = "neobrutalism";
+    cfg.global.designSystem = "classic";
     cfg.global.providers = { button: "plain" };
     cfg.global.components = { button: "plain.button" };
     cfg.global.ux = { dialog: "dialog.compact" };
@@ -207,7 +207,7 @@ describe("UiEngineRegistryPanel settings experience", () => {
     fireEvent.change(implementationSelect, { target: { value: "__default__" } });
 
     const saved = JSON.parse(localStorage.getItem("uiEngine.config.v1") || "{}") as EngineConfigV1;
-    expect(saved.global.designSystem).toBe("neobrutalism");
+    expect(saved.global.designSystem).toBe("classic");
     expect(saved.global.ux?.dialog).toBe("dialog.default");
     expect(saved.global.providers?.button).toBeUndefined();
     expect(saved.global.components?.button).toBeUndefined();

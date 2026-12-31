@@ -97,7 +97,7 @@ describe("design system extension mechanisms", () => {
 
       storage.clear();
       storage.setItem("designSystem", "nope");
-      expect(getDesignSystem()).toBe("neobrutalism");
+      expect(getDesignSystem()).toBe("classic");
     } finally {
       unregisterDesignSystemDef("aurora");
       if (originalDescriptor) {

@@ -38,29 +38,29 @@ describe("screen gating (mounted render)", () => {
   beforeEach(() => {
     ensureLocalStorage();
     localStorage.clear();
-    document.documentElement.dataset.designSystem = "neobrutalism";
+    document.documentElement.dataset.designSystem = "classic";
   });
 
   it("renders content when feature enabled and hides when disabled (per-DS)", () => {
     const { rerender } = render(<Gated screenId="payments" feature="payments" label="PaymentsContent" />);
     expect(screen.getByText("PaymentsContent")).toBeTruthy();
 
-    setFeatureDecision("payments", { enabled: false }, "neobrutalism");
+    setFeatureDecision("payments", { enabled: false }, "classic");
     rerender(<Gated screenId="payments" feature="payments" label="PaymentsContent" />);
     expect(screen.queryByText("PaymentsContent")).toBeNull();
     expect(screen.getByTestId("fallback")).toBeTruthy();
   });
 
   it("keeps feature enabled for other design system when disabled for one", () => {
-    // disable for classic only
-    setFeatureDecision("bus-finder", { enabled: false }, "classic");
-    // current DS is neobrutalism
+    // disable for neobrutalism only
+    setFeatureDecision("bus-finder", { enabled: false }, "neobrutalism");
+    // current DS is classic
     render(<Gated screenId="transport" feature="bus-finder" label="BusFinder" />);
     expect(screen.getByText("BusFinder")).toBeTruthy();
 
-    // but resolveScreen shows classic disabled
-    const classic = resolveScreen("transport", "classic", { "bus-finder": { enabled: false } });
-    expect(classic?.enabledFeatures).not.toContain("bus-finder");
+    // but resolveScreen shows neobrutalism disabled
+    const neo = resolveScreen("transport", "neobrutalism", { "bus-finder": { enabled: false } });
+    expect(neo?.enabledFeatures).not.toContain("bus-finder");
   });
 
   it("gates newly refactored utility screens by their feature", () => {
@@ -99,7 +99,7 @@ describe("screen gating (mounted render)", () => {
     const frame = container.querySelector('[data-screen="feedback"]') as HTMLElement;
     expect(frame.getAttribute("data-features")).toContain("feedback");
 
-    setFeatureDecision("feedback", { enabled: false }, "neobrutalism");
+    setFeatureDecision("feedback", { enabled: false }, "classic");
     rerender(
       <GatedScreen
         screenId="feedback"
@@ -132,10 +132,10 @@ describe("screen gating (mounted render)", () => {
     expect(screen.getByText("PaymentsRoute")).toBeTruthy();
     const frame = container.querySelector('[data-screen="payments"]') as HTMLElement;
     expect(frame).toBeTruthy();
-    expect(frame.getAttribute("data-design-system")).toBe("neobrutalism");
+    expect(frame.getAttribute("data-design-system")).toBe("classic");
     expect(frame.getAttribute("data-features")).toContain("payments");
 
-    setFeatureDecision("payments", { enabled: false }, "neobrutalism");
+    setFeatureDecision("payments", { enabled: false }, "classic");
     rerender(<RouteLike />);
     expect(screen.queryByText("PaymentsRoute")).toBeNull();
     expect(screen.getByTestId("route-fallback")).toBeTruthy();
@@ -160,8 +160,8 @@ describe("screen gating (mounted render)", () => {
     expect(screen.getByText("Catalog")).toBeTruthy();
     expect(screen.getByText("Dues")).toBeTruthy();
 
-    setFeatureDecision("catalog-search", { enabled: false }, "neobrutalism");
-    setFeatureDecision("dues", { enabled: false }, "neobrutalism");
+    setFeatureDecision("catalog-search", { enabled: false }, "classic");
+    setFeatureDecision("dues", { enabled: false }, "classic");
     rerender(<LibrariesGated />);
     expect(screen.queryByText("Catalog")).toBeNull();
     expect(screen.queryByText("Dues")).toBeNull();

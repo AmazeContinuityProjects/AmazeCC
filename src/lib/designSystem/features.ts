@@ -192,11 +192,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function readCurrentDesignSystem(): DesignSystemId {
   try {
     const v = localStorage.getItem("designSystem");
-    if (v === "classic" || v === "neobrutalism") return v;
+    if (v === "classic" || v === "neobrutalism" || v === "minimalist") return v;
   } catch {
     // ignore
   }
-  return "neobrutalism";
+  return "classic";
 }
 
 function parseFlatDecisionMap(value: unknown): FeatureDecisionMap {
