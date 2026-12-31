@@ -1253,19 +1253,6 @@ export default function SimplifiedMobileHome({
     };
   };
 
-  // Formatted date string for selected day based on active calendar week
-  const getSelectedDayFormattedDate = () => {
-    if (selectedDayMeta) {
-      return selectedDayMeta.fullDate.toLocaleDateString("en-US", {
-        weekday: "long",
-        month: "short",
-        day: "numeric",
-        year: "numeric",
-      });
-    }
-    return selectedDay;
-  };
-
   // State checks for the active view
   // Calendar-marked or paper-derived: either signal alone marks the day.
   const isLabFatDay = Boolean(selectedDayMeta?.isLabFatDay) || selectedDayLabFat.length > 0;
@@ -1273,8 +1260,6 @@ export default function SimplifiedMobileHome({
   // its timetable and only the lab slot becomes the exam (see dayRows).
   const isExamDay = selectedDayMeta && selectedDayMeta.exams && selectedDayMeta.exams.length > 0 && !isLabFatDay;
   const isHolidayOrOff = selectedDayMeta && selectedDayMeta.holidayInfo && !isExamDay && !isLabFatDay;
-  // Sessions still running: the slot list minus the labs that became exams.
-  const stillOnCount = dayRows.filter((row) => row.kind === "class").length;
 
   if (showBiometricLog) {
     return (
@@ -1534,28 +1519,13 @@ export default function SimplifiedMobileHome({
             answer and `ml-auto` keeps it right-aligned when it wraps to a line
             of its own. */}
                 <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                  <div className="min-w-0 space-y-1">
-                    <h2 className="truncate text-base font-extrabold leading-tight text-text-heading font-outfit sm:text-lg">
-                      {getSelectedDayFormattedDate()}
+                  <div className="min-w-0">
+                    <h2 className="truncate text-lg font-extrabold leading-tight text-text-heading font-outfit sm:text-xl">
+                      {(selectedDayMeta?.fullDate ?? new Date()).toLocaleDateString("en-US", {
+                        month: "long",
+                        year: "numeric",
+                      })}
                     </h2>
-                    <p className={`${TEXT_CAPTION} font-medium leading-snug`}>
-                      {isLabFatDay ? (
-                        <span className="inline-flex items-center gap-1.5">
-                          <span className="font-extrabold text-red-600 dark:text-red-400">
-                            Lab FAT{selectedDayLabFat.length > 1 ? ` ×${selectedDayLabFat.length}` : ""}
-                          </span>
-                          {stillOnCount > 0
-                            ? `· ${stillOnCount} ${stillOnCount === 1 ? "session" : "sessions"} still on`
-                            : null}
-                        </span>
-                      ) : isExamDay ? (
-                        `${selectedDayMeta.exams.length} ${selectedDayMeta.exams.length === 1 ? "exam" : "exams"} scheduled`
-                      ) : isHolidayOrOff ? (
-                        "Academic Holiday / Non-Instructional"
-                      ) : (
-                        `${selectedDayClasses.length} ${selectedDayClasses.length === 1 ? "session" : "sessions"} scheduled`
-                      )}
-                    </p>
                   </div>
 
                   <div className="ml-auto flex shrink-0 items-center gap-2">
