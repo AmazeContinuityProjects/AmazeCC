@@ -125,7 +125,7 @@ export default function UniCCSettingsOverlay({
       role="dialog"
       aria-modal="true"
       aria-label="Settings"
-      className="fixed inset-0 z-50 flex flex-col items-center justify-start overflow-y-auto bg-background/95 p-6 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-start overflow-y-auto overflow-x-hidden bg-background/95 p-4 sm:p-6 backdrop-blur-sm"
     >
       <div className="mb-6 flex w-full max-w-3xl items-center justify-between">
         <h2 className="text-2xl font-semibold text-text-heading">Settings</h2>
@@ -141,33 +141,44 @@ export default function UniCCSettingsOverlay({
 
       <div className="w-full max-w-3xl divide-y divide-border-muted">
         {/* Select Semester */}
-        <section className="flex flex-wrap items-end justify-between gap-3 pb-5">
-          <div className="flex min-w-[200px] flex-1 flex-col">
-            <label htmlFor="unicc-semester-select" className="mb-2 text-base font-semibold text-text-heading">
-              Select Semester
-            </label>
-            <select
-              id="unicc-semester-select"
-              value={selectedSemester}
-              onChange={(e) => setSelectedSemester(e.target.value)}
-              className="rounded-lg border border-border-muted bg-surface px-4 py-2 text-sm text-text-primary focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25"
+        <section className="space-y-3 pb-5">
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-base font-semibold text-text-heading">Select Semester</h3>
+            <button
+              type="button"
+              onClick={() => void handleSaveSemester()}
+              disabled={!selectedSemester || selectedSemester === currSemesterID}
+              className="inline-flex shrink-0 items-center justify-center gap-1 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:bg-surface-tertiary disabled:text-text-disabled"
             >
-              {semesterOptions.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              <Save className="h-4 w-4" />
+              Save
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => void handleSaveSemester()}
-            disabled={!selectedSemester || selectedSemester === currSemesterID}
-            className="inline-flex items-center justify-center gap-1 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:opacity-90 disabled:cursor-not-allowed disabled:bg-surface-tertiary disabled:text-text-disabled"
+          <div
+            role="radiogroup"
+            aria-label="Select semester"
+            className="grid max-h-48 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2"
           >
-            <Save className="h-4 w-4" />
-            Save
-          </button>
+            {semesterOptions.map((opt) => {
+              const active = selectedSemester === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setSelectedSemester(opt.id)}
+                  className={`min-w-0 truncate rounded-lg border px-3 py-2 text-left text-sm font-medium transition-colors ${
+                    active
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border-muted bg-surface text-text-primary hover:bg-surface-hover"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
         </section>
 
         {/* Change VTOP Credentials */}
