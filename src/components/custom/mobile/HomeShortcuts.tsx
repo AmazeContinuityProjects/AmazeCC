@@ -183,11 +183,9 @@ export default function HomeShortcuts({
                   <button
                     type="button"
                     onClick={onClick}
-                    className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl border border-border-muted bg-surface px-3.5 py-2.5 text-left transition-transform active:scale-95"
+                    className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl border border-border-muted bg-surface px-3.5 py-2.5 text-left text-text-primary transition-transform active:scale-95"
                   >
-                    <span className={`${TILE_ICON} !h-9 !w-9 shrink-0 ${tone(key)}`}>
-                      <Icon className="h-4 w-4" aria-hidden />
-                    </span>
+                    <Icon className="h-5 w-5 shrink-0 text-text-secondary" aria-hidden />
                     <span className="min-w-0 line-clamp-2 text-sm font-semibold leading-tight text-text-heading">
                       {label}
                     </span>
@@ -216,16 +214,14 @@ export default function HomeShortcuts({
           <ul className="grid grid-cols-4 gap-3 sm:gap-4 pt-1">
             {pinned.slice(0, 3).map(({ key, label, Icon, onClick }) => (
               <li key={key} className="min-w-0">
-                {/* One icon over one line, tinted per module. */}
+                {/* One plain icon over one line, matching More. */}
                 <button
                   type="button"
                   onClick={onClick}
                   aria-label={label}
-                  className="flex h-[72px] sm:h-[76px] w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-border-muted bg-surface px-2 py-2.5 shadow-2xs transition-transform active:scale-95"
+                  className="flex h-[72px] sm:h-[76px] w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-border-muted bg-surface px-2 py-2.5 text-text-primary shadow-2xs transition-transform active:scale-95"
                 >
-                  <span className={`${TILE_ICON} !h-8 !w-8 ${tone(key)}`}>
-                    <Icon className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden />
-                  </span>
+                  <Icon className="h-5 w-5 shrink-0 text-text-secondary" strokeWidth={2} aria-hidden />
                   <span aria-hidden className="w-full truncate text-center text-xs font-semibold leading-none">
                     {SHORT_LABEL[key] ?? label}
                   </span>
