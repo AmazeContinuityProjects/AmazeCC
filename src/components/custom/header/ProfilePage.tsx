@@ -2293,18 +2293,7 @@ export default function ProfilePage({
         </p>
 
         <div className="flex flex-wrap gap-2 pt-1">
-          {[
-            "attendance",
-            "academics",
-            "tools",
-            "payments",
-            "libraries",
-            "cabshare",
-            "transport",
-            "more",
-            "profile",
-            "credentials",
-          ].map((tabId) => {
+          {["attendance", "academics", "tools", "cabshare", "transport", "profile", "credentials"].map((tabId) => {
             const pinned = settings?.pinnedNavTabs ?? [];
             const isPinned = pinned.includes(tabId);
             const atLimit = !isPinned && pinned.length >= 4;

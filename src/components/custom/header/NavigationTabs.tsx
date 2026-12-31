@@ -19,10 +19,8 @@ import {
   CalendarCheck,
   ChevronRight,
   Command,
-  CreditCard,
   GraduationCap,
   Home,
-  Library,
   LayoutGrid,
   Menu,
   RefreshCcw,
@@ -39,13 +37,10 @@ import {
   Blocks,
   X,
   CarTaxiFront,
-  MoreHorizontal,
   Rss,
   Layers,
   DoorOpen,
-  UsersRound,
   UserSearch,
-  ScanLine,
   type LucideIcon,
   AlertTriangle,
   Bug,
@@ -460,21 +455,15 @@ function NavigationTabs({
           : { icon: <CalendarCheck className="h-5 w-5 stroke-[2]" />, label: getPinLabel("attendance") },
       academics: { icon: <GraduationCap className="h-5 w-5 stroke-[2]" />, label: getPinLabel("academics") },
       tools: { icon: <Layers className="h-5 w-5 stroke-[2]" />, label: getPinLabel("tools") },
-      payments: { icon: <CreditCard className="h-5 w-5 stroke-[2]" />, label: getPinLabel("payments") },
-      libraries: { icon: <Library className="h-5 w-5 stroke-[2]" />, label: getPinLabel("libraries") },
-      events: { icon: <Calendar className="h-5 w-5 stroke-[2]" />, label: getPinLabel("events") },
       clubs: { icon: <LayoutGrid className="h-5 w-5 stroke-[2]" />, label: getPinLabel("clubs") },
       community: { icon: <Rss className="h-5 w-5 stroke-[2]" />, label: getPinLabel("community") },
       "free-class": { icon: <DoorOpen className="h-5 w-5 stroke-[2]" />, label: getPinLabel("free-class") },
-      "paper-scanner": { icon: <ScanLine className="h-5 w-5 stroke-[2]" />, label: getPinLabel("paper-scanner") },
       "faculty-schedule": {
         icon: <UserSearch className="h-5 w-5 stroke-[2]" />,
         label: getPinLabel("faculty-schedule"),
       },
-      "friend-finder": { icon: <UsersRound className="h-5 w-5 stroke-[2]" />, label: getPinLabel("friend-finder") },
       cabshare: { icon: <CarTaxiFront className="h-5 w-5 stroke-[2]" />, label: getPinLabel("cabshare") },
       transport: { icon: <Bus className="h-5 w-5 stroke-[2]" />, label: getPinLabel("transport") },
-      more: { icon: <MoreHorizontal className="h-5 w-5 stroke-[2]" />, label: getPinLabel("more") },
       profile: { icon: <User className="h-5 w-5 stroke-[2]" />, label: getPinLabel("profile") },
       credentials: { icon: <Key className="h-5 w-5 stroke-[2]" />, label: getPinLabel("credentials") },
       hostel: { icon: <Home className="h-5 w-5 stroke-[2]" />, label: getPinLabel("hostel") },
@@ -795,30 +784,6 @@ function NavigationTabs({
           selectTab("tools");
         },
       },
-      payments: {
-        label: "Payments",
-        icon: CreditCard,
-        isActive: activeTab === "payments",
-        onSelect: () => {
-          selectTab("payments");
-        },
-      },
-      libraries: {
-        label: "Libraries",
-        icon: Library,
-        isActive: activeTab === "libraries",
-        onSelect: () => {
-          selectTab("libraries");
-        },
-      },
-      events: {
-        label: "Event Hub",
-        icon: Calendar,
-        isActive: activeTab === "events",
-        onSelect: () => {
-          selectTab("events");
-        },
-      },
       clubs: {
         label: "Club Hub",
         icon: LayoutGrid,
@@ -851,22 +816,6 @@ function NavigationTabs({
           selectTab("faculty-schedule");
         },
       },
-      "friend-finder": {
-        label: "Find Classmates",
-        icon: UsersRound,
-        isActive: activeTab === "friend-finder",
-        onSelect: () => {
-          selectTab("friend-finder");
-        },
-      },
-      "paper-scanner": {
-        label: "Paper Scanner",
-        icon: ScanLine,
-        isActive: activeTab === "paper-scanner",
-        onSelect: () => {
-          selectTab("paper-scanner");
-        },
-      },
       cabshare: {
         label: "Cab Share",
         icon: CarTaxiFront,
@@ -881,14 +830,6 @@ function NavigationTabs({
         isActive: activeTab === "transport",
         onSelect: () => {
           selectTab("transport");
-        },
-      },
-      more: {
-        label: "More",
-        icon: MoreHorizontal,
-        isActive: activeTab === "more",
-        onSelect: () => {
-          selectTab("more");
         },
       },
       profile: {
@@ -1970,23 +1911,11 @@ function NavigationTabs({
                       ["calendar", "od", "circulars", "predictor"].includes(activeTab) ||
                       activeTab === "academics"
                     : group.id === "campus"
-                      ? [
-                          "payments",
-                          "libraries",
-                          "events",
-                          "clubs",
-                          "community",
-                          "free-class",
-                          "faculty-schedule",
-                          "friend-finder",
-                          "hostel",
-                          "transport",
-                        ].includes(activeTab)
+                      ? ["clubs", "community", "free-class", "faculty-schedule", "hostel", "transport"].includes(
+                          activeTab,
+                        )
                       : group.id === "tools"
-                        ? activeTab === "tools" ||
-                          activeTab === "more" ||
-                          activeTab === "cabshare" ||
-                          activeTab === "paper-scanner"
+                        ? activeTab === "tools" || activeTab === "cabshare"
                         : activeTab === "profile" || activeTab === "about";
 
                 return (

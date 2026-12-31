@@ -5,8 +5,6 @@ import { useMemo } from "react";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useTheme } from "next-themes";
 import config from "../../../../config.json";
-import LibrarySearchPalette from "../palette/LibrarySearchPalette";
-import EventSearchPalette from "../palette/EventSearchPalette";
 import { useDashboardNavigator } from "../dashboard/DashboardNavigator";
 
 import type { Settings } from "@/store/settingsAtoms";
@@ -459,51 +457,6 @@ export function useAppCommands(input: AppCommandInputs) {
         icon: "⚙️",
         category: "Sync",
         onSelect: () => setModeEditorOpen(true),
-      },
-      {
-        id: "tool-tasks",
-        label: "Tasks & Study Schedule",
-        description: "View and manage homework, tests & weekly study chunks",
-        icon: "✅",
-        category: "Tools",
-        onSelect: () => {
-          setActiveTab("tools");
-          setActiveToolsSubTab("tasks");
-        },
-      },
-      {
-        id: "tasks-quick-add",
-        label: "Add New Task",
-        description: "Create a new course-linked task, homework, or test",
-        icon: "➕",
-        category: "Tasks",
-        onSelect: () => {
-          setTasksQuickAddRequest({ title: "", nonce: Date.now() });
-          setActiveTab("tools");
-          setActiveToolsSubTab("tasks");
-        },
-      },
-    );
-
-    // ── Quick Search subpages ──
-    result.push(
-      {
-        id: "search-library",
-        label: "Search Library Catalog",
-        description: "Search books by title, author, or keyword",
-        icon: "📖",
-        category: "Search",
-        onSelect: () => {},
-        subpage: <LibrarySearchPalette />,
-      },
-      {
-        id: "search-events",
-        label: "Search Events",
-        description: "Search through registered & discoverable events",
-        icon: "🎪",
-        category: "Search",
-        onSelect: () => {},
-        subpage: <EventSearchPalette />,
       },
     );
 

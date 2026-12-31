@@ -9,7 +9,6 @@ import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
 import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
 import { isFeatureEnabled } from "@/lib/designSystem/features";
 import { useFeatureDecisions } from "@/lib/designSystem/useDesignSystem";
-import TasksPanel from "../tasks/TasksPanel";
 import GamesPanel from "../games/GamesPanel";
 import AppLockGate from "../security/AppLockGate";
 
@@ -28,7 +27,6 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
   const homeScreen = useResolvedScreen("home");
   const decisions = useFeatureDecisions();
-  const tasksEnabled = homeScreen?.enabledFeatures.includes("tasks") ?? true;
   const gamesEnabled = homeScreen?.enabledFeatures.includes("games") ?? true;
   const quickActionsEnabled = homeScreen?.enabledFeatures.includes("quick-actions") ?? true;
   const attendanceSummaryEnabled = homeScreen?.enabledFeatures.includes("attendance-summary") ?? true;
@@ -68,7 +66,6 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
     <ScreenFrame screenId="home">
       <AppLockGate enabled={appLockEnabled}>
         <div className="space-y-4">
-          {tasksEnabled ? <TasksPanel /> : null}
           {gamesEnabled ? <GamesPanel /> : null}
           <SimplifiedHome
             {...enhancedProps}

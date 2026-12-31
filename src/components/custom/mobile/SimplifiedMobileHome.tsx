@@ -17,7 +17,6 @@ import {
   Layers,
   CalendarDays,
   UserSearch,
-  UsersRound,
   Sun,
   Building,
   DoorOpen,
@@ -31,7 +30,6 @@ import {
   BadgeCheck,
   BarChart3,
   Utensils,
-  ListChecks,
 } from "lucide-react";
 
 import { AnimatePresence, m } from "framer-motion";
@@ -1361,17 +1359,6 @@ export default function SimplifiedMobileHome({
         setActiveTab("od");
       },
     },
-    {
-      key: "classmates",
-      label: "Find classmates",
-      Icon: UsersRound,
-      onClick: () => {
-        try {
-          setTypedStorageItem("friend_finder_source", "home");
-        } catch {}
-        setActiveTab("friend-finder");
-      },
-    },
     { key: "faculty", label: "Faculty", Icon: UserSearch, onClick: handleOpenFacultySchedule },
     {
       key: "marks",
@@ -1391,15 +1378,6 @@ export default function SimplifiedMobileHome({
       },
     },
     { key: "biometric", label: "Biometric log", Icon: Fingerprint, onClick: () => setShowBiometricLog(true) },
-    {
-      key: "tasks",
-      label: "Tasks",
-      Icon: ListChecks,
-      onClick: () => {
-        setActiveTab("tools");
-        setActiveToolsSubTab?.("tasks");
-      },
-    },
     { key: "mess", label: "Mess menu", Icon: Utensils, onClick: () => setActiveTab("hostel") },
   ];
 

@@ -42,7 +42,6 @@ describe("DashboardMoreRoute (heavy real mount, no dynamic-child mock)", () => {
     );
     expect(container.querySelector('[data-screen="more"]')).toBeTruthy();
     expect(screen.getByText("More")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Open FFCS Planner" })).toBeTruthy();
   });
 
   it("hides real route content when more-hub feature is disabled", () => {
