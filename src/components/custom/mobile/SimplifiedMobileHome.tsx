@@ -1520,7 +1520,7 @@ export default function SimplifiedMobileHome({
             of its own. */}
                 <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                   <div className="min-w-0">
-                    <h2 className="truncate text-lg font-extrabold leading-tight text-text-heading font-outfit sm:text-xl">
+                    <h2 className="truncate text-lg font-extrabold uppercase tracking-tight leading-tight text-text-heading font-outfit sm:text-xl">
                       {(selectedDayMeta?.fullDate ?? new Date()).toLocaleDateString("en-US", {
                         month: "long",
                         year: "numeric",
