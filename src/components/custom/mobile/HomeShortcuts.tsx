@@ -177,15 +177,15 @@ export default function HomeShortcuts({
                 Edit pins
               </button>
             </div>
-            <ul className="grid grid-cols-2 gap-2">
+            <ul className="grid grid-cols-2 gap-3">
               {pinned.slice(0, 6).map(({ key, label, Icon, onClick }) => (
                 <li key={key} className="min-w-0">
                   <button
                     type="button"
                     onClick={onClick}
-                    className="flex min-h-12 w-full cursor-pointer items-center gap-2 rounded-xl border border-border-muted bg-surface px-2 py-1.5 text-left transition-transform active:scale-95"
+                    className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-xl border border-border-muted bg-surface px-3.5 py-2.5 text-left transition-transform active:scale-95"
                   >
-                    <span className={`${TILE_ICON} !h-8 !w-8 ${tone(key)}`}>
+                    <span className={`${TILE_ICON} !h-9 !w-9 shrink-0 ${tone(key)}`}>
                       <Icon className="h-4 w-4" aria-hidden />
                     </span>
                     <span className="min-w-0 line-clamp-2 text-sm font-semibold leading-tight text-text-heading">
@@ -213,7 +213,7 @@ export default function HomeShortcuts({
             </ul>
           </>
         ) : (
-          <ul className="grid grid-cols-4 gap-2">
+          <ul className="grid grid-cols-4 gap-3 sm:gap-4 pt-1">
             {pinned.slice(0, 3).map(({ key, label, Icon, onClick }) => (
               <li key={key} className="min-w-0">
                 {/* One icon over one line, tinted per module. */}
@@ -221,12 +221,12 @@ export default function HomeShortcuts({
                   type="button"
                   onClick={onClick}
                   aria-label={label}
-                  className="flex h-[52px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-border-muted bg-surface px-1 shadow-2xs transition-transform active:scale-95"
+                  className="flex h-[72px] sm:h-[76px] w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-border-muted bg-surface px-2 py-2.5 shadow-2xs transition-transform active:scale-95"
                 >
-                  <span className={`${TILE_ICON} !h-6 !w-6 ${tone(key)}`}>
-                    <Icon className="h-[15px] w-[15px] shrink-0" strokeWidth={2.25} aria-hidden />
+                  <span className={`${TILE_ICON} !h-8 !w-8 ${tone(key)}`}>
+                    <Icon className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden />
                   </span>
-                  <span aria-hidden className="w-full truncate text-center text-xs font-bold leading-none">
+                  <span aria-hidden className="w-full truncate text-center text-xs font-semibold leading-none">
                     {SHORT_LABEL[key] ?? label}
                   </span>
                 </button>
@@ -242,10 +242,10 @@ export default function HomeShortcuts({
                 }}
                 aria-haspopup="dialog"
                 aria-expanded={open}
-                className="flex h-[52px] w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-border-muted bg-surface px-1 text-text-primary shadow-2xs transition-transform active:scale-95"
+                className="flex h-[72px] sm:h-[76px] w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-border-muted bg-surface px-2 py-2.5 text-text-primary shadow-2xs transition-transform active:scale-95"
               >
-                <LayoutGrid className="h-[18px] w-[18px] shrink-0" aria-hidden />
-                <span className="text-xs font-bold leading-none">More</span>
+                <LayoutGrid className="h-5 w-5 shrink-0" aria-hidden />
+                <span className="text-xs font-semibold leading-none">More</span>
               </button>
             </li>
           </ul>
