@@ -735,7 +735,7 @@ function NavigationTabs({
     () => [
       { id: "study", label: "Study", icon: BookOpen, items: studyItems },
       { id: "campus", label: "Campus", icon: Building, items: campusItems },
-      { id: "tools", label: "Tools", icon: Wrench, items: toolsItems },
+      ...(toolsItems.length > 0 ? [{ id: "tools" as const, label: "Tools", icon: Wrench, items: toolsItems }] : []),
       { id: "account", label: "Account", icon: Settings, items: accountItems },
     ],
     [studyItems, campusItems, toolsItems, accountItems],
