@@ -423,6 +423,31 @@
   --surface-secondary: #00332f;
   --surface-tertiary: #002a27;
 }
+/* Use the UniCC midnight blue accent across AmazeCC (neobrutalism) dark & midnight. */
+.dark[data-design-system="neobrutalism"] {
+  --primary: #3b82f6;
+  --primary-foreground: #ffffff;
+  --ring: #60a5fa;
+  --highlight: #1e3a8a;
+  --highlight-foreground: #dbeafe;
+  --hero-number: #93c5fd;
+  --sidebar-primary: #3b82f6;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-ring: #60a5fa;
+  --theme-accent: #3b82f6;
+}
+.dark.night[data-design-system="neobrutalism"] {
+  --primary: #1d4ed8;
+  --primary-foreground: #ffffff;
+  --ring: #3b82f6;
+  --highlight: #1e3a8a;
+  --highlight-foreground: #dbeafe;
+  --hero-number: #93c5fd;
+  --sidebar-primary: #1d4ed8;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-ring: #3b82f6;
+  --theme-accent: #1d4ed8;
+}
 
 /* Text inside a brand fill takes that fill's ink. Selected tiles and chips
    get a sage/ochre/primary background, but their children were written with
