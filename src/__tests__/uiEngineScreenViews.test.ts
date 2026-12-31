@@ -43,6 +43,7 @@ describe("ui-engine screenViews resolver", () => {
       "view.exam-schedule",
       "view.grades",
       "view.settings-overlay",
+      "view.transport",
     ]);
   });
 });

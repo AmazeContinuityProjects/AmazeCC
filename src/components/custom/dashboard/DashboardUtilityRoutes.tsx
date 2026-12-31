@@ -7,7 +7,8 @@ import { unifiedIdentityAtom } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
 import { DashboardRoute } from "./DashboardNavigator";
 import type BusFinderComponent from "../dayscholar/BusFinder";
-import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
+import { useDesignSystemId, useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
+import { resolveScreenViewVariant } from "@/lib/ui-engine";
 import { GatedScreen } from "@/lib/designSystem/GatedScreen";
 import BorrowedBooksPanel from "../libraries/BorrowedBooksPanel";
 
@@ -15,6 +16,7 @@ type BusFinderProps = ComponentProps<typeof BusFinderComponent>;
 
 const CabShareTab = dynamic(() => import("../hostel/CabShare/CabShareTab"));
 const BusFinder = dynamic(() => import("../dayscholar/BusFinder"));
+const UniCCTransportView = dynamic(() => import("../dayscholar/UniCCTransportView"));
 const PaymentsTab = dynamic(() => import("../PaymentsTab"));
 const LibrariesTab = dynamic(() => import("../libraries/LibrariesTab"));
 const EventHubTab = dynamic(() => import("../events/EventHubTab"));
@@ -166,11 +168,17 @@ export function DashboardPaymentsRoute({ Component = PaymentsTab, ...props }: Da
 
 type DashboardBusFinderRouteProps = BusFinderProps & { Component?: ComponentType<BusFinderProps> };
 /** Real exported dashboard route component (uses GatedScreen). */
-export function DashboardBusFinderRoute({ Component = BusFinder, ...props }: DashboardBusFinderRouteProps) {
+export function DashboardBusFinderRoute({ Component, ...props }: DashboardBusFinderRouteProps) {
   const rest = props as BusFinderProps;
+  const designSystemId = useDesignSystemId();
+  const ActiveComponent =
+    Component ??
+    (resolveScreenViewVariant("transport", "view.transport", designSystemId) === "unicc"
+      ? UniCCTransportView
+      : BusFinder);
   return (
     <GatedScreen screenId="transport" featureId="bus-finder" fallback={null}>
-      <Component {...rest} />
+      <ActiveComponent {...rest} />
     </GatedScreen>
   );
 }

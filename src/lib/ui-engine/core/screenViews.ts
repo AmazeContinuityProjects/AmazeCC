@@ -12,6 +12,7 @@ export const SCREEN_VIEW_SLOTS = [
   "view.exam-schedule",
   "view.grades",
   "view.settings-overlay",
+  "view.transport",
 ] as const;
 
 export type ScreenViewSlot = (typeof SCREEN_VIEW_SLOTS)[number];
@@ -63,6 +64,13 @@ export const SCREEN_VIEW_REGISTRY: readonly ScreenViewMetadata[] = [
     description: "Controls whether the Settings button opens the simplified UniCC overlay or full settings page.",
     supportedVariants: ["amazecc", "unicc"],
   },
+  {
+    slot: "view.transport",
+    screenId: "transport",
+    label: "Transport View",
+    description: "Controls the bus routes and transport layout.",
+    supportedVariants: ["amazecc", "unicc"],
+  },
 ];
 
 const DEFAULT_UNICC_VIEWS: Record<ScreenViewSlot, ScreenViewVariant> = {
@@ -71,6 +79,7 @@ const DEFAULT_UNICC_VIEWS: Record<ScreenViewSlot, ScreenViewVariant> = {
   "view.exam-schedule": "unicc",
   "view.grades": "unicc",
   "view.settings-overlay": "unicc",
+  "view.transport": "unicc",
 };
 
 const DEFAULT_AMAZECC_VIEWS: Record<ScreenViewSlot, ScreenViewVariant> = {
@@ -79,6 +88,7 @@ const DEFAULT_AMAZECC_VIEWS: Record<ScreenViewSlot, ScreenViewVariant> = {
   "view.exam-schedule": "amazecc",
   "view.grades": "amazecc",
   "view.settings-overlay": "amazecc",
+  "view.transport": "amazecc",
 };
 
 export const DEFAULT_SCREEN_VIEW_VARIANTS: Record<string, Record<ScreenViewSlot, ScreenViewVariant>> = {
