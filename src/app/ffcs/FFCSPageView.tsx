@@ -10,6 +10,16 @@ import { isLoggedInAtom } from "@/store";
 import { prepareSignIn, SIGN_IN_PARAM } from "@/lib/signInReturn";
 import ThemeToggle from "@/components/custom/ThemeToggle";
 import { useOverlayBackBoundary } from "@/lib/overlayStack";
+import { useDesignSystemId } from "@/lib/designSystem/useDesignSystem";
+
+const FFCSTimetableTabNeo = dynamic(() => import("@/components/custom/exams/FFCSTimetableTabNeo"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex min-h-[50vh] items-center justify-center" aria-busy="true">
+      <span className="animate-pulse text-sm text-slate-500 dark:text-gray-400">Loading planner…</span>
+    </div>
+  ),
+});
 
 // The planner is ~440KB of async chunks; the shell (nav + footer) is a few
 // KB. Deferring the tab keeps the share-link landing paintable without the
@@ -25,6 +35,8 @@ const FFCSTimetableTab = dynamic(() => import("@/components/custom/exams/FFCSTim
 
 export default function FFCSPageView() {
   useOverlayBackBoundary("ffcs-route");
+  const designSystemId = useDesignSystemId();
+  const PlannerTab = designSystemId === "neobrutalism" ? FFCSTimetableTabNeo : FFCSTimetableTab;
   const [mounted, setMounted] = useState(false);
   const [plannerLayoutMode, setPlannerLayoutMode] = useState<"guided" | "modern" | "classic">("modern");
   // The planner tab hydrates this from the stored session on mount, so the
@@ -89,7 +101,7 @@ export default function FFCSPageView() {
 
       {/* Main Content Area */}
       <main className="flex-1 w-full px-3 sm:px-6 py-4 sm:py-6 overflow-x-clip">
-        <FFCSTimetableTab onLayoutModeChange={setPlannerLayoutMode} />
+        <PlannerTab onLayoutModeChange={setPlannerLayoutMode} />
       </main>
 
       {/* Simple Footer */}

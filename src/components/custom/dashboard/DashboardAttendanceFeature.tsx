@@ -38,13 +38,17 @@ interface DashboardAttendanceFeatureProps {
 }
 
 import CalendarSubpage from "../attendance/CalendarSubpage";
+import CalendarSubpageNeo from "../attendance/CalendarSubpageNeo";
 import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
 import { useDesignSystemId, useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
 import { resolveScreenViewVariant } from "@/lib/ui-engine";
 
 const CircularsTab = dynamic(() => import("../exams/CircularsTab"));
+const CircularsTabNeo = dynamic(() => import("../exams/CircularsTabNeo"));
 const OverallAttendancePredictor = dynamic(() => import("../attendance/OverallAttendancePredictor"));
+const OverallAttendancePredictorNeo = dynamic(() => import("../attendance/OverallAttendancePredictorNeo"));
 const ODTrackerSubpage = dynamic(() => import("../attendance/ODTrackerSubpage"));
+const ODTrackerSubpageNeo = dynamic(() => import("../attendance/ODTrackerSubpageNeo"));
 const UniCCAttendanceClassesView = dynamic(() => import("../attendance/UniCCAttendanceClassesView"));
 
 type UniCCAttendanceView = "classes" | "calendar";
@@ -75,6 +79,11 @@ export default function DashboardAttendanceFeature({
 }: DashboardAttendanceFeatureProps) {
   const [uniCCView, setUniCCView] = useState<UniCCAttendanceView>("classes");
   const designSystemId = useDesignSystemId();
+  const isNeo = designSystemId === "neobrutalism";
+  const CalendarSubpageActive = isNeo ? CalendarSubpageNeo : CalendarSubpage;
+  const PredictorActive = isNeo ? OverallAttendancePredictorNeo : OverallAttendancePredictor;
+  const CircularsTabActive = isNeo ? CircularsTabNeo : CircularsTab;
+  const ODTrackerActive = isNeo ? ODTrackerSubpageNeo : ODTrackerSubpage;
   const useUniCCAttendanceView =
     isUniCC ?? resolveScreenViewVariant("attendance", "view.attendance-classes", designSystemId) === "unicc";
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
@@ -165,7 +174,7 @@ export default function DashboardAttendanceFeature({
             )}
 
             {uniCCView === "calendar" && (
-              <CalendarSubpage
+              <CalendarSubpageActive
                 calendars={calendarData?.calendars}
                 calendarType={settings.calendarType}
                 handleCalendarFetch={handleCalendarFetch}
@@ -187,7 +196,7 @@ export default function DashboardAttendanceFeature({
         )}
 
         {calendarEnabled && activeSubTab === "calendar" && !useUniCCAttendanceView && (
-          <CalendarSubpage
+          <CalendarSubpageActive
             calendars={calendarData?.calendars}
             calendarType={settings.calendarType}
             handleCalendarFetch={handleCalendarFetch}
@@ -207,11 +216,11 @@ export default function DashboardAttendanceFeature({
         )}
 
         {activeSubTab === "circulars" && (
-          <CircularsTab loginToVTOP={loginToVTOP} onBack={() => setActiveSubTab("calendar")} />
+          <CircularsTabActive loginToVTOP={loginToVTOP} onBack={() => setActiveSubTab("calendar")} />
         )}
 
         {activeSubTab === "predictor" && predictorBundle && (
-          <OverallAttendancePredictor
+          <PredictorActive
             attendanceData={attendance}
             analyzeCalendars={predictorBundle.results}
             dayCardsMap={predictorBundle.dayCardsMap}
@@ -223,7 +232,7 @@ export default function DashboardAttendanceFeature({
         )}
 
         {odTrackerEnabled && activeSubTab === "od" && (
-          <ODTrackerSubpage
+          <ODTrackerActive
             ODhoursData={ODhoursData}
             attendanceData={attendance}
             onBack={onSystemBack}

@@ -18,10 +18,14 @@ function applyEarlyDesignSystem(storage: Record<string, string>) {
 }
 
 describe("design system scoping (D7)", () => {
-  it("scopes brand root token blocks to not([data-design-system=classic])", () => {
-    expect(brandCss).toContain(':root:not([data-design-system="classic"]) {');
-    expect(brandCss).toContain('.dark:not([data-design-system="classic"]) {');
-    expect(brandCss).toContain('.dark.night:not([data-design-system="classic"]) {');
+  it("scopes brand root token blocks to neobrutalism only (not the classic residual)", () => {
+    // Neobrutalism owns its tokens explicitly; classic and minimalist keep
+    // their own blocks. The old :not([data-design-system="classic"]) residual
+    // leaked neobrutalism values into UniCC.
+    expect(brandCss).toContain(':root[data-design-system="neobrutalism"] {');
+    expect(brandCss).toContain('.dark[data-design-system="neobrutalism"] {');
+    expect(brandCss).toContain('.dark.night[data-design-system="neobrutalism"] {');
+    expect(brandCss).not.toContain(':not([data-design-system="classic"])');
   });
 
   it("does not leave unscoped root/dark selectors behind", () => {
@@ -34,11 +38,13 @@ describe("design system scoping (D7)", () => {
     expect(unscoped).toEqual([]);
   });
 
-  it("keeps @theme tokens global (not scoped to design system)", () => {
+  it("keeps @theme tokens global, but scopes the accent-scale remap to neobrutalism", () => {
     expect(brandCss).toMatch(/@theme\s*\{/);
-    expect(brandCss).toMatch(/@theme inline\s*\{/);
+    // `@theme inline` cannot be attribute-scoped, so the indigo/blue/sky/
+    // violet/purple -> brand-teal remap lives on the neobrutalism root instead.
+    expect(brandCss).toMatch(/:root\[data-design-system="neobrutalism"\]\s*\{[^}]*--color-indigo-600/s);
     // The first @theme block must not contain a data-design-system scope.
-    const firstTheme = brandCss.slice(brandCss.indexOf("@theme"), brandCss.indexOf("@theme inline"));
+    const firstTheme = brandCss.slice(brandCss.indexOf("@theme"), brandCss.indexOf(":root[data-design-system"));
     expect(firstTheme).not.toContain("data-design-system");
   });
 

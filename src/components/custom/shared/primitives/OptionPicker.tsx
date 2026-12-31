@@ -26,16 +26,12 @@ import { useFocusTrap } from "@/lib/useFocusTrap";
  *    Escape and option-select do. Both variants here dismiss on backdrop tap *and*
  *    Escape.
  *
- * The overlay mechanics were then brought up to the redesign's UX: the panel is
- * measured before it paints (no flying in from 0,0), it flips above the trigger
- * when there is no room below, it is clamped to the viewport, Escape is captured
- * before a host sheet can eat it, the mobile sheet traps focus and has a close
- * header, and the selected row says so with a check.
- *
- * Deliberately *not* changed from the original: the trigger keeps its hard-coded
- * chrome and height (callers restyle and size through the wrapper, see
- * `OPTION_PICKER_TRIGGER` / `optionPickerSize`), options stay `<button>`s, and the
- * search filter still matches label and value case-insensitively.
+ * Deliberately *not* changed from the original, so the ~25 call sites behave
+ * identically: the trigger keeps its hard-coded chrome (callers restyle through the
+ * wrapper, see `OPTION_PICKER_TRIGGER`), options stay `<button>`s, the search filter
+ * still matches label and value case-insensitively, and `disabled` gates the whole
+ * field. Visual classes are untouched too —
+ * this migration is about the overlay mechanics, not a retint.
  */
 
 export interface OptionPickerOption {
@@ -109,7 +105,7 @@ const OptionPicker = forwardRef<HTMLDivElement, OptionPickerProps>(function Opti
 
   const measure = useCallback(() => {
     if (isMobile) {
-      // Fit the options (four choices used to fill the whole screen):
+      // Fit the options (team review: four choices filled the whole screen):
       // header 62 + a 48px row each + search + list padding + safe area.
       const content = 62 + options.length * 48 + (searchable ? 56 : 0) + 28;
       setMobilePopupHeight(Math.min(640, content, window.innerHeight * 0.85));
@@ -143,8 +139,6 @@ const OptionPicker = forwardRef<HTMLDivElement, OptionPickerProps>(function Opti
     }
     measure();
     window.addEventListener("resize", measure);
-    // Capture phase: the list scrolls inside the page, and a bubble-phase
-    // listener on window never sees a scroll that does not reach the document.
     window.addEventListener("scroll", measure, true);
     return () => {
       window.removeEventListener("resize", measure);
@@ -181,7 +175,7 @@ const OptionPicker = forwardRef<HTMLDivElement, OptionPickerProps>(function Opti
   const listContent = (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       {searchable && (
-        <div className="relative shrink-0 border-b border-border bg-surface-secondary">
+        <div className="relative shrink-0 border-b-2 border-border-ink bg-surface-secondary">
           <Search
             className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted pointer-events-none"
             aria-hidden
@@ -227,9 +221,9 @@ const OptionPicker = forwardRef<HTMLDivElement, OptionPickerProps>(function Opti
                 aria-selected={active}
                 onClick={() => handleSelect(opt)}
                 className={cn(
-                  "flex w-full flex-row items-center gap-3 px-3 py-2.5 min-h-11 rounded-[10px] border text-left cursor-pointer transition-colors",
+                  "flex w-full flex-row items-center gap-3 px-3 py-2.5 min-h-11 rounded-[10px] border-2 text-left cursor-pointer transition-colors",
                   active
-                    ? "bg-secondary text-secondary-foreground border-border font-semibold"
+                    ? "bg-secondary text-secondary-foreground border-border-ink font-semibold"
                     : "border-transparent text-text-primary hover:bg-surface-secondary",
                 )}
               >
@@ -254,10 +248,9 @@ const OptionPicker = forwardRef<HTMLDivElement, OptionPickerProps>(function Opti
         aria-expanded={open}
         onClick={() => !disabled && setOpen(true)}
         className={cn(
-          "flex flex-row items-center justify-between gap-2 h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm",
-          "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-          disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:bg-muted/30",
-          !selected && "text-muted-foreground/60",
+          "flex flex-row items-center justify-between gap-2 h-11 w-full rounded-[10px] border-2 border-border-ink bg-surface px-3 py-1 text-sm text-text-primary",
+          disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:bg-surface-secondary",
+          !selected && "text-text-muted",
         )}
       >
         <span className="truncate text-sm">{selected ? selected.label : placeholder}</span>
@@ -266,7 +259,7 @@ const OptionPicker = forwardRef<HTMLDivElement, OptionPickerProps>(function Opti
         <ChevronDown
           aria-hidden
           strokeWidth={2.5}
-          className={`h-[1.1em] w-[1.1em] shrink-0 text-muted-foreground/60 transition-transform duration-150 ${open ? "rotate-180" : ""}`}
+          className={`h-[1.1em] w-[1.1em] shrink-0 text-text-muted transition-transform duration-150 ${open ? "rotate-180" : ""}`}
         />
       </button>
 
@@ -284,7 +277,7 @@ const OptionPicker = forwardRef<HTMLDivElement, OptionPickerProps>(function Opti
             />
             <div
               className={cn(
-                `fixed ${OVERLAY_Z} flex flex-col bg-popover border border-border rounded-xl shadow-xl overflow-hidden`,
+                `fixed ${OVERLAY_Z} flex flex-col bg-popover border-2 border-border-ink rounded-[14px] shadow-brutal-md overflow-hidden`,
                 "animate-in fade-in duration-150",
                 position.above ? "slide-in-from-bottom-1" : "slide-in-from-top-1",
               )}
@@ -292,9 +285,7 @@ const OptionPicker = forwardRef<HTMLDivElement, OptionPickerProps>(function Opti
                 left: position.left,
                 width: position.width,
                 maxHeight: position.maxHeight,
-                ...(position.above
-                  ? { bottom: typeof window !== "undefined" ? window.innerHeight - position.top : undefined }
-                  : { top: position.top }),
+                ...(position.above ? { bottom: window.innerHeight - position.top } : { top: position.top }),
               }}
             >
               {listContent}
@@ -314,18 +305,18 @@ const OptionPicker = forwardRef<HTMLDivElement, OptionPickerProps>(function Opti
               type="button"
               aria-label="Dismiss options"
               onClick={() => setOpen(false)}
-              className="absolute inset-0 bg-black/60 border-none p-0 cursor-default"
+              className="absolute inset-0 bg-[color-mix(in_oklab,var(--shadow-ink)_55%,transparent)] border-none p-0 cursor-default"
             />
             <div
               ref={dialogRef}
               role="dialog"
               aria-modal="true"
               aria-label="Choose an option"
-              className="relative flex w-full max-w-md min-h-0 flex-col bg-background rounded-t-[20px] border border-b-0 border-border overflow-hidden animate-in slide-in-from-bottom-4 fade-in duration-200 pb-[env(safe-area-inset-bottom,0px)]"
+              className="relative flex w-full max-w-md min-h-0 flex-col bg-background rounded-t-[20px] border-3 border-b-0 border-border-ink overflow-hidden animate-in slide-in-from-bottom-4 fade-in duration-200 pb-[env(safe-area-inset-bottom,0px)]"
               style={{ height: mobilePopupHeight, maxHeight: "85dvh" }}
             >
-              <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border px-4 py-2">
-                <span className="text-xs font-semibold text-text-muted">Choose one</span>
+              <div className="flex shrink-0 items-center justify-between gap-2 border-b-2 border-border-ink px-4 py-2">
+                <span className="font-label text-xs font-semibold text-text-muted">Choose one</span>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}

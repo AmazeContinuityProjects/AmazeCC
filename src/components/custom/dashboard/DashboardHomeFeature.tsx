@@ -5,8 +5,9 @@ import { useAtomValue } from "jotai";
 import { unifiedIdentityAtom, unifiedAcademicsAtom } from "@/store";
 import type { UnifiedUserIdentity } from "@/types";
 import SimplifiedHome from "../mobile/SimplifiedMobileHome";
+import SimplifiedHomeNeo from "../mobile/SimplifiedMobileHomeNeo";
 import { ScreenFrame } from "@/lib/designSystem/ScreenFrame";
-import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
+import { useDesignSystemId, useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
 import { isFeatureEnabled } from "@/lib/designSystem/features";
 import { useFeatureDecisions } from "@/lib/designSystem/useDesignSystem";
 import GamesPanel from "../games/GamesPanel";
@@ -27,6 +28,10 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
   const homeScreen = useResolvedScreen("home");
   const decisions = useFeatureDecisions();
+  // Neobrutalism uses Anas's home composition (WeekView, ExamWeekCard,
+  // MessToday, sync status); classic and UniCC keep the shared home.
+  const designSystemId = useDesignSystemId();
+  const Home = designSystemId === "neobrutalism" ? SimplifiedHomeNeo : SimplifiedHome;
   const gamesEnabled = homeScreen?.enabledFeatures.includes("games") ?? true;
   const quickActionsEnabled = homeScreen?.enabledFeatures.includes("quick-actions") ?? true;
   const attendanceSummaryEnabled = homeScreen?.enabledFeatures.includes("attendance-summary") ?? true;
@@ -67,7 +72,7 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
       <AppLockGate enabled={appLockEnabled}>
         <div className="space-y-4">
           {gamesEnabled ? <GamesPanel /> : null}
-          <SimplifiedHome
+          <Home
             {...enhancedProps}
             quickActionsEnabled={quickActionsEnabled}
             attendanceSummaryEnabled={attendanceSummaryEnabled}

@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useAtom } from "jotai";
+import { useDesignSystemId } from "@/lib/designSystem/useDesignSystem";
 import {
   attendanceDataAtom,
   calendarDataAtom,
@@ -29,6 +30,9 @@ function FeatureLoading() {
 }
 
 const AmazeOnboardingFlow = dynamic(() => import("../onboarding/AmazeOnboardingFlow"), { loading: FeatureLoading });
+const AmazeOnboardingFlowNeo = dynamic(() => import("../onboarding/AmazeOnboardingFlowNeo"), {
+  loading: FeatureLoading,
+});
 
 interface AppIntroExperienceProps {
   handleReloadRequest: (finalSemesterID?: string) => Promise<void>;
@@ -72,8 +76,9 @@ export default function AppIntroExperience({
   // on the hero's login page even for someone who never finished onboarding.
   if (showIntro !== true && !intro) return null;
 
+  const OnboardingFlowActive = useDesignSystemId() === "neobrutalism" ? AmazeOnboardingFlowNeo : AmazeOnboardingFlow;
   return (
-    <AmazeOnboardingFlow
+    <OnboardingFlowActive
       intro={intro}
       settings={settings}
       username={IDs.VtopUsername}

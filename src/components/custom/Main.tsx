@@ -37,12 +37,14 @@ import LatestSemesterPrompt from "./app/LatestSemesterPrompt";
 import { AnimatePresence, LazyMotion, m } from "framer-motion";
 import BottomSheet from "@/components/custom/shared/BottomSheet";
 import { useTheme } from "next-themes";
+import { useDesignSystemId } from "@/lib/designSystem/useDesignSystem";
 import { Keyboard } from "lucide-react";
 import { BUILT_IN_MODES, listModes, loadCustomModes, resolveMode, type SyncMode } from "@/lib/sync-engine/sync-modes";
 import { dismissSyncSession, getSyncSessionSnapshot, isSyncSessionOpen } from "@/lib/sync-engine/sync-session";
 const CredentialEditorModal = dynamic(() => import("./CredentialEditorModal"));
 const SyncModeEditor = dynamic(() => import("@/components/custom/shared/SyncModeEditor"));
 const FeedbackModal = dynamic(() => import("./feedback/FeedbackModal"));
+const FeedbackModalNeo = dynamic(() => import("./feedback/FeedbackModalNeo"));
 const BugRecordingFloatingBar = dynamic(() => import("./feedback/BugRecordingFloatingBar"));
 import { useOverlayBack } from "@/lib/overlayStack";
 import type { Ids } from "@/lib/sync-engine/types";
@@ -85,6 +87,7 @@ export default function LoginPage(props: MainProps) {
 
 function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
   const { theme, setTheme } = useTheme();
+  const ActiveFeedbackModal = useDesignSystemId() === "neobrutalism" ? FeedbackModalNeo : FeedbackModal;
   // --- State Management via Jotai Atoms ---
   const [IDs, setIDs] = useAtom(credentialsAtom);
   const setMessage = useSetAtom(messageAtom);
@@ -559,7 +562,7 @@ function MainRuntime({ initialIntent, onSignedOut }: MainProps) {
             setModeEditorOpen={setModeEditorOpen}
             customModes={customModes}
           />
-          <FeedbackModal />
+          <ActiveFeedbackModal />
           <BugRecordingFloatingBar />
           {/* One bottom-sheet ask per term: only saved users still on an older
               semester see it, and the shell reload owns the actual switch. */}

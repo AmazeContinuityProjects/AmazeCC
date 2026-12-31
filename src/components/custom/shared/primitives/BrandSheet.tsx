@@ -8,10 +8,16 @@ import { ArrowLeft, Search, X } from "lucide-react";
 import type { ReactNode } from "react";
 
 /**
- * Local sheet primitive for the App Library / Modules drawer, ported from
- * Anasarfeen123/AmazeCC's `BrandSheet` (drag-to-close via `useSheetDrag`,
- * `useFocusTrap`, `m.div` under `<LazyMotion>`, Escape-to-close) and styled
- * in AmazeCC's calm zinc surface tokens.
+ * Bottom sheet for phones (the Modules / App Library sheet and friends).
+ *
+ * Brand version of AmazeUI 1.6's `AppLibrary`, same props, so swapping back
+ * once AmazeUI is updated is a one-line import change. Differences:
+ * - paper/charcoal surface with a 3px ink top edge, no glass or blur,
+ * - slides on a no-overshoot spring; drag the grabber or header down to
+ *   close (long pull or quick flick), see useSheetDrag,
+ * - display-type title, 44px labelled close and back buttons,
+ * - a brand search field with a 44px clear button,
+ * - the scrim is ink at 55% and dismisses on tap.
  */
 export interface BrandSheetProps {
   open: boolean;
@@ -44,7 +50,9 @@ export function BrandSheet({
 }: BrandSheetProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   useFocusTrap(panelRef, open);
-
+  // Esc closes (R11 keyboard walk: the Modules sheet had no keyboard close).
+  // Only while focus is inside this panel, so a sheet stacked above another
+  // closes alone.
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -58,9 +66,7 @@ export function BrandSheet({
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [open, onClose]);
-
   const { y, scrimOpacity, startDrag, dragProps } = useSheetDrag(onClose);
-
   return (
     <AnimatePresence>
       {open && (
@@ -74,7 +80,10 @@ export function BrandSheet({
             aria-hidden
             className="fixed inset-0 z-[55] md:hidden"
           >
-            <m.div className="absolute inset-0 bg-black/45" style={{ opacity: scrimOpacity }} />
+            <m.div
+              className="absolute inset-0 bg-[color-mix(in_oklab,var(--shadow-ink)_55%,transparent)]"
+              style={{ opacity: scrimOpacity }}
+            />
           </m.div>
           <m.div
             ref={panelRef}
@@ -85,35 +94,33 @@ export function BrandSheet({
             animate={{ y: 0, transition: SHEET_ENTER }}
             exit={{ y: "100%", transition: SHEET_EXIT }}
             {...dragProps}
-            className={`fixed bottom-0 left-0 right-0 z-[60] flex h-[86dvh] max-h-[86dvh] flex-col overflow-hidden rounded-t-[2rem] border-t border-zinc-200/70 bg-gray-50/98 shadow-[0_-15px_40px_-15px_rgba(0,0,0,0.3)] md:hidden dark:border-zinc-800/80 dark:bg-black/98 ${className}`.trim()}
+            className={`fixed bottom-0 left-0 right-0 z-[60] flex max-h-[86dvh] flex-col overflow-hidden rounded-t-[20px] border-x-3 border-t-3 border-border-ink bg-background md:hidden ${className}`.trim()}
             style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)", y }}
           >
             {/* Grabber + header: drag down to close. */}
             <div className="shrink-0 cursor-grab touch-none active:cursor-grabbing" onPointerDown={startDrag}>
-              <div className="flex w-full shrink-0 justify-center pt-3 pb-1" aria-hidden>
-                <div className="h-1 w-12 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+              <div className="flex w-full shrink-0 justify-center pt-2.5" aria-hidden>
+                <div className="h-1.5 w-12 rounded-full bg-border-muted" />
               </div>
 
-              <div className="shrink-0 border-b border-zinc-200/60 px-5 pb-4 pt-3 dark:border-zinc-800/60">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              <div className="shrink-0 border-b-2 border-border-ink px-4 pb-3 pt-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 flex-1 items-center gap-2">
                     {showBack && (
                       <button
                         type="button"
                         onClick={onBack}
                         aria-label="Back"
-                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800 cursor-pointer"
+                        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border-2 border-border-ink bg-highlight text-highlight-foreground"
                       >
-                        <ArrowLeft className="h-4 w-4" strokeWidth={2.2} aria-hidden />
+                        <ArrowLeft className="h-5 w-5" strokeWidth={2.5} aria-hidden />
                       </button>
                     )}
                     <div className="min-w-0">
-                      <h2 className="truncate text-xl font-black tracking-tight text-zinc-900 dark:text-white font-outfit">
+                      <h2 className="truncate font-title text-2xl font-extrabold leading-none text-text-heading">
                         {title}
                       </h2>
-                      {subtitle && (
-                        <p className="mt-0.5 text-xs font-semibold text-zinc-500 dark:text-zinc-400">{subtitle}</p>
-                      )}
+                      {subtitle && <p className="mt-1 font-mono text-xs text-text-muted">{subtitle}</p>}
                     </div>
                   </div>
                   {headerRight}
@@ -121,7 +128,7 @@ export function BrandSheet({
                     type="button"
                     onClick={onClose}
                     aria-label="Close"
-                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-zinc-200/70 bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 cursor-pointer"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border-2 border-border-ink bg-surface text-text-primary"
                   >
                     <X className="h-5 w-5" aria-hidden />
                   </button>
@@ -130,23 +137,23 @@ export function BrandSheet({
             </div>
 
             {onSearchChange && (
-              <div className="shrink-0 border-b border-zinc-200/50 px-5 py-3 dark:border-zinc-800/50">
-                <label className="flex min-h-11 items-center gap-2 rounded-xl border border-zinc-200/70 bg-white pl-3 pr-1.5 dark:border-zinc-800/80 dark:bg-zinc-900">
-                  <Search className="h-4 w-4 shrink-0 text-zinc-400 dark:text-zinc-500" aria-hidden />
+              <div className="shrink-0 border-b-2 border-border-muted px-4 py-3">
+                <label className="flex min-h-11 items-center gap-2 rounded-[10px] border-2 border-border-ink bg-surface pl-3 pr-1">
+                  <Search className="h-4 w-4 shrink-0 text-text-muted" aria-hidden />
                   <input
                     type="text"
                     placeholder={searchPlaceholder}
                     aria-label={searchPlaceholder}
                     value={searchQuery || ""}
                     onChange={(e) => onSearchChange(e.target.value)}
-                    className="min-w-0 flex-1 bg-transparent py-2 text-sm text-zinc-900 outline-none focus-visible:outline-none placeholder:text-zinc-400 dark:text-white dark:placeholder:text-zinc-500"
+                    className="min-w-0 flex-1 bg-transparent py-2 text-sm text-text-primary outline-none focus-visible:outline-none placeholder:text-text-muted"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => onSearchChange("")}
                       aria-label="Clear search"
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-200 cursor-pointer"
+                      className="inline-flex h-9 w-9 items-center justify-center rounded-[8px] text-text-muted hover:bg-surface-secondary hover:text-text-primary"
                     >
                       <X className="h-4 w-4" aria-hidden />
                     </button>
@@ -155,9 +162,7 @@ export function BrandSheet({
               </div>
             )}
 
-            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain touch-pan-y px-5 py-4 pb-36">
-              {children}
-            </div>
+            <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-4 pb-36">{children}</div>
           </m.div>
         </>
       )}

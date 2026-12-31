@@ -3,6 +3,8 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import GuestExperience from "./GuestExperience";
+import GuestExperienceNeo from "./GuestExperienceNeo";
+import { useDesignSystemId } from "@/lib/designSystem/useDesignSystem";
 import { hasStoredAppSession } from "./readBootstrapSnapshot";
 import { SIGN_IN_PARAM } from "@/lib/signInReturn";
 import { SIGNED_OUT_EVENT } from "@/lib/forgetDevice";
@@ -51,6 +53,7 @@ function getServerSnapshot(): boolean {
 }
 
 export default function HomeEntryController() {
+  const GuestExperienceActive = useDesignSystemId() === "neobrutalism" ? GuestExperienceNeo : GuestExperience;
   const storedSession = useSyncExternalStore(subscribeToStorage, getStoredSessionSnapshot, getServerSnapshot);
 
   const [intent, setIntent] = useState<EntryIntent>(null);
@@ -120,7 +123,7 @@ export default function HomeEntryController() {
         <span className="text-sm font-semibold">Opening your workspace…</span>
       </div>
       <div className="guest-experience-root flex min-h-screen flex-col">
-        <GuestExperience onGetStarted={handleGetStarted} onTryDemo={handleTryDemo} />
+        <GuestExperienceActive onGetStarted={handleGetStarted} onTryDemo={handleTryDemo} />
       </div>
     </>
   );
