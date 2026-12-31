@@ -1973,6 +1973,113 @@ html[data-motion="reduced"] .brutal-press {
 [data-design-system="classic"][data-calm-palette="true"] svg.lucide {
   color: var(--text-secondary) !important;
 }
+/* Also calm stat card headline colors, bunkables, class cards, and day chips
+   across Classic when Calm colors & icons is enabled. */
+[data-design-system="classic"][data-calm-palette="true"]
+  :is(
+    .text-emerald-500,
+    .text-emerald-600,
+    .text-emerald-700,
+    .text-green-500,
+    .text-green-600,
+    .text-green-700,
+    .text-amber-500,
+    .text-amber-600,
+    .text-amber-700,
+    .text-yellow-500,
+    .text-yellow-600,
+    .text-orange-500,
+    .text-orange-600,
+    .text-red-500,
+    .text-red-600,
+    .text-red-700,
+    .text-rose-500,
+    .text-rose-600,
+    .text-rose-700,
+    .text-blue-500,
+    .text-blue-600,
+    .text-blue-700,
+    .text-sky-500,
+    .text-sky-600,
+    .text-mint,
+    .text-coral,
+    .text-ochre,
+    .text-danger,
+    .text-warning,
+    .text-success
+  ) {
+  color: var(--text-primary) !important;
+}
+.dark[data-design-system="classic"][data-calm-palette="true"]
+  :is(
+    .dark\:text-emerald-300,
+    .dark\:text-emerald-400,
+    .dark\:text-green-300,
+    .dark\:text-green-400,
+    .dark\:text-amber-300,
+    .dark\:text-amber-400,
+    .dark\:text-yellow-300,
+    .dark\:text-yellow-400,
+    .dark\:text-orange-300,
+    .dark\:text-orange-400,
+    .dark\:text-red-300,
+    .dark\:text-red-400,
+    .dark\:text-rose-300,
+    .dark\:text-rose-400,
+    .dark\:text-blue-300,
+    .dark\:text-blue-400,
+    .dark\:text-sky-300,
+    .dark\:text-sky-400,
+    .text-mint,
+    .text-coral,
+    .text-ochre,
+    .text-danger,
+    .text-warning,
+    .text-success
+  ) {
+  color: var(--text-primary) !important;
+}
+[data-design-system="classic"][data-calm-palette="true"]
+  :is(
+    .bg-emerald-500\/10,
+    .bg-emerald-500\/15,
+    .bg-emerald-50,
+    .bg-green-500\/10,
+    .bg-green-50,
+    .bg-amber-500\/10,
+    .bg-amber-500\/15,
+    .bg-amber-50,
+    .bg-yellow-50,
+    .bg-orange-50,
+    .bg-red-500\/10,
+    .bg-red-500\/15,
+    .bg-red-50,
+    .bg-rose-500\/10,
+    .bg-rose-50,
+    .bg-blue-500\/10,
+    .bg-sky-500\/10
+  ) {
+  background-color: var(--surface-secondary) !important;
+}
+[data-design-system="classic"][data-calm-palette="true"]
+  :is(
+    .border-emerald-200,
+    .border-emerald-300,
+    .border-emerald-500\/20,
+    .border-green-200,
+    .border-amber-200,
+    .border-amber-300,
+    .border-amber-400,
+    .border-red-200,
+    .border-red-300,
+    .border-red-400,
+    .border-rose-200,
+    .border-rose-300,
+    .border-blue-200,
+    .border-sky-200
+  ) {
+  border-color: var(--border-muted) !important;
+}
 [data-design-system="minimalist"] .brutal-press:active {
   transform: none !important;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06) !important;
