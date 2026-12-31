@@ -260,7 +260,7 @@ function DashboardContent({
       id: "od-hours",
       label: "OD hours",
       value: `${totalODHours}/40`,
-      onSelect: () => setODhoursIsOpen(true),
+      onSelect: () => selectTab("od"),
       ariaLabel: "Open OD hours",
     },
     ...(feedbackStatus
@@ -305,18 +305,24 @@ function DashboardContent({
             id: "cgpa",
             label: "CGPA",
             value: settings.CGPAHidden || settings.blurGrades ? "###" : String(cgpaValue ?? "—"),
-            onSelect: () => setGradesDisplayIsOpen(true),
-            ariaLabel: "Open grades",
-          },
-          {
-            id: "credits",
-            label: "Credits Earned",
-            value: Number.isFinite(totalCredits) ? String(totalCredits) : "—",
-            onSelect: () => setGradesDisplayIsOpen(true),
+            onSelect: () => {
+              selectTab("academics");
+              setActiveSubTab("grades");
+            },
             ariaLabel: "Open grades",
           },
         ]
       : []),
+    {
+      id: "credits",
+      label: "Credits Earned",
+      value: Number.isFinite(totalCredits) ? String(totalCredits) : "—",
+      onSelect: () => {
+        selectTab("academics");
+        setActiveSubTab("curriculum");
+      },
+      ariaLabel: "Open curriculum and credits",
+    },
   ];
 
   // Grades + feedback dialogs register themselves for system back via
