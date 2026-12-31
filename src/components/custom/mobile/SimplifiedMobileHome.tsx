@@ -1172,18 +1172,6 @@ export default function SimplifiedMobileHome({
     );
   }, [attendanceList, selectedCourseCode]);
 
-  // Month & Year header for the calendar row
-  const calendarWeekHeader = useMemo(() => {
-    if (weekDays.length === 0) return "";
-    const start = weekDays[0].fullDate;
-    const end = weekDays[weekDays.length - 1].fullDate;
-    const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
-    if (sameMonth) {
-      return start.toLocaleDateString("en-US", { month: "long", year: "numeric" });
-    }
-    return `${start.toLocaleDateString("en-US", { month: "short" })} - ${end.toLocaleDateString("en-US", { month: "short", year: "numeric" })}`;
-  }, [weekDays]);
-
   // Time parser & duration calculator
   const parseClassTimeMinutes = (timeStr: string) => {
     if (!timeStr) return { startMinutes: 0, endMinutes: 0 };
@@ -1545,11 +1533,29 @@ export default function SimplifiedMobileHome({
             own pill rather than shorten, so refusing to shrink is the honest
             answer and `ml-auto` keeps it right-aligned when it wraps to a line
             of its own. */}
-                <div className="flex flex-wrap items-end justify-between gap-2 px-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                   <div className="min-w-0">
-                    <h2 className="truncate text-lg font-black uppercase leading-none tracking-tight text-text-heading font-outfit sm:text-xl">
-                      {calendarWeekHeader}
+                    <h2 className="truncate text-base font-extrabold leading-tight text-text-heading font-outfit sm:text-lg">
+                      {getSelectedDayFormattedDate()}
                     </h2>
+                    <p className={`${TEXT_CAPTION} font-medium`}>
+                      {isLabFatDay ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="font-extrabold text-red-600 dark:text-red-400">
+                            Lab FAT{selectedDayLabFat.length > 1 ? ` ×${selectedDayLabFat.length}` : ""}
+                          </span>
+                          {stillOnCount > 0
+                            ? `· ${stillOnCount} ${stillOnCount === 1 ? "session" : "sessions"} still on`
+                            : null}
+                        </span>
+                      ) : isExamDay ? (
+                        `${selectedDayMeta.exams.length} ${selectedDayMeta.exams.length === 1 ? "exam" : "exams"} scheduled`
+                      ) : isHolidayOrOff ? (
+                        "Academic Holiday / Non-Instructional"
+                      ) : (
+                        `${selectedDayClasses.length} ${selectedDayClasses.length === 1 ? "session" : "sessions"} scheduled`
+                      )}
+                    </p>
                   </div>
 
                   <div className="ml-auto flex shrink-0 items-center gap-2">
@@ -1696,44 +1702,6 @@ export default function SimplifiedMobileHome({
                       })}
                     </m.div>
                   </AnimatePresence>
-                </div>
-
-                {/* Selected Day Sub-Header */}
-                <div className="flex items-center justify-between px-1 pt-1">
-                  <div>
-                    <h3 className="text-sm font-extrabold text-text-heading font-outfit">
-                      {getSelectedDayFormattedDate()}
-                    </h3>
-                    <p className={`${TEXT_CAPTION} font-medium`}>
-                      {isLabFatDay ? (
-                        <span className="inline-flex items-center gap-1.5">
-                          <span className="font-extrabold text-red-600 dark:text-red-400">
-                            Lab FAT{selectedDayLabFat.length > 1 ? ` ×${selectedDayLabFat.length}` : ""}
-                          </span>
-                          {stillOnCount > 0
-                            ? `· ${stillOnCount} ${stillOnCount === 1 ? "session" : "sessions"} still on`
-                            : null}
-                        </span>
-                      ) : isExamDay ? (
-                        `${selectedDayMeta.exams.length} ${selectedDayMeta.exams.length === 1 ? "exam" : "exams"} scheduled`
-                      ) : isHolidayOrOff ? (
-                        "Academic Holiday / Non-Instructional"
-                      ) : (
-                        `${selectedDayClasses.length} ${selectedDayClasses.length === 1 ? "session" : "sessions"} scheduled`
-                      )}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => {
-                        setActiveTab("calendar");
-                      }}
-                      className="sm:hidden text-xs font-bold text-primary bg-primary/10 px-2.5 py-1 rounded-[10px]"
-                    >
-                      Calendar
-                    </button>
-                  </div>
                 </div>
 
                 {/* Day Order Override Banner (Auto-detected from Academic Calendar) */}
