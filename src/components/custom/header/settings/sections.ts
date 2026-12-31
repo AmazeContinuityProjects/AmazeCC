@@ -82,8 +82,8 @@ export const SECTIONS: SectionConfig[] = [
   {
     id: "preferences",
     label: "Appearance",
-    subtitle: "Theme, size, decimals",
-    words: "dark light black text numbers percent new look",
+    subtitle: "Theme, size, decimals, calm colors",
+    words: "dark light black text numbers percent new look calm colors unicc monochrome icons",
     group: "App",
     icon: Palette,
     iconBg: "bg-secondary",

@@ -123,6 +123,12 @@ export function AppearanceSettings({
           checked={settings?.decimalValues === true}
           onChange={(on) => update("decimalValues", on)}
         />
+        <SettingSwitch
+          title="Calm colors & icons (Classic)"
+          hint="Reduces Classic mode colors, gradients, and icons to a quiet UniCC-style slate + blue palette."
+          checked={Boolean(settings?.calmPalette)}
+          onChange={(on) => update("calmPalette", on)}
+        />
       </SettingBox>
     </div>
   );
