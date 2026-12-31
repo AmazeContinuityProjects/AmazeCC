@@ -85,7 +85,7 @@ describe("DashboardHomeFeature (heavy real route/component mount)", () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(TODAY);
     installLocalStorage().clear();
-    document.documentElement.dataset.designSystem = "neobrutalism";
+    document.documentElement.dataset.designSystem = "classic";
     Object.defineProperty(window, "innerWidth", { writable: true, configurable: true, value: 1200 });
   });
 
@@ -100,20 +100,20 @@ describe("DashboardHomeFeature (heavy real route/component mount)", () => {
     expect(container.querySelector('[data-screen="home"]')).toBeTruthy();
     // real child content rendered
     expect(screen.getByText("Attendance")).toBeTruthy();
-    expect(screen.getAllByText("Compact").length).toBeGreaterThan(0);
+    expect(screen.getByRole("group", { name: "Week" })).toBeTruthy();
   });
 
   it("reflects feature decision gating in the real mounted home route", () => {
     const { rerender, container } = render(<DashboardHomeFeature {...defaultProps()} />);
     expect(screen.getByText("Attendance")).toBeTruthy();
-    expect(screen.getAllByText("Compact").length).toBeGreaterThan(0);
+    expect(screen.getByRole("group", { name: "Week" })).toBeTruthy();
 
-    setFeatureDecision("attendance-summary", { enabled: false }, "neobrutalism");
-    setFeatureDecision("upcoming-classes", { enabled: false }, "neobrutalism");
+    setFeatureDecision("attendance-summary", { enabled: false }, "classic");
+    setFeatureDecision("upcoming-classes", { enabled: false }, "classic");
     rerender(<DashboardHomeFeature {...defaultProps()} />);
 
     expect(container.querySelector('[data-screen="home"]')).toBeTruthy();
     expect(screen.queryByText("Attendance")).toBeNull();
-    expect(screen.queryByText("Compact")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Week" })).toBeNull();
   });
 });

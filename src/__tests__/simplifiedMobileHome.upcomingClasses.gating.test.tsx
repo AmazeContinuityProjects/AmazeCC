@@ -94,18 +94,17 @@ describe("SimplifiedMobileHome upcoming-classes gating", () => {
 
   it("shows timetable/classes section by default and hides it when upcomingClassesEnabled is false", () => {
     const { rerender } = render(<SimplifiedMobileHome {...defaultProps()} />);
-    expect(screen.getAllByText("Compact").length).toBeGreaterThan(0);
+    expect(screen.getByRole("group", { name: "Week" })).toBeTruthy();
     expect(screen.getByText("Attendance")).toBeTruthy();
 
     rerender(<SimplifiedMobileHome {...defaultProps()} upcomingClassesEnabled={false} />);
-    expect(screen.queryByText("Compact")).toBeNull();
-    expect(screen.queryByText("Detailed")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Week" })).toBeNull();
     // other home surfaces remain
     expect(screen.getByText("Attendance")).toBeTruthy();
   });
 
   it("shows timetable/classes section when upcomingClassesEnabled is true", () => {
     render(<SimplifiedMobileHome {...defaultProps()} upcomingClassesEnabled={true} />);
-    expect(screen.getAllByText("Compact").length).toBeGreaterThan(0);
+    expect(screen.getByRole("group", { name: "Week" })).toBeTruthy();
   });
 });

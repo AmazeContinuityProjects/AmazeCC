@@ -15,15 +15,15 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const ctx = { selectTab: () => {} };
-const HIDDEN = ["clubs", "tools-social", "tools-cabshare", "cabshare", "more"];
+const HIDDEN = ["tools-social", "tools-cabshare", "cabshare", "more"];
 
 describe("features behind a switch", () => {
-  it("leaves hidden features out of the menus and search", () => {
+  it("leaves hidden and retired features out of the menus and search", () => {
     const ids = getModuleRegistry(ctx).map((e) => e.id);
     for (const id of HIDDEN) expect(ids).not.toContain(id);
     const labels = getRegistryPaletteCommands(ctx).map((c) => c.label);
-    for (const label of ["Club Hub", "Cab Share", "Social"]) expect(labels).not.toContain(label);
-    expect(ids).toEqual(expect.arrayContaining(["events", "tools", "friend-finder"]));
+    for (const label of ["Cab Share", "Social"]) expect(labels).not.toContain(label);
+    expect(ids).toEqual(expect.arrayContaining(["tools"]));
   });
 
   it("brings back only the one that is switched on", () => {
@@ -34,12 +34,12 @@ describe("features behind a switch", () => {
 
   it("drops pins to hidden features and keeps the rest in order", async () => {
     const { shownPins } = await import("@/lib/featureSwitches");
-    expect(shownPins(["cabshare", "academics", "more", "hostel"], [])).toEqual(["academics", "hostel"]);
+    expect(shownPins(["cabshare", "academics", "clubs", "hostel"], [])).toEqual(["academics", "hostel"]);
     expect(shownPins(["cabshare", "academics"], ["cabshare"])).toEqual(["cabshare", "academics"]);
     expect(shownPins(quickPinTabs, []).map((t) => t.id)).not.toContain("cabshare");
   });
 
-  it("follows PostHog in the Tools hub, hidden until it answers", async () => {
+  it("omits retired Cab Share and Social Timetable from the Tools hub", async () => {
     const { default: ToolsHub } = await import("../components/custom/tools/ToolsHub");
     render(<ToolsHub setActiveToolsSubTab={() => {}} />);
     const search = (value: string) =>
@@ -47,11 +47,7 @@ describe("features behind a switch", () => {
     search("s");
     expect(screen.queryByText("Cab Share")).toBeNull();
     expect(screen.queryByText("Social Timetable")).toBeNull();
-    act(() => flagsLoaded!(["show-social", "something-else"]));
-    expect(screen.getByText("Social Timetable")).toBeTruthy();
+    act(() => flagsLoaded!(["show-club-hub"]));
     expect(screen.queryByText("Cab Share")).toBeNull();
-    act(() => flagsLoaded!([]));
-    expect(screen.queryByText("Social Timetable")).toBeNull();
-    expect(screen.getByText("Question Bank")).toBeTruthy();
   });
 });

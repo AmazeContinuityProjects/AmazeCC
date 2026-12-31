@@ -18,11 +18,11 @@ describe("shell/route reachability smoke", () => {
     expect(getShellExperience("minimalist").shellId).toBe("unicc");
   });
 
-  it("surfaces more and feedback in App Library search", () => {
+  it("surfaces feedback in App Library search and omits retired more hub", () => {
     const registry = getModuleRegistry(ctx);
     const more = registry.find((e) => e.id === "more");
     const feedback = registry.find((e) => e.id === "feedback");
-    expect(more?.surfaces.appLibrarySearch).toBe(true);
+    expect(more).toBeUndefined();
     expect(feedback?.surfaces.appLibrarySearch).toBe(true);
   });
 });

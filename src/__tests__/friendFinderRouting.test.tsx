@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, act, renderHook } from "@testing-library/react";
+import { render, renderHook } from "@testing-library/react";
 import { useEffect } from "react";
 import { getDefaultStore } from "jotai";
 import { activeTabAtom } from "@/store/uiAtoms";
@@ -12,25 +12,10 @@ describe("Friend Finder Routing & Deep Link Consumer", () => {
     store.set(activeTabAtom, "home");
   });
 
-  it("DashboardRoute mounts friend-finder content only when activeTab matches", () => {
+  it("DashboardRoute redirects removed friend-finder route instead of mounting it", () => {
     store.set(activeTabAtom, "friend-finder");
 
-    const { queryByText, rerender } = render(
-      <DashboardNavigatorProvider>
-        <DashboardRoute route="friend-finder">
-          <div>Friend Finder Content</div>
-        </DashboardRoute>
-      </DashboardNavigatorProvider>,
-    );
-
-    expect(queryByText("Friend Finder Content")).not.toBeNull();
-
-    // Change tab to home
-    act(() => {
-      store.set(activeTabAtom, "home");
-    });
-
-    rerender(
+    const { queryByText } = render(
       <DashboardNavigatorProvider>
         <DashboardRoute route="friend-finder">
           <div>Friend Finder Content</div>
