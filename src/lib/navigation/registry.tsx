@@ -121,6 +121,25 @@ export const moduleRegistry: ModuleEntry[] = [
     keywords: ["calendar", "timetable", "attendance"],
   },
   {
+    id: "tools-attendance-predictor",
+    label: "Skip plan",
+    description: "Plan how many classes you can skip safely",
+    icon: CalendarCheck,
+    group: "Study",
+    searchGroup: "Study",
+    paletteCategory: "Attendance",
+    paletteIcon: "🎯",
+    target: { kind: "tab", tab: "predictor" },
+    surfaces: {
+      sidebar: true,
+      sidebarGroup: "study",
+      appLibraryPrimary: true,
+      appLibrarySearch: true,
+      commandPalette: true,
+    },
+    keywords: ["skip", "bunk", "predictor", "attendance"],
+  },
+  {
     id: "academics",
     label: "Academics",
     description: "My courses, marks, curriculum & grades",
@@ -712,6 +731,44 @@ export const quickPinTabs = [
 
 export function getModuleRegistry(ctx: NavContext = {} as NavContext): ModuleEntry[] {
   return moduleRegistry.filter((e) => e.enabled !== false && (!e.visibleWhen || e.visibleWhen(ctx)));
+}
+
+export type MenuGroup = { id: "attendance" | "academics" | "campus" | "account"; label: string; items: ModuleEntry[] };
+
+/**
+ * The menu, matching Anas's `simpler-app` (494f4f52 + 33c461fe):
+ * Attendance, Academics, Campus, and Account.
+ */
+const MENU: { id: MenuGroup["id"]; label: string; items: string[] }[] = [
+  { id: "attendance", label: "Attendance", items: ["calendar", "tools-attendance-predictor", "tool-od-hours"] },
+  {
+    id: "academics",
+    label: "Academics",
+    items: ["academics-courses", "academics-schedule", "tools-marks-predictor"],
+  },
+  {
+    id: "campus",
+    label: "Campus",
+    items: [
+      "hostel-mess",
+      "hostel-laundry",
+      "transport",
+      "free-class",
+      "faculty-schedule",
+      "ffcs",
+      "clubs",
+      "tools-cabshare",
+    ],
+  },
+  { id: "account", label: "Account", items: ["profile", "about"] },
+];
+
+export function getMenu(ctx: NavContext = {} as NavContext): MenuGroup[] {
+  const entries = new Map(getModuleRegistry(ctx).map((e) => [e.id, e]));
+  return MENU.map((group) => ({
+    ...group,
+    items: group.items.map((id) => entries.get(id)).filter((e): e is ModuleEntry => Boolean(e)),
+  }));
 }
 
 export function getCommonNavEntries(ctx: NavContext = {} as NavContext): ModuleEntry[] {
