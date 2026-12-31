@@ -13,8 +13,6 @@ import {
   Calendar as CalendarIcon,
   Search,
   Bug,
-  List,
-  Layers,
   CalendarDays,
   UserSearch,
   Sun,
@@ -61,7 +59,6 @@ import {
   IconButton,
   InsightCarousel,
   StatTile,
-  SegmentedControl,
   useCarousel,
   useHorizontalSwipe,
   type InsightSlide,
@@ -518,13 +515,6 @@ export default function SimplifiedMobileHome({
   });
 
   const pillStyle: "compact" | "detailed" = settings?.timetablePillStyle || "compact";
-
-  const setPillStyle = (style: "compact" | "detailed") => {
-    setSettings((prev: any) => {
-      const next = { ...prev, timetablePillStyle: style };
-      return next;
-    });
-  };
 
   // Sync profile info
   useEffect(() => {
@@ -1187,7 +1177,8 @@ export default function SimplifiedMobileHome({
     if (weekDays.length === 0) return "";
     const start = weekDays[0].fullDate;
     const end = weekDays[weekDays.length - 1].fullDate;
-    if (start.getMonth() === end.getMonth()) {
+    const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
+    if (sameMonth) {
       return start.toLocaleDateString("en-US", { month: "long", year: "numeric" });
     }
     return `${start.toLocaleDateString("en-US", { month: "short" })} - ${end.toLocaleDateString("en-US", { month: "short", year: "numeric" })}`;
@@ -1562,33 +1553,10 @@ export default function SimplifiedMobileHome({
                   </div>
 
                   <div className="ml-auto flex shrink-0 items-center gap-2">
-                    {/* Pill Style Selector (Compact 2-Line vs Detailed) */}
-                    {!isExamDay && !isHolidayOrOff && (
-                      <SegmentedControl
-                        options={[
-                          {
-                            value: "compact" as const,
-                            label: "Compact",
-                            icon: <List className="w-3.5 h-3.5" />,
-                            title: "2-Line Compact Pill View",
-                          },
-                          {
-                            value: "detailed" as const,
-                            label: "Detailed",
-                            icon: <Layers className="w-3.5 h-3.5" />,
-                            title: "Spacious Detailed Card View",
-                          },
-                        ]}
-                        value={pillStyle}
-                        onChange={setPillStyle}
-                      />
-                    )}
-
                     <div className="flex items-center gap-1.5">
-                      {/* One joined control: previous | next. The strip is swipeable
-                      too; the chevrons are the affordance a keyboard and screen
-                      reader can use without a gesture. */}
-                      <div className="order-2 inline-flex h-9 items-stretch rounded-[10px] border-2 border-border-ink bg-surface shadow-brutal-sm">
+                      {/* One joined control: previous | next. Hidden on mobile where
+                      the strip is swipeable directly; shown on desktop for mouse/keyboard. */}
+                      <div className="order-2 hidden sm:inline-flex h-9 items-stretch rounded-[10px] border-2 border-border-ink bg-surface shadow-brutal-sm">
                         <button
                           onClick={() => goToWeek(weekOffset - 1, -1)}
                           className="relative inline-flex w-9 cursor-pointer items-center justify-center text-text-primary transition-colors first:rounded-l-[8px] last:rounded-r-[8px] hover:bg-surface-secondary after:absolute after:-inset-1 after:content-['']"
@@ -1858,18 +1826,6 @@ export default function SimplifiedMobileHome({
                     icon={<Sun className="w-7 h-7" />}
                     title="No classes today"
                     description={`${selectedDayMeta.holidayInfo} • Non-instructional day as per the official Academic Calendar.`}
-                    action={
-                      <div className="pt-1">
-                        <button
-                          onClick={() => {
-                            setActiveTab("calendar");
-                          }}
-                          className="inline-flex items-center gap-1.5 text-xs font-bold text-primary bg-primary/10 border border-border-muted px-4 py-2 rounded-[10px] active:scale-95 transition-all cursor-pointer"
-                        >
-                          <CalendarIcon className="w-3.5 h-3.5" /> View Academic Calendar
-                        </button>
-                      </div>
-                    }
                   />
                 ) : dayRows.length === 0 ? (
                   /* ── VIEWPORT STATE 3: FREE DAY (NO CLASSES SCHEDULED) ── */

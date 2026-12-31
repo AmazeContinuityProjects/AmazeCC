@@ -129,6 +129,16 @@ export function AppearanceSettings({
           checked={Boolean(settings?.calmPalette)}
           onChange={(on) => update("calmPalette", on)}
         />
+        <SettingLine title="Class card layout" hint="Compact rows or detailed cards on Home.">
+          <SegmentedControl
+            value={settings?.timetablePillStyle === "detailed" ? "detailed" : "compact"}
+            onChange={(value) => update("timetablePillStyle", value)}
+            options={[
+              { value: "compact", label: "Compact" },
+              { value: "detailed", label: "Detailed" },
+            ]}
+          />
+        </SettingLine>
       </SettingBox>
     </div>
   );

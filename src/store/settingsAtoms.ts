@@ -17,6 +17,7 @@ export const LATEST_SEMESTER_ID: string = config.semesterIDs[config.semesterIDs.
 export const DEFAULT_SEMESTER_ID: string = LATEST_SEMESTER_ID;
 
 export type Settings = {
+  /** Home class card density: compact 2-line rows or detailed cards. */
   decimalValues: boolean;
   /** Strip decorative glows, gradients, and extra accents down to a restrained UniCC palette. */
   calmPalette?: boolean;
