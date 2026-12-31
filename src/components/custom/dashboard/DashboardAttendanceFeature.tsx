@@ -45,9 +45,8 @@ const CircularsTab = dynamic(() => import("../exams/CircularsTab"));
 const OverallAttendancePredictor = dynamic(() => import("../attendance/OverallAttendancePredictor"));
 const ODTrackerSubpage = dynamic(() => import("../attendance/ODTrackerSubpage"));
 const UniCCAttendanceClassesView = dynamic(() => import("../attendance/UniCCAttendanceClassesView"));
-const TimetableGrid = dynamic(() => import("../attendance/TimetableGrid"));
 
-type UniCCAttendanceView = "classes" | "calendar" | "timetable";
+type UniCCAttendanceView = "classes" | "calendar";
 
 /** Attendance, calendar, predictor, circulars, and OD screens (screen-definition driven). */
 export default function DashboardAttendanceFeature({
@@ -126,9 +125,8 @@ export default function DashboardAttendanceFeature({
             >
               {(
                 [
-                  { id: "classes", label: "Classes" },
+                  { id: "classes", label: "Attendance" },
                   { id: "calendar", label: "Calendar" },
-                  { id: "timetable", label: "Timetable" },
                 ] as const
               ).map((tab) => {
                 const active = uniCCView === tab.id;
@@ -158,6 +156,7 @@ export default function DashboardAttendanceFeature({
                 decimalValues={settings.decimalValues}
                 saturdayOverride={unifiedAcademics.saturdayOverride}
                 onOpenCourse={onOpenCourse}
+                onOpenPredictor={() => setActiveSubTab("predictor")}
               />
             )}
 
@@ -179,12 +178,6 @@ export default function DashboardAttendanceFeature({
                 onBack={onSystemBack}
                 dayDetailEnabled={dayDetailEnabled}
               />
-            )}
-
-            {uniCCView === "timetable" && (
-              <div className="rounded-xl border border-border-muted bg-surface p-3 sm:p-4">
-                <TimetableGrid attendance={attendance} />
-              </div>
             )}
           </div>
         )}

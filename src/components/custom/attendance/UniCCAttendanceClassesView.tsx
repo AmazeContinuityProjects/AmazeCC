@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CalendarDays, Clock, MapPin, User } from "lucide-react";
+import dynamic from "next/dynamic";
+import { Building2, Calendar, Clock, HelpCircle, X } from "lucide-react";
 import {
   ATTENDANCE_DAYS,
   buildAttendanceDayCardsMap,
@@ -9,7 +10,8 @@ import {
   type AttendanceDay,
 } from "@/lib/attendanceTimetable";
 import { clickable } from "@/lib/a11y";
-import AttendanceBar from "./AttendanceBar";
+
+const TimetableGrid = dynamic(() => import("./TimetableGrid"));
 
 export interface UniCCAttendanceClassesViewProps {
   attendance: any[];
@@ -17,16 +19,12 @@ export interface UniCCAttendanceClassesViewProps {
   decimalValues?: boolean;
   saturdayOverride?: string;
   onOpenCourse: (courseCode: string) => void;
+  onOpenPredictor?: () => void;
 }
 
 function parseNumber(val: unknown): number {
   const n = Number(val);
   return Number.isFinite(n) ? n : 0;
-}
-
-function formatPct(value: number, decimalValues?: boolean): string {
-  if (!Number.isFinite(value)) return "0%";
-  return decimalValues ? `${value.toFixed(1)}%` : `${Math.round(value)}%`;
 }
 
 function resolveCoursePct(course: any): number {
@@ -62,17 +60,67 @@ function resolveFaculty(course: any): string {
   return String(course?.faculty || "");
 }
 
-function pctToneClass(pct: number, target: number): string {
-  if (pct < Math.min(50, target)) return "text-danger";
-  if (pct < target) return "text-warning";
-  return "text-success";
+function isClassOngoing(time: string | undefined, activeDay: AttendanceDay): boolean {
+  if (!time || !activeDay) return false;
+  const today = getTodayAttendanceDay();
+  if (today !== activeDay) return false;
+  const [startStr, endStr] = time.split("-").map((t) => t.trim());
+  if (!startStr || !endStr) return false;
+  const parseTime = (str: string) => {
+    const [hour, minute] = str.split(":").map(Number);
+    if (!Number.isFinite(hour)) return null;
+    const d = new Date();
+    let h = hour;
+    if (h < 8) h += 12;
+    d.setHours(h, Number.isFinite(minute) ? minute : 0, 0, 0);
+    return d;
+  };
+  const start = parseTime(startStr);
+  const end = parseTime(endStr);
+  if (!start || !end) return false;
+  const now = new Date();
+  return now >= start && now <= end;
+}
+
+function AttendanceRing({ percentage, label, target }: { percentage: number; label: string; target: number }) {
+  const clamped = Math.max(0, Math.min(100, percentage));
+  const radius = 38;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference - (clamped / 100) * circumference;
+  const strokeColor = percentage < target ? "#EF4444" : percentage < Math.max(target + 10, 85) ? "#FACC15" : "#22C55E";
+
+  return (
+    <div className="ml-4 flex w-24 shrink-0 flex-col items-center justify-center sm:w-28">
+      <div className="relative h-24 w-24 sm:h-28 sm:w-28">
+        <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
+          <circle cx="50" cy="50" r={radius} fill="none" stroke="#CBD5E1" strokeWidth="8" className="opacity-40" />
+          <circle
+            cx="50"
+            cy="50"
+            r={radius}
+            fill="none"
+            stroke={strokeColor}
+            strokeWidth="8"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={dashOffset}
+          />
+        </svg>
+        <span className="absolute inset-0 flex items-center justify-center text-sm font-bold tabular-nums text-text-heading sm:text-base">
+          {label}
+        </span>
+      </div>
+      <p className="mt-1.5 text-center text-xs font-semibold text-text-secondary">Attendance</p>
+    </div>
+  );
 }
 
 /**
- * UniCC subject-wise Classes + day-order schedule view.
+ * UniCC Weekly Attendance day-view cards + Timetable popup modal.
  *
- * Uses the existing `buildAttendanceDayCardsMap` helper and semantic midnight-blue
- * tokens so light, dark, and midnight modes all maintain crisp contrast.
+ * Mirrors `/home/sugeethjsa/GitHub/arya4930/UniCC` (`attendanceTabs.tsx` and
+ * `courseCard.tsx`): circular attendance ring, bunk/need guidance line, no
+ * "All Courses" list, and a popup modal for the full weekly timetable.
  */
 export default function UniCCAttendanceClassesView({
   attendance,
@@ -80,213 +128,206 @@ export default function UniCCAttendanceClassesView({
   decimalValues = false,
   saturdayOverride,
   onOpenCourse,
+  onOpenPredictor,
 }: UniCCAttendanceClassesViewProps) {
-  const today = useMemo<AttendanceDay>(() => getTodayAttendanceDay(), []);
-  const [selectedDay, setSelectedDay] = useState<AttendanceDay>(today);
-
   const dayCardsMap = useMemo(
     () => buildAttendanceDayCardsMap(attendance, undefined, saturdayOverride),
     [attendance, saturdayOverride],
   );
 
-  const dayClasses = dayCardsMap[selectedDay] || [];
+  const daysWithClasses = useMemo(
+    () => ATTENDANCE_DAYS.filter((day) => (dayCardsMap[day] || []).length > 0),
+    [dayCardsMap],
+  );
 
-  const uniqueCourses = useMemo(() => {
-    const seen = new Set<string>();
-    const list: any[] = [];
-    for (const c of attendance || []) {
-      const code = resolveCourseCode(c);
-      const type = String(c?.courseType || c?.componentType || "");
-      const key = `${code}::${type}`;
-      if (!code || seen.has(key)) continue;
-      seen.add(key);
-      list.push(c);
-    }
-    return list;
-  }, [attendance]);
+  const initialDay = useMemo<AttendanceDay>(() => {
+    const today = getTodayAttendanceDay();
+    if (daysWithClasses.includes(today)) return today;
+    return daysWithClasses[0] ?? today;
+  }, [daysWithClasses]);
 
-  if (!attendance || attendance.length === 0) {
+  const [selectedDay, setSelectedDay] = useState<AttendanceDay>(initialDay);
+  const [showTimetable, setShowTimetable] = useState(false);
+
+  const activeDay = daysWithClasses.includes(selectedDay) ? selectedDay : initialDay;
+  const dayClasses = dayCardsMap[activeDay] || [];
+
+  if (!attendance || attendance.length === 0 || daysWithClasses.length === 0) {
     return (
       <div className="rounded-xl border border-border-muted bg-surface p-8 text-center text-sm text-text-muted">
-        No attendance courses available yet.
+        No scheduled classes found for the current attendance data.
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {/* Day-order selector + selected day's schedule */}
-      <section className="space-y-3" aria-label="Day schedule">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-semibold text-text-heading">
-            <CalendarDays className="h-4 w-4 text-primary" />
-            Day View
-          </h2>
-          <span className="text-xs text-text-muted">
-            {dayClasses.length} {dayClasses.length === 1 ? "class" : "classes"} on {selectedDay}
-          </span>
-        </div>
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <button
+          type="button"
+          onClick={() => setShowTimetable(true)}
+          aria-label="Open timetable"
+          title="Open timetable"
+          className="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:opacity-90"
+        >
+          <Calendar className="h-4 w-4" />
+        </button>
 
-        <div className="grid grid-cols-7 gap-1" role="tablist" aria-label="Select day">
-          {ATTENDANCE_DAYS.map((day) => {
-            const isSelected = selectedDay === day;
-            const isToday = day === today;
-            const count = (dayCardsMap[day] || []).length;
-            return (
-              <button
-                key={day}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                onClick={() => setSelectedDay(day)}
-                className={`flex flex-col items-center justify-center rounded-lg px-1 py-2 text-xs font-medium transition-colors ${
-                  isSelected
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-surface-secondary text-text-secondary hover:bg-surface-hover"
-                }`}
-              >
-                <span>{day}</span>
-                <span
-                  className={`mt-0.5 text-[10px] ${
-                    isSelected
-                      ? "text-primary-foreground/80"
-                      : isToday
-                        ? "text-primary font-semibold"
-                        : "text-text-muted"
-                  }`}
-                >
-                  {count > 0 ? count : "—"}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <h1 className="text-center text-xl font-bold text-text-heading">Weekly Attendance</h1>
 
-        {dayClasses.length === 0 ? (
-          <div className="rounded-xl border border-border-muted bg-surface p-6 text-center text-sm text-text-muted">
-            No classes scheduled for {selectedDay}.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {dayClasses.map((cls, idx) => {
-              const code = resolveCourseCode(cls);
-              const title = resolveCourseTitle(cls);
-              const pct = resolveCoursePct(cls);
-              const { attended, total } = resolveCourseCounts(cls);
-              const faculty = resolveFaculty(cls);
-              const venue = String(cls?.slotVenue || cls?.venue || "");
-              const slotName = String(cls?.slotName || "");
-              const time = String(cls?.time || "");
+        {onOpenPredictor && (
+          <button
+            type="button"
+            onClick={onOpenPredictor}
+            aria-label="Open attendance predictor"
+            title="Attendance predictor"
+            className="inline-flex items-center justify-center rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:opacity-90"
+          >
+            <HelpCircle className="h-4 w-4" />
+          </button>
+        )}
+      </div>
 
-              return (
-                <div
-                  key={`${code}-${slotName}-${idx}`}
-                  {...clickable(() => code && onOpenCourse(code))}
-                  className="unicc-stat-card cursor-pointer space-y-2.5 p-4"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-text-muted">
-                        <span className="font-mono font-semibold text-primary">{code}</span>
-                        {slotName && (
-                          <span className="rounded bg-surface-secondary px-1.5 py-0.5 text-[11px] text-text-secondary">
-                            {slotName}
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="mt-1 truncate text-sm font-semibold text-text-heading">{title}</h3>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      <p
-                        className={`text-lg font-bold leading-none tabular-nums ${pctToneClass(pct, targetAttendance)}`}
-                      >
-                        {formatPct(pct, decimalValues)}
-                      </p>
-                      <p className="mt-1 text-[11px] tabular-nums text-text-muted">
-                        {attended}/{total}
-                      </p>
-                    </div>
+      <div className="flex flex-wrap justify-center gap-2" role="tablist" aria-label="Select day">
+        {daysWithClasses.map((day) => {
+          const isSelected = activeDay === day;
+          return (
+            <button
+              key={day}
+              type="button"
+              role="tab"
+              aria-selected={isSelected}
+              onClick={() => setSelectedDay(day)}
+              className={`rounded-md px-4 py-2 text-sm font-medium transition-colors md:text-base ${
+                isSelected
+                  ? "bg-primary text-primary-foreground"
+                  : "border border-border-muted bg-surface-secondary text-text-secondary hover:bg-surface-hover"
+              }`}
+            >
+              {day}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {dayClasses.map((cls, idx) => {
+          const code = resolveCourseCode(cls);
+          const title = resolveCourseTitle(cls);
+          const pct = resolveCoursePct(cls);
+          const { attended, total } = resolveCourseCounts(cls);
+          const faculty = resolveFaculty(cls);
+          const venue = String(cls?.slotVenue || cls?.venue || "");
+          const slotName = String(cls?.slotName || "");
+          const time = String(cls?.time || "");
+          const lab = slotName.startsWith("L");
+          const ongoing = isClassOngoing(time, activeDay);
+          const threshold = targetAttendance / 100;
+          const pctLabel =
+            decimalValues && total > 0 ? `${((attended / total) * 100).toFixed(1)}%` : `${Math.round(pct)}%`;
+
+          let guidance: { tone: string; text: string } | null = null;
+          if (total > 0 && threshold > 0 && threshold < 1) {
+            if ((attended / total) * 100 < targetAttendance) {
+              const neededRaw = Math.ceil((threshold * total - attended) / (1 - threshold));
+              const needed = lab ? Math.ceil(neededRaw / 2) : neededRaw;
+              guidance = {
+                tone: "text-red-500 dark:text-red-400",
+                text: `Need to attend ${needed} more ${lab ? (needed > 1 ? "labs" : "lab") : needed > 1 ? "classes" : "class"} to reach ${targetAttendance}%.`,
+              };
+            } else {
+              const canMissRaw = Math.floor(attended / threshold - total);
+              const canMiss = lab ? Math.floor(canMissRaw / 2) : canMissRaw;
+              if (canMiss <= 0) {
+                guidance = {
+                  tone: "text-yellow-500 dark:text-yellow-400",
+                  text: `You are on the edge! Attend the next ${lab ? "lab" : "class"}.`,
+                };
+              } else {
+                guidance = {
+                  tone: "text-green-500 dark:text-green-400",
+                  text: `Can miss ${canMiss} ${lab ? (canMiss !== 1 ? "labs" : "lab") : canMiss !== 1 ? "classes" : "class"} and stay above ${targetAttendance}%.`,
+                };
+              }
+            }
+          }
+
+          return (
+            <div
+              key={`${code}-${slotName}-${idx}`}
+              {...clickable(() => code && onOpenCourse(code))}
+              className={`unicc-stat-card flex h-full cursor-pointer flex-col justify-between p-4 ${
+                ongoing ? "ring-2 ring-yellow-300 dark:ring-yellow-500/70" : ""
+              }`}
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <div>
+                    <h3 className="text-lg font-semibold leading-snug text-text-heading">{title}</h3>
+                    {slotName && <p className="text-sm text-text-muted">{slotName}</p>}
                   </div>
 
-                  <AttendanceBar value={pct} target={targetAttendance} />
-
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
-                    {time && (
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5" />
-                        {time}
-                      </span>
-                    )}
+                  <div className="space-y-1 text-sm text-text-secondary">
                     {venue && (
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="h-3.5 w-3.5" />
-                        {venue}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <Building2 className="h-4 w-4 shrink-0 text-text-muted" />
+                        <span>{venue}</span>
+                      </div>
+                    )}
+                    {time && (
+                      <div className="flex items-center gap-2">
+                        <Clock className="h-4 w-4 shrink-0 text-text-muted" />
+                        <span>{time}</span>
+                      </div>
                     )}
                     {faculty && (
-                      <span className="inline-flex min-w-0 items-center gap-1 truncate">
-                        <User className="h-3.5 w-3.5 shrink-0" />
-                        <span className="truncate">{faculty}</span>
-                      </span>
+                      <p className="truncate">
+                        <strong>Faculty:</strong> {faculty}
+                      </p>
                     )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* All courses subject-wise attendance */}
-      <section className="space-y-3" aria-label="All courses attendance">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-text-heading">All Courses</h2>
-          <span className="text-xs text-text-muted">{uniqueCourses.length} courses</span>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {uniqueCourses.map((course, idx) => {
-            const code = resolveCourseCode(course);
-            const title = resolveCourseTitle(course);
-            const type = String(course?.courseType || course?.componentType || "");
-            const slot = String(course?.slotName || course?.slotDisplay || "");
-            const pct = resolveCoursePct(course);
-            const { attended, total } = resolveCourseCounts(course);
-
-            return (
-              <div
-                key={`${code}-${type}-${idx}`}
-                {...clickable(() => code && onOpenCourse(code))}
-                className="unicc-stat-card cursor-pointer space-y-2 p-4"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-text-muted">
-                      <span className="font-mono font-semibold text-primary">{code}</span>
-                      {type && <span>{type}</span>}
-                      {slot && (
-                        <span className="rounded bg-surface-secondary px-1.5 py-0.5 text-[11px] text-text-secondary">
-                          {slot}
-                        </span>
-                      )}
-                    </div>
-                    <h3 className="mt-1 truncate text-sm font-semibold text-text-heading">{title}</h3>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p className={`text-lg font-bold leading-none tabular-nums ${pctToneClass(pct, targetAttendance)}`}>
-                      {formatPct(pct, decimalValues)}
-                    </p>
-                    <p className="mt-1 text-[11px] tabular-nums text-text-muted">
-                      {attended}/{total}
+                    <p>
+                      <strong>Classes Attended:</strong>{" "}
+                      <span className="font-semibold tabular-nums">
+                        {attended}/{total}
+                      </span>
                     </p>
                   </div>
+
+                  {guidance && <p className={`text-sm ${guidance.tone}`}>{guidance.text}</p>}
                 </div>
-                <AttendanceBar value={pct} target={targetAttendance} />
+
+                <AttendanceRing percentage={pct} label={pctLabel} target={targetAttendance} />
               </div>
-            );
-          })}
+            </div>
+          );
+        })}
+      </div>
+
+      {showTimetable && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Weekly timetable"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+          onClick={() => setShowTimetable(false)}
+        >
+          <div
+            className="relative max-h-[92vh] w-full max-w-6xl overflow-y-auto rounded-2xl border border-border-muted bg-surface p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setShowTimetable(false)}
+              aria-label="Close timetable"
+              className="absolute right-3 top-3 rounded-lg p-2 text-text-secondary transition-colors hover:bg-surface-hover"
+            >
+              <X className="h-5 w-5" />
+            </button>
+            <h2 className="mb-3 pr-10 text-lg font-bold text-text-heading">Weekly Timetable</h2>
+            <TimetableGrid attendance={attendance} />
+          </div>
         </div>
-      </section>
+      )}
     </div>
   );
 }

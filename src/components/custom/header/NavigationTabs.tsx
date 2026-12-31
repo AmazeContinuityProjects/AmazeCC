@@ -744,15 +744,17 @@ function NavigationTabs({
     return item ? { ...item, label: "Settings" } : undefined;
   }, [accountItems]);
 
-  const uniccPrimaryItems = useMemo<NavItem[]>(
-    () =>
-      [
-        { item: studyItems.find((item) => item.id === "calendar"), label: "Attendance" },
-        { item: studyItems.find((item) => item.id === "academics"), label: "Exams" },
-        { item: campusItems.find((item) => item.id === "hostel"), label: "Hostel" },
-      ].flatMap(({ item, label }) => (item ? [{ ...item, label }] : [])),
-    [studyItems, campusItems],
-  );
+  const uniccPrimaryItems = useMemo<NavItem[]>(() => {
+    const findNav = (id: string) => {
+      const entry = registry.find((e) => e.id === id);
+      return entry && isScreenNavEnabled(entry.id) ? toNavItem(entry) : undefined;
+    };
+    return [
+      { item: findNav("calendar"), label: "Attendance" },
+      { item: findNav("academics"), label: "Exams" },
+      { item: findNav("hostel"), label: "Hostel" },
+    ].flatMap(({ item, label }) => (item ? [{ ...item, label }] : []));
+  }, [registry, activeTab, activeSubTab, activeToolsSubTab, HostelActiveSubTab, navCtx, isScreenNavEnabled]);
 
   const pinnedItems = useMemo(() => {
     const pinnedTabs = settings?.pinnedNavTabs ?? [];

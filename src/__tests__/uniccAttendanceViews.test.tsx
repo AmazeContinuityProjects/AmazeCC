@@ -18,11 +18,7 @@ vi.mock("../components/custom/attendance/CalendarSubpage", () => ({
 }));
 
 vi.mock("../components/custom/attendance/UniCCAttendanceClassesView", () => ({
-  default: () => <div data-testid="unicc-classes-view">Classes View</div>,
-}));
-
-vi.mock("../components/custom/attendance/TimetableGrid", () => ({
-  default: () => <div data-testid="timetable-grid">Timetable Grid</div>,
+  default: () => <div data-testid="unicc-classes-view">Weekly Attendance View</div>,
 }));
 
 import DashboardAttendanceFeature from "../components/custom/dashboard/DashboardAttendanceFeature";
@@ -60,22 +56,19 @@ describe("DashboardAttendanceFeature UniCC views", () => {
   it("renders CalendarSubpage directly for non-UniCC shells", () => {
     render(<DashboardAttendanceFeature {...baseProps} isUniCC={false} />);
     expect(screen.getByTestId("calendar-subpage")).toBeTruthy();
-    expect(screen.queryByRole("tab", { name: "Classes" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Attendance" })).toBeNull();
   });
 
-  it("shows Classes, Calendar, and Timetable tabs in UniCC mode", async () => {
+  it("shows Attendance and Calendar tabs in UniCC mode (matching UniCC AttendanceSubsTabs)", async () => {
     render(<DashboardAttendanceFeature {...baseProps} isUniCC={true} />);
-    expect(screen.getByRole("tab", { name: "Classes" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Attendance" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Calendar" })).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "Timetable" })).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: "Timetable" })).toBeNull();
 
     fireEvent.click(screen.getByRole("tab", { name: "Calendar" }));
     expect(screen.getByTestId("calendar-subpage")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("tab", { name: "Timetable" }));
-    expect(await screen.findByTestId("timetable-grid")).toBeTruthy();
-
-    fireEvent.click(screen.getByRole("tab", { name: "Classes" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Attendance" }));
     expect(await screen.findByTestId("unicc-classes-view")).toBeTruthy();
   });
 });
