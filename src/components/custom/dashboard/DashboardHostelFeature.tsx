@@ -12,7 +12,7 @@ const LaundryDisplay = dynamic(() => import("../hostel/LaundryDisplay"));
 interface DashboardHostelFeatureProps {
   activeSubTab: string;
   setActiveSubTab: (tab: string) => void;
-  hostelData: any;
+  hostelData: object;
   onFetchHostelDetails: () => Promise<void>;
   loginToVTOP?: () => Promise<Creds>;
   onSystemBack?: () => void;

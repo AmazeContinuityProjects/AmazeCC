@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
+import type { Settings } from "@/store/settingsAtoms";
+
+type AppearanceSettings = Pick<Settings, "privacyMode" | "colorPalette" | "customPalette" | "cardSurfaceZinc">;
 const COLOR_PALETTES: Record<string, { accent: string; background?: string; surface?: string }> = {
   default: { accent: "" },
   neonPink: { accent: "#ff2bd6", background: "#fff7fd", surface: "#ffffff" },
@@ -10,7 +13,7 @@ const COLOR_PALETTES: Record<string, { accent: string; background?: string; surf
   amber: { accent: "#d97706", background: "#fffdf6", surface: "#ffffff" },
 };
 
-export function useAppAppearance(settings: any, theme: any) {
+export function useAppAppearance(settings: AppearanceSettings, theme: string | undefined) {
   // Privacy mode: CSS in globals.css blurs every [data-private] value.
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -70,7 +73,7 @@ export function useAppAppearance(settings: any, theme: any) {
       "--sidebar-ring",
     ];
 
-    if (!palette || settings.colorPalette === "default") {
+    if (!palette || settings.colorPalette === "default" || settings.calmPalette) {
       vars.forEach((name) => root.style.removeProperty(name));
       delete root.dataset.colorPalette;
       return;
@@ -132,7 +135,7 @@ export function useAppAppearance(settings: any, theme: any) {
     root.style.setProperty("--chart-1", accent);
     root.style.setProperty("--chart-2", `color-mix(in oklab, ${accent} 70%, #10b981)`);
     root.style.setProperty("--chart-3", `color-mix(in oklab, ${accent} 70%, #f59e0b)`);
-  }, [settings.colorPalette, settings.customPalette, theme]);
+  }, [settings.calmPalette, settings.colorPalette, settings.customPalette, theme]);
 
   // The card interior preference: `data-card-surface` on the root is what the
   // `.card-surface` rules in globals.css key on — absent or "gray" paints the
