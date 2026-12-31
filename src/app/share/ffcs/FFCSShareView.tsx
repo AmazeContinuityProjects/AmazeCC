@@ -15,7 +15,7 @@ import { TimetableGrid } from "@/components/custom/exams/FFCS/components/Timetab
 import SelectedCoursesList from "@/components/custom/exams/FFCS/components/SelectedCoursesList";
 import FacultyReviewSheetHost from "@/components/custom/exams/FFCS/components/FacultyReviewSheetHost";
 import { DAYS } from "@/lib/ffcsConstants";
-import type { TimetablePeriod, TimetableState } from "@/lib/ffcsTypes";
+import type { TimetableState } from "@/lib/ffcsTypes";
 import { useOverlayBackBoundary } from "@/lib/overlayStack";
 import { useFacultyReviewSheet } from "@/components/custom/exams/FFCS/hooks/useFacultyReviewSheet";
 
@@ -109,11 +109,11 @@ export default function FFCSShareView() {
 
   const schema = useMemo(() => {
     if (!decoded) return null;
-    return (CAMPUS_SCHEMAS[decoded.campus] ?? CAMPUS_SCHEMAS[GLOBAL_CAMPUS]) as any;
+    return CAMPUS_SCHEMAS[decoded.campus] ?? CAMPUS_SCHEMAS[GLOBAL_CAMPUS];
   }, [decoded]);
 
-  const theoryPeriods = useMemo(() => ((schema?.theory ?? []) as TimetablePeriod[]).filter((p) => !p.lunch), [schema]);
-  const labPeriods = useMemo(() => ((schema?.lab ?? []) as TimetablePeriod[]).filter((p) => !p.lunch), [schema]);
+  const theoryPeriods = useMemo(() => (schema?.theory ?? []).filter((p) => !p.lunch), [schema]);
+  const labPeriods = useMemo(() => (schema?.lab ?? []).filter((p) => !p.lunch), [schema]);
 
   const metrics = useMemo(() => {
     if (!decoded || !schema) return null;

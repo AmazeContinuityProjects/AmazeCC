@@ -11,7 +11,7 @@ import { renderToString } from "react-dom/server";
 
 describe("IntroSong hydration safety", () => {
   beforeAll(() => {
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, json: async () => ({}) })) as any);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({}), { status: 404 })));
   });
   afterAll(() => {
     vi.unstubAllGlobals();

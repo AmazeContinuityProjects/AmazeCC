@@ -46,7 +46,7 @@ import GroupsSubpage from "./GroupsSubpage";
 
 type Screen = "landing" | "people" | "pairs" | "freeNow" | "grid" | "groups" | "classes";
 
-export default function SocialTab({ attendanceData, isDemo }: { attendanceData: any; isDemo?: boolean }) {
+export default function SocialTab({ isDemo }: { isDemo?: boolean }) {
   const {
     identity,
     peers,

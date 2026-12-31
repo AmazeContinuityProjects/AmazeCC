@@ -1,5 +1,5 @@
 import { TimetableState } from "@/lib/ffcsTypes";
-import { slotSpellings } from "@/lib/slots";
+import { slotSpellings, type CampusSchema, type SchemaPeriod } from "@/lib/slots";
 
 // Helper to convert time like "8:00 AM" to "080000"
 function formatIcalTime(timeStr: string): string {
@@ -44,7 +44,7 @@ const DAY_TO_ICAL: Record<string, string> = {
 
 export function exportTimetableIcal(
   timetable: TimetableState,
-  timetableSchema: any,
+  timetableSchema: CampusSchema,
   semesterStartDate: string,
   semesterEndDate: string,
 ) {
@@ -75,8 +75,8 @@ export function exportTimetableIcal(
     }
   };
 
-  const processCategory = (category: any[]) => {
-    category.forEach((period: any) => {
+  const processCategory = (category: SchemaPeriod[]) => {
+    category.forEach((period: SchemaPeriod) => {
       if (!period.start || !period.end || !period.days) return;
       Object.entries(period.days).forEach(([day, slotsStr]) => {
         const slots = (slotsStr as string).split("/").map((s) => s.trim());

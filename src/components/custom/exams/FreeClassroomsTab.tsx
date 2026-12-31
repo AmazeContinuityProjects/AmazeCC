@@ -31,6 +31,7 @@ import {
   parseCachedCourses,
   resolveNow,
   resolvePeriods,
+  type CampusSchema,
   type DayId,
   type FreeRoomCourse,
   type FreeRooms,
@@ -96,7 +97,7 @@ import {
  * than a list.
  */
 
-const SCHEMA = chennaiSchema as any;
+const SCHEMA = chennaiSchema as unknown as CampusSchema;
 
 /** Rooms shown per block before the rest are hidden behind a count. */
 const ROW_CAP = 12;
@@ -390,8 +391,10 @@ export default function FreeClassroomsTab({
       try {
         const parsed = await loadCourseCatalog(targetSemester);
         setCourses(parsed);
-      } catch (err: any) {
-        setError(err.message || "Failed to load timetable data");
+      } catch (err: unknown) {
+        setError(
+          err instanceof Error ? err.message || "Failed to load timetable data" : "Failed to load timetable data",
+        );
       } finally {
         setLoading(false);
       }

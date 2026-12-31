@@ -242,11 +242,6 @@ input:-webkit-autofill:focus {
   }
 }
 
-.animate-fadeIn {
-  /* Instant display without motion blur, scale bounce, or transition delays */
-  opacity: 1;
-}
-
 @keyframes slideUp {
   from {
     opacity: 0;
@@ -471,7 +466,7 @@ input[type="range"].m3-range {
   border-radius: 9999px;
   outline: none;
   cursor: pointer;
-  --m3-color: var(--theme-accent, #6366f1);
+  --m3-color: var(--theme-accent, var(--primary));
   --m3-rest: #e4e4e7;
   background: linear-gradient(
     to right,

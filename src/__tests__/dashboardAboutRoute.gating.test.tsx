@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 
 vi.mock("next/dynamic", () => ({
   default: () => {
-    const Mock = (props: any) => <div data-testid="about-tab">AboutTabMock</div>;
+    const Mock = () => <div data-testid="about-tab">AboutTabMock</div>;
     Mock.displayName = "DynamicMock";
     return Mock;
   },

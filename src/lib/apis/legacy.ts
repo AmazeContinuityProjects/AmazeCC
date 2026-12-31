@@ -11,7 +11,10 @@ import type { ApiDefinition } from "./types";
 export const legacyDefinition: ApiDefinition = {
   id: "legacy",
   title: "AmazeCC (traditional API)",
-  baseUrl: (process.env.NEXT_PUBLIC_API_URL || "https://api.amazecc.com").replace(/\/+$/, ""),
+  // Static default: the registry overrides this with the mount's baseUrl
+  // from spec.json / NEXT_PUBLIC_API_MOUNTS, so a deployment-specific host
+  // is configured there, not via NEXT_PUBLIC_API_URL here.
+  baseUrl: "https://api.amazecc.com",
   auth: ["vtop", "eventhub", "amazeId", "none"],
   routeFor(op) {
     if (op === "status" || op === "health") return { method: "GET", path: `/api/${op}`, auth: "none" };

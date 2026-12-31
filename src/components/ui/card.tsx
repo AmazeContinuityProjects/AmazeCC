@@ -17,7 +17,11 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(({ className, uiSlot, .
       ref={ref}
       data-ui-provider={meta.provider.value}
       data-ui-implementation={meta.implementation.value}
-      className={cn("rounded-xl border border-border-strong bg-background shadow-xs", resolved, className)}
+      className={cn(
+        "rounded-xl border border-border-strong bg-surface text-text-primary shadow-xs",
+        resolved,
+        className,
+      )}
       {...props}
     />
   );
@@ -65,7 +69,7 @@ interface CardFooterProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 const CardFooter = React.forwardRef<HTMLDivElement, CardFooterProps>(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("flex items-center pt-6", className)} {...props} />
+  <div ref={ref} className={cn("flex items-center p-6 pt-0", className)} {...props} />
 ));
 CardFooter.displayName = "CardFooter";
 

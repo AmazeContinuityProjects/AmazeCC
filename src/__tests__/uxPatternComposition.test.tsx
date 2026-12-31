@@ -186,6 +186,9 @@ describe("UX pattern resolution precedence and screen overrides", () => {
   it("resolves component > screen > design-system > global > DS default > fallback", () => {
     const registry = defaultUiEngineRegistry;
     const cfg = defaultEngineConfig();
+    // The design-system override is only consulted for the active system,
+    // so make neobrutalism active — otherwise the lookup hits designSystems.classic.
+    cfg.global.designSystem = "neobrutalism";
     cfg.global.ux = { dialog: "dialog.default" };
     cfg.designSystems = { neobrutalism: { ux: { dialog: "dialog.compact" } } };
     cfg.screens = { home: { ux: { dialog: "dialog.default" } } };

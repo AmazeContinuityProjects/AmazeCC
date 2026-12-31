@@ -256,6 +256,12 @@ export default function TransportRegistration({
           </div>
           <div className="mt-3 flex justify-center">
             <div className="rounded-2xl bg-white p-3 border border-border-muted">
+              {/* `next/image` cannot be used here: the QR URL rides in on
+                  `data` from the external transport endpoint (VTOP-sourced,
+                  not a host in `remotePatterns`), and the site is a static
+                  export with unoptimized images. Same reasoning as `BookCover`
+                  and the `Feedback` photo. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img loading="lazy"
                 src={data.qrCode}
                 alt="Daily attendance QR code"

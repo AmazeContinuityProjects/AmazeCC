@@ -12,6 +12,23 @@ interface FailedPair {
   password: string;
 }
 
+/** Shape of a `POST /api/login` response (API or private sign-in). */
+interface VtopLoginResponse {
+  success?: boolean;
+  message?: string;
+  authorizedID?: string;
+  cookies?: string | string[];
+  csrf?: string;
+  analyticsId?: unknown;
+}
+
+/** Shape of a `POST /api/events/login` response (API or private sign-in). */
+interface EventHubLoginResponse {
+  success?: boolean;
+  error?: string;
+  jsessionid?: string;
+}
+
 /**
  * How long a VTOP session is trusted before being re-fetched.
  *
@@ -284,7 +301,7 @@ class CredentialManager {
       }
     }
 
-    let res: any;
+    let res: VtopLoginResponse;
     try {
       res = isPrivateSignIn()
         ? await (await import("../privateSignIn")).signInToVtop(ids.VtopUsername, ids.VtopPassword)
@@ -316,7 +333,7 @@ class CredentialManager {
     this.vtop = {
       cookies: res.cookies,
       authorizedID: res.authorizedID,
-      csrf: res.csrf,
+      csrf: res.csrf ?? "",
       fetchedAt: Date.now(),
     };
     storage.vtopSession.set(this.vtop);
@@ -334,7 +351,7 @@ class CredentialManager {
     }
     if (this.eventHub && !opts.forceNew) return this.eventHub;
 
-    let res: any;
+    let res: EventHubLoginResponse;
     try {
       res = isPrivateSignIn()
         ? await (await import("../privateSignIn")).signInToEventHub(ids.VtopUsername, ids.VtopPassword)

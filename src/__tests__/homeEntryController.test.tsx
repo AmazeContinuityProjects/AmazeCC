@@ -33,8 +33,8 @@ class MockIntersectionObserver {
   disconnect = vi.fn();
 }
 if (typeof window !== "undefined") {
-  window.IntersectionObserver = MockIntersectionObserver as any;
-  globalThis.IntersectionObserver = MockIntersectionObserver as any;
+  window.IntersectionObserver = MockIntersectionObserver as unknown as typeof IntersectionObserver;
+  globalThis.IntersectionObserver = MockIntersectionObserver as unknown as typeof IntersectionObserver;
 }
 
 describe("HomeEntryController", () => {
@@ -83,7 +83,9 @@ describe("HomeEntryController", () => {
     storage.ids.set({
       VtopUsername: "21BCE1234",
       VtopPassword: "password123",
-    } as any);
+      MoodleUsername: "",
+      MoodlePassword: "",
+    });
 
     render(<HomeEntryController />);
 
@@ -107,7 +109,9 @@ describe("HomeEntryController", () => {
     storage.ids.set({
       VtopUsername: "21BCE1234",
       VtopPassword: "password123",
-    } as any);
+      MoodleUsername: "",
+      MoodlePassword: "",
+    });
     document.documentElement.classList.add("has-stored-session");
 
     render(<HomeEntryController />);

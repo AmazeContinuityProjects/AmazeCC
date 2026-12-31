@@ -30,18 +30,20 @@ export interface AttendanceSummary {
 }
 
 /** Below `target` is Critical, within 5 points of it is Warning. */
-export function statusForPercentage(
-  percentage: number,
-  total: number,
-  targetPct: number
-): AttendanceStatus {
+export function statusForPercentage(percentage: number, total: number, targetPct: number): AttendanceStatus {
   if (total <= 0) return "N/A";
   return percentage >= targetPct + 5 ? "Safe" : percentage >= targetPct ? "Warning" : "Critical";
 }
 
+/** A course's class counts, as numbers or numeric strings (the API varies). */
+export interface AttendanceCountInput {
+  attendedClasses?: number | string | null;
+  totalClasses?: number | string | null;
+}
+
 export function summariseAttendance(
-  attendance: any[] | null | undefined,
-  targetPct: number
+  attendance: readonly (AttendanceCountInput | null | undefined)[] | null | undefined,
+  targetPct: number,
 ): AttendanceSummary {
   let attended = 0;
   let total = 0;

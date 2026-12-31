@@ -72,7 +72,7 @@ describe("eventHubRequest", () => {
     apiRequestMock.mockResolvedValue({ error: "Registration failed with status 500" });
 
     await expect(eventHubRequest(IDS, "events/register", { eid: "E1" })).rejects.toThrow(
-      /Registration failed with status 500/
+      /Registration failed with status 500/,
     );
   });
 
@@ -84,6 +84,7 @@ describe("eventHubRequest", () => {
 
     const err = await eventHubRequest(IDS, "events/register", { eid: "E1" }).catch((e) => e);
     expect(err).toBeInstanceOf(EventHubError);
+    if (!(err instanceof EventHubError)) throw new Error("expected EventHubError");
     expect(err.reason).toBe("session_expired");
   });
 

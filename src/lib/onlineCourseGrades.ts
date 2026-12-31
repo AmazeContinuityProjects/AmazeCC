@@ -57,19 +57,44 @@ export function cleanOnlineCourseTitle(title: string, courseCode: string): strin
   return cleaned.trim() || courseCode;
 }
 
-const isOnlineRow = (row: any): boolean =>
-  [row?.courseType, row?.effectiveCourseType, row?.distributionType].some((type) => isOnlineCourse(type)) ||
-  isOnlineCourse(null, row?.courseTitle);
-
-/** `P` is an awarded result too. `N` and blanks mean no grade is out yet. */
-const isReleased = (row: any): boolean => isGradedLetter(row?.grade) || /^p$/i.test(String(row?.grade ?? "").trim());
-
-const releasedRows = (grades: any, key: string | null | undefined): any[] => {
-  const rows = key ? grades?.[key]?.grades : null;
-  return Array.isArray(rows) ? rows.filter(isReleased) : [];
+/**
+ * One row of `allGradesData.grades[semesterId].grades`, as far as this file
+ * reads it. VTOP sends the core fields as strings and may add the
+ * effective-grade fields (`effectiveCourseType`, `distributionType`,
+ * `creditsEarned`) on some deployments, so the row is loose on purpose —
+ * but every field this file touches is named here instead of `any`.
+ */
+type GradeRow = {
+  courseCode?: unknown;
+  courseTitle?: unknown;
+  courseType?: unknown;
+  effectiveCourseType?: unknown;
+  distributionType?: unknown;
+  grandTotal?: unknown;
+  grade?: unknown;
+  creditsEarned?: unknown;
+  details?: GradeBreakdown[] | null;
 };
 
-function toReleasedGrade(row: any): ReleasedGrade {
+const isOnlineRow = (row: GradeRow): boolean =>
+  [row.courseType, row.effectiveCourseType, row.distributionType].some((type) => isOnlineCourse(type)) ||
+  isOnlineCourse(null, row.courseTitle);
+
+/** `P` is an awarded result too. `N` and blanks mean no grade is out yet. */
+const isReleased = (row: GradeRow): boolean =>
+  isGradedLetter(String(row.grade ?? "")) || /^p$/i.test(String(row.grade ?? "").trim());
+
+const isGradeRow = (value: unknown): value is GradeRow => Boolean(value) && typeof value === "object";
+
+const releasedRows = (grades: unknown, key: string | null | undefined): GradeRow[] => {
+  if (!key || !grades || typeof grades !== "object") return [];
+  const entry: unknown = (grades as Record<string, unknown>)[key];
+  if (!entry || typeof entry !== "object" || !("grades" in entry)) return [];
+  const rows: unknown = entry.grades;
+  return Array.isArray(rows) ? rows.filter((row): row is GradeRow => isGradeRow(row) && isReleased(row)) : [];
+};
+
+function toReleasedGrade(row: GradeRow): ReleasedGrade {
   const credits = String(row.creditsEarned ?? "").trim();
   return {
     letter: String(row.grade).trim().toUpperCase(),
@@ -92,7 +117,7 @@ export function findReleasedOnlineGrade(
   const key = codeKey(course.courseCode);
   if (!key) return null;
   const online = isOnlineCourse(course.courseType, course.courseTitle);
-  const matches = (row: any) => codeKey(row?.courseCode) === key && (online || isOnlineRow(row));
+  const matches = (row: GradeRow) => codeKey(row.courseCode) === key && (online || isOnlineRow(row));
 
   const row = releasedRows(grades, semesterId).find(matches) ?? releasedRows(grades, UNPLACED_KEY).find(matches);
   return row ? toReleasedGrade(row) : null;

@@ -1,6 +1,7 @@
 "use client";
 
 import { lazy, memo, Suspense, useState } from "react";
+import Image from "next/image";
 import "katex/dist/katex.min.css";
 import { CheckCircle2, XCircle, RotateCcw } from "lucide-react";
 import { QBankQuestion } from "@/types/qbank.types";
@@ -77,11 +78,12 @@ function ExamQuestionBase({ question, index }: { question: QBankQuestion; index:
       {/* Fallback Image */}
       {question.image_url && (
         <div className="mb-6 rounded-lg overflow-hidden border border-gray-200  dark:border-gray-800 bg-gray-50  dark:bg-gray-950">
-          <img
+          <Image
             loading="lazy"
-            decoding="async"
             src={question.image_url}
             alt={`Question ${index + 1}`}
+            width={1024}
+            height={768}
             className="max-w-full h-auto object-contain"
           />
         </div>

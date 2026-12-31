@@ -20,6 +20,11 @@ import type { UnifiedSemesterMarks } from "./marks";
 import type { UnifiedCampusServices } from "./campus";
 import type { UnifiedEventsAndNotices } from "./events";
 import type { UnifiedAppSettings } from "./appSettings";
+import type { FriendGroup } from "../lib/ffcsTypes";
+import type { ScannerSettings } from "../lib/scanner/settings";
+import type { Settings } from "../store/settingsAtoms";
+import type { LibraryDueResponse, PatronPages } from "../lib/libraries/koha";
+import type { RawMoodleAssignment } from "../lib/moodleImport";
 
 // ============================================================================
 // Module Specific Payloads
@@ -28,6 +33,13 @@ import type { UnifiedAppSettings } from "./appSettings";
 export interface CabShareSeatOptions {
   requested?: number;
   available?: number;
+}
+
+export interface CabShareTripRequest {
+  match_id: number;
+  name: string;
+  phone_number?: string;
+  status: "pending" | "accepted" | "rejected" | string;
 }
 
 export interface CabShareTrip {
@@ -47,7 +59,7 @@ export interface CabShareTrip {
   owner_name?: string;
   owner_phone?: string;
   status: "active" | "cancelled" | "completed" | string;
-  requests?: any[];
+  requests?: CabShareTripRequest[];
   local_only?: boolean;
 }
 
@@ -140,7 +152,7 @@ export interface StudentProfile {
   gender?: string;
   photo?: string;
   bloodGroup?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface WhoAmIResponse {
@@ -152,7 +164,7 @@ export interface WhoAmIResponse {
   school?: string;
   campus?: string;
   photo?: string;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface SupportTicket {
@@ -168,7 +180,7 @@ export interface SupportTicket {
 
 export interface CustomSyncStep {
   op: string;
-  args?: Record<string, any>;
+  args?: Record<string, unknown>;
   background?: boolean;
 }
 
@@ -218,28 +230,58 @@ export interface CircularsResponse {
   circulars: CircularItem[];
 }
 
+/** A table row from a VTOP form page (GenericApiView): string cells keyed by header. */
+export type VtopFormTable = {
+  caption?: string;
+  headers?: string[];
+  rows?: Record<string, string>[];
+  [key: string]: unknown;
+};
+
+/** A select option in a VTOP form field. */
+export type VtopFormSelectOption = {
+  text?: string;
+  value?: string;
+  [key: string]: unknown;
+};
+
+/** A select field in a VTOP form page, with nested child fields per option. */
+export type VtopFormField = {
+  label?: string;
+  type?: string;
+  selectOptions?: Record<string, VtopFormSelectOption[]>;
+  children?: Record<string, VtopFormField>;
+  [key: string]: unknown;
+};
+
 export interface RegistrationScheduleResponse {
   success: boolean;
   title: string;
-  selectOptions?: Record<string, any>;
-  tables?: any[];
+  selectOptions?: Record<string, VtopFormSelectOption[]>;
+  tables?: VtopFormTable[];
   keyValuePairs?: {
     userName?: string;
     date?: string;
     fromTime?: string;
     toTime?: string;
-    [key: string]: any;
+    [key: string]: unknown;
   };
-  formFields?: Record<string, any>;
-  hiddenFields?: Record<string, any>;
-  messages?: any;
+  formFields?: Record<string, VtopFormField>;
+  hiddenFields?: Record<string, unknown>;
+  messages?: { warning?: string; error?: string; success?: string; [key: string]: unknown };
 }
 
 export interface FFCSFeedbackStatusResponse {
   success: boolean;
   semesterId: string;
   title: string;
-  semesters: any[];
+  semesters: Array<{
+    semesterId?: string;
+    semesterName?: string;
+    midSemester?: string;
+    teeSemester?: string;
+    [key: string]: unknown;
+  }>;
   feedbackTable: Array<{
     feedbackType: string;
     midSemester: string;
@@ -249,7 +291,7 @@ export interface FFCSFeedbackStatusResponse {
 
 export interface CourseCompletionResponse {
   success: boolean;
-  semesters: Record<string, any>;
+  semesters: Record<string, unknown>;
 }
 
 export interface GitHubChangelogCache {
@@ -262,6 +304,68 @@ export interface GitHubChangelogCache {
     html_url: string;
   }>;
   fetchedAt: number;
+}
+
+/** One legacy `customHomework` entry (migrated once into real tasks by `migrateCustomHomework`). */
+export interface LegacyHomeworkEntry {
+  text?: string;
+  courseName?: string;
+  dueDate?: string;
+  [key: string]: unknown;
+}
+
+/** The `grades` cache: `adaptUnifiedGradesResponse`'s legacy summary shape. */
+export interface GradesSummary {
+  effectiveGrades: Array<Record<string, unknown>>;
+  curriculum: unknown;
+  cgpa: Record<string, unknown>;
+  success?: boolean;
+  [key: string]: unknown;
+}
+
+/** `wastedODsTracker[date][courseCode]` — written when a Present day flips to OD. */
+export interface WastedODRecord {
+  courseTitle: string;
+  type?: string;
+  slotName?: string;
+  status: "wasted" | "recovered" | string;
+  [key: string]: unknown;
+}
+export type WastedODsTracker = Record<string, Record<string, WastedODRecord>>;
+
+/**
+ * `cache_ffcs_feedback`: the FFCS `feedback` payload (MidSem/EndSem sections
+ * shown in the Dashboard badge), stored verbatim from the API response.
+ */
+export interface FFCSFeedbackCache {
+  MidSem?: Record<string, unknown>;
+  EndSem?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+/**
+ * `hostel`: the VTOP `hostel` endpoint response, persisted verbatim and
+ * held in `hostelDataAtom` as an untyped object. `isHosteller: false`
+ * short-circuits the fetch, so the stored value is the raw API body.
+ */
+export type HostelData = Record<string, unknown>;
+
+/**
+ * `qcmData`: the QCM endpoint payload — per-semester tables of course rows,
+ * plus a top-level `data` alias for the same map.
+ */
+export interface QcmSemesterData {
+  tables?: Array<{
+    caption?: string;
+    headers?: string[];
+    rows?: Record<string, string>[];
+    [key: string]: unknown;
+  }>;
+  [key: string]: unknown;
+}
+export interface QcmData {
+  data?: Record<string, QcmSemesterData>;
+  [key: string]: unknown;
 }
 
 export interface CredentialVaultSession {
@@ -290,7 +394,7 @@ export interface StaticLocalStorageSchema {
   amaze_oidc_id_token: string;
   amaze_oidc_access_token: string;
   cred_vault_session: CredentialVaultSession;
-  cache_credentials: Record<string, any>;
+  cache_credentials: WhoAmIResponse;
 
   // Academics & Records
   attendance: AttendanceStorageData;
@@ -304,11 +408,11 @@ export interface StaticLocalStorageSchema {
   allGrades: AllGradesRes;
   allgradesdata: AllGradesRes;
   allGradesData: AllGradesRes;
-  grades: any;
+  grades: GradesSummary;
   "cache_course-completion": CourseCompletionResponse;
-  wastedODsTracker: Record<string, any>;
-  notesTracker: Record<string, any>;
-  uniCC_notes_tracker: Record<string, any>;
+  wastedODsTracker: WastedODsTracker;
+  notesTracker: Record<string, Record<string, boolean>>;
+  uniCC_notes_tracker: Record<string, Record<string, boolean>>;
   uni_cc_gpa_goal: { target: number } | number | string;
   saturday_timetable_override: string;
   course_dashboard_target: string;
@@ -319,17 +423,17 @@ export interface StaticLocalStorageSchema {
   ffcs_courseLocks: FFCSCourseLock[];
   ffcs_layout_mode: "guided" | "modern" | "classic";
   ffcs_dismiss_faculty_guide: "true" | "false";
-  ffcs_friendGroups: any[];
+  ffcs_friendGroups: FriendGroup[];
   ffcs_timetables: TimetableState[];
   ffcs_activeTimetableId: string;
   ffcs_dashboard_widgets: string[];
   ffcs_raw_courses: ParsedCourse[];
   cache_ffcs_feedback_status: FFCSFeedbackStatusResponse;
-  cache_ffcs_feedback: Record<string, any>;
+  cache_ffcs_feedback: FFCSFeedbackCache;
 
   // Social & Friends
   social_groups_v1: SocialGroup[];
-  friends_schedules: Record<string, any>;
+  friends_schedules: Record<string, unknown>;
   friend_finder_source: string;
 
   // Campus Services
@@ -346,15 +450,15 @@ export interface StaticLocalStorageSchema {
   uni_cc_wallet: PaymentWalletData;
   payments_dues: PaymentsDuesData;
   uni_cc_payments_dues: PaymentsDuesData;
-  cache_payments: any;
+  cache_payments: PaymentsDuesData;
   registeredEvents: EventHubRegistration[];
-  hostel: any;
+  hostel: HostelData;
   cache_circulars: CircularsResponse;
   cache_registration_schedule: RegistrationScheduleResponse;
   "cache_registration-schedule": RegistrationScheduleResponse;
-  cache_library_due: any;
-  cache_acknowledgement: any;
-  cache_ept_schedule: any;
+  cache_library_due: LibraryDueResponse;
+  cache_acknowledgement: Record<string, unknown>;
+  cache_ept_schedule: Record<string, unknown>;
 
   // System & Settings
   theme: "light" | "dark" | "system";
@@ -363,7 +467,7 @@ export interface StaticLocalStorageSchema {
   "app-icon": string;
   "calendar-active-index": string | number;
   activityTree: number[];
-  settings: any;
+  settings: Settings;
   amazecc_api_pref: string;
   amazecc_custom_api_url: string;
   amazecc_active_api_url: string;
@@ -378,12 +482,12 @@ export interface StaticLocalStorageSchema {
   latest_semester_prompt_declined: string;
   lastPushPromptTimestamp: string;
   pwaInstallCardDismissed: "true" | "false";
-  customHomework: any;
+  customHomework: LegacyHomeworkEntry[];
   lastSeenCommitHash: string;
   lastSeenSurveyDate: string;
   fresherWelcomeDismissed: "true" | "false";
   introDone: "true" | "false";
-  paperScannerSettings: any;
+  paperScannerSettings: ScannerSettings;
   faculty_schedule_target_name: string;
   faculty_schedule_target_erp: string;
   faculty_schedule_source: string;
@@ -391,14 +495,14 @@ export interface StaticLocalStorageSchema {
   // Third Party Integrations
   koha_card: string;
   koha_password: string;
-  koha_patron_pages: any;
+  koha_patron_pages: PatronPages;
   moodle_username: string;
   moodle_password: string;
-  moodleData: any[];
+  moodleData: RawMoodleAssignment[];
   vitol_username: string;
   vitol_password: string;
   vitol_site: string;
-  qcmData: any;
+  qcmData: QcmData;
 
   // Unified Domain Models (Direct Local Storage Persistence)
   amz_unified_identity: UnifiedUserIdentity;
@@ -447,4 +551,4 @@ export type StorageValue<K extends string> = K extends keyof StaticLocalStorageS
                 ? ParsedCourse[]
                 : K extends `seenSurvey_${string}`
                   ? "true" | "false"
-                  : any;
+                  : unknown;

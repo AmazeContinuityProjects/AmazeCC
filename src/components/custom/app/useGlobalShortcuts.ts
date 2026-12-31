@@ -1,8 +1,18 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type Dispatch, type SetStateAction } from "react";
 import { useDashboardNavigator } from "../dashboard/DashboardNavigator";
 import { createSequenceTracker, isTypingTarget, letterOf, NAV_SHORTCUTS, type NavTarget } from "@/lib/shortcuts";
+import type { Settings } from "@/store";
+
+interface UseGlobalShortcutsArgs {
+  theme: string | undefined;
+  setTheme: (theme: string | ((currentTheme: string | undefined) => string | undefined)) => void;
+  settings: Settings;
+  setSettings: Dispatch<SetStateAction<Settings>>;
+  setCommandPaletteOpen: Dispatch<SetStateAction<boolean>>;
+  setIsShortcutsHelpOpen: Dispatch<SetStateAction<boolean>>;
+}
 
 export function useGlobalShortcuts({
   theme,
@@ -11,7 +21,7 @@ export function useGlobalShortcuts({
   setSettings,
   setCommandPaletteOpen,
   setIsShortcutsHelpOpen,
-}: any) {
+}: UseGlobalShortcutsArgs) {
   const { setActiveTab, setActiveSubTab, setActiveProfileSubTab } = useDashboardNavigator();
   const sequence = useRef(createSequenceTracker());
 

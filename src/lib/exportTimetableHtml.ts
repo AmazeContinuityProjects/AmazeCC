@@ -100,7 +100,7 @@ export function renderVerticalGridHtml(
           if (cell && cell.kind === "course" && cell.course) {
             const c = cell.course;
             const colorHex = COLOR_HEX_MAP[c.color] || "#2563eb";
-            const rowSpan = (cell as any).run?.bands?.length || 1;
+            const rowSpan = cell.bandCount || 1;
             const slotText = cell.slots.join("+");
             const boxBg = isLight ? `${colorHex}18` : `${colorHex}26`;
             const boxBorder = isLight ? `${colorHex}77` : `${colorHex}88`;
@@ -366,7 +366,7 @@ export function renderCourseTableHtml(
       const facultyNames = c.faculty ? c.faculty.split(/\s*\/\s*/).filter(Boolean) : ["TBA"];
       const facultyReviewsHtml = facultyNames
         .map((fac) => {
-          const rev = getFacultyReview({ employeeId: (c as any).employeeId, name: fac });
+          const rev = getFacultyReview({ employeeId: c.employeeId, name: fac });
           let badgeHtml = "";
           if (rev && rev.reviews > 0) {
             const isGreen = rev.wPct >= 70;
@@ -702,8 +702,14 @@ function renderExamScheduleDocumentHtml(params: {
   `;
 }
 
-function formatExamSeat(subj: any): string {
-  const rawLoc = seatLabel(subj);
+type ExamSeatSubject = {
+  seatNo?: unknown;
+  seatLocation?: unknown;
+  courseTitle?: string;
+};
+
+function formatExamSeat(subj: ExamSeatSubject | null | undefined): string {
+  const rawLoc = seatLabel(subj ?? {});
   const loc =
     rawLoc && typeof rawLoc === "string" && rawLoc.trim() !== "-" && rawLoc.trim() !== "" ? rawLoc.trim() : null;
   const no =

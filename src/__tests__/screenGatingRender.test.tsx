@@ -5,6 +5,7 @@ import { useResolvedScreen } from "@/lib/designSystem/useDesignSystem";
 import { GatedScreen } from "@/lib/designSystem/GatedScreen";
 import { setFeatureDecision } from "@/lib/designSystem/features";
 import { resolveScreen } from "@/lib/designSystem";
+import type { ScreenId } from "@/lib/designSystem/screens";
 
 function ensureLocalStorage() {
   if (typeof localStorage !== "undefined" && typeof localStorage.clear === "function") return;
@@ -24,7 +25,7 @@ function ensureLocalStorage() {
   Object.defineProperty(globalThis, "localStorage", { value: mock, configurable: true, writable: true });
 }
 
-function Gated({ screenId, feature, label }: { screenId: any; feature: string; label: string }) {
+function Gated({ screenId, feature, label }: { screenId: ScreenId; feature: string; label: string }) {
   const screen = useResolvedScreen(screenId);
   const enabled = screen?.enabledFeatures.includes(feature) ?? true;
   return (

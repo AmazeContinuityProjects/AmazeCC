@@ -3,6 +3,7 @@
 import { AnimatePresence } from "framer-motion";
 import BottomSheet from "../shared/BottomSheet";
 import { MoodleUserPassForm } from "../exams/MoodleDisplay";
+import type { Credentials } from "@/store/authAtoms";
 
 /**
  * Moodle credentials.
@@ -25,7 +26,7 @@ export default function MoodleConnectSheet({
   open: boolean;
   onClose: () => void;
   handleFetchMoodle: (username: string, password: string) => void;
-  IDs: any;
+  IDs: Partial<Credentials>;
 }) {
   return (
     <AnimatePresence>

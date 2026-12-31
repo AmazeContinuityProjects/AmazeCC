@@ -143,6 +143,13 @@ export function getDesignSystem(): DesignSystemId {
   try {
     const stored = localStorage.getItem(DESIGN_SYSTEM_STORAGE_KEY);
     if (isDesignSystemId(stored)) return stored;
+    if (stored === null) {
+      // No stored value: the root attribute mirrors the active system
+      // (see applyDesignSystem); honor it so callers that only set the
+      // attribute (tests, embedded hosts) still resolve consistently.
+      if (typeof document !== "undefined" && isDesignSystemId(document.documentElement.dataset.designSystem))
+        return document.documentElement.dataset.designSystem;
+    }
     const rawConfigured = readRawEngineDesignSystem();
     if (isDesignSystemId(rawConfigured)) return rawConfigured;
     const cfg = loadEngineConfig();

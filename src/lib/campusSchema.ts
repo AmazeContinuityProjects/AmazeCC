@@ -17,8 +17,9 @@
 import chennaiSchema from "@/data/campus/chennai.json";
 import apSchema from "@/data/campus/ap.json";
 import bhopalSchema from "@/data/campus/bhopal.json";
+import type { CampusSchema } from "@/lib/slots";
 
-export const CAMPUS_SCHEMAS: Record<string, any> = {
+export const CAMPUS_SCHEMAS: Record<string, CampusSchema> = {
   chennai: chennaiSchema,
   ap: apSchema,
   bhopal: bhopalSchema,

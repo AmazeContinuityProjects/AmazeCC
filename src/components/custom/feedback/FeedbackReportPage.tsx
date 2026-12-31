@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useAtom, useSetAtom } from "jotai";
 import {
@@ -53,6 +53,7 @@ import {
   type PostHogConversationMessage,
 } from "@/lib/posthog";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
+import type { StorageValue } from "@/types/storage";
 import { clickable } from "@/lib/a11y";
 
 export type ReportCategory = "bug" | "feature" | "experience" | "other";
@@ -124,6 +125,28 @@ const SEVERITIES = [
   { value: "normal", label: "Normal", desc: "Feature works with workaround" },
   { value: "critical", label: "Critical", desc: "Blocks normal app usage" },
 ];
+
+/** Extract a ticket list from a PostHog response that may be a bare array or a `{ tickets }` / `{ results }` envelope. */
+function extractTicketList(value: unknown): PostHogConversationTicket[] {
+  if (Array.isArray(value)) return value as PostHogConversationTicket[];
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    if (Array.isArray(record.tickets)) return record.tickets as PostHogConversationTicket[];
+    if (Array.isArray(record.results)) return record.results as PostHogConversationTicket[];
+  }
+  return [];
+}
+
+/** Extract a message list from a PostHog response that may be a bare array or a `{ messages }` / `{ results }` envelope. */
+function extractMessageList(value: unknown): PostHogConversationMessage[] {
+  if (Array.isArray(value)) return value as PostHogConversationMessage[];
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    if (Array.isArray(record.messages)) return record.messages as PostHogConversationMessage[];
+    if (Array.isArray(record.results)) return record.results as PostHogConversationMessage[];
+  }
+  return [];
+}
 
 export type FeedbackSubpage = "overview" | "report" | "tickets" | "diagnostics";
 
@@ -256,11 +279,15 @@ export default function FeedbackReportPage({
   const [isIdentityVerified, setIsIdentityVerified] = useState(false);
   const sessionId = useMemo(() => getPostHogSessionId() || "none", []);
 
-  // Persistent user email
+  // Persistent user email: hydrate once from storage on mount, without
+  // clobbering what the user has typed since.
+  const emailHydrated = useRef(false);
   useEffect(() => {
+    if (emailHydrated.current) return;
+    emailHydrated.current = true;
     try {
       const saved = getTypedStorageItem("amazecc_feedback_email");
-      if (saved && !contactEmail) {
+      if (saved && typeof saved === "string") {
         setContactEmail(saved);
       }
     } catch {}
@@ -302,7 +329,9 @@ export default function FeedbackReportPage({
   const saveStoredTickets = (newTickets: PostHogConversationTicket[]) => {
     if (typeof window === "undefined") return;
     try {
-      setTypedStorageItem(LOCAL_TICKETS_KEY, newTickets as any);
+      // The schema types this key as SupportTicket[], but the stored values
+      // are PostHogConversationTicket[] (same JSON shape at the boundary).
+      setTypedStorageItem(LOCAL_TICKETS_KEY, newTickets as unknown as StorageValue<typeof LOCAL_TICKETS_KEY>);
     } catch {}
   };
 
@@ -314,14 +343,7 @@ export default function FeedbackReportPage({
 
     const interval = setInterval(async () => {
       try {
-        const res: any = await client.getMessages(activeTicket.id);
-        const msgs = Array.isArray(res)
-          ? res
-          : Array.isArray(res?.messages)
-            ? res.messages
-            : Array.isArray(res?.results)
-              ? res.results
-              : [];
+        const msgs = extractMessageList(await client.getMessages(activeTicket.id));
         if (msgs.length > 0) {
           setTicketMessages(msgs);
         }
@@ -333,11 +355,13 @@ export default function FeedbackReportPage({
     return () => clearInterval(interval);
   }, [activeTicket]);
 
-  // Load tickets whenever entering the tickets subpage
+  // loadTickets is defined below (as a useCallback); this effect runs after
+  // render, so the reference is resolved by then.
   useEffect(() => {
     if (activeSubpage === "tickets") {
-      loadTickets();
+      void loadTickets();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- loadTickets is stable (useCallback, [] deps)
   }, [activeSubpage]);
 
   const startReproductionRecording = () => {
@@ -381,21 +405,14 @@ export default function FeedbackReportPage({
   };
 
   // Fetch tickets if Support Conversations is available
-  const loadTickets = async () => {
+  const loadTickets = useCallback(async () => {
     setIsLoadingTickets(true);
     const local = getStoredTickets();
     const client = getPostHogConversations();
 
     if (client && typeof client.getTickets === "function") {
       try {
-        const res: any = await client.getTickets();
-        const remoteList: PostHogConversationTicket[] = Array.isArray(res)
-          ? res
-          : Array.isArray(res?.tickets)
-            ? res.tickets
-            : Array.isArray(res?.results)
-              ? res.results
-              : [];
+        const remoteList = extractTicketList(await client.getTickets());
 
         const mergedMap = new Map<string, PostHogConversationTicket>();
         for (const t of local) mergedMap.set(t.id, t);
@@ -415,13 +432,13 @@ export default function FeedbackReportPage({
       setTickets(local);
     }
     setIsLoadingTickets(false);
-  };
+  }, []);
 
   useEffect(() => {
     if (activeSubpage === "tickets") {
-      loadTickets();
+      void loadTickets();
     }
-  }, [activeSubpage]);
+  }, [activeSubpage, loadTickets]);
 
   const openTicketThread = async (ticket: PostHogConversationTicket) => {
     setActiveTicket(ticket);
@@ -430,14 +447,7 @@ export default function FeedbackReportPage({
 
     if (client && typeof client.getMessages === "function") {
       try {
-        const res: any = await client.getMessages(ticket.id);
-        const msgs = Array.isArray(res)
-          ? res
-          : Array.isArray(res?.messages)
-            ? res.messages
-            : Array.isArray(res?.results)
-              ? res.results
-              : [];
+        const msgs = extractMessageList(await client.getMessages(ticket.id));
         setTicketMessages(msgs);
         if (typeof client.markAsRead === "function") {
           client.markAsRead(ticket.id).catch(() => {});
@@ -565,8 +575,10 @@ export default function FeedbackReportPage({
       } else {
         setSubmitError("Failed to dispatch feedback. Check your network connection and PostHog settings.");
       }
-    } catch (err: any) {
-      setSubmitError(err?.message || "An unexpected error occurred while communicating with PostHog.");
+    } catch (err: unknown) {
+      setSubmitError(
+        err instanceof Error ? err.message : "An unexpected error occurred while communicating with PostHog.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -1339,7 +1351,7 @@ export default function FeedbackReportPage({
             {guidedStep > 1 ? (
               <button
                 type="button"
-                onClick={() => setGuidedStep((prev) => (prev > 1 ? ((prev - 1) as any) : 1))}
+                onClick={() => setGuidedStep((prev) => (prev > 1 ? ((prev - 1) as 1 | 2 | 3 | 4) : 1))}
                 className="flex items-center gap-1.5 text-xs font-bold text-zinc-400 hover:text-white transition-colors cursor-pointer py-3 px-4 rounded-2xl bg-zinc-900/80 border border-zinc-800 hover:bg-zinc-800 active:scale-95"
               >
                 <ChevronLeft className="w-4 h-4" />

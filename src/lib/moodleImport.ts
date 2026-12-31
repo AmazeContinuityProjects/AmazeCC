@@ -2,8 +2,21 @@ import { sanitizeCourseCode } from "./taskMatch";
 import { createTask, getTasks } from "./tasksStorage";
 import type { Task } from "@/types/tasks";
 
+/** Raw LMS / Moodle assignment as received from storage; every field is untrusted. */
+export interface RawMoodleAssignment {
+  name?: unknown;
+  title?: unknown;
+  hidden?: unknown;
+  done?: unknown;
+  courseName?: unknown;
+  courseCode?: unknown;
+  due?: unknown;
+  dueDate?: unknown;
+  url?: unknown;
+}
+
 export interface MoodleAssignmentPreview {
-  raw: any;
+  raw: RawMoodleAssignment;
   title: string;
   courseCode: string;
   dueDate?: string;
@@ -16,26 +29,24 @@ export interface MoodleAssignmentPreview {
  * Parses raw LMS / Moodle assignments and checks against existing tasks by `moodleUrl`.
  */
 export function previewMoodleImport(
-  assignments: any[],
-  existingTasks: Task[] = getTasks()
+  assignments: RawMoodleAssignment[],
+  existingTasks: Task[] = getTasks(),
 ): MoodleAssignmentPreview[] {
   if (!Array.isArray(assignments)) return [];
 
-  const existingUrls = new Set(
-    existingTasks
-      .map((t) => t.moodleUrl)
-      .filter((url): url is string => Boolean(url))
-  );
+  const existingUrls = new Set(existingTasks.map((t) => t.moodleUrl).filter((url): url is string => Boolean(url)));
 
   const previews: MoodleAssignmentPreview[] = [];
   const now = Date.now();
+
+  const strField = (value: unknown): string => (value ? String(value) : "");
 
   for (const item of assignments) {
     if (!item) continue;
     // Skip if hidden or marked done in LMS
     if (item.hidden || item.done) continue;
 
-    const rawName = String(item.name || item.title || "").trim();
+    const rawName = (strField(item.name) || strField(item.title)).trim();
     if (!rawName) continue;
 
     // e.g. "BCSE203E/Theory/DA 1" or "BCSE203E/DA 1" or "DA 1"
@@ -51,14 +62,14 @@ export function previewMoodleImport(
       title = parts[1];
     } else {
       // Single name, try item.courseName or courseCode
-      courseCode = sanitizeCourseCode(item.courseName || item.courseCode || "");
+      courseCode = sanitizeCourseCode(strField(item.courseName) || strField(item.courseCode));
     }
 
     const rawDue = item.due || item.dueDate;
     let dueDate: string | undefined;
     let isPast = false;
 
-    if (rawDue) {
+    if (typeof rawDue === "string" || typeof rawDue === "number" || rawDue instanceof Date) {
       const d = new Date(rawDue);
       if (!isNaN(d.getTime())) {
         dueDate = d.toISOString();
@@ -66,7 +77,7 @@ export function previewMoodleImport(
       }
     }
 
-    const url = String(item.url || "");
+    const url = strField(item.url);
     const alreadyImported = url ? existingUrls.has(url) : false;
 
     previews.push({
@@ -86,9 +97,7 @@ export function previewMoodleImport(
 /**
  * Imports selected Moodle assignments as Digital Assignment tasks.
  */
-export function importMoodleTasks(
-  selected: MoodleAssignmentPreview[]
-): Task[] {
+export function importMoodleTasks(selected: MoodleAssignmentPreview[]): Task[] {
   let latestTasks = getTasks();
 
   for (const item of selected) {

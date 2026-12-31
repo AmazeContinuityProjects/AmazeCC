@@ -52,7 +52,7 @@ if (typeof window !== "undefined") {
         serviceName: "amazecc-web",
         environment: process.env.NODE_ENV,
       },
-    } as any);
+    });
     forgetPostHogIdentity();
     countRoute(window.location.href);
   } else if (process.env.NODE_ENV !== "production") {

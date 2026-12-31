@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { LayoutDashboard, LogIn } from "lucide-react";
@@ -8,7 +9,6 @@ import { useAtomValue } from "jotai";
 import { isLoggedInAtom } from "@/store";
 import { prepareSignIn, SIGN_IN_PARAM } from "@/lib/signInReturn";
 import ThemeToggle from "@/components/custom/ThemeToggle";
-import { getAssetPath } from "@/lib/utils";
 import { useOverlayBackBoundary } from "@/lib/overlayStack";
 
 // The planner is ~440KB of async chunks; the shell (nav + footer) is a few
@@ -50,11 +50,12 @@ export default function FFCSPageView() {
               className="flex items-center gap-2.5 group transition-transform active:scale-95"
               title="AmazeCC Home"
             >
-              <img
-                loading="eager"
-                decoding="async"
-                src={getAssetPath("/favicon/FFCS.png")}
+              <Image
+                priority
+                src="/favicon/FFCS.png"
                 alt="AmazeCC FFCS"
+                width={32}
+                height={32}
                 className="h-8 w-8 rounded-xl object-contain shadow-xs border border-indigo-500/30 p-0.5 bg-white dark:bg-zinc-900"
               />
               <div className="flex items-center gap-2">

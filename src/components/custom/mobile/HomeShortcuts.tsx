@@ -127,7 +127,9 @@ export default function HomeShortcuts({
       onClick={() => setEditing((e) => !e)}
       aria-pressed={editing}
       className={`inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition-colors active:scale-95 ${
-        editing ? "bg-indigo-600 text-white shadow-sm" : "bg-surface border border-border-muted text-text-muted"
+        editing
+          ? "bg-primary text-primary-foreground shadow-sm"
+          : "bg-surface border border-border-muted text-text-muted"
       }`}
     >
       {editing ? <Check className="h-4 w-4" aria-hidden /> : <Pencil className="h-3.5 w-3.5" aria-hidden />}

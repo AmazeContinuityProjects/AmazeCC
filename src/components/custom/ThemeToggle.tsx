@@ -80,7 +80,7 @@ export default function ThemeToggle({ className = "", showLabel = false }: Theme
       className={`relative hit-expand inline-flex items-center justify-center p-2 rounded-2xl border transition-all cursor-pointer select-none group focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
         isDark
           ? "bg-zinc-900/90 border-zinc-800 text-amber-300 shadow-md hover:bg-zinc-800 hover:border-amber-400/40"
-          : "bg-white border-zinc-200 text-indigo-600 shadow-sm hover:bg-zinc-50 hover:border-indigo-300"
+          : "bg-white border-border-muted text-text-primary shadow-sm hover:bg-zinc-50 hover:border-border-muted"
       } ${className}`}
       title={`Switch to ${isDark ? "Light" : "Dark"} mode`}
     >
@@ -93,9 +93,9 @@ export default function ThemeToggle({ className = "", showLabel = false }: Theme
           className="flex items-center justify-center"
         >
           {isDark ? (
-            <Sun className="h-4.5 w-4.5 stroke-[2.2] text-amber-300 drop-shadow-[0_0_6px_rgba(251,191,36,0.6)]" />
+            <Sun className="h-4.5 w-4.5 stroke-[2.2] text-amber-300" />
           ) : (
-            <Moon className="h-4.5 w-4.5 stroke-[2.2] text-indigo-600" />
+            <Moon className="h-4.5 w-4.5 stroke-[2.2] text-text-primary" />
           )}
         </motion.div>
 

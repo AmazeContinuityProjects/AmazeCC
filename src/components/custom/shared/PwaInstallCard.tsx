@@ -6,17 +6,14 @@ import { usePwaInstall } from "@/lib/pwaInstall";
 
 const DISMISS_KEY = "pwaInstallCardDismissed";
 
-const isIosDevice = () =>
-  typeof navigator !== "undefined" && /iphone|ipad|ipod/i.test(navigator.userAgent);
+const isIosDevice = () => typeof navigator !== "undefined" && /iphone|ipad|ipod/i.test(navigator.userAgent);
 
 const isStandalone = () =>
   typeof window !== "undefined" &&
   (window.matchMedia?.("(display-mode: standalone)").matches ||
     (navigator as unknown as { standalone?: boolean }).standalone === true);
 
-const isTouchDevice = () =>
-  typeof window !== "undefined" &&
-  ("ontouchstart" in window || navigator.maxTouchPoints > 0);
+const isTouchDevice = () => typeof window !== "undefined" && ("ontouchstart" in window || navigator.maxTouchPoints > 0);
 
 /**
  * "Install app" offer for the settings hub.
@@ -70,12 +67,10 @@ export default function PwaInstallCard() {
         <X className="h-4 w-4" />
       </button>
 
-      <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit pr-8">
-        Install AmazeCC
-      </h3>
+      <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white font-outfit pr-8">Install AmazeCC</h3>
       <p className="text-xs text-zinc-500 dark:text-zinc-400">
-        Add AmazeCC to your home screen for the full-screen app: offline support,
-        push notifications, and no browser chrome around it.
+        Add AmazeCC to your home screen for the full-screen app: offline support, push notifications, and no browser
+        chrome around it.
       </p>
 
       {canInstall ? (
@@ -93,7 +88,7 @@ export default function PwaInstallCard() {
           <li className="flex items-start gap-2.5">
             <Share className="w-4 h-4 mt-0.5 shrink-0 text-indigo-500" />
             <span>
-              Tap the <strong>Share</strong> button in Safari's toolbar.
+              Tap the <strong>Share</strong> button in Safari&apos;s toolbar.
             </span>
           </li>
           <li className="flex items-start gap-2.5">

@@ -15,6 +15,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { useAtomValue } from "jotai";
 import {
   AlertCircle,
@@ -89,13 +90,12 @@ function Shell({ children }: { children: React.ReactNode }) {
 function Brand() {
   return (
     <div className="flex shrink-0 items-center gap-2.5">
-      <img
+      <Image
         loading="lazy"
         src="/logo.png"
         alt=""
         width={28}
         height={28}
-        decoding="async"
         className="h-7 w-7 rounded-xl border border-zinc-800 bg-zinc-900 p-0.5 object-contain"
       />
       <span className="text-xs font-black uppercase tracking-[0.2em] text-zinc-500 font-outfit">AmazeCC</span>

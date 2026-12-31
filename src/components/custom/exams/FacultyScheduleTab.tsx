@@ -333,6 +333,13 @@ export default function FacultyScheduleTab({
     } catch {}
   }, [groups]);
 
+  /** Trimmed string value of a raw (unvalidated) course field, or "" when absent / non-string. */
+  function stringField(raw: unknown, key: string): string {
+    if (!raw || typeof raw !== "object" || !(key in raw)) return "";
+    const value = (raw as Record<string, unknown>)[key];
+    return typeof value === "string" ? value.trim() : "";
+  }
+
   /**
    * Union all course references across the app's three sources:
    *  1. the FFCS planner's registration — what they are *planning* to take;
@@ -351,11 +358,10 @@ export default function FacultyScheduleTab({
 
     for (const raw of marksCoursesList) {
       const normCourse = normalizeCourse(raw);
-      const name = normCourse.faculty.name || String((raw as any)?.faculty ?? "").trim();
-      const employeeId = normCourse.faculty.employeeId || String((raw as any)?.employeeId ?? "").trim() || undefined;
-      const classId = normCourse.classId || String((raw as any)?.classId ?? "").trim() || undefined;
-      const courseCode =
-        normCourse.code || normCourse.baseCode || String((raw as any)?.courseCode ?? "").trim() || undefined;
+      const name = normCourse.faculty.name || stringField(raw, "faculty");
+      const employeeId = normCourse.faculty.employeeId || stringField(raw, "employeeId") || undefined;
+      const classId = normCourse.classId || stringField(raw, "classId") || undefined;
+      const courseCode = normCourse.code || normCourse.baseCode || stringField(raw, "courseCode") || undefined;
       if (name || classId || employeeId) {
         refs.push({ name, employeeId, classId, courseCode, faculty: normCourse.faculty, course: normCourse });
       }
@@ -365,12 +371,11 @@ export default function FacultyScheduleTab({
     if (Array.isArray(attendanceItems)) {
       for (const raw of attendanceItems) {
         const normCourse = normalizeCourse(raw);
-        const name = normCourse.faculty.name || String((raw as any)?.faculty ?? "").trim();
-        const employeeId = normCourse.faculty.employeeId || String((raw as any)?.employeeId ?? "").trim() || undefined;
-        const classId = normCourse.classId || String((raw as any)?.classId ?? "").trim() || undefined;
-        const courseCode =
-          normCourse.code || normCourse.baseCode || String((raw as any)?.courseCode ?? "").trim() || undefined;
-        const slot = normCourse.slotDisplay || String((raw as any)?.slotName ?? "").trim() || undefined;
+        const name = normCourse.faculty.name || stringField(raw, "faculty");
+        const employeeId = normCourse.faculty.employeeId || stringField(raw, "employeeId") || undefined;
+        const classId = normCourse.classId || stringField(raw, "classId") || undefined;
+        const courseCode = normCourse.code || normCourse.baseCode || stringField(raw, "courseCode") || undefined;
+        const slot = normCourse.slotDisplay || stringField(raw, "slotName") || undefined;
         if (name || classId || employeeId) {
           refs.push({ name, employeeId, classId, courseCode, slot, faculty: normCourse.faculty, course: normCourse });
         }

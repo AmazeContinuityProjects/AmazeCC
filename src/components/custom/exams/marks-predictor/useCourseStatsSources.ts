@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { pickSourceBySample, poolClassStats, type StatsSource } from "@/lib/predictorSemester";
+import { pickSourceBySample, poolClassStats, type ClassStatEntry, type StatsSource } from "@/lib/predictorSemester";
 import type { EnrolledCourseItem } from "./useCoursePredictionScope";
 import { useClassStatSources } from "./useClassStatSources";
 
@@ -52,9 +52,17 @@ const classIdOf = (value: unknown): string =>
     .trim()
     .toUpperCase();
 
+/**
+ * One class's cohort statistics in the raw (unremapped) or remapped shape
+ * callers feed in — the spread only ever preserves entries, and the override
+ * below writes `count` / `mean` / `sd` flat either way.
+ */
+export type BaseStatsEntry = ClassStatEntry & Record<string, unknown>;
+export type BaseStats = Record<string, BaseStatsEntry>;
+
 export function useCourseStatsSources(
   courses: readonly EnrolledCourseItem[],
-  baseStats: Record<string, any>,
+  baseStats: BaseStats,
   semesterId: string,
 ) {
   const [sourceByCourse, setSourceByCourse] = useState<Record<string, StatsSource>>({});
@@ -105,7 +113,7 @@ export function useCourseStatsSources(
   );
 
   const mergedStats = useMemo(() => {
-    const merged: Record<string, any> = { ...baseStats };
+    const merged: BaseStats = { ...baseStats };
     for (const course of courses) {
       const byClass = sourceForCourse(course) === "unicc" ? unicc.byClass : amazecc.byClass;
       for (const rawId of [course.theoryCourse?.classNbr, course.labCourse?.classNbr]) {

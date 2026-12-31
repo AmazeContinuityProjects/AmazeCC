@@ -12,11 +12,12 @@ import { storage } from "@/lib/storage";
 import { DEMO_OFFICIAL_OD, getOfficialOd } from "@/lib/officialOd";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import type { OfficialOdResponse } from "@/types/data/od";
+import type { AllGradesRes } from "@/types/data/allgrades";
 import SelectField from "../shared/primitives/SelectField";
 
 interface Props {
   currSemesterID: string;
-  allGradesData?: any;
+  allGradesData?: AllGradesRes;
 }
 
 export default function OfficialOdSection({ currSemesterID, allGradesData }: Props) {
@@ -76,8 +77,9 @@ export default function OfficialOdSection({ currSemesterID, allGradesData }: Pro
           const fallback = getOfficialOd(sem);
           if (!fallback) setError("No official OD records found for this semester");
         }
-      } catch (err: any) {
-        if (!getOfficialOd(sem)) setError(err?.message || "Failed to load official OD records");
+      } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : undefined;
+        if (!getOfficialOd(sem)) setError(message || "Failed to load official OD records");
       } finally {
         setLoading(false);
       }

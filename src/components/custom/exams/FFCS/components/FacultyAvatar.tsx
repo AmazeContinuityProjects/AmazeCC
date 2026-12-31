@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { ENABLE_VITFAC_INTEGRATION, useVitfacReview, useChennaiImage } from "@/lib/vitfacService";
 import { getFacultyCdnUrl, toCdnImageUrl } from "@/lib/workerBase";
 
@@ -22,9 +23,8 @@ export function VitfacReviewPill({
   onClick?: (e: React.MouseEvent) => void;
   className?: string;
 }) {
-  if (!ENABLE_VITFAC_INTEGRATION) return null;
   const { review } = useVitfacReview(employeeId, name);
-  if (!review || review.reviews === 0) return null;
+  if (!ENABLE_VITFAC_INTEGRATION || !review || review.reviews === 0) return null;
 
   const isGreen = review.wPct >= 70;
   const isAmber = review.wPct >= 40 && review.wPct < 70;
@@ -126,9 +126,11 @@ export function FacultyAvatar({
       className={`relative shrink-0 overflow-hidden flex items-center justify-center font-bold select-none border border-border-strong/60 ${sizeClasses} ${className}`}
     >
       {effectiveUrl ? (
-        <img
+        <Image
           src={effectiveUrl}
           alt={alt || name || "Faculty"}
+          fill
+          sizes="(max-width: 640px) 64px, 128px"
           loading="lazy"
           decoding="async"
           onError={() => {
@@ -136,7 +138,7 @@ export function FacultyAvatar({
               setFailedUrls((prev) => [...prev, effectiveUrl]);
             }
           }}
-          className="w-full h-full object-cover rounded-[inherit]"
+          className="object-cover rounded-[inherit]"
         />
       ) : (
         <span className={`w-full h-full flex items-center justify-center font-bold ${toneClasses}`}>{initials}</span>

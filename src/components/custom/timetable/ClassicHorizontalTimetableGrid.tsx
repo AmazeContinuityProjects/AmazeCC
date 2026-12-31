@@ -21,9 +21,34 @@ const DEFAULT_DAYS: { id: string; name: string }[] = DAY_ORDER.slice(0, 5).map((
   name: DAY_LABELS[id],
 }));
 
+/**
+ * The amazeui grid only accepts `AddedCourse`s, whose `faculty` is a string
+ * and `venue`/`credits` are non-null strings. `NormalizedCourse`s carry those
+ * as an object / `string | null` / `number | null`, so adapt them here; an
+ * `AddedCourse` passes through untouched.
+ */
+function isNormalizedCourse(course: AddedCourse | NormalizedCourse): course is NormalizedCourse {
+  return typeof course.faculty !== "string";
+}
+
+function toAddedCourse(course: AddedCourse | NormalizedCourse): AddedCourse {
+  if (!isNormalizedCourse(course)) return course;
+  return {
+    id: course.id,
+    code: course.code,
+    title: course.title,
+    slots: course.slots,
+    faculty: course.faculty.name || course.faculty.raw,
+    venue: course.venue ?? "",
+    credits: course.credits == null ? "0" : String(course.credits),
+    type: course.componentType,
+    color: course.ffcs?.color ?? "bg-blue-600",
+  };
+}
+
 function respell(
   periods: readonly TimetablePeriod[],
-  courses: readonly (AddedCourse | NormalizedCourse | any)[],
+  courses: readonly AddedCourse[],
   days: readonly { id: string; name: string }[],
 ): TimetablePeriod[] {
   return periods.map((period) => {
@@ -44,7 +69,7 @@ function respell(
 }
 
 export interface ClassicHorizontalTimetableGridProps {
-  courses: (AddedCourse | NormalizedCourse | any)[];
+  courses: (AddedCourse | NormalizedCourse)[];
   theoryPeriods: TimetablePeriod[];
   labPeriods: TimetablePeriod[];
   days?: { id: string; name: string }[];
@@ -68,11 +93,12 @@ export default function ClassicHorizontalTimetableGrid({
   showLegend,
   className,
 }: ClassicHorizontalTimetableGridProps) {
+  const adaptedCourses = courses.map(toAddedCourse);
   return (
     <AmazeUITimetableGrid
-      courses={courses}
-      theoryPeriods={respell(theoryPeriods, courses, days)}
-      labPeriods={respell(labPeriods, courses, days)}
+      courses={adaptedCourses}
+      theoryPeriods={respell(theoryPeriods, adaptedCourses, days)}
+      labPeriods={respell(labPeriods, adaptedCourses, days)}
       days={days}
       blockedSlots={blockedSlots ? expandSlotSpellings(blockedSlots) : undefined}
       onToggleBlockSlot={onToggleBlockSlot}

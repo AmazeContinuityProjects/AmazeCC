@@ -4,9 +4,17 @@ import React, { useState } from "react";
 import { Plus } from "lucide-react";
 import BottomSheet from "../../shared/BottomSheet";
 import { CustomCourseMock } from "@/lib/marksPredictorStorage";
-import SelectField from "../../shared/primitives/SelectField";
+import SelectField, { SelectOption } from "../../shared/primitives/SelectField";
 import { GhostButton } from "../../shared/primitives";
 import { FIELD_INPUT, TONE_ICON_TILE } from "@/lib/uiTokens";
+const COURSE_TYPE_OPTIONS: readonly SelectOption<CustomCourseMock["courseType"]>[] = [
+  { value: "Theory Only", label: "Theory Only" },
+  { value: "Lab Only", label: "Lab Only" },
+  { value: "Embedded Theory", label: "Embedded Theory + Lab" },
+  { value: "Project", label: "Project / J-Component" },
+  { value: "Soft Skill", label: "Soft Skill / STS" },
+];
+
 interface AddCustomCourseModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -79,16 +87,10 @@ export default function AddCustomCourseModal({ isOpen, onClose, onAddCourse }: A
 
           <div>
             <label className="text-xs font-black uppercase tracking-wider text-zinc-400">Course Structure</label>
-            <SelectField
-              value={courseType as string}
-              onChange={(val) => setCourseType(val as any)}
-              options={[
-                { value: "Theory Only", label: "Theory Only" },
-                { value: "Lab Only", label: "Lab Only" },
-                { value: "Embedded Theory", label: "Embedded Theory + Lab" },
-                { value: "Project", label: "Project / J-Component" },
-                { value: "Soft Skill", label: "Soft Skill / STS" },
-              ]}
+            <SelectField<CustomCourseMock["courseType"]>
+              value={courseType}
+              onChange={setCourseType}
+              options={COURSE_TYPE_OPTIONS}
               searchable={false}
               stacked
               role="group"

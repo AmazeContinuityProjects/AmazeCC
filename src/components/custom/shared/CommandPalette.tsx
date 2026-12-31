@@ -164,6 +164,12 @@ export interface CommandItem {
   onSelect: () => void;
 }
 
+export interface KohaBook {
+  title: string;
+  author: string;
+  availability: string;
+}
+
 export interface CommandPaletteProps {
   isOpen: boolean;
   onClose: () => void;
@@ -175,7 +181,7 @@ export function CommandPalette({ isOpen, onClose, commands, demoMode = false }: 
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [activeSubpage, setActiveSubpage] = useState<React.ReactNode | null>(null);
-  const [kohaBooks, setKohaBooks] = useState<any[]>([]);
+  const [kohaBooks, setKohaBooks] = useState<KohaBook[]>([]);
   const [kohaLoading, setKohaLoading] = useState(false);
   const deferredQuery = useDeferredValue(searchQuery);
   const inputRef = useRef<HTMLInputElement>(null);

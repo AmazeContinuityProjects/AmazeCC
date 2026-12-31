@@ -55,10 +55,10 @@ export default function DashboardHomeFeature(props: DashboardHomeFeatureProps) {
     attendanceData:
       props.attendanceData ||
       (unifiedAcademics.courses.length > 0
-        ? ({
+        ? {
             attendance: unifiedAcademics.courses,
             semester: unifiedAcademics.semesterId,
-          } as any)
+          }
         : props.attendanceData),
   };
 

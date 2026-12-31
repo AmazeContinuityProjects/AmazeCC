@@ -191,7 +191,7 @@ export default function FFCSGuideModal({ isOpen, onClose }: FFCSGuideModalProps)
               onClick={onClose}
               className="px-5 py-2 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-xl transition-colors"
             >
-              Got it, let's build!
+              Got it, let&apos;s build!
             </button>
           </div>
         </BottomSheet>

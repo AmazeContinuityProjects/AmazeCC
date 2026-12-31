@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { computeComponentStats, computeCoursePrediction, estimateComponentGrades } from "../lib/marksPredictor";
+import {
+  computeComponentStats,
+  computeCoursePrediction,
+  estimateComponentGrades,
+  type PredictorAssessment,
+} from "../lib/marksPredictor";
 import { assessmentKeyFor } from "../lib/marksSync";
 import {
   buildCourseConfig,
@@ -31,7 +36,26 @@ import {
  *   (`estimateComponentGrades`), not only in the combined figure.
  */
 
-const theoryPayload = (over: Record<string, unknown> = {}): any => ({
+interface RawVtopAssessment {
+  title: string;
+  maxMark: string;
+  weightagePercent: string;
+  scoredMark?: string;
+}
+
+interface RawVtopCourse {
+  courseCode: string;
+  courseTitle: string;
+  courseType: string;
+  credits: string | null;
+  slot: string;
+  classNbr: string;
+  courseSystem?: string;
+  assessments: RawVtopAssessment[];
+  [key: string]: unknown;
+}
+
+const theoryPayload = (over: Partial<RawVtopCourse> = {}): RawVtopCourse => ({
   courseCode: "BCSE202E",
   courseTitle: "Data Structures",
   courseType: "Embedded Theory",
@@ -46,7 +70,7 @@ const theoryPayload = (over: Record<string, unknown> = {}): any => ({
   ...over,
 });
 
-const labPayload = (over: Record<string, unknown> = {}): any => ({
+const labPayload = (over: Partial<RawVtopCourse> = {}): RawVtopCourse => ({
   courseCode: "BCSE202E",
   courseTitle: "Data Structures",
   courseType: "Lab Only",
@@ -62,7 +86,7 @@ const labPayload = (over: Record<string, unknown> = {}): any => ({
 
 describe("buildCourseConfig — embedded defaults", () => {
   it("keeps the lab half alive on a merged 'Embedded Theory' item", () => {
-    const item = buildEnrolledCourses({ courses: [theoryPayload(), labPayload()] } as any, undefined, [])[0];
+    const item = buildEnrolledCourses({ courses: [theoryPayload(), labPayload()] }, undefined, [])[0];
 
     const config = buildCourseConfig(item, null);
     // The label says "Embedded Theory", which contains no "lab" — the payloads
@@ -74,7 +98,7 @@ describe("buildCourseConfig — embedded defaults", () => {
   });
 
   it("collapses the two halves into one course with summed credits", () => {
-    const roster = buildEnrolledCourses({ courses: [theoryPayload(), labPayload()] } as any, undefined, []);
+    const roster = buildEnrolledCourses({ courses: [theoryPayload(), labPayload()] }, undefined, []);
     expect(roster).toHaveLength(1);
     expect(roster[0].courseCode).toBe("BCSE202E");
     expect(roster[0].credits).toBe(4);
@@ -84,7 +108,7 @@ describe("buildCourseConfig — embedded defaults", () => {
 
   it("reads the theory half's name when a lab row arrived first", () => {
     const roster = buildEnrolledCourses(
-      { courses: [labPayload({ courseTitle: "Data Structures Lab" }), theoryPayload()] } as any,
+      { courses: [labPayload({ courseTitle: "Data Structures Lab" }), theoryPayload()] },
       undefined,
       [],
     );
@@ -96,7 +120,7 @@ describe("buildCourseConfig — embedded defaults", () => {
     const roster = buildEnrolledCourses(
       {
         courses: [labPayload({ courseCode: "BTCS999L", courseTitle: "Workshop" })],
-      } as any,
+      },
       undefined,
       [],
     );
@@ -117,14 +141,14 @@ describe("buildCourseConfig — embedded defaults", () => {
       classId: "21199",
     };
 
-    const roster = buildEnrolledCourses({ courses: [marksRow] } as any, [attRow], []);
+    const roster = buildEnrolledCourses({ courses: [marksRow] }, [attRow], []);
 
     expect(roster[0].courseType).toBe("Lab Only");
   });
 
   it("keeps a theory-only elective honest when its attendance twin arrives", () => {
     const marksRow = theoryPayload({ courseType: "Theory Only" });
-    const roster = buildEnrolledCourses({ courses: [marksRow] } as any, [{ ...marksRow, classId: "21198" }], []);
+    const roster = buildEnrolledCourses({ courses: [marksRow] }, [{ ...marksRow, classId: "21198" }], []);
 
     expect(roster[0].courseType).toBe("Theory Only");
   });
@@ -134,7 +158,7 @@ describe("buildCourseConfig — embedded defaults", () => {
     // late from attendance) is still a blended course — relabel only when
     // the halves are both really present.
     const roster = buildEnrolledCourses(
-      { courses: [theoryPayload({ courseType: "Theory Only" })] } as any,
+      { courses: [theoryPayload({ courseType: "Theory Only" })] },
       [{ ...labPayload(), classId: "21102" }],
       [],
     );
@@ -149,7 +173,7 @@ describe("buildCourseConfig — embedded defaults", () => {
     const roster = buildEnrolledCourses(
       {
         courses: [theoryPayload({ credits: "" }), labPayload({ credits: null })],
-      } as any,
+      },
       undefined,
       [],
     );
@@ -169,7 +193,7 @@ describe("buildCourseConfig — embedded defaults", () => {
             slot: "L1+L2",
           }),
         ],
-      } as any,
+      },
       undefined,
       [],
     );
@@ -181,7 +205,7 @@ describe("buildCourseConfig — embedded defaults", () => {
   });
 
   it("lets a stored regimen override the defaults", () => {
-    const item = buildEnrolledCourses({ courses: [theoryPayload(), labPayload()] } as any, undefined, [])[0];
+    const item = buildEnrolledCourses({ courses: [theoryPayload(), labPayload()] }, undefined, [])[0];
     const config = buildCourseConfig(item, {
       theoryCredits: 2,
       labCredits: 2,
@@ -268,13 +292,13 @@ describe("grading context — the ladder the marks page shows", () => {
   const curveStats = { "21101": { overall: { count: 69, mean: 55, sd: 12 }, assessments: {} } };
 
   it("carries courseSystem out of a merged item", () => {
-    const item = buildEnrolledCourses({ courses: [curvedTheory, labPayload()] } as any, undefined, [])[0];
+    const item = buildEnrolledCourses({ courses: [curvedTheory, labPayload()] }, undefined, [])[0];
     expect(item.courseSystem).toBe("ACE");
   });
 
   it("keeps a lab-published system when the theory half publishes none", () => {
     const item = buildEnrolledCourses(
-      { courses: [labPayload({ courseSystem: "ACE" }), theoryPayload()] } as any,
+      { courses: [labPayload({ courseSystem: "ACE" }), theoryPayload()] },
       undefined,
       [],
     )[0];
@@ -282,9 +306,9 @@ describe("grading context — the ladder the marks page shows", () => {
   });
 
   it("resolves class stats and curves the prediction through the hook", () => {
-    const course = buildEnrolledCourses({ courses: [curvedTheory] } as any, undefined, [])[0];
+    const course = buildEnrolledCourses({ courses: [curvedTheory] }, undefined, [])[0];
 
-    const { result } = renderHook(() => useCoursePredictionScope(course, curveStats as Record<string, any>));
+    const { result } = renderHook(() => useCoursePredictionScope(course, curveStats));
 
     expect(result.current.classStats).toEqual({ count: 69, mean: 55, sd: 12 });
     expect(result.current.prediction?.pacePct).toBeCloseTo(67, 0);
@@ -293,7 +317,7 @@ describe("grading context — the ladder the marks page shows", () => {
   });
 
   it("stays on the fixed ladder with no class statistics", () => {
-    const course = buildEnrolledCourses({ courses: [curvedTheory] } as any, undefined, [])[0];
+    const course = buildEnrolledCourses({ courses: [curvedTheory] }, undefined, [])[0];
 
     const { result } = renderHook(() => useCoursePredictionScope(course, undefined));
 
@@ -312,7 +336,7 @@ describe("grading context — the ladder the marks page shows", () => {
           credits: 3,
           isCustom: true,
         },
-        curveStats as Record<string, any>,
+        curveStats,
       ),
     );
 
@@ -345,7 +369,7 @@ describe("useRemappedCourseStats — the raw atom into the predictor's shape", (
    * past a single zero-timeout drain, so settles are awaited through
    * `waitFor` instead of guessed.
    */
-  const roster = buildEnrolledCourses({ courses: [curvedTheory] } as any, undefined, []);
+  const roster = buildEnrolledCourses({ courses: [curvedTheory] }, undefined, []);
 
   it("lifts the flat overall and joins assessment digests", async () => {
     const digest = await assessmentKeyFor("21101", "theory", "CAT - I");
@@ -375,13 +399,11 @@ describe("useRemappedCourseStats — the raw atom into the predictor's shape", (
 
   it("closes the loop: raw atom → remap → curved prediction in the hook", async () => {
     const { result: remapResult } = renderHook(() =>
-      useRemappedCourseStats({ "21101": { count: "69", mean: "55", sd: "12" } } as any, roster),
+      useRemappedCourseStats({ "21101": { count: "69", mean: "55", sd: "12" } }, roster),
     );
     await waitFor(() => expect(remapResult.current["21101"]).toBeTruthy());
 
-    const { result } = renderHook(() =>
-      useCoursePredictionScope(roster[0], remapResult.current as Record<string, any>),
-    );
+    const { result } = renderHook(() => useCoursePredictionScope(roster[0], remapResult.current));
 
     // Released 30, scored 20.1 → pace 67%: fixed ladder says C, the curve
     // (mean 55, σ 12 → A at 61) says A — the exact read the list must render.
@@ -445,7 +467,7 @@ describe("weightage freeze — the facts a regimen may not touch", () => {
   });
 
   it("builds every regimen — payload, stored, or preset — with FAT at 40%", () => {
-    const roster = buildEnrolledCourses({ courses: [theoryPayload()] } as any, undefined, []);
+    const roster = buildEnrolledCourses({ courses: [theoryPayload()] }, undefined, []);
     const config = buildCourseConfig(roster[0], {
       theoryAssessments: [
         {
@@ -523,7 +545,7 @@ describe("per-course persistence — what the user shapes survives the session",
   const STORAGE_KEY = "uni_cc_marks_predictor_state";
 
   it("writes a saved target grade into the course's storage key", () => {
-    const course = buildEnrolledCourses({ courses: [theoryPayload()] } as any, undefined, [])[0];
+    const course = buildEnrolledCourses({ courses: [theoryPayload()] }, undefined, [])[0];
     const { result } = renderHook(() => useCoursePredictionScope(course, {}));
     expect(result.current.targetScore).toBeNull();
 
@@ -531,21 +553,21 @@ describe("per-course persistence — what the user shapes survives the session",
       result.current.persistTargetScore(80);
     });
 
-    const raw = (globalThis as any).localStorage.getItem(STORAGE_KEY);
+    const raw = globalThis.localStorage.getItem(STORAGE_KEY);
     expect(JSON.parse(raw).BCSE202E.targetScore).toBe(80);
     expect(result.current.targetScore).toBe(80);
   });
 
   it("reopens with the goal a previous session saved", () => {
-    (globalThis as any).localStorage.setItem(STORAGE_KEY, JSON.stringify({ BCSE202E: { targetScore: 75 } }));
-    const course = buildEnrolledCourses({ courses: [theoryPayload()] } as any, undefined, [])[0];
+    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify({ BCSE202E: { targetScore: 75 } }));
+    const course = buildEnrolledCourses({ courses: [theoryPayload()] }, undefined, [])[0];
     const { result } = renderHook(() => useCoursePredictionScope(course, {}));
 
     expect(result.current.targetScore).toBe(75);
   });
 
   it("round-trips: set the goal, remount, the goal is still there", () => {
-    const course = buildEnrolledCourses({ courses: [theoryPayload()] } as any, undefined, [])[0];
+    const course = buildEnrolledCourses({ courses: [theoryPayload()] }, undefined, [])[0];
     const first = renderHook(() => useCoursePredictionScope(course, {}));
     act(() => {
       first.result.current.persistTargetScore(90);
@@ -605,7 +627,7 @@ describe("isEmbeddedCourse — one rule for every surface", () => {
 });
 
 describe("onlyFatRemains — the target card's gate", () => {
-  const predictionFor = (assessments: any[]) =>
+  const predictionFor = (assessments: PredictorAssessment[]) =>
     computeCoursePrediction({
       courseCode: "BCSE1001",
       courseTitle: "Problem Solving",

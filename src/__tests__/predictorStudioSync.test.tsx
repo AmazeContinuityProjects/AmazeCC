@@ -3,9 +3,11 @@ installLocalStorage();
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
 import { PREDICTOR_PUBLIC_SEMESTER } from "@/lib/predictorSemester";
 import { predictorData } from "@/lib/predictorData";
 import { storage } from "@/lib/storage";
+import type { GradeResultsMap } from "@/types/data/allgrades";
 
 const { sync, closeSession } = vi.hoisted(() => ({ sync: vi.fn(), closeSession: vi.fn() }));
 
@@ -19,7 +21,15 @@ vi.mock("@/lib/sync-engine/sync-session", () => ({
 }));
 vi.mock("next/dynamic", () => ({
   default: () =>
-    function Tab({ marksData, allGradesData, banner }: any) {
+    function Tab({
+      marksData,
+      allGradesData,
+      banner,
+    }: {
+      marksData: unknown;
+      allGradesData?: { grades?: unknown } | null;
+      banner?: ReactNode;
+    }) {
       return (
         <div>
           {banner}
@@ -35,8 +45,8 @@ const SEM = PREDICTOR_PUBLIC_SEMESTER.vtopId;
 const props = () => JSON.parse(screen.getByTestId("props").textContent ?? "{}");
 
 const saveMarks = () => {
-  predictorData.marks.set(SEM, { courses: [{ courseCode: "BAMAT209" }] } as any);
-  predictorData.attendance.set(SEM, { semester: SEM, attendance: [] } as any);
+  predictorData.marks.set(SEM, { courses: [{ courseCode: "BAMAT209" }] });
+  predictorData.attendance.set(SEM, { semester: SEM, attendance: [] });
   return { courses: 1 };
 };
 
@@ -56,10 +66,25 @@ const pressSync = async () => {
 
 describe("predictor sync", () => {
   it("fetches released grades along with the marks", async () => {
-    const grades = { [SEM]: { gpa: null, grades: [{ courseCode: "BCSE355L", grade: "A" }] } };
+    const grades: GradeResultsMap = {
+      [SEM]: {
+        gpa: null,
+        grades: [
+          {
+            slNo: "1",
+            courseCode: "BCSE355L",
+            courseTitle: "Course",
+            courseType: "Theory",
+            grandTotal: "90",
+            grade: "A",
+            courseId: null,
+          },
+        ],
+      },
+    };
     sync.mockImplementation(async (op: string) => {
       if (op === "predictor") return saveMarks();
-      storage.allGrades.set({ grades } as any);
+      storage.allGrades.set({ grades });
     });
 
     await pressSync();

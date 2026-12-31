@@ -1,5 +1,5 @@
 import { FOCUS_RING, TEXT_BLOCK } from "@/lib/uiTokens";
-import { useState, useEffect } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { AnimatePresence, m } from "framer-motion";
 import { Bell, X } from "lucide-react";
 import { syncEngine } from "@/lib/sync-engine";
@@ -37,10 +37,10 @@ export default function PushPromptModal({ UserID }: { UserID: string }) {
     }
   }, [UserID]);
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     setTypedStorageItem("lastPushPromptTimestamp", String(Date.now()));
     setIsOpen(false);
-  };
+  }, []);
 
   // The prompt is dismissible without hunting for the small X: Escape closes it
   // just like the "Maybe Later" button, and the listener is removed on unmount.

@@ -65,7 +65,10 @@ async function swapOfflineWorker(): Promise<void> {
 export async function switchLook(
   look: Look,
   until?: Date,
-  reload: () => void = () => location.assign("/"),
+  // A full reload, not a soft navigation: the cookie switch only takes effect
+  // when the document is re-fetched, and the new offline worker must be in
+  // charge before that fetch.
+  reload: () => void = () => location.reload(),
 ): Promise<void> {
   setLookCookie(look, until);
   try {

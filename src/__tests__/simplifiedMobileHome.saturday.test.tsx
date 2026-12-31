@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import SimplifiedMobileHome from "../components/custom/mobile/SimplifiedMobileHome";
@@ -30,7 +31,9 @@ const mondayClass = {
   time: "8:00-8:50",
 };
 
-function props(over: Record<string, unknown> = {}) {
+function props(
+  over: Partial<ComponentProps<typeof SimplifiedMobileHome>> = {},
+): ComponentProps<typeof SimplifiedMobileHome> {
   return {
     attendanceData: { attendance: [mondayClass] },
     marksData: {},
@@ -55,7 +58,7 @@ function props(over: Record<string, unknown> = {}) {
     handleReloadRequest: vi.fn(),
     onOpenCommandPalette: vi.fn(),
     ...over,
-  } as any;
+  };
 }
 
 let ls: Storage;

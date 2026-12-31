@@ -6,8 +6,9 @@
  * gateway issues and total university portal downtime.
  */
 
+import { getActiveApiUrl } from "./fetch-utils";
+
 export const VTOP_PORTAL_URL = "https://vtopcc.vit.ac.in";
-const API_URL = (process.env.NEXT_PUBLIC_API_URL || "https://api.amazecc.com").replace(/\/+$/, "");
 
 export interface ServerView {
   up: boolean;
@@ -26,7 +27,10 @@ export async function askServerAboutVtop(timeoutMs = 4500): Promise<ServerView |
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(`${API_URL}/api/status/vtop`, { cache: "no-store", signal: controller.signal });
+    const res = await fetch(`${getActiveApiUrl().replace(/\/+$/, "")}/api/status/vtop`, {
+      cache: "no-store",
+      signal: controller.signal,
+    });
     if (!res.ok) return null;
     const { vtop, lastAnswer } = (await res.json()) as { vtop?: string; lastAnswer?: string | null };
     if (vtop !== "up" && vtop !== "down") return null;

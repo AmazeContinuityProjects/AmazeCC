@@ -1,21 +1,22 @@
 export interface EventHubEvent {
-    eid: string;
-    title: string;
-    eligibility: string;
-    type: string;
-    date: string;
-    location: string;
-    price: string;
-    time?: string;
-    registeredDetails?: any;
-    isPastEvent?: boolean;
+  eid: string;
+  title: string;
+  eligibility: string;
+  type: string;
+  date: string;
+  location: string;
+  price: string;
+  time?: string;
+  /** The registration for this event, when the user has one. Null for unregistered events. */
+  registeredDetails?: EventHubRegistration | null;
+  isPastEvent?: boolean;
 }
 
 export interface EventHubPreview {
-    eid: string;
-    imageSrc?: string;
-    description?: string;
-    metaDetails?: Record<string, string>;
+  eid: string;
+  imageSrc?: string;
+  description?: string;
+  metaDetails?: Record<string, string>;
 }
 
 /**
@@ -33,15 +34,21 @@ export interface EventHubPreview {
  *    to pay", not "unknown". See `isRegistrationConfirmed` in the calendar.
  */
 export interface EventHubRegistration {
-    name?: string;
-    /** ISO `YYYY-MM-DD`; EventHub's own site renders it as a locale string. */
-    date?: string;
-    time?: string;
-    /** The discovered-event spelling of `location`. */
-    venue?: string;
-    eid?: string;
-    orderId?: string;
-    paymentStatus?: string;
-    registrationDate?: string;
-    certificateEligible?: boolean;
+  name?: string;
+  /** ISO `YYYY-MM-DD`; EventHub's own site renders it as a locale string. */
+  date?: string;
+  time?: string;
+  /** The discovered-event spelling of `location`. */
+  venue?: string;
+  eid?: string;
+  orderId?: string;
+  paymentStatus?: string;
+  registrationDate?: string;
+  /** Boolean on some payloads, `"Yes"`/`"No"` free text on others. */
+  certificateEligible?: boolean | string;
+  attendanceStatus?: string;
+  /** Payment page URL, when Event Hub supplies one; otherwise built from `orderId`. */
+  payNowLink?: string;
+  certificateLink?: string;
+  receiptLink?: string;
 }

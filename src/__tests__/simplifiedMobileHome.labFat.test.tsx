@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import SimplifiedMobileHome from "../components/custom/mobile/SimplifiedMobileHome";
@@ -51,7 +52,9 @@ const theoryClass = {
   faculty: "Dr. Theory",
 };
 
-function props(over: Record<string, unknown> = {}) {
+function props(
+  over: Partial<ComponentProps<typeof SimplifiedMobileHome>> = {},
+): ComponentProps<typeof SimplifiedMobileHome> {
   return {
     attendanceData: { attendance: [labClass, theoryClass] },
     marksData: {},
@@ -106,10 +109,10 @@ function props(over: Record<string, unknown> = {}) {
     handleReloadRequest: vi.fn(),
     onOpenCommandPalette: vi.fn(),
     ...over,
-  } as any;
+  };
 }
 
-function renderHome(over: Record<string, unknown> = {}) {
+function renderHome(over: Partial<ComponentProps<typeof SimplifiedMobileHome>> = {}) {
   return render(<SimplifiedMobileHome {...props(over)} />);
 }
 

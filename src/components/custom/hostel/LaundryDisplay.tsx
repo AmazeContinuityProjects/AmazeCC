@@ -33,8 +33,38 @@ const PICK_KEY = "laundry_place";
 
 const dayLabel = (d: Date) => d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 
-export default function LaundrySchedule({ hostelData, handleHostelDetailsFetch }: any) {
-  if (!hostelData?.hostelInfo?.isHosteller) {
+type HostelInfo = {
+  gender?: string;
+  isHosteller?: boolean;
+  blockName?: string;
+  roomNo?: string;
+};
+
+interface LaundryScheduleProps {
+  hostelData: unknown;
+  handleHostelDetailsFetch: () => Promise<void>;
+}
+
+function hostelInfoOf(value: unknown): HostelInfo | undefined {
+  if (typeof value !== "object" || value === null || !("hostelInfo" in value)) return undefined;
+  const info: unknown = (value as Record<string, unknown>)["hostelInfo"];
+  if (typeof info !== "object" || info === null) return undefined;
+  const fields = info as Record<string, unknown>;
+  const stringField = (key: string): string | undefined => {
+    const field: unknown = fields[key];
+    return typeof field === "string" ? field : undefined;
+  };
+  return {
+    gender: stringField("gender"),
+    isHosteller: typeof fields.isHosteller === "boolean" ? fields.isHosteller : undefined,
+    blockName: stringField("blockName"),
+    roomNo: stringField("roomNo"),
+  };
+}
+
+export default function LaundrySchedule({ hostelData, handleHostelDetailsFetch }: LaundryScheduleProps) {
+  const info = hostelInfoOf(hostelData);
+  if (!info?.isHosteller) {
     return (
       <div className="flex flex-col items-center justify-center p-8 text-center text-text-muted">
         <p className="text-sm font-medium">You are not registered as a Hosteller.</p>
@@ -47,10 +77,10 @@ export default function LaundrySchedule({ hostelData, handleHostelDetailsFetch }
       </div>
     );
   }
-  return <LaundryDays info={hostelData.hostelInfo} />;
+  return <LaundryDays info={info} />;
 }
 
-function LaundryDays({ info }: { info: { gender?: string; blockName?: string; roomNo?: string } }) {
+function LaundryDays({ info }: { info: HostelInfo }) {
   const fromVtop = useMemo<Place>(
     () => ({
       gender: info.gender?.toLowerCase() === "female" ? "Female" : "Male",

@@ -8,7 +8,7 @@ import type { Task, WeekChunk } from "@/types/tasks";
  * Base course code without the (T)/(L)/(P) component suffix.
  * Mirrors `sanitizeCourseCode` in components/custom/exams/courseHelpers.tsx
  */
-export function sanitizeCourseCode(code: any): string {
+export function sanitizeCourseCode(code: unknown): string {
   if (code == null) return "";
   const cleaned = String(code)
     .replace(/\s*\([LPT]\)$/i, "")

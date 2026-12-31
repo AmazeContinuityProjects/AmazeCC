@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { LayoutDashboard, LogIn, LogOut } from "lucide-react";
@@ -84,11 +85,11 @@ export default function PredictorPageView() {
                   className="flex items-center gap-2.5 group transition-transform active:scale-95"
                   title="AmazeCC Home"
                 >
-                  <img
-                    loading="lazy"
-                    decoding="async"
+                  <Image
                     src={getAssetPath("/favicon/favicon.svg")}
                     alt="AmazeCC"
+                    width={32}
+                    height={32}
                     className="h-8 w-8 object-contain"
                   />
                   <div className="flex items-center gap-2">

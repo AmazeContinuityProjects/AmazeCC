@@ -65,7 +65,9 @@ export function useClassEstimateGrades(marks: CourseItem[] = []) {
     });
 
     return () => controller.abort();
-  }, [classIds.join(",")]);
+    // classIds is a useMemo result, so its identity changes exactly when the
+    // underlying final marks change.
+  }, [classIds]);
 
   const estimates = useMemo(() => {
     const out: Record<string, CourseEstimate> = {};

@@ -22,18 +22,80 @@ interface Creds {
   csrf: string;
 }
 
+/** A single selectable option from an API payload. */
+interface SelectOption {
+  value: string;
+  text: string;
+}
+
+/** One rendered row: array cells or an object keyed by header/column index. */
+type TableRow = string[] | Record<string, string | number | undefined> | unknown[];
+
+interface ApiTable {
+  caption?: string;
+  headers?: string[];
+  rows?: TableRow[];
+}
+
+interface ApiMessages {
+  warning?: string;
+  error?: string;
+  success?: string;
+}
+
+interface ApiFormField {
+  label?: string;
+  value?: string;
+}
+
+interface CascadingChild {
+  selectOptions?: Record<string, SelectOption[]>;
+  tables?: ApiTable[];
+  error?: string;
+}
+
+interface CascadingField {
+  options?: Array<{ text: string }>;
+  children?: Record<string, CascadingChild>;
+}
+
+/** Shape of the generic API payloads rendered by this view. */
+interface GenericApiResponse {
+  success?: boolean;
+  error?: string;
+  message?: string;
+  tables?: ApiTable[];
+  keyValuePairs?: Record<string, string | number>;
+  formFields?: Record<string, string | ApiFormField>;
+  messages?: ApiMessages;
+  selectOptions?: Record<string, SelectOption[]>;
+  cascadingOptions?: Record<string, CascadingField>;
+  semesters?: Record<string, GenericApiResponse>;
+}
+
 interface GenericApiViewProps {
   endpoint: string;
   title: string;
   creds: Creds;
-  extraParams?: Record<string, any>;
+  extraParams?: Record<string, unknown>;
   refreshKey?: number;
   writable?: boolean;
-  allGradesData?: any;
+  allGradesData?: unknown;
 }
 
 const LS_PREFIX = "uni_cc_generic_";
-const cache = new Map<string, any>();
+const cache = new Map<string, GenericApiResponse>();
+
+/**
+ * Coerce an unvalidated API/storage payload into a GenericApiResponse.
+ * Accepts a JSON string or an already-parsed value; returns null for anything
+ * that is not a plain object.
+ */
+function toGenericApiResponse(value: unknown): GenericApiResponse | null {
+  const parsed = typeof value === "string" ? JSON.parse(value) : value;
+  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+  return parsed as unknown as GenericApiResponse;
+}
 export const clearApiCache = () => {
   cache.clear();
   if (typeof window === "undefined") return;
@@ -50,14 +112,13 @@ export default function GenericApiView({
   extraParams,
   refreshKey = 0,
   writable = false,
-  allGradesData,
 }: GenericApiViewProps) {
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<GenericApiResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedSemester, setSelectedSemester] = useState<string>("");
   const [formValues, setFormValues] = useState<Record<string, string>>({});
-  const [submitResult, setSubmitResult] = useState<any>(null);
+  const [submitResult, setSubmitResult] = useState<GenericApiResponse | null>(null);
   const [submitting, setSubmitting] = useState(false);
   // API dumps can carry thousands of rows; render the first ROW_WINDOW rows
   // and hand out more on demand so a big payload doesn't build a giant DOM on
@@ -84,7 +145,7 @@ export default function GenericApiView({
 
         if (authorizedID === "DEMO123") {
           await new Promise((resolve) => setTimeout(resolve, 300));
-          let result: any = null;
+          let result: GenericApiResponse = {};
           if (endpoint === "hostel-counselling") {
             result = {
               tables: [
@@ -150,23 +211,24 @@ export default function GenericApiView({
           return;
         }
 
-        const body: Record<string, any> = { cookies, authorizedID, csrf, ...(extraParams || {}) };
+        const body: Record<string, unknown> = { cookies, authorizedID, csrf, ...(extraParams || {}) };
         if (semesterId) body.semesterId = semesterId;
-        const result = await api(endpoint, {
+        const result = (await api(endpoint, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body,
-        });
-        if (result.success === false) {
-          setError(result.error || result.message || "Failed to load data");
+        })) as unknown;
+        const parsedResult = toGenericApiResponse(result) ?? {};
+        if (parsedResult.success === false) {
+          setError(parsedResult.error || parsedResult.message || "Failed to load data");
         } else {
-          setData(result);
+          setData(parsedResult);
           const ck = `${endpoint}:${semesterId || ""}:${JSON.stringify(extraParams || {})}`;
-          cache.set(ck, result);
-          setTypedStorageItem(LS_PREFIX + ck, result);
+          cache.set(ck, parsedResult);
+          setTypedStorageItem(LS_PREFIX + ck, parsedResult);
         }
-      } catch (err: any) {
-        setError(err.message || "Network error");
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : "Network error");
       } finally {
         setLoading(false);
       }
@@ -181,23 +243,21 @@ export default function GenericApiView({
       return true;
     }
     try {
-      const stored = getTypedStorageItem<any>(LS_PREFIX + cacheKey);
-      if (stored) {
-        const parsed = typeof stored === "string" ? JSON.parse(stored) : stored;
+      const stored: unknown = getTypedStorageItem(LS_PREFIX + cacheKey);
+      const parsed = stored ? toGenericApiResponse(stored) : null;
+      if (parsed) {
         cache.set(cacheKey, parsed);
         setData(parsed);
         return true;
       }
     } catch {}
     try {
-      const stored = getTypedStorageItem<any>("cache_" + endpoint);
-      if (stored) {
-        const parsed = typeof stored === "string" ? JSON.parse(stored) : stored;
-        if (parsed && parsed.success !== false) {
-          cache.set(cacheKey, parsed);
-          setData(parsed);
-          return true;
-        }
+      const stored: unknown = getTypedStorageItem("cache_" + endpoint);
+      const parsed = stored ? toGenericApiResponse(stored) : null;
+      if (parsed && parsed.success !== false) {
+        cache.set(cacheKey, parsed);
+        setData(parsed);
+        return true;
       }
     } catch {}
     return false;
@@ -205,7 +265,7 @@ export default function GenericApiView({
 
   useEffect(() => {
     if (!restoreCache()) fetchData(selectedSemester || undefined);
-  }, [refreshKey, selectedSemester, endpoint]);
+  }, [fetchData, restoreCache, refreshKey, selectedSemester, endpoint]);
 
   const handleSemesterChange = (value: string) => {
     setSelectedSemester(value);
@@ -228,36 +288,36 @@ export default function GenericApiView({
     setSubmitResult(null);
     try {
       const { cookies, authorizedID, csrf } = credsRef.current;
-      const result = await api(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: { cookies, authorizedID, csrf, formData: formValues },
-      });
-      if (result.success === false) {
-        setSubmitResult({ error: result.error || result.message || "Submission failed" });
+      const parsedResult = toGenericApiResponse(
+        await api(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: { cookies, authorizedID, csrf, formData: formValues },
+        }),
+      );
+      if (parsedResult?.success === false) {
+        setSubmitResult({ error: parsedResult.error || parsedResult.message || "Submission failed" });
       } else {
-        setSubmitResult(result);
+        setSubmitResult(parsedResult);
         setFormValues({});
       }
-    } catch (err: any) {
-      setSubmitResult({ error: err.message || "Network error" });
+    } catch (err: unknown) {
+      setSubmitResult({ error: err instanceof Error ? err.message : "Network error" });
     } finally {
       setSubmitting(false);
     }
   };
 
-  let semesterOptions = data?.selectOptions
-    ? Object.entries(data.selectOptions).find(([key, val]: any) =>
-        val?.some?.(
-          (o: any) => o.value && (o.text?.toLowerCase().includes("sem") || key.toLowerCase().includes("sem")),
-        ),
+  const semesterOptions = data?.selectOptions
+    ? Object.entries(data.selectOptions).find(([key, val]) =>
+        val.some((o) => o.value && (o.text?.toLowerCase().includes("sem") || key.toLowerCase().includes("sem"))),
       )
     : undefined;
 
   const hasSemestersResponse = data?.semesters !== undefined;
   const semestersKeys = data?.semesters ? Object.keys(data.semesters) : [];
 
-  const renderMessages = (msgs: any) => {
+  const renderMessages = (msgs: ApiMessages | undefined) => {
     if (!msgs) return null;
     const { warning, error: msgError, success } = msgs;
     return (
@@ -269,9 +329,9 @@ export default function GenericApiView({
     );
   };
 
-  const renderTables = (tables: any[]) => {
+  const renderTables = (tables: ApiTable[] | undefined) => {
     if (!tables || tables.length === 0) return null;
-    return tables.map((table: any, idx: number) => {
+    return tables.map((table, idx) => {
       const hasRows = table.headers?.length > 0 && table.rows?.length > 0;
       return (
         <div key={idx} className="solid-card mb-5">
@@ -301,17 +361,17 @@ export default function GenericApiView({
                           </tr>
                         </thead>
                         <tbody>
-                          {rows.map((row: any, ri: number) => (
+                          {rows.map((row, ri) => (
                             <tr
                               key={ri}
                               className="border-b border-border-muted last:border-0 hover:bg-surface-secondary/40 transition-colors"
                             >
                               {table.headers.map((h: string, ci: number) => (
                                 <td key={ci} className="py-2.5 px-2 text-text-primary break-words min-w-0">
-                                  {typeof row === "object"
-                                    ? row[h] || row[ci] || ""
-                                    : Array.isArray(row)
-                                      ? row[ci] || ""
+                                  {Array.isArray(row)
+                                    ? String(row[ci] ?? "")
+                                    : typeof row === "object" && row !== null
+                                      ? String(row[h] ?? row[String(ci)] ?? "")
                                       : ""}
                                 </td>
                               ))}
@@ -340,7 +400,7 @@ export default function GenericApiView({
     });
   };
 
-  const renderKeyValues = (kv: Record<string, string> | undefined) => {
+  const renderKeyValues = (kv: Record<string, string | number> | undefined) => {
     if (!kv || Object.keys(kv).length === 0) return null;
     const entries = Object.entries(kv).filter(([k]) => !k.toLowerCase().includes("semester"));
     if (entries.length === 0) return null;
@@ -358,23 +418,22 @@ export default function GenericApiView({
     );
   };
 
-  const semesterHasContent = (semData: any) => {
+  const semesterHasContent = (semData: GenericApiResponse) => {
     if (semData.error) return true;
     return (
-      semData.tables?.length > 0 ||
+      (semData.tables?.length ?? 0) > 0 ||
       Object.keys(semData.keyValuePairs || {}).length > 0 ||
       !!semData.formFields ||
-      (semData?.selectOptions &&
-        Object.values(semData.selectOptions).some((v: any) => Array.isArray(v) && v.length > 0)) ||
-      (semData?.cascadingOptions && Object.keys(semData.cascadingOptions).length > 0)
+      (semData.selectOptions && Object.values(semData.selectOptions).some((v) => Array.isArray(v) && v.length > 0)) ||
+      (semData.cascadingOptions && Object.keys(semData.cascadingOptions).length > 0)
     );
   };
 
-  const renderSingleSemester = (semData: any, semName: string) => {
+  const renderSingleSemester = (semData: GenericApiResponse, semName: string) => {
     const hasContent = semesterHasContent(semData);
     const semSelectOptions = semData?.selectOptions
       ? Object.entries(semData.selectOptions).filter(
-          ([key, val]: any) => Array.isArray(val) && val.length > 0 && !key.toLowerCase().includes("sem"),
+          ([key, val]) => Array.isArray(val) && val.length > 0 && !key.toLowerCase().includes("sem"),
         )
       : [];
     return (
@@ -388,8 +447,12 @@ export default function GenericApiView({
               {renderTables(semData.tables)}
               {semData.formFields && Object.keys(semData.formFields).length > 0 && (
                 <div className="grid grid-cols-2 gap-x-4 gap-y-3 mt-4">
-                  {Object.entries(semData.formFields).map(([key, field]: any) => (
-                    <Field key={key} label={field.label || key} value={field.value || ""} />
+                  {Object.entries(semData.formFields).map(([key, field]) => (
+                    <Field
+                      key={key}
+                      label={typeof field === "string" ? key : field.label || key}
+                      value={typeof field === "string" ? field : field.value || ""}
+                    />
                   ))}
                 </div>
               )}
@@ -400,11 +463,11 @@ export default function GenericApiView({
           {semSelectOptions.length > 0 && (
             <div className="space-y-3 mt-4">
               <h5 className="text-xs font-semibold text-text-muted uppercase tracking-wider">Available Options</h5>
-              {semSelectOptions.map(([key, options]: any) => (
+              {semSelectOptions.map(([key, options]) => (
                 <div key={key}>
                   <p className="text-xs font-medium text-text-muted mb-1.5 capitalize">{key.replace(/-/g, " ")}</p>
                   <div className="flex flex-wrap gap-2">
-                    {(options as Array<{ value: string; text: string }>).map((opt: any, i: number) => (
+                    {options.map((opt, i) => (
                       <span
                         key={i}
                         className="px-3 py-1.5 rounded-lg bg-surface-secondary text-xs font-medium text-text-muted"
@@ -422,33 +485,31 @@ export default function GenericApiView({
               <h5 className="text-xs font-semibold text-text-muted uppercase tracking-wider">
                 Available Minor / Honour Combinations
               </h5>
-              {Object.entries(semData.cascadingOptions).map(([fieldName, fieldData]: [string, any]) => (
+              {Object.entries(semData.cascadingOptions).map(([fieldName, fieldData]) => (
                 <div key={fieldName} className="space-y-2">
                   <p className="text-xs font-semibold text-text-muted capitalize">{fieldName.replace(/-/g, " ")}</p>
                   <div className="space-y-2 ml-2">
-                    {(fieldData.options || []).map((opt: any, i: number) => (
+                    {(fieldData.options || []).map((opt, i) => (
                       <div key={i} className="bg-surface-secondary/50 rounded-lg p-3">
                         <p className="text-sm font-medium text-text-primary">{opt.text}</p>
                         {fieldData.children?.[opt.text]?.selectOptions &&
-                          Object.entries(fieldData.children[opt.text].selectOptions).map(
-                            ([childField, childOpts]: [string, any]) => (
-                              <div key={childField} className="mt-2 ml-2">
-                                <p className="text-xs font-medium text-text-muted uppercase tracking-wider mb-1">
-                                  {childField.replace(/-/g, " ")}
-                                </p>
-                                <div className="flex flex-wrap gap-1.5">
-                                  {(childOpts as Array<{ value: string; text: string }>).map((co: any, ci: number) => (
-                                    <span
-                                      key={ci}
-                                      className="px-2.5 py-1 rounded-md bg-surface text-xs text-text-muted border border-border-muted"
-                                    >
-                                      {co.text}
-                                    </span>
-                                  ))}
-                                </div>
+                          Object.entries(fieldData.children[opt.text].selectOptions!).map(([childField, childOpts]) => (
+                            <div key={childField} className="mt-2 ml-2">
+                              <p className="text-xs font-medium text-text-muted uppercase tracking-wider mb-1">
+                                {childField.replace(/-/g, " ")}
+                              </p>
+                              <div className="flex flex-wrap gap-1.5">
+                                {childOpts.map((co, ci) => (
+                                  <span
+                                    key={ci}
+                                    className="px-2.5 py-1 rounded-md bg-surface text-xs text-text-muted border border-border-muted"
+                                  >
+                                    {co.text}
+                                  </span>
+                                ))}
                               </div>
-                            ),
-                          )}
+                            </div>
+                          ))}
                         {fieldData.children?.[opt.text]?.tables && fieldData.children[opt.text].tables.length > 0 && (
                           <div className="mt-2">{renderTables(fieldData.children[opt.text].tables)}</div>
                         )}
@@ -492,7 +553,7 @@ export default function GenericApiView({
 
   const allSelectOptions = data?.selectOptions
     ? Object.entries(data.selectOptions).filter(
-        ([key, val]: any) => Array.isArray(val) && val.length > 0 && !key.toLowerCase().includes("sem"),
+        ([key, val]) => Array.isArray(val) && val.length > 0 && !key.toLowerCase().includes("sem"),
       )
     : [];
 
@@ -502,9 +563,9 @@ export default function GenericApiView({
 
       {hasSemestersResponse ? (
         semestersKeys.length > 0 ? (
-          Object.entries(data.semesters)
-            .filter(([, semData]: [string, any]) => semesterHasContent(semData))
-            .map(([semName, semData]: [string, any]) => {
+          Object.entries(data.semesters!)
+            .filter(([, semData]) => semesterHasContent(semData))
+            .map(([semName, semData]) => {
               if (semData.error) {
                 return (
                   <div className="solid-card mb-5" key={semName}>
@@ -538,7 +599,7 @@ export default function GenericApiView({
                     onChange={(val) => handleSemesterChange(val)}
                     options={[
                       { value: "", label: "-- Select --" },
-                      ...(semesterOptions[1] as Array<{ value: string; text: string }>).map((opt: any) => ({
+                      ...semesterOptions[1].map((opt) => ({
                         value: opt.value,
                         label: opt.text,
                       })),
@@ -566,13 +627,13 @@ export default function GenericApiView({
                       Available Options
                     </h4>
                     <div className="space-y-3">
-                      {allSelectOptions.map(([key, options]: any) => (
+                      {allSelectOptions.map(([key, options]) => (
                         <div key={key}>
                           <p className="text-xs font-medium text-text-muted mb-1.5 capitalize">
                             {key.replace(/-/g, " ")}
                           </p>
                           <div className="flex flex-wrap gap-2">
-                            {(options as Array<{ value: string; text: string }>).map((opt: any, i: number) => (
+                            {options.map((opt, i) => (
                               <span
                                 key={i}
                                 className="px-3 py-1.5 rounded-lg bg-surface-secondary text-xs font-medium text-text-muted"
@@ -602,14 +663,14 @@ export default function GenericApiView({
                         <div className="error-banner">{submitResult.messages.error}</div>
                       )}
                       {submitResult?.error && <div className="error-banner">{submitResult.error}</div>}
-                      {Object.entries(data.formFields).map(([key, val]: any) => (
+                      {Object.entries(data.formFields).map(([key, val]) => (
                         <div key={key}>
                           <label className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-1.5 block">
                             {key.replace(/-/g, " ")}
                           </label>
                           <input
                             name={key}
-                            defaultValue={typeof val === "string" ? val : ""}
+                            defaultValue={typeof val === "string" ? val : val.value || ""}
                             onChange={(e) => handleFormFieldChange(key, e.target.value)}
                             className="w-full px-3 py-2 rounded-xl bg-surface border border-border-muted text-text-primary text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                           />
@@ -630,8 +691,12 @@ export default function GenericApiView({
                     <div className="p-5">
                       <h4 className="text-sm font-semibold text-text-muted uppercase tracking-wider mb-4">Details</h4>
                       <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-                        {Object.entries(data.formFields).map(([key, field]: any) => (
-                          <Field key={key} label={field.label || key} value={field.value || ""} />
+                        {Object.entries(data.formFields).map(([key, field]) => (
+                          <Field
+                            key={key}
+                            label={typeof field === "string" ? key : field.label || key}
+                            value={typeof field === "string" ? field : field.value || ""}
+                          />
                         ))}
                       </div>
                     </div>
