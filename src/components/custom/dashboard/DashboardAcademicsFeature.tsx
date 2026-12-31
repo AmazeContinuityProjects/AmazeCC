@@ -30,6 +30,7 @@ interface DashboardAcademicsFeatureProps {
   courseDashboardTarget: { courseCode: string; targetTab?: string } | null;
   onClearCourseTarget: () => void;
   resetKey?: number;
+  isUniCC?: boolean;
 }
 
 function FeatureLoading() {
@@ -67,6 +68,7 @@ export default function DashboardAcademicsFeature({
   courseDashboardTarget,
   onClearCourseTarget,
   resetKey,
+  isUniCC = false,
 }: DashboardAcademicsFeatureProps) {
   const unifiedAcademics = useAtomValue(unifiedAcademicsAtom);
   const unifiedMarks = useAtomValue(unifiedMarksAtom);
@@ -96,9 +98,53 @@ export default function DashboardAcademicsFeature({
     }
   }, [marksEnabled, examScheduleEnabled, gradeCalculatorEnabled, gpaEnabled, activeSubTab, setActiveSubTab]);
 
+  const isMarksTab =
+    activeSubTab === "courses-simplified" ||
+    activeSubTab === "simplified-academics" ||
+    activeSubTab === "overview" ||
+    activeSubTab === "course-dashboard" ||
+    activeSubTab === "marks-predictor";
+  const isScheduleTab = activeSubTab === "schedule";
+  const isGradesTab =
+    activeSubTab === "grades" ||
+    activeSubTab === "grade-insights" ||
+    activeSubTab === "curriculum" ||
+    activeSubTab === "cgpa-predictor";
+
   return (
     <ScreenFrame screenId="exams">
-      <div className="animate-fadeIn">
+      <div className="animate-fadeIn space-y-4">
+        {isUniCC && (
+          <div
+            className="flex w-full overflow-hidden rounded-lg border border-border-muted"
+            role="tablist"
+            aria-label="Exams views"
+          >
+            {(
+              [
+                { id: "courses-simplified", label: "Marks", active: isMarksTab },
+                { id: "schedule", label: "Schedule", active: isScheduleTab },
+                { id: "grades", label: "Grades", active: isGradesTab },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={tab.active}
+                onClick={() => setActiveSubTab(tab.id)}
+                className={`flex-1 py-2 text-sm font-medium transition-colors ${
+                  tab.active
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-surface-secondary text-text-secondary hover:bg-surface-hover"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        )}
+
         {(activeSubTab === "courses-simplified" ||
           activeSubTab === "simplified-academics" ||
           activeSubTab === "overview" ||

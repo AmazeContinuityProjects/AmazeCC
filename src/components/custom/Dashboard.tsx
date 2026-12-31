@@ -535,6 +535,7 @@ function DashboardContent({
               courseDashboardTarget={courseDashboardTarget}
               onClearCourseTarget={clearCourseTarget}
               resetKey={activePageResetKey}
+              isUniCC={shellId === "unicc"}
             />
           </DashboardRoute>
 

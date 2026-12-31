@@ -47,6 +47,9 @@ import {
   PanelLeftOpen,
 } from "lucide-react";
 import { AnimatePresence, m } from "framer-motion";
+import dynamic from "next/dynamic";
+
+const UniCCSettingsOverlay = dynamic(() => import("./UniCCSettingsOverlay"));
 import {
   useTheme,
   Sidebar,
@@ -236,6 +239,7 @@ function NavigationTabs({
   const featureDecisions = useFeatureDecisions();
   const shellExperience = getShellExperience(designSystemId);
   const isUniCC = shellExperience.shellId === "unicc";
+  const [isUniCCSettingsOpen, setIsUniCCSettingsOpen] = useState(false);
   const sidebarStyleFeature =
     featureDecisions["sidebar-style"]?.variant ??
     (shellExperience.navigationLayout === "sidebar-modern" ? "modern" : "rounded");
@@ -1154,7 +1158,7 @@ function NavigationTabs({
             <button
               type="button"
               data-unicc-settings-action="true"
-              onClick={() => handleUniCCTabTap(uniccSettingsItem)}
+              onClick={() => setIsUniCCSettingsOpen(true)}
               aria-label={uniccSettingsItem.label}
               title={uniccSettingsItem.label}
               className="unicc-settings-action flex w-12 items-center justify-center bg-gray-400 text-white text-sm font-medium hover:bg-gray-500"
@@ -1221,6 +1225,17 @@ function NavigationTabs({
             </button>
           </div>
         </header>
+      )}
+      {isUniCC && isUniCCSettingsOpen && (
+        <UniCCSettingsOverlay
+          open={isUniCCSettingsOpen}
+          onClose={() => setIsUniCCSettingsOpen(false)}
+          settings={settings}
+          setSettings={setSettings}
+          onReload={handleReloadClick}
+          onOpenFullSettings={() => uniccSettingsItem && handleUniCCTabTap(uniccSettingsItem)}
+          onLogout={handleLogOutRequest}
+        />
       )}
       {renderMobileNav(mobileNavStyle)}
 
