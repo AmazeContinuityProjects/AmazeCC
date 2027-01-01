@@ -2355,13 +2355,13 @@ export function FFCSGeneratorSubpage({
 
                 {/* Floating Compare Bar */}
                 {selectedTimetablesToCompare.length > 0 && (
-                  <div className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+2.5rem)] left-1/2 -translate-x-1/2 z-[250] bg-surface border-2 border-purple-500 rounded-full px-6 py-3 shadow-2xl flex items-center gap-4 animate-in slide-in-from-bottom-10 fade-in duration-300">
+                  <div className="fixed bottom-[calc(env(safe-area-inset-bottom,0px)+2.5rem)] left-1/2 -translate-x-1/2 z-[250] bg-surface border border-border-strong rounded-full px-6 py-3 shadow-lg flex items-center gap-4 animate-in slide-in-from-bottom-10 fade-in duration-300">
                     <span className="text-sm font-semibold text-text-heading tabular-nums">
                       {selectedTimetablesToCompare.length} selected to compare (Max 3)
                     </span>
                     <button
                       onClick={() => setIsCompareModalOpen(true)}
-                      className="bg-purple-500 hover:bg-purple-600 text-white px-5 py-2 rounded-full text-sm font-bold transition-colors shadow-[0_0_15px_rgba(168,85,247,0.4)] flex items-center gap-2"
+                      className="bg-primary hover:bg-primary/90 text-primary-foreground px-5 py-2 rounded-full text-sm font-bold transition-colors flex items-center gap-2"
                     >
                       Compare Options
                     </button>

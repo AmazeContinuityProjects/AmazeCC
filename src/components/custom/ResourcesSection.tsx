@@ -17,7 +17,7 @@ import { useDashboardNavigator } from "./dashboard/DashboardNavigator";
 import quickLinks from "../../data/quickLinks.json";
 import Links from "./header/Links";
 import { ListRowText, ListShell, SectionHeader } from "./shared/primitives";
-import { LIST_ROW, TONE_ICON_TILE } from "@/lib/uiTokens";
+import { LIST_ROW } from "@/lib/uiTokens";
 
 type Subpage = "main" | "hallOfFame" | "changelog" | "team";
 
@@ -33,14 +33,12 @@ type Subpage = "main" | "hallOfFame" | "changelog" | "team";
  */
 function ResourceRow({
   icon,
-  iconClass,
   title,
   desc,
   href,
   onClick,
 }: {
   icon: ReactNode;
-  iconClass: string;
   title: string;
   desc: string;
   href?: string;
@@ -48,7 +46,7 @@ function ResourceRow({
 }) {
   const inner = (
     <>
-      <span className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border ${iconClass}`}>
+      <span className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border bg-surface-secondary text-primary border-border-muted">
         {icon}
       </span>
       <ListRowText title={title} subtitle={desc} />
@@ -91,7 +89,6 @@ export default function ResourcesSection({ setActiveSubpage }: { setActiveSubpag
               key={link.id}
               href={link.link}
               icon={<Link2 className="w-4.5 h-4.5" />}
-              iconClass={TONE_ICON_TILE.sky}
               title={link.title}
               desc={link.desc}
             />
@@ -107,7 +104,6 @@ export default function ResourcesSection({ setActiveSubpage }: { setActiveSubpag
               key={link.title}
               href={link.link}
               icon={<ExternalLink className="w-4.5 h-4.5" />}
-              iconClass={TONE_ICON_TILE.violet}
               title={link.title}
               desc="VIT community discussion forums and updates"
             />
@@ -126,35 +122,30 @@ export default function ResourcesSection({ setActiveSubpage }: { setActiveSubpag
           <ResourceRow
             onClick={() => setActiveTab("feedback")}
             icon={<Bug className="w-4.5 h-4.5" />}
-            iconClass={TONE_ICON_TILE.amber}
             title="Feedback & bugs"
             desc="Send an idea, report a bug, or see replies to what you sent"
           />
           <ResourceRow
             onClick={() => setActiveSubpage("changelog")}
             icon={<History className="w-4.5 h-4.5" />}
-            iconClass={TONE_ICON_TILE.emerald}
             title="Changelog"
             desc="View latest updates, features and releases in AmazeCC"
           />
           <ResourceRow
             onClick={() => setActiveSubpage("team")}
             icon={<Users className="w-4.5 h-4.5" />}
-            iconClass={TONE_ICON_TILE.indigo}
             title="The Team"
             desc="Meet the Amaze Continuity Projects team"
           />
           <ResourceRow
             onClick={() => setActiveSubpage("hallOfFame")}
             icon={<Trophy className="w-4.5 h-4.5" />}
-            iconClass={TONE_ICON_TILE.amber}
             title="Hall of Fame"
             desc="Meet the contributors, developers, and testers of the app"
           />
           <ResourceRow
             href="https://github.com/AmazeContinuityProjects/AmazeCC/"
             icon={<Github className="w-4.5 h-4.5" />}
-            iconClass={TONE_ICON_TILE.zinc}
             title="GitHub Repository"
             desc="Check out code, contribute fixes or report system bugs"
           />
@@ -167,14 +158,12 @@ export default function ResourcesSection({ setActiveSubpage }: { setActiveSubpag
           <ResourceRow
             href="/privacy"
             icon={<FileText className="w-4.5 h-4.5" />}
-            iconClass={TONE_ICON_TILE.sky}
             title="Privacy Policy"
             desc="Read about local credentials and encryption safety"
           />
           <ResourceRow
             href="/terms"
             icon={<FileText className="w-4.5 h-4.5" />}
-            iconClass={TONE_ICON_TILE.sky}
             title="Terms of Service"
             desc="Understand guidelines and rules of utilizing AmazeCC services"
           />

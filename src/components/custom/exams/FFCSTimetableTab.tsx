@@ -2631,7 +2631,7 @@ export default function FFCSTimetableTab({
                       <Lock className="w-4 h-4 group-hover:scale-110 transition-transform" />
                       <span>Target Courses</span>
                       {courseLocks.length > 0 && (
-                        <span className="absolute -top-1.5 -right-1.5 bg-purple-500 text-white text-[12px] w-5 h-5 rounded-full flex items-center justify-center font-bold border-2 border-background shadow-xs">
+                        <span className="absolute -top-1.5 -right-1.5 bg-primary text-primary-foreground text-[12px] w-5 h-5 rounded-full flex items-center justify-center font-bold border-2 border-background shadow-xs">
                           {courseLocks.length}
                         </span>
                       )}
@@ -2925,7 +2925,7 @@ export default function FFCSTimetableTab({
                       <button
                         type="submit"
                         disabled={!selectedCourseCode || selectedSlotIndex === "-1"}
-                        className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold py-3 rounded-2xl shadow-md transition-all duration-300 flex items-center justify-center gap-2 mt-2 cursor-pointer"
+                        className="w-full bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground font-semibold py-3 rounded-2xl shadow-md transition-all duration-300 flex items-center justify-center gap-2 mt-2 cursor-pointer"
                       >
                         <PlusCircle className="w-4 h-4" /> Add to Timetable
                       </button>
@@ -4371,7 +4371,7 @@ export default function FFCSTimetableTab({
                   <Link
                     href="/"
                     onClick={() => setIsShareSheetOpen(false)}
-                    className="flex items-center gap-3 rounded-2xl border border-indigo-500/25 bg-gradient-to-r from-indigo-500/10 to-fuchsia-500/10 p-4 transition-colors hover:from-indigo-500/15 hover:to-fuchsia-500/15"
+                    className="flex items-center gap-3 rounded-2xl border border-border-muted bg-surface-secondary p-4 transition-colors hover:bg-surface-secondary/80"
                   >
                     <span className="w-10 h-10 rounded-2xl border border-indigo-500/20 bg-surface flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
                       <LogIn className="w-4 h-4" />

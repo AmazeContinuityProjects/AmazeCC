@@ -856,12 +856,6 @@ export default function AmazeOnboardingFlow({
 
   return (
     <div className="fixed inset-0 z-50 bg-zinc-950 text-zinc-100 flex flex-col justify-between overflow-hidden select-none px-5 sm:px-8 pt-[calc(env(safe-area-inset-top,0px)+1rem)] pb-[calc(env(safe-area-inset-bottom,0px)+1rem)] sm:pt-[calc(env(safe-area-inset-top,0px)+1.5rem)] sm:pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)] animate-in fade-in duration-300">
-      {/* Background ambient lighting */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[550px] h-[550px] rounded-full bg-indigo-600/10 blur-[150px]" />
-        <div className="absolute -bottom-40 left-1/2 -translate-x-1/2 w-[550px] h-[550px] rounded-full bg-violet-600/10 blur-[150px]" />
-      </div>
-
       {/* First-login sync still sweeping? Keep the percentage visible in the
           hero instead of opening the sheet it was deliberately suppressed for. */}
       {!isStandaloneInterfacePicker && syncSession.open && (
@@ -1069,10 +1063,6 @@ export default function AmazeOnboardingFlow({
                 <>
                   <div className="flex items-center gap-3">
                     <div className="relative shrink-0">
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-0 animate-ping rounded-full bg-indigo-500/20 blur-xl"
-                      />
                       <div className="relative flex h-12 w-12 items-center justify-center rounded-full border border-indigo-500/30 bg-indigo-500/10">
                         <CheckCircle2 className="h-6 w-6 text-indigo-400" strokeWidth={1.75} />
                       </div>
@@ -1377,10 +1367,6 @@ export default function AmazeOnboardingFlow({
                 >
                   <div className="flex flex-col items-center gap-2">
                     <div className="relative">
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-0 animate-ping rounded-full bg-indigo-500/20 blur-xl"
-                      />
                       <div className="relative flex h-12 w-12 items-center justify-center rounded-full border border-indigo-500/30 bg-indigo-500/10">
                         <CheckCircle2 className="h-6 w-6 text-indigo-400" strokeWidth={1.75} />
                       </div>

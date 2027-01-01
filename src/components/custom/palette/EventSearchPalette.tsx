@@ -381,7 +381,7 @@ export default function EventSearchPalette() {
   if (loading) {
     return (
       <div className="flex flex-col h-full min-h-[320px] items-center justify-center">
-        <Loader2 className="w-6 h-6 text-fuchsia-500 animate-spin" />
+        <Loader2 className="w-6 h-6 text-primary animate-spin" />
         <p className="text-sm text-text-muted mt-3 animate-pulse">Loading events...</p>
       </div>
     );
@@ -390,9 +390,9 @@ export default function EventSearchPalette() {
   return (
     <div className="flex flex-col h-full min-h-[320px]" onKeyDown={handleKeyDown}>
       {/* Search header */}
-      <div className="flex items-center gap-3 px-5 py-3.5 border-b border-border-muted/60 bg-gradient-to-r from-fuchsia-500/[0.03] to-transparent focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring">
-        <div className="p-1.5 rounded-xl bg-gradient-to-br from-fuchsia-500/15 to-pink-500/15 shadow-sm">
-          <Search className="w-4 h-4 text-fuchsia-600  dark:text-fuchsia-400" />
+      <div className="flex items-center gap-3 px-5 py-3.5 border-b border-border-muted/60 bg-surface-secondary/30 focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring">
+        <div className="p-1.5 rounded-xl bg-primary/10 border border-border-muted">
+          <Search className="w-4 h-4 text-primary" />
         </div>
         <input
           ref={inputRef}
@@ -434,7 +434,7 @@ export default function EventSearchPalette() {
             className={cn(
               "relative px-3 py-1.5 rounded-lg text-xs font-semibold transition-all",
               activeTab === tab.id
-                ? "bg-gradient-to-r from-fuchsia-500/10 to-pink-500/10 text-fuchsia-700  dark:text-fuchsia-300 shadow-sm"
+                ? "bg-primary/10 text-primary border border-border-muted shadow-sm"
                 : "text-text-muted hover:bg-surface-secondary",
             )}
           >
@@ -442,9 +442,7 @@ export default function EventSearchPalette() {
             <span
               className={cn(
                 "ml-1.5 px-1.5 py-0.5 rounded text-xs font-bold",
-                activeTab === tab.id
-                  ? "bg-fuchsia-200/50 dark:bg-fuchsia-800/30 text-fuchsia-600 dark:text-fuchsia-300"
-                  : "bg-surface-secondary text-text-muted",
+                activeTab === tab.id ? "bg-primary/10 text-primary" : "bg-surface-secondary text-text-muted",
               )}
             >
               {tab.count}
@@ -469,7 +467,7 @@ export default function EventSearchPalette() {
               setPreviewError(null);
               setTimeout(() => inputRef.current?.focus(), 0);
             }}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-fuchsia-600  dark:text-fuchsia-400 hover:text-fuchsia-700 dark:hover:text-fuchsia-300 transition-colors group"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:opacity-80 transition-colors group"
           >
             <ArrowLeft className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" />
             Back to results
@@ -517,7 +515,7 @@ export default function EventSearchPalette() {
                         "p-3 rounded-xl shrink-0 shadow-sm",
                         selectedEvent._source === "registered"
                           ? "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-600"
-                          : "bg-fuchsia-100 dark:bg-fuchsia-900/30 text-fuchsia-600",
+                          : "bg-primary/10 text-primary",
                       )}
                     >
                       <CalendarDays className="w-5 h-5" />
@@ -530,7 +528,7 @@ export default function EventSearchPalette() {
                         "inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded text-xs font-semibold",
                         selectedEvent._source === "registered"
                           ? "bg-emerald-100 text-emerald-800   dark:bg-emerald-900/80 dark:text-emerald-300"
-                          : "bg-fuchsia-100 text-fuchsia-800   dark:bg-fuchsia-900/80 dark:text-fuchsia-300",
+                          : "bg-primary/10 text-primary",
                       )}
                     >
                       {selectedEvent._source === "registered" ? "Registered" : "Discover"}
@@ -632,7 +630,7 @@ export default function EventSearchPalette() {
               className={cn(
                 "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-all duration-150 group",
                 idx === safeIndex
-                  ? "bg-gradient-to-r from-fuchsia-50 to-pink-50   dark:from-fuchsia-900/20 dark:to-pink-900/10 text-text-heading shadow-sm ring-1 ring-fuchsia-500/10"
+                  ? "bg-surface-secondary text-text-heading shadow-sm border border-border-muted"
                   : "text-text-primary hover:bg-surface-secondary/60",
               )}
             >
@@ -685,7 +683,7 @@ export default function EventSearchPalette() {
                       "px-1.5 py-0.5 rounded text-xs font-bold",
                       ev._source === "registered"
                         ? "bg-emerald-100 text-emerald-800   dark:bg-emerald-900/80 dark:text-emerald-300"
-                        : "bg-fuchsia-100 text-fuchsia-800   dark:bg-fuchsia-900/80 dark:text-fuchsia-300",
+                        : "bg-primary/10 text-primary",
                     )}
                   >
                     {ev._source === "registered" ? "REG" : "DSC"}
@@ -709,15 +707,13 @@ export default function EventSearchPalette() {
             <div
               className={cn(
                 "p-4 rounded-2xl",
-                query
-                  ? "bg-surface-secondary"
-                  : "bg-gradient-to-br from-fuchsia-500/10 to-pink-500/10 ring-1 ring-fuchsia-500/10",
+                query ? "bg-surface-secondary" : "bg-primary/10 border border-border-muted",
               )}
             >
               {query ? (
                 <CalendarDays className="w-10 h-10 text-text-muted" />
               ) : (
-                <Sparkles className="w-10 h-10 text-fuchsia-500  dark:text-fuchsia-400" />
+                <Sparkles className="w-10 h-10 text-primary" />
               )}
             </div>
             <p className="text-sm font-semibold text-text-primary mt-2">

@@ -76,10 +76,6 @@ const MIN_SYNC_FACE_MS = 1400;
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-zinc-950 px-5 text-zinc-100 select-none animate-in fade-in duration-300 sm:px-8">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-40 left-1/2 h-[550px] w-[550px] -translate-x-1/2 rounded-full bg-indigo-600/10 blur-[150px]" />
-        <div className="absolute -bottom-40 left-1/2 h-[550px] w-[550px] -translate-x-1/2 rounded-full bg-violet-600/10 blur-[150px]" />
-      </div>
       <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto pt-[calc(env(safe-area-inset-top,0px)+1.25rem)] pb-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] sm:pt-[calc(env(safe-area-inset-top,0px)+1.75rem)] sm:pb-[calc(env(safe-area-inset-bottom,0px)+1.75rem)]">
         {children}
       </div>
@@ -634,7 +630,7 @@ function SyncFace({ progress, lines, title }: { progress: number; lines: SyncLog
       <div className="w-full max-w-md space-y-3">
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-900">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-violet-500 transition-[width] duration-500 ease-out"
+            className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -666,7 +662,6 @@ function WelcomeFace({ onDone }: { onDone: () => void }) {
   return (
     <div className="flex animate-in fade-in zoom-in-95 duration-300 flex-col items-center justify-center gap-6 text-center">
       <div className="relative">
-        <span aria-hidden="true" className="absolute inset-0 animate-ping rounded-full bg-indigo-500/20 blur-xl" />
         <div className="relative flex h-24 w-24 items-center justify-center rounded-full border border-indigo-500/30 bg-indigo-500/10">
           <CheckCircle2 className="h-12 w-12 text-indigo-400" strokeWidth={1.75} />
         </div>
