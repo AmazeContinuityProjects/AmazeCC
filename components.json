@@ -16,6 +16,7 @@
     "hooks": "@/hooks"
   },
   "registries": {
-    "@shadcn": "https://ui.shadcn.com/r/styles/{style}/{name}.json"
+    "@shadcn": "https://ui.shadcn.com/r/styles/{style}/{name}.json",
+    "@neobrutalism": "https://neobrutalism.dev/r/{name}.json"
   }
 }

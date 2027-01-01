@@ -324,7 +324,7 @@ export default function LandingSections() {
       ? `You can skip ${canSkip} class${canSkip === 1 ? "" : "es"} and stay above 75%.`
       : "Exactly at the line. Do not skip the next one.";
   const simBtn =
-    "inline-flex min-h-12 flex-1 items-center justify-center rounded-[10px] border-3 border-obsidian px-3 font-mono text-sm font-bold uppercase tracking-[0.06em] shadow-brutal-sm brutal-press";
+    "inline-flex min-h-12 flex-1 items-center justify-center rounded-[10px] border-3 border-obsidian px-3 font-mono text-sm font-bold uppercase tracking-[0.06em] shadow brutal-press";
 
   const dayColours = ["bg-ochre", "bg-mint", "bg-coral", "bg-sage", "bg-orange", "bg-teal text-cream"];
 

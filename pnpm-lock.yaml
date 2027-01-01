@@ -241,6 +241,9 @@ importers:
       '@uiw/react-heat-map':
         specifier: ^2.3.3
         version: 2.3.4(@babel/runtime@7.29.7)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      class-variance-authority:
+        specifier: ^0.7.1
+        version: 0.7.1
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
