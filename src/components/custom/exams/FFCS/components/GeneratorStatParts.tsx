@@ -232,7 +232,7 @@ export const StagedCard = memo(function StagedCard({
           : "text-red-600 dark:text-red-400";
   return (
     <div
-      className={`relative flex flex-col bg-surface rounded-2xl border-2 transition-all cursor-pointer overflow-hidden ${selectedIds.has(tt.id) ? "border-amber-500 shadow-[0_0_20px_rgba(245,158,11,0.2)]" : "border-border-strong hover:border-amber-500/50 hover:shadow-lg"}`}
+      className={`relative flex flex-col bg-surface rounded-2xl border-2 transition-all cursor-pointer overflow-hidden ${selectedIds.has(tt.id) ? "border-primary ring-2 ring-primary/20 shadow-sm" : "border-border-strong hover:border-amber-500/50 hover:shadow-lg"}`}
       {...clickable(() => {
         const newSet = new Set(selectedIds);
         if (newSet.has(tt.id)) {

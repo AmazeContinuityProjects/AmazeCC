@@ -265,7 +265,6 @@ export default function CourseQBankTab({ courseCode, username }: { courseCode: s
                 rel="noopener noreferrer"
                 className="group relative flex flex-col p-5 card-surface border border-border-strong dark:border-border rounded-[24px] hover:shadow-lg hover:-translate-y-1 transition-all duration-300 overflow-hidden"
               >
-                <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 blur-2xl rounded-full -mr-16 -mt-16 pointer-events-none group-hover:bg-blue-500/20 transition-colors" />
                 <div className="flex items-start gap-4 mb-4 relative z-10">
                   <div className="p-3 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 rounded-2xl shadow-inner group-hover:scale-110 transition-transform duration-300">
                     <FileText className="w-6 h-6" />

@@ -2820,7 +2820,6 @@ export default function FFCSGuidedSelector({
             <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-[24px] bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 mx-auto shadow-xl">
               <Loader2 className="w-8 h-8 sm:w-10 sm:h-10 animate-spin text-indigo-400" />
             </div>
-            <div className="absolute -inset-1 rounded-[24px] bg-indigo-500/10 blur-xl -z-10 animate-pulse" />
           </div>
 
           <div className="space-y-1.5 max-w-sm">
@@ -4732,11 +4731,6 @@ export default function FFCSGuidedSelector({
           : "relative w-full rounded-[32px] bg-zinc-950 text-zinc-100 flex flex-col justify-between overflow-hidden select-none px-4 sm:px-6 py-5 shadow-2xl border border-zinc-800 min-h-[580px]"
       }
     >
-      <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[550px] h-[550px] rounded-full bg-indigo-600/10 blur-[150px]" />
-        <div className="absolute -bottom-40 left-1/2 -translate-x-1/2 w-[550px] h-[550px] rounded-full bg-violet-600/10 blur-[150px]" />
-      </div>
-
       {addedJustNow && (
         <div className="relative z-30 w-full max-w-md sm:max-w-2xl mx-auto mb-2">
           <div
