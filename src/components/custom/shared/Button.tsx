@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
+import { cva } from "class-variance-authority";
 import { Button as BaseButton } from "@amazecontinuityprojects/amazeui";
 
 /**
@@ -19,28 +20,38 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   asChild?: boolean;
 }
 
-const BASE =
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-[10px] border-2 border-border-ink font-mono font-semibold uppercase tracking-[0.06em] transition-[transform,box-shadow,background-color] duration-100 cursor-pointer select-none disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0";
-
-const VARIANT: Record<string, string> = {
-  primary: "bg-primary text-primary-foreground shadow-brutal-sm brutal-press",
-  default: "bg-primary text-primary-foreground shadow-brutal-sm brutal-press",
-  secondary: "bg-secondary text-secondary-foreground shadow-brutal-sm brutal-press",
-  outline: "bg-surface text-text-primary shadow-brutal-sm brutal-press",
-  ghost: "border-transparent bg-transparent text-text-primary hover:bg-surface-secondary",
-  danger: "bg-danger-surface text-danger-foreground shadow-brutal-sm brutal-press",
-  destructive: "bg-danger-surface text-danger-foreground shadow-brutal-sm brutal-press",
-  success: "bg-success-surface text-success-foreground shadow-brutal-sm brutal-press",
-  link: "border-transparent bg-transparent px-0 text-primary underline-offset-4 hover:underline normal-case tracking-normal",
-};
-
-const SIZE: Record<string, string> = {
-  sm: "min-h-9 px-3 text-xs",
-  md: "min-h-11 px-4 text-[13px]",
-  default: "min-h-11 px-4 text-[13px]",
-  lg: "min-h-12 px-5 text-sm",
-  icon: "h-11 w-11 p-0",
-};
+/* Registry-aligned CVA variants (neobrutalism.dev structural contract):
+   2px ink border, 4px hard offset shadow, 10px control radius. The
+   `shadow` class reads the canonical --shadow (4px 4px 0 0 ink). */
+const buttonVariants = cva(
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-[10px] border-2 border-border-ink font-mono font-semibold uppercase tracking-[0.06em] transition-[transform,box-shadow,background-color] duration-100 cursor-pointer select-none disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0",
+  {
+    variants: {
+      variant: {
+        primary: "bg-primary text-primary-foreground shadow brutal-press",
+        default: "bg-primary text-primary-foreground shadow brutal-press",
+        secondary: "bg-secondary text-secondary-foreground shadow brutal-press",
+        outline: "bg-surface text-text-primary shadow brutal-press",
+        ghost: "border-transparent bg-transparent text-text-primary hover:bg-surface-secondary",
+        danger: "bg-danger-surface text-danger-foreground shadow brutal-press",
+        destructive: "bg-danger-surface text-danger-foreground shadow brutal-press",
+        success: "bg-success-surface text-success-foreground shadow brutal-press",
+        link: "border-transparent bg-transparent px-0 text-primary underline-offset-4 hover:underline normal-case tracking-normal",
+      },
+      size: {
+        sm: "min-h-9 px-3 text-xs",
+        md: "min-h-11 px-4 text-[13px]",
+        default: "min-h-11 px-4 text-[13px]",
+        lg: "min-h-12 px-5 text-sm",
+        icon: "h-11 w-11 p-0",
+      },
+    },
+    defaultVariants: {
+      variant: "primary",
+      size: "md",
+    },
+  },
+);
 
 export default function Button({
   children,
@@ -54,7 +65,7 @@ export default function Button({
   type = "button",
   ...props
 }: ButtonProps) {
-  const classes = cn(BASE, VARIANT[variant] ?? VARIANT.primary, SIZE[size] ?? SIZE.md, className);
+  const classes = cn(buttonVariants({ variant, size }), className);
 
   if (asChild) {
     return (

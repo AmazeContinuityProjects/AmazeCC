@@ -52,11 +52,14 @@
   --text-base--line-height: 1.55;
 
   /* Hard shadows. Bottom-right, no blur, ink coloured. Every existing
-     shadow-* class becomes one of the three spec steps. */
+     shadow-* class becomes one of the three spec steps.
+     --shadow is the neobrutalism.dev registry's canonical 4px offset
+     (upstream: `4px 4px 0px 0px var(--border)`); the sm/md/lg steps stay
+     for legacy surfaces, but new components should reach for --shadow. */
   --shadow-2xs: 3px 3px 0 0 var(--shadow-ink);
   --shadow-xs: 3px 3px 0 0 var(--shadow-ink);
   --shadow-sm: 3px 3px 0 0 var(--shadow-ink);
-  --shadow: 3px 3px 0 0 var(--shadow-ink);
+  --shadow: 4px 4px 0 0 var(--shadow-ink);
   --shadow-md: 5px 5px 0 0 var(--shadow-ink);
   --shadow-lg: 5px 5px 0 0 var(--shadow-ink);
   --shadow-xl: 7px 7px 0 0 var(--shadow-ink);
@@ -207,6 +210,16 @@
   --highlight-foreground: #001e1d;
   --hero-number: #004643;
   --ring: #f9bc60;
+
+  /* neobrutalism.dev registry aliases. --main is the primary accent,
+     --border the ink edge, --shadow the canonical hard offset, --ring the
+     focus ring. Mapped onto the brand tokens above so registry components
+     (and anything written against the upstream names) render correctly
+     without changing the palette. */
+  --main: var(--primary);
+  --main-foreground: var(--primary-foreground);
+  --border: var(--border-ink);
+  --secondary-background: var(--surface-secondary);
 
   --success: #1b6b4a;
   --success-foreground: #14533a;
