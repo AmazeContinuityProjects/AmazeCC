@@ -6,6 +6,7 @@ import { unifiedIdentityAtom, unifiedAcademicsAtom, DEFAULT_SEMESTER_ID } from "
 import type { UnifiedUserIdentity } from "@/types";
 import OptionPicker from "../shared/primitives/OptionPicker";
 import AppLibraryPortal from "./AppLibraryPortal";
+import NavigationTabsNeo from "./NavigationTabsNeo";
 
 import { getAssetPath } from "@/lib/utils";
 import { formatSemesterName } from "@/lib/formatSemesterName";
@@ -1348,800 +1349,922 @@ function NavigationTabs({
       )}
       {renderMobileNav(mobileNavStyle)}
 
-      <Sidebar
-        ref={sidebarRef}
-        data-sidebar-root="true"
-        data-sidebar-style={sidebarStyle}
-        aria-label="Primary navigation"
-        className={usesSidebarNavigation ? sidebarRootClass : "hidden"}
-        isOpen={isOpen}
-        onOpenChange={(val) => persistSidebarState(!val)}
-      >
-        {/* Sidebar Header */}
-        <SidebarHeader className={sidebarHeaderClass}>
-          {isModernSidebar ? (
-            <>
-              {/* Modern/Anas flat top (keeps old/rounded accessible via sidebar-style) */}
-              <div className={`flex items-center ${isOpen ? "justify-between w-full" : "justify-center w-full"}`}>
-                <div className={`flex items-center min-w-0 overflow-hidden ${isOpen ? "gap-2.5" : "justify-center"}`}>
-                  <span className="group/logo inline-flex min-w-0 items-center gap-2.5">
-                    <span className="relative inline-flex shrink-0">
-                      <span
-                        role="img"
-                        aria-label="AmazeCC"
-                        className={`logo-mark relative inline-block shrink-0 brand-logo-mark ${isOpen ? "h-8 w-8" : "h-7 w-7"} rounded-[22%] shadow-brutal-sm`}
-                      >
-                        <img
-                          alt=""
-                          aria-hidden="true"
-                          decoding="async"
-                          draggable="false"
-                          className="logo-layer logo-tile absolute inset-0 h-full w-full select-none"
-                          src="/brand/anim/tile.png"
-                        />
-                        <img
-                          alt=""
-                          aria-hidden="true"
-                          decoding="async"
-                          draggable="false"
-                          className="logo-layer logo-page-l absolute inset-0 h-full w-full select-none"
-                          src="/brand/anim/page-l.png"
-                        />
-                        <img
-                          alt=""
-                          aria-hidden="true"
-                          decoding="async"
-                          draggable="false"
-                          className="logo-layer logo-page-r absolute inset-0 h-full w-full select-none"
-                          src="/brand/anim/page-r.png"
-                        />
-                        <img
-                          alt=""
-                          aria-hidden="true"
-                          decoding="async"
-                          draggable="false"
-                          className="logo-layer logo-a absolute inset-0 h-full w-full select-none"
-                          src="/brand/anim/a.png"
-                        />
-                        <img
-                          alt=""
-                          aria-hidden="true"
-                          decoding="async"
-                          draggable="false"
-                          className="logo-layer logo-star absolute inset-0 h-full w-full select-none"
-                          src="/brand/anim/star.png"
-                        />
-                      </span>
-                    </span>
-                    {isOpen && (
-                      <span className="min-w-0 leading-none">
-                        <span className="flex items-center font-display font-bold tracking-tight text-base text-cream">
-                          Amaze
-                          <span className="ml-0.5 rounded-[5px] border-2 border-border-ink bg-ochre px-1 text-obsidian">
-                            CC
-                          </span>
-                        </span>
-                      </span>
-                    )}
-                  </span>
-                </div>
-                {isOpen && (
-                  <div className="flex shrink-0 items-center gap-0.5">
-                    <button
-                      type="button"
-                      onClick={openReportProblem}
-                      className="relative inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary cursor-pointer"
-                      title="Report a problem (with a screenshot)"
-                      aria-label="Report a problem"
-                    >
-                      <Bug className="h-4.5 w-4.5" aria-hidden="true" />
-                    </button>
-                    <button
-                      onClick={() => persistSidebarState(!settings.isSidebarCollapsed)}
-                      className="relative inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary cursor-pointer"
-                      title="Collapse sidebar"
-                      aria-label="Collapse sidebar"
-                    >
-                      <PanelLeftClose className="h-5 w-5" aria-hidden="true" />
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <AnimatePresence initial={false}>
-                {isOpen ? (
-                  <m.div
-                    key="header-expanded-modern"
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.18 }}
-                    className="overflow-hidden space-y-3"
-                  >
-                    <div className="mt-3 space-y-2.5">
-                      <div className="flex items-stretch gap-2">
-                        <div role="group" aria-label="Current semester" className="flex min-w-0 flex-1">
-                          <OptionPicker
-                            value={settings.currSemesterID || DEFAULT_SEMESTER_ID}
-                            onChange={(val) => {
-                              handleReloadRequest(val);
-                            }}
-                            options={[...config.semesterIDs]
-                              .reverse()
-                              .map((semId: string) => ({ value: semId, label: formatSemesterName(semId) }))}
-                            searchable={false}
-                            className="w-full [&>button:first-child]:h-10 [&>button:first-child]:w-full [&>button:first-child]:justify-between [&>button:first-child]:px-3 [&>button:first-child]:rounded-[10px] [&>button:first-child]:border-2 [&>button:first-child]:border-border-ink [&>button:first-child]:bg-surface [&>button:first-child]:shadow-brutal-sm [&>button:first-child_span]:text-sm [&>button:first-child_span]:font-semibold"
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          onClick={handleSyncClick}
-                          className={`inline-flex min-h-10 w-11 shrink-0 items-center justify-center rounded-[10px] border-2 border-border-ink shadow-brutal-sm brutal-press cursor-pointer ${isOffline ? "bg-highlight text-highlight-foreground" : "bg-surface text-text-primary"}`}
-                          title={
-                            isOffline
-                              ? "You're offline — tap for details"
-                              : isSpinning
-                                ? "Syncing..."
-                                : "Sync data from VTOP"
-                          }
-                          aria-label={
-                            isOffline ? "Offline — tap for details" : isSpinning ? "Syncing" : "Sync data from VTOP"
-                          }
-                          aria-live="polite"
+      {designSystemId === "neobrutalism" ? (
+        <NavigationTabsNeo
+          sidebarRef={sidebarRef}
+          flyoutRef={flyoutRef}
+          isOpen={isOpen}
+          isSpinning={isSpinning}
+          profileData={profileData}
+          unifiedIdentity={unifiedIdentity}
+          settings={settings}
+          setSettings={setSettings}
+          activeTab={activeTab}
+          activeSubTab={activeSubTab}
+          activeToolsSubTab={activeToolsSubTab}
+          HostelActiveSubTab={HostelActiveSubTab}
+          activeProfileSubTab={activeProfileSubTab}
+          attendancePercentage={attendancePercentage}
+          marksData={marksData}
+          totalODHours={totalODHours}
+          credits={credits}
+          attendanceValue={attendanceValue}
+          profileName={profileName}
+          initials={initials}
+          shouldDisplayGpa={shouldDisplayGpa}
+          shouldDisplayProfilePhoto={shouldDisplayProfilePhoto}
+          isOffline={isOffline}
+          handleSyncClick={handleSyncClick}
+          handleReloadRequest={handleReloadRequest}
+          openCommandPalette={openCommandPalette}
+          handleLogOutRequest={handleLogOutRequest}
+          selectTab={selectTab}
+          setActiveProfileSubTab={setActiveProfileSubTab}
+          setGradesDisplayIsOpen={setGradesDisplayIsOpen}
+          persistSidebarState={persistSidebarState}
+          isScreenNavEnabled={isScreenNavEnabled}
+          registry={registry}
+          navCtx={navCtx}
+          setHostelActiveSubTab={setHostelActiveSubTab}
+        />
+      ) : (
+        <Sidebar
+          ref={sidebarRef}
+          data-sidebar-root="true"
+          data-sidebar-style={sidebarStyle}
+          aria-label="Primary navigation"
+          className={usesSidebarNavigation ? sidebarRootClass : "hidden"}
+          isOpen={isOpen}
+          onOpenChange={(val) => persistSidebarState(!val)}
+        >
+          {/* Sidebar Header */}
+          <SidebarHeader className={sidebarHeaderClass}>
+            {isModernSidebar ? (
+              <>
+                {/* Modern/Anas flat top (keeps old/rounded accessible via sidebar-style) */}
+                <div className={`flex items-center ${isOpen ? "justify-between w-full" : "justify-center w-full"}`}>
+                  <div className={`flex items-center min-w-0 overflow-hidden ${isOpen ? "gap-2.5" : "justify-center"}`}>
+                    <span className="group/logo inline-flex min-w-0 items-center gap-2.5">
+                      <span className="relative inline-flex shrink-0">
+                        <span
+                          role="img"
+                          aria-label="AmazeCC"
+                          className={`logo-mark relative inline-block shrink-0 brand-logo-mark ${isOpen ? "h-8 w-8" : "h-7 w-7"} rounded-[22%] shadow-brutal-sm`}
                         >
-                          <RefreshCcw
-                            className={`h-4.5 w-4.5 ${isSpinning ? "animate-spin" : ""}`}
+                          <img
+                            alt=""
                             aria-hidden="true"
+                            decoding="async"
+                            draggable="false"
+                            className="logo-layer logo-tile absolute inset-0 h-full w-full select-none"
+                            src="/brand/anim/tile.png"
                           />
-                        </button>
-                      </div>
-                      <div
-                        className={`grid gap-1.5 ${shouldDisplayGpa ? "grid-cols-2" : "grid-flow-col auto-cols-fr"} ${activeTab === "home" ? "hidden" : ""}`}
-                      >
-                        {shouldDisplayGpa && (
-                          <button
-                            onClick={() => {
-                              setSettings((prev: any) => ({ ...prev, CGPAHidden: !prev.CGPAHidden }));
-                            }}
-                            className="flex min-w-0 flex-col items-start gap-0.5 overflow-hidden rounded-[8px] bg-surface-secondary px-2 py-1.5 text-left cursor-pointer transition-colors hover:bg-surface-hover"
-                            title="Click to show/hide CGPA"
-                          >
-                            <span className="font-label text-xs font-semibold text-text-muted">CGPA</span>
-                            <span
-                              data-private
-                              className={`font-display text-base font-bold leading-none text-text-heading transition-all duration-300 ${settings.CGPAHidden ? "blur-[4.5px] select-none" : ""}`}
-                            >
-                              {marksData?.cgpa?.cgpa || "-"}
-                            </span>
-                          </button>
-                        )}
-                        <button
-                          onClick={() => {
-                            selectTab("predictor");
-                          }}
-                          className="flex min-w-0 flex-col items-start gap-0.5 overflow-hidden rounded-[8px] bg-surface-secondary px-2 py-1.5 text-left cursor-pointer transition-colors hover:bg-surface-hover"
-                          title="Open attendance predictor"
-                        >
-                          <span className="font-label text-xs font-semibold text-text-muted">Attend</span>
-                          {(() => {
-                            const target = Number(settings?.targetAttendance) || 75;
-                            const below = attendancePercentage?.percentage < target;
-                            return (
-                              <span
-                                data-private
-                                className={`inline-flex max-w-full items-baseline gap-1 font-display font-bold leading-none tabular-nums ${String(attendanceValue).length > 6 ? "text-[13px]" : "text-base"} ${below ? "text-danger-foreground" : "text-text-heading"}`}
-                                title={below ? `Below your ${target}% target` : `At or above your ${target}% target`}
-                              >
-                                {attendanceValue}
-                                {below ? (
-                                  <span aria-hidden="true" className="font-label text-xs font-semibold">
-                                    Low
-                                  </span>
-                                ) : null}
-                                <span className="sr-only">
-                                  {below ? `, below your ${target}% target` : ", on track"}
-                                </span>
-                              </span>
-                            );
-                          })()}
-                        </button>
-                        <button
-                          onClick={() => setGradesDisplayIsOpen(true)}
-                          className="flex min-w-0 flex-col items-start gap-0.5 overflow-hidden rounded-[8px] bg-surface-secondary px-2 py-1.5 text-left cursor-pointer transition-colors hover:bg-surface-hover"
-                          title="Click to view credits &amp; grades details"
-                        >
-                          <span className="font-label text-xs font-semibold text-text-muted">Credits</span>
-                          <span
-                            data-private
-                            className="font-display text-base font-bold leading-none text-text-heading"
-                          >
-                            {credits}
-                          </span>
-                        </button>
-                        {isScreenNavEnabled("od") ? (
-                          <button
-                            onClick={() => {
-                              selectTab("od");
-                            }}
-                            className="flex min-w-0 flex-col items-start gap-0.5 overflow-hidden rounded-[8px] bg-surface-secondary px-2 py-1.5 text-left cursor-pointer transition-colors hover:bg-surface-hover"
-                            title="Click to view OD tracker details"
-                          >
-                            <span className="font-label text-xs font-semibold text-text-muted">OD hrs</span>
-                            <span className="font-display text-base font-bold leading-none text-text-heading">
-                              {totalODHours}
-                              <span className="font-mono text-xs font-semibold text-text-muted">/40</span>
-                            </span>
-                          </button>
-                        ) : null}
-                      </div>
-                    </div>
-                    <div className={`flex items-stretch gap-2 ${activeTab === "home" ? "hidden" : ""}`}>
-                      <button
-                        data-sidebar-nav="true"
-                        onClick={openCommandPalette}
-                        onKeyDown={(event) => handleNavKeyDown(event, openCommandPalette)}
-                        className="group flex min-w-0 flex-1 min-h-10 cursor-pointer items-center gap-2 rounded-[10px] border border-border-muted bg-secondary/25 px-3 py-1.5 text-left text-sm text-text-muted transition-colors hover:bg-surface-secondary"
-                        aria-label="Open command palette"
-                      >
-                        <Command
-                          className="h-4 w-4 shrink-0 text-sidebar-foreground transition-colors group-hover:text-sidebar-foreground"
-                          aria-hidden="true"
-                        />
-                        <span className="flex-1 truncate transition-colors group-hover:text-sidebar-foreground">
-                          Search
+                          <img
+                            alt=""
+                            aria-hidden="true"
+                            decoding="async"
+                            draggable="false"
+                            className="logo-layer logo-page-l absolute inset-0 h-full w-full select-none"
+                            src="/brand/anim/page-l.png"
+                          />
+                          <img
+                            alt=""
+                            aria-hidden="true"
+                            decoding="async"
+                            draggable="false"
+                            className="logo-layer logo-page-r absolute inset-0 h-full w-full select-none"
+                            src="/brand/anim/page-r.png"
+                          />
+                          <img
+                            alt=""
+                            aria-hidden="true"
+                            decoding="async"
+                            draggable="false"
+                            className="logo-layer logo-a absolute inset-0 h-full w-full select-none"
+                            src="/brand/anim/a.png"
+                          />
+                          <img
+                            alt=""
+                            aria-hidden="true"
+                            decoding="async"
+                            draggable="false"
+                            className="logo-layer logo-star absolute inset-0 h-full w-full select-none"
+                            src="/brand/anim/star.png"
+                          />
                         </span>
-                        <kbd className="rounded-[6px] border border-border-muted bg-surface-secondary px-1.5 py-0.5 font-mono text-xs font-semibold text-text-primary">
-                          Ctrl K
-                        </kbd>
+                      </span>
+                      {isOpen && (
+                        <span className="min-w-0 leading-none">
+                          <span className="flex items-center font-display font-bold tracking-tight text-base text-cream">
+                            Amaze
+                            <span className="ml-0.5 rounded-[5px] border-2 border-border-ink bg-ochre px-1 text-obsidian">
+                              CC
+                            </span>
+                          </span>
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                  {isOpen && (
+                    <div className="flex shrink-0 items-center gap-0.5">
+                      <button
+                        type="button"
+                        onClick={openReportProblem}
+                        className="relative inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary cursor-pointer"
+                        title="Report a problem (with a screenshot)"
+                        aria-label="Report a problem"
+                      >
+                        <Bug className="h-4.5 w-4.5" aria-hidden="true" />
+                      </button>
+                      <button
+                        onClick={() => persistSidebarState(!settings.isSidebarCollapsed)}
+                        className="relative inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary cursor-pointer"
+                        title="Collapse sidebar"
+                        aria-label="Collapse sidebar"
+                      >
+                        <PanelLeftClose className="h-5 w-5" aria-hidden="true" />
                       </button>
                     </div>
-                  </m.div>
-                ) : (
-                  <m.div
-                    key="header-collapsed-modern"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="mt-2 flex w-full flex-col items-center gap-0.5"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => persistSidebarState(isOpen)}
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary cursor-pointer"
-                      title="Expand sidebar"
-                      aria-label="Expand sidebar"
-                    >
-                      <PanelLeftOpen className="h-5 w-5" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleSyncClick}
-                      className={`inline-flex h-10 w-10 items-center justify-center rounded-[10px] transition-colors hover:bg-surface-secondary hover:text-text-primary cursor-pointer ${isOffline ? "bg-highlight text-highlight-foreground" : "text-text-muted"}`}
-                      title={isOffline ? "You're offline — tap for details" : "Sync data from VTOP"}
-                      aria-label={isOffline ? "Offline — tap for details" : "Sync data from VTOP"}
-                    >
-                      <RefreshCcw className={`h-4.5 w-4.5 ${isSpinning ? "animate-spin" : ""}`} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={openCommandPalette}
-                      className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary cursor-pointer"
-                      title="Search anything (Ctrl+K)"
-                      aria-label="Search anything"
-                    >
-                      <Search className="h-4.5 w-4.5" aria-hidden="true" />
-                    </button>
-                  </m.div>
-                )}
-              </AnimatePresence>
-            </>
-          ) : (
-            <>
-              {/* Original/rounded top (kept accessible) */}
-              <div className={`flex items-center ${isOpen ? "justify-between w-full" : "justify-center w-full"}`}>
-                <div className={`flex items-center min-w-0 ${isOpen ? "gap-2.5" : "justify-center"}`}>
-                  <img
-                    loading="lazy"
-                    decoding="async"
-                    src={currentIcon}
-                    alt="AmazeCC"
-                    className="h-7 w-7 object-contain"
-                  />
-                  {isOpen && (
-                    <h2 className="truncate text-sm font-semibold tracking-tight text-sidebar-foreground">AmazeCC</h2>
                   )}
                 </div>
-                {isOpen && (
-                  <div className="flex items-center gap-0.5">
-                    <button
-                      onClick={handleSyncClick}
-                      className={`relative hit-expand group rounded-xl px-2.5 py-1.5 transition-all duration-300 hover:scale-105 flex items-center gap-1.5 text-xs font-bold ${navButtonBase} ${
-                        isOffline
-                          ? "bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-400 border border-amber-500/30"
-                          : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                      }`}
-                      title={isOffline ? "You're offline — tap for details" : "Sync Data from VTOP"}
-                      aria-label={isOffline ? "Offline — tap for details" : "Sync Data from VTOP"}
-                      aria-live="polite"
-                    >
-                      {isOffline ? (
-                        <WifiOff className="h-3.5 w-3.5 shrink-0" />
-                      ) : (
-                        <RefreshCcw
-                          className={`h-3.5 w-3.5 transition-transform ${isSpinning ? "animate-spin text-primary" : "group-hover:rotate-180 duration-500"}`}
-                        />
-                      )}
-                      <span>{isOffline ? "Offline" : "Sync"}</span>
-                    </button>
-                    <button
-                      onClick={() => persistSidebarState(!settings.isSidebarCollapsed)}
-                      className={`relative group rounded-xl p-1.5 text-sidebar-foreground/70 transition-all duration-300 hover:bg-sidebar-accent hover:text-sidebar-foreground hover:scale-105 ${navButtonBase}`}
-                      title="Collapse sidebar"
-                      aria-label="Collapse sidebar"
-                    >
-                      <Menu className="h-4.5 w-4.5 stroke-[1.9] transition-transform group-hover:scale-110" />
-                    </button>
-                  </div>
-                )}
-              </div>
 
-              <AnimatePresence initial={false}>
-                {isOpen ? (
-                  <m.div
-                    key="header-expanded"
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: "auto" }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.18 }}
-                    className="overflow-hidden space-y-3"
-                  >
-                    <div className="mt-3 rounded-lg border border-sidebar-border bg-sidebar-accent/50 p-2.5 text-sm space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <div className="font-semibold text-sidebar-foreground/75 tracking-wide text-xs uppercase">
-                          Current Semester
+                <AnimatePresence initial={false}>
+                  {isOpen ? (
+                    <m.div
+                      key="header-expanded-modern"
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.18 }}
+                      className="overflow-hidden space-y-3"
+                    >
+                      <div className="mt-3 space-y-2.5">
+                        <div className="flex items-stretch gap-2">
+                          <div role="group" aria-label="Current semester" className="flex min-w-0 flex-1">
+                            <OptionPicker
+                              value={settings.currSemesterID || DEFAULT_SEMESTER_ID}
+                              onChange={(val) => {
+                                handleReloadRequest(val);
+                              }}
+                              options={[...config.semesterIDs]
+                                .reverse()
+                                .map((semId: string) => ({ value: semId, label: formatSemesterName(semId) }))}
+                              searchable={false}
+                              className="w-full [&>button:first-child]:h-10 [&>button:first-child]:w-full [&>button:first-child]:justify-between [&>button:first-child]:px-3 [&>button:first-child]:rounded-[10px] [&>button:first-child]:border-2 [&>button:first-child]:border-border-ink [&>button:first-child]:bg-surface [&>button:first-child]:shadow-brutal-sm [&>button:first-child_span]:text-sm [&>button:first-child_span]:font-semibold"
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleSyncClick}
+                            className={`inline-flex min-h-10 w-11 shrink-0 items-center justify-center rounded-[10px] border-2 border-border-ink shadow-brutal-sm brutal-press cursor-pointer ${isOffline ? "bg-highlight text-highlight-foreground" : "bg-surface text-text-primary"}`}
+                            title={
+                              isOffline
+                                ? "You're offline — tap for details"
+                                : isSpinning
+                                  ? "Syncing..."
+                                  : "Sync data from VTOP"
+                            }
+                            aria-label={
+                              isOffline ? "Offline — tap for details" : isSpinning ? "Syncing" : "Sync data from VTOP"
+                            }
+                            aria-live="polite"
+                          >
+                            <RefreshCcw
+                              className={`h-4.5 w-4.5 ${isSpinning ? "animate-spin" : ""}`}
+                              aria-hidden="true"
+                            />
+                          </button>
                         </div>
-                        <div role="group" aria-label="Current semester" className="flex max-w-[9rem] shrink-0">
-                          <OptionPicker
-                            value={settings.currSemesterID || DEFAULT_SEMESTER_ID}
-                            onChange={(val) => {
-                              handleReloadRequest(val);
+                        <div
+                          className={`grid gap-1.5 ${shouldDisplayGpa ? "grid-cols-2" : "grid-flow-col auto-cols-fr"} ${activeTab === "home" ? "hidden" : ""}`}
+                        >
+                          {shouldDisplayGpa && (
+                            <button
+                              onClick={() => {
+                                setSettings((prev: any) => ({ ...prev, CGPAHidden: !prev.CGPAHidden }));
+                              }}
+                              className="flex min-w-0 flex-col items-start gap-0.5 overflow-hidden rounded-[8px] bg-surface-secondary px-2 py-1.5 text-left cursor-pointer transition-colors hover:bg-surface-hover"
+                              title="Click to show/hide CGPA"
+                            >
+                              <span className="font-label text-xs font-semibold text-text-muted">CGPA</span>
+                              <span
+                                data-private
+                                className={`font-display text-base font-bold leading-none text-text-heading transition-all duration-300 ${settings.CGPAHidden ? "blur-[4.5px] select-none" : ""}`}
+                              >
+                                {marksData?.cgpa?.cgpa || "-"}
+                              </span>
+                            </button>
+                          )}
+                          <button
+                            onClick={() => {
+                              selectTab("predictor");
                             }}
-                            options={config.semesterIDs.map((semId: string) => ({
-                              value: semId,
-                              label: formatSemesterName(semId),
-                            }))}
-                            searchable={false}
-                            className="w-full [&>button:first-child]:h-auto [&>button:first-child]:p-0 [&>button:first-child]:rounded-none [&>button:first-child]:border-none [&>button:first-child]:shadow-none [&>button:first-child]:justify-end [&>button:first-child]:text-info [&>button:first-child]:hover:underline [&>button:first-child_span]:text-xs [&>button:first-child_span]:font-semibold [&>button:first-child_span]:text-info [&>button:first-child_svg]:h-3 [&>button:first-child_svg]:w-3"
-                          />
+                            className="flex min-w-0 flex-col items-start gap-0.5 overflow-hidden rounded-[8px] bg-surface-secondary px-2 py-1.5 text-left cursor-pointer transition-colors hover:bg-surface-hover"
+                            title="Open attendance predictor"
+                          >
+                            <span className="font-label text-xs font-semibold text-text-muted">Attend</span>
+                            {(() => {
+                              const target = Number(settings?.targetAttendance) || 75;
+                              const below = attendancePercentage?.percentage < target;
+                              return (
+                                <span
+                                  data-private
+                                  className={`inline-flex max-w-full items-baseline gap-1 font-display font-bold leading-none tabular-nums ${String(attendanceValue).length > 6 ? "text-[13px]" : "text-base"} ${below ? "text-danger-foreground" : "text-text-heading"}`}
+                                  title={below ? `Below your ${target}% target` : `At or above your ${target}% target`}
+                                >
+                                  {attendanceValue}
+                                  {below ? (
+                                    <span aria-hidden="true" className="font-label text-xs font-semibold">
+                                      Low
+                                    </span>
+                                  ) : null}
+                                  <span className="sr-only">
+                                    {below ? `, below your ${target}% target` : ", on track"}
+                                  </span>
+                                </span>
+                              );
+                            })()}
+                          </button>
+                          <button
+                            onClick={() => setGradesDisplayIsOpen(true)}
+                            className="flex min-w-0 flex-col items-start gap-0.5 overflow-hidden rounded-[8px] bg-surface-secondary px-2 py-1.5 text-left cursor-pointer transition-colors hover:bg-surface-hover"
+                            title="Click to view credits &amp; grades details"
+                          >
+                            <span className="font-label text-xs font-semibold text-text-muted">Credits</span>
+                            <span
+                              data-private
+                              className="font-display text-base font-bold leading-none text-text-heading"
+                            >
+                              {credits}
+                            </span>
+                          </button>
+                          {isScreenNavEnabled("od") ? (
+                            <button
+                              onClick={() => {
+                                selectTab("od");
+                              }}
+                              className="flex min-w-0 flex-col items-start gap-0.5 overflow-hidden rounded-[8px] bg-surface-secondary px-2 py-1.5 text-left cursor-pointer transition-colors hover:bg-surface-hover"
+                              title="Click to view OD tracker details"
+                            >
+                              <span className="font-label text-xs font-semibold text-text-muted">OD hrs</span>
+                              <span className="font-display text-base font-bold leading-none text-text-heading">
+                                {totalODHours}
+                                <span className="font-mono text-xs font-semibold text-text-muted">/40</span>
+                              </span>
+                            </button>
+                          ) : null}
                         </div>
                       </div>
-                      <div className="space-y-1">
-                        {shouldDisplayGpa && (
+                      <div className={`flex items-stretch gap-2 ${activeTab === "home" ? "hidden" : ""}`}>
+                        <button
+                          data-sidebar-nav="true"
+                          onClick={openCommandPalette}
+                          onKeyDown={(event) => handleNavKeyDown(event, openCommandPalette)}
+                          className="group flex min-w-0 flex-1 min-h-10 cursor-pointer items-center gap-2 rounded-[10px] border border-border-muted bg-secondary/25 px-3 py-1.5 text-left text-sm text-text-muted transition-colors hover:bg-surface-secondary"
+                          aria-label="Open command palette"
+                        >
+                          <Command
+                            className="h-4 w-4 shrink-0 text-sidebar-foreground transition-colors group-hover:text-sidebar-foreground"
+                            aria-hidden="true"
+                          />
+                          <span className="flex-1 truncate transition-colors group-hover:text-sidebar-foreground">
+                            Search
+                          </span>
+                          <kbd className="rounded-[6px] border border-border-muted bg-surface-secondary px-1.5 py-0.5 font-mono text-xs font-semibold text-text-primary">
+                            Ctrl K
+                          </kbd>
+                        </button>
+                      </div>
+                    </m.div>
+                  ) : (
+                    <m.div
+                      key="header-collapsed-modern"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className="mt-2 flex w-full flex-col items-center gap-0.5"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => persistSidebarState(isOpen)}
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary cursor-pointer"
+                        title="Expand sidebar"
+                        aria-label="Expand sidebar"
+                      >
+                        <PanelLeftOpen className="h-5 w-5" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleSyncClick}
+                        className={`inline-flex h-10 w-10 items-center justify-center rounded-[10px] transition-colors hover:bg-surface-secondary hover:text-text-primary cursor-pointer ${isOffline ? "bg-highlight text-highlight-foreground" : "text-text-muted"}`}
+                        title={isOffline ? "You're offline — tap for details" : "Sync data from VTOP"}
+                        aria-label={isOffline ? "Offline — tap for details" : "Sync data from VTOP"}
+                      >
+                        <RefreshCcw className={`h-4.5 w-4.5 ${isSpinning ? "animate-spin" : ""}`} aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={openCommandPalette}
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-text-muted transition-colors hover:bg-surface-secondary hover:text-text-primary cursor-pointer"
+                        title="Search anything (Ctrl+K)"
+                        aria-label="Search anything"
+                      >
+                        <Search className="h-4.5 w-4.5" aria-hidden="true" />
+                      </button>
+                    </m.div>
+                  )}
+                </AnimatePresence>
+              </>
+            ) : (
+              <>
+                {/* Original/rounded top (kept accessible) */}
+                <div className={`flex items-center ${isOpen ? "justify-between w-full" : "justify-center w-full"}`}>
+                  <div className={`flex items-center min-w-0 ${isOpen ? "gap-2.5" : "justify-center"}`}>
+                    <img
+                      loading="lazy"
+                      decoding="async"
+                      src={currentIcon}
+                      alt="AmazeCC"
+                      className="h-7 w-7 object-contain"
+                    />
+                    {isOpen && (
+                      <h2 className="truncate text-sm font-semibold tracking-tight text-sidebar-foreground">AmazeCC</h2>
+                    )}
+                  </div>
+                  {isOpen && (
+                    <div className="flex items-center gap-0.5">
+                      <button
+                        onClick={handleSyncClick}
+                        className={`relative hit-expand group rounded-xl px-2.5 py-1.5 transition-all duration-300 hover:scale-105 flex items-center gap-1.5 text-xs font-bold ${navButtonBase} ${
+                          isOffline
+                            ? "bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-400 border border-amber-500/30"
+                            : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                        }`}
+                        title={isOffline ? "You're offline — tap for details" : "Sync Data from VTOP"}
+                        aria-label={isOffline ? "Offline — tap for details" : "Sync Data from VTOP"}
+                        aria-live="polite"
+                      >
+                        {isOffline ? (
+                          <WifiOff className="h-3.5 w-3.5 shrink-0" />
+                        ) : (
+                          <RefreshCcw
+                            className={`h-3.5 w-3.5 transition-transform ${isSpinning ? "animate-spin text-primary" : "group-hover:rotate-180 duration-500"}`}
+                          />
+                        )}
+                        <span>{isOffline ? "Offline" : "Sync"}</span>
+                      </button>
+                      <button
+                        onClick={() => persistSidebarState(!settings.isSidebarCollapsed)}
+                        className={`relative group rounded-xl p-1.5 text-sidebar-foreground/70 transition-all duration-300 hover:bg-sidebar-accent hover:text-sidebar-foreground hover:scale-105 ${navButtonBase}`}
+                        title="Collapse sidebar"
+                        aria-label="Collapse sidebar"
+                      >
+                        <Menu className="h-4.5 w-4.5 stroke-[1.9] transition-transform group-hover:scale-110" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <AnimatePresence initial={false}>
+                  {isOpen ? (
+                    <m.div
+                      key="header-expanded"
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.18 }}
+                      className="overflow-hidden space-y-3"
+                    >
+                      <div className="mt-3 rounded-lg border border-sidebar-border bg-sidebar-accent/50 p-2.5 text-sm space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <div className="font-semibold text-sidebar-foreground/75 tracking-wide text-xs uppercase">
+                            Current Semester
+                          </div>
+                          <div role="group" aria-label="Current semester" className="flex max-w-[9rem] shrink-0">
+                            <OptionPicker
+                              value={settings.currSemesterID || DEFAULT_SEMESTER_ID}
+                              onChange={(val) => {
+                                handleReloadRequest(val);
+                              }}
+                              options={config.semesterIDs.map((semId: string) => ({
+                                value: semId,
+                                label: formatSemesterName(semId),
+                              }))}
+                              searchable={false}
+                              className="w-full [&>button:first-child]:h-auto [&>button:first-child]:p-0 [&>button:first-child]:rounded-none [&>button:first-child]:border-none [&>button:first-child]:shadow-none [&>button:first-child]:justify-end [&>button:first-child]:text-info [&>button:first-child]:hover:underline [&>button:first-child_span]:text-xs [&>button:first-child_span]:font-semibold [&>button:first-child_span]:text-info [&>button:first-child_svg]:h-3 [&>button:first-child_svg]:w-3"
+                            />
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          {shouldDisplayGpa && (
+                            <button
+                              onClick={() => {
+                                setSettings((prev: any) => {
+                                  const next = { ...prev, CGPAHidden: !prev.CGPAHidden };
+                                  return next;
+                                });
+                              }}
+                              className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/70 hover:text-sidebar-foreground"
+                              title="Click to show/hide CGPA"
+                            >
+                              <span className="text-sidebar-foreground/70">CGPA</span>
+                              <span
+                                data-private
+                                className={`font-semibold text-sidebar-foreground transition-all duration-300 ${settings.CGPAHidden ? "blur-[4.5px] select-none" : ""}`}
+                              >
+                                {marksData?.cgpa?.cgpa || "-"}
+                              </span>
+                            </button>
+                          )}
                           <button
                             onClick={() => {
                               setSettings((prev: any) => {
-                                const next = { ...prev, CGPAHidden: !prev.CGPAHidden };
+                                const next = {
+                                  ...prev,
+                                  attendancePercentageOrString:
+                                    prev.attendancePercentageOrString === "percentage" ? "str" : "percentage",
+                                };
                                 return next;
                               });
                             }}
                             className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/70 hover:text-sidebar-foreground"
-                            title="Click to show/hide CGPA"
+                            title="Click to toggle attendance format"
                           >
-                            <span className="text-sidebar-foreground/70">CGPA</span>
-                            <span
-                              data-private
-                              className={`font-semibold text-sidebar-foreground transition-all duration-300 ${settings.CGPAHidden ? "blur-[4.5px] select-none" : ""}`}
-                            >
-                              {marksData?.cgpa?.cgpa || "-"}
+                            <span className="text-sidebar-foreground/70">Attendance</span>
+                            {(() => {
+                              const target = Number(settings?.targetAttendance) || 75;
+                              const below = attendancePercentage?.percentage < target;
+                              return (
+                                <span
+                                  data-private
+                                  className={`inline-flex items-center gap-1 font-semibold ${below ? "text-rose-400" : "text-emerald-400"}`}
+                                  title={below ? `Below your ${target}% target` : `At or above your ${target}% target`}
+                                >
+                                  {below ? <AlertTriangle className="w-3 h-3" aria-hidden="true" /> : null}
+                                  {attendanceValue}
+                                  <span className="sr-only">
+                                    {below ? `, below your ${target}% target` : ", on track"}
+                                  </span>
+                                </span>
+                              );
+                            })()}
+                          </button>
+                          <button
+                            onClick={() => setGradesDisplayIsOpen(true)}
+                            className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/70 hover:text-sidebar-foreground"
+                            title="Click to view credits & grades details"
+                          >
+                            <span className="text-sidebar-foreground/70">Credits</span>
+                            <span data-private className="font-semibold text-sidebar-foreground">
+                              {credits}
                             </span>
                           </button>
-                        )}
-                        <button
-                          onClick={() => {
-                            setSettings((prev: any) => {
-                              const next = {
-                                ...prev,
-                                attendancePercentageOrString:
-                                  prev.attendancePercentageOrString === "percentage" ? "str" : "percentage",
-                              };
-                              return next;
-                            });
-                          }}
-                          className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/70 hover:text-sidebar-foreground"
-                          title="Click to toggle attendance format"
-                        >
-                          <span className="text-sidebar-foreground/70">Attendance</span>
-                          {(() => {
-                            const target = Number(settings?.targetAttendance) || 75;
-                            const below = attendancePercentage?.percentage < target;
-                            return (
-                              <span
-                                data-private
-                                className={`inline-flex items-center gap-1 font-semibold ${below ? "text-rose-400" : "text-emerald-400"}`}
-                                title={below ? `Below your ${target}% target` : `At or above your ${target}% target`}
-                              >
-                                {below ? <AlertTriangle className="w-3 h-3" aria-hidden="true" /> : null}
-                                {attendanceValue}
-                                <span className="sr-only">
-                                  {below ? `, below your ${target}% target` : ", on track"}
-                                </span>
-                              </span>
-                            );
-                          })()}
-                        </button>
-                        <button
-                          onClick={() => setGradesDisplayIsOpen(true)}
-                          className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/70 hover:text-sidebar-foreground"
-                          title="Click to view credits & grades details"
-                        >
-                          <span className="text-sidebar-foreground/70">Credits</span>
-                          <span data-private className="font-semibold text-sidebar-foreground">
-                            {credits}
-                          </span>
-                        </button>
-                        {isScreenNavEnabled("od") ? (
-                          <button
-                            onClick={() => {
-                              selectTab("od");
-                            }}
-                            className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/70 hover:text-sidebar-foreground"
-                            title="Click to view OD tracker details"
-                          >
-                            <span className="text-sidebar-foreground/70">OD Hours</span>
-                            <span className="font-semibold text-sidebar-foreground">{totalODHours}/40</span>
-                          </button>
-                        ) : null}
-                      </div>
-                    </div>
-                    <button
-                      data-sidebar-nav="true"
-                      onClick={openCommandPalette}
-                      onKeyDown={(event) => handleNavKeyDown(event, openCommandPalette)}
-                      className={`group flex w-full items-center gap-2 rounded-xl border border-sidebar-border bg-sidebar-accent/50 px-3 py-2 text-left text-sm text-sidebar-foreground/70 transition-all duration-300 hover:bg-sidebar-accent hover:border-sidebar-border hover:shadow-sm hover:scale-[1.02] ${navButtonBase}`}
-                      aria-label="Open command palette"
-                    >
-                      <Command className="h-4 w-4 shrink-0 text-sidebar-foreground/70 transition-colors group-hover:text-sidebar-foreground/70" />
-                      <span className="flex-1 truncate transition-colors group-hover:text-sidebar-foreground/70">
-                        Search anything...
-                      </span>
-                      <kbd className="rounded-md bg-sidebar-accent border border-sidebar-border px-1.5 py-0.5 text-xs font-bold text-sidebar-foreground/70 shadow-sm transition-colors group-hover:bg-sidebar-accent group-hover:text-sidebar-foreground">
-                        Ctrl K
-                      </kbd>
-                    </button>
-                  </m.div>
-                ) : (
-                  <m.div
-                    key="header-collapsed"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    className="mt-3.5 flex flex-col items-center gap-3 w-full"
-                  >
-                    <button
-                      onClick={openCommandPalette}
-                      className={`flex h-8 w-8 items-center justify-center rounded-lg text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-colors ${navButtonBase}`}
-                      title="Search anything... (Ctrl+K)"
-                    >
-                      <Command className="h-4 w-4" />
-                    </button>
-                  </m.div>
-                )}
-              </AnimatePresence>
-            </>
-          )}
-        </SidebarHeader>
-
-        {/* Navigation Content (Expanded Mode vs Compact Rail) */}
-        {isOpen ? (
-          <SidebarContent>
-            <AnimatePresence mode="wait" initial={false}>
-              <m.div
-                key={
-                  showAcademicsPanel ? "academics" : showToolsPanel ? "tools" : showHostelPanel ? "hostel" : "primary"
-                }
-                initial={{ opacity: 0, x: 6 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -4 }}
-                transition={{ duration: 0.16, ease: "easeOut" }}
-              >
-                {!showAcademicsPanel && !showToolsPanel && !showHostelPanel ? (
-                  <div className="space-y-4">
-                    {pinnedItems.length > 0 && (
-                      <SidebarGroup>
-                        <SidebarGroupLabel>Pinned</SidebarGroupLabel>
-                        <div className="space-y-0.5">
-                          {pinnedItems.map((item) => (
-                            <SidebarItem
-                              key={item.id}
-                              icon={<item.icon className="h-4 w-4 stroke-[1.9]" aria-hidden="true" />}
-                              label={item.label}
-                              isActive={item.isActive}
-                              aria-current={item.isActive ? "page" : undefined}
-                              data-sidebar-nav="true"
-                              className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info ${isModernSidebar ? "!rounded-[10px]" : ""}`}
-                              onClick={item.onSelect}
-                              onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
-                            />
-                          ))}
+                          {isScreenNavEnabled("od") ? (
+                            <button
+                              onClick={() => {
+                                selectTab("od");
+                              }}
+                              className="flex justify-between items-center w-full text-left hover:bg-sidebar-accent rounded px-1 -mx-1 py-0.5 transition-colors cursor-pointer text-sidebar-foreground/70 hover:text-sidebar-foreground"
+                              title="Click to view OD tracker details"
+                            >
+                              <span className="text-sidebar-foreground/70">OD Hours</span>
+                              <span className="font-semibold text-sidebar-foreground">{totalODHours}/40</span>
+                            </button>
+                          ) : null}
                         </div>
-                      </SidebarGroup>
-                    )}
-
-                    {groups.map((group) => (
-                      <SidebarGroup key={group.id}>
-                        <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
-                        <div className="space-y-0.5">
-                          {group.items.map((item) => (
-                            <SidebarItem
-                              key={item.id}
-                              icon={<item.icon className="h-4 w-4 stroke-[1.9]" aria-hidden="true" />}
-                              label={item.label}
-                              isActive={item.isActive}
-                              aria-current={item.isActive ? "page" : undefined}
-                              data-sidebar-nav="true"
-                              className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info ${isModernSidebar ? "!rounded-[10px]" : ""}`}
-                              rightElement={
-                                item.isExpandable ? <ChevronRight className="h-3.5 w-3.5 shrink-0" /> : undefined
-                              }
-                              onClick={item.onSelect}
-                              onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
-                            />
-                          ))}
-                        </div>
-                      </SidebarGroup>
-                    ))}
-                  </div>
-                ) : showAcademicsPanel ? (
-                  <div className="space-y-4">
-                    <button
-                      onClick={() => setShowAcademicsPanel(false)}
-                      className="flex items-center gap-2 px-2 py-1 text-sm font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors"
+                      </div>
+                      <button
+                        data-sidebar-nav="true"
+                        onClick={openCommandPalette}
+                        onKeyDown={(event) => handleNavKeyDown(event, openCommandPalette)}
+                        className={`group flex w-full items-center gap-2 rounded-xl border border-sidebar-border bg-sidebar-accent/50 px-3 py-2 text-left text-sm text-sidebar-foreground/70 transition-all duration-300 hover:bg-sidebar-accent hover:border-sidebar-border hover:shadow-sm hover:scale-[1.02] ${navButtonBase}`}
+                        aria-label="Open command palette"
+                      >
+                        <Command className="h-4 w-4 shrink-0 text-sidebar-foreground/70 transition-colors group-hover:text-sidebar-foreground/70" />
+                        <span className="flex-1 truncate transition-colors group-hover:text-sidebar-foreground/70">
+                          Search anything...
+                        </span>
+                        <kbd className="rounded-md bg-sidebar-accent border border-sidebar-border px-1.5 py-0.5 text-xs font-bold text-sidebar-foreground/70 shadow-sm transition-colors group-hover:bg-sidebar-accent group-hover:text-sidebar-foreground">
+                          Ctrl K
+                        </kbd>
+                      </button>
+                    </m.div>
+                  ) : (
+                    <m.div
+                      key="header-collapsed"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className="mt-3.5 flex flex-col items-center gap-3 w-full"
                     >
-                      <ArrowLeft className="h-3.5 w-3.5" />
-                      <span>Back</span>
-                    </button>
-
-                    <SidebarGroup>
-                      <SidebarGroupLabel>Academics</SidebarGroupLabel>
-                      <div className="space-y-0.5">
-                        {academicsItems.map((item) => (
-                          <SidebarItem
-                            key={item.id}
-                            icon={<item.icon className="h-4 w-4 stroke-[1.9]" aria-hidden="true" />}
-                            label={item.label}
-                            isActive={item.isActive}
-                            aria-current={item.isActive ? "page" : undefined}
-                            data-sidebar-nav="true"
-                            className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info ${isModernSidebar ? "!rounded-[10px]" : ""}`}
-                            onClick={item.onSelect}
-                            onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
-                          />
-                        ))}
-                      </div>
-                    </SidebarGroup>
-                  </div>
-                ) : showToolsPanel ? (
-                  <div className="space-y-4">
-                    <button
-                      onClick={() => setShowToolsPanel(false)}
-                      className="flex items-center gap-2 px-2 py-1 text-sm font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors"
-                    >
-                      <ArrowLeft className="h-3.5 w-3.5" />
-                      <span>Back</span>
-                    </button>
-
-                    <SidebarGroup>
-                      <SidebarGroupLabel>Tools & Utilities</SidebarGroupLabel>
-                      <div className="space-y-0.5">
-                        {toolsSubItems.map((item) => (
-                          <SidebarItem
-                            key={item.id}
-                            icon={<item.icon className="h-4 w-4 stroke-[1.9]" aria-hidden="true" />}
-                            label={item.label}
-                            isActive={item.isActive}
-                            aria-current={item.isActive ? "page" : undefined}
-                            data-sidebar-nav="true"
-                            className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info ${isModernSidebar ? "!rounded-[10px]" : ""}`}
-                            onClick={item.onSelect}
-                            onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
-                          />
-                        ))}
-                      </div>
-                    </SidebarGroup>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    <button
-                      onClick={() => setShowHostelPanel(false)}
-                      className="flex items-center gap-2 px-2 py-1 text-sm font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors"
-                    >
-                      <ArrowLeft className="h-3.5 w-3.5" />
-                      <span>Back</span>
-                    </button>
-
-                    <SidebarGroup>
-                      <SidebarGroupLabel>Hostel Hub</SidebarGroupLabel>
-                      <div className="space-y-0.5">
-                        {hostelSubItems.map((item) => (
-                          <SidebarItem
-                            key={item.id}
-                            icon={<item.icon className="h-4 w-4 stroke-[1.9]" aria-hidden="true" />}
-                            label={item.label}
-                            isActive={item.isActive}
-                            aria-current={item.isActive ? "page" : undefined}
-                            data-sidebar-nav="true"
-                            className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info ${isModernSidebar ? "!rounded-[10px]" : ""}`}
-                            onClick={item.onSelect}
-                            onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
-                          />
-                        ))}
-                      </div>
-                    </SidebarGroup>
-                  </div>
-                )}
-              </m.div>
-            </AnimatePresence>
-          </SidebarContent>
-        ) : (
-          /* Compact Mode Rail Content */
-          <div className="flex flex-1 min-h-0 flex-col items-center justify-start w-full mt-3">
-            {/* Divider */}
-            <div className="w-8 border-t border-sidebar-border mb-3" />
-
-            {pinnedItems.length > 0 && (
-              <>
-                <nav className="flex flex-col items-center gap-2.5 w-full mb-3" aria-label="Pinned rail shortcuts">
-                  {pinnedItems.map((item) => {
-                    const ItemIcon = item.icon;
-                    return (
-                      <div key={item.id} className="relative flex justify-center group/rail">
-                        <button
-                          onClick={item.onSelect}
-                          className={`flex h-10 w-10 items-center justify-center rounded-xl transition-[transform,color,background-color,border-color,box-shadow] duration-200 hover:scale-105 ${
-                            item.isActive
-                              ? railActiveStyles
-                              : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground border border-transparent"
-                          } ${navButtonBase}`}
-                          title={item.label}
-                          aria-label={`Open ${item.label}`}
-                        >
-                          <ItemIcon
-                            className={`h-5 w-5 transition-transform duration-300 ${item.isActive ? "scale-110 text-info" : ""}`}
-                          />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </nav>
-                {/* Secondary Divider */}
-                <div className="w-8 border-t border-sidebar-border mb-3" />
+                      <button
+                        onClick={openCommandPalette}
+                        className={`flex h-8 w-8 items-center justify-center rounded-lg text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground transition-colors ${navButtonBase}`}
+                        title="Search anything... (Ctrl+K)"
+                      >
+                        <Command className="h-4 w-4" />
+                      </button>
+                    </m.div>
+                  )}
+                </AnimatePresence>
               </>
             )}
+          </SidebarHeader>
 
-            {/* Navigation Rail Buttons */}
-            <nav className="flex flex-col items-center gap-2.5 w-full" aria-label="Navigation rail">
-              {groups.map((group) => {
-                const GroupIcon = group.icon;
-                const isActive =
-                  group.id === "study"
-                    ? activeTab === "home" ||
-                      ["calendar", "od", "circulars", "predictor"].includes(activeTab) ||
-                      activeTab === "academics"
-                    : group.id === "campus"
-                      ? ["clubs", "community", "free-class", "faculty-schedule", "hostel", "transport"].includes(
-                          activeTab,
-                        )
-                      : group.id === "tools"
-                        ? activeTab === "tools"
-                        : activeTab === "profile" || activeTab === "about";
+          {/* Navigation Content (Expanded Mode vs Compact Rail) */}
+          {isOpen ? (
+            <SidebarContent>
+              <AnimatePresence mode="wait" initial={false}>
+                <m.div
+                  key={
+                    showAcademicsPanel ? "academics" : showToolsPanel ? "tools" : showHostelPanel ? "hostel" : "primary"
+                  }
+                  initial={{ opacity: 0, x: 6 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -4 }}
+                  transition={{ duration: 0.16, ease: "easeOut" }}
+                >
+                  {!showAcademicsPanel && !showToolsPanel && !showHostelPanel ? (
+                    <div className="space-y-4">
+                      {pinnedItems.length > 0 && (
+                        <SidebarGroup>
+                          <SidebarGroupLabel>Pinned</SidebarGroupLabel>
+                          <div className="space-y-0.5">
+                            {pinnedItems.map((item) => (
+                              <SidebarItem
+                                key={item.id}
+                                icon={<item.icon className="h-4 w-4 stroke-[1.9]" aria-hidden="true" />}
+                                label={item.label}
+                                isActive={item.isActive}
+                                aria-current={item.isActive ? "page" : undefined}
+                                data-sidebar-nav="true"
+                                className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info ${isModernSidebar ? "!rounded-[10px]" : ""}`}
+                                onClick={item.onSelect}
+                                onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
+                              />
+                            ))}
+                          </div>
+                        </SidebarGroup>
+                      )}
 
-                return (
-                  <div key={group.id} className="relative flex justify-center group/rail">
+                      {groups.map((group) => (
+                        <SidebarGroup key={group.id}>
+                          <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+                          <div className="space-y-0.5">
+                            {group.items.map((item) => (
+                              <SidebarItem
+                                key={item.id}
+                                icon={<item.icon className="h-4 w-4 stroke-[1.9]" aria-hidden="true" />}
+                                label={item.label}
+                                isActive={item.isActive}
+                                aria-current={item.isActive ? "page" : undefined}
+                                data-sidebar-nav="true"
+                                className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info ${isModernSidebar ? "!rounded-[10px]" : ""}`}
+                                rightElement={
+                                  item.isExpandable ? <ChevronRight className="h-3.5 w-3.5 shrink-0" /> : undefined
+                                }
+                                onClick={item.onSelect}
+                                onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
+                              />
+                            ))}
+                          </div>
+                        </SidebarGroup>
+                      ))}
+                    </div>
+                  ) : showAcademicsPanel ? (
+                    <div className="space-y-4">
+                      <button
+                        onClick={() => setShowAcademicsPanel(false)}
+                        className="flex items-center gap-2 px-2 py-1 text-sm font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        <span>Back</span>
+                      </button>
+
+                      <SidebarGroup>
+                        <SidebarGroupLabel>Academics</SidebarGroupLabel>
+                        <div className="space-y-0.5">
+                          {academicsItems.map((item) => (
+                            <SidebarItem
+                              key={item.id}
+                              icon={<item.icon className="h-4 w-4 stroke-[1.9]" aria-hidden="true" />}
+                              label={item.label}
+                              isActive={item.isActive}
+                              aria-current={item.isActive ? "page" : undefined}
+                              data-sidebar-nav="true"
+                              className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info ${isModernSidebar ? "!rounded-[10px]" : ""}`}
+                              onClick={item.onSelect}
+                              onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
+                            />
+                          ))}
+                        </div>
+                      </SidebarGroup>
+                    </div>
+                  ) : showToolsPanel ? (
+                    <div className="space-y-4">
+                      <button
+                        onClick={() => setShowToolsPanel(false)}
+                        className="flex items-center gap-2 px-2 py-1 text-sm font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        <span>Back</span>
+                      </button>
+
+                      <SidebarGroup>
+                        <SidebarGroupLabel>Tools & Utilities</SidebarGroupLabel>
+                        <div className="space-y-0.5">
+                          {toolsSubItems.map((item) => (
+                            <SidebarItem
+                              key={item.id}
+                              icon={<item.icon className="h-4 w-4 stroke-[1.9]" aria-hidden="true" />}
+                              label={item.label}
+                              isActive={item.isActive}
+                              aria-current={item.isActive ? "page" : undefined}
+                              data-sidebar-nav="true"
+                              className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info ${isModernSidebar ? "!rounded-[10px]" : ""}`}
+                              onClick={item.onSelect}
+                              onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
+                            />
+                          ))}
+                        </div>
+                      </SidebarGroup>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      <button
+                        onClick={() => setShowHostelPanel(false)}
+                        className="flex items-center gap-2 px-2 py-1 text-sm font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors"
+                      >
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                        <span>Back</span>
+                      </button>
+
+                      <SidebarGroup>
+                        <SidebarGroupLabel>Hostel Hub</SidebarGroupLabel>
+                        <div className="space-y-0.5">
+                          {hostelSubItems.map((item) => (
+                            <SidebarItem
+                              key={item.id}
+                              icon={<item.icon className="h-4 w-4 stroke-[1.9]" aria-hidden="true" />}
+                              label={item.label}
+                              isActive={item.isActive}
+                              aria-current={item.isActive ? "page" : undefined}
+                              data-sidebar-nav="true"
+                              className={`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-info ${isModernSidebar ? "!rounded-[10px]" : ""}`}
+                              onClick={item.onSelect}
+                              onKeyDown={(event) => handleNavKeyDown(event, item.onSelect)}
+                            />
+                          ))}
+                        </div>
+                      </SidebarGroup>
+                    </div>
+                  )}
+                </m.div>
+              </AnimatePresence>
+            </SidebarContent>
+          ) : (
+            /* Compact Mode Rail Content */
+            <div className="flex flex-1 min-h-0 flex-col items-center justify-start w-full mt-3">
+              {/* Divider */}
+              <div className="w-8 border-t border-sidebar-border mb-3" />
+
+              {pinnedItems.length > 0 && (
+                <>
+                  <nav className="flex flex-col items-center gap-2.5 w-full mb-3" aria-label="Pinned rail shortcuts">
+                    {pinnedItems.map((item) => {
+                      const ItemIcon = item.icon;
+                      return (
+                        <div key={item.id} className="relative flex justify-center group/rail">
+                          <button
+                            onClick={item.onSelect}
+                            className={`flex h-10 w-10 items-center justify-center rounded-xl transition-[transform,color,background-color,border-color,box-shadow] duration-200 hover:scale-105 ${
+                              item.isActive
+                                ? railActiveStyles
+                                : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground border border-transparent"
+                            } ${navButtonBase}`}
+                            title={item.label}
+                            aria-label={`Open ${item.label}`}
+                          >
+                            <ItemIcon
+                              className={`h-5 w-5 transition-transform duration-300 ${item.isActive ? "scale-110 text-info" : ""}`}
+                            />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </nav>
+                  {/* Secondary Divider */}
+                  <div className="w-8 border-t border-sidebar-border mb-3" />
+                </>
+              )}
+
+              {/* Navigation Rail Buttons */}
+              <nav className="flex flex-col items-center gap-2.5 w-full" aria-label="Navigation rail">
+                {groups.map((group) => {
+                  const GroupIcon = group.icon;
+                  const isActive =
+                    group.id === "study"
+                      ? activeTab === "home" ||
+                        ["calendar", "od", "circulars", "predictor"].includes(activeTab) ||
+                        activeTab === "academics"
+                      : group.id === "campus"
+                        ? ["clubs", "community", "free-class", "faculty-schedule", "hostel", "transport"].includes(
+                            activeTab,
+                          )
+                        : group.id === "tools"
+                          ? activeTab === "tools"
+                          : activeTab === "profile" || activeTab === "about";
+
+                  return (
+                    <div key={group.id} className="relative flex justify-center group/rail">
+                      <button
+                        onClick={() => toggleRailPopover(group.id)}
+                        className={`flex h-10 w-10 items-center justify-center rounded-xl transition-[transform,color,background-color,border-color,box-shadow] duration-200 hover:scale-105 ${
+                          isActive
+                            ? railActiveStyles
+                            : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground border border-transparent"
+                        } ${navButtonBase}`}
+                        title={group.label}
+                        aria-label={`Open ${group.label} menu`}
+                        aria-expanded={activeRailGroup === group.id}
+                      >
+                        <GroupIcon
+                          className={`h-5 w-5 transition-transform duration-300 ${isActive ? "scale-110 text-info" : ""}`}
+                        />
+                      </button>
+                    </div>
+                  );
+                })}
+              </nav>
+            </div>
+          )}
+
+          {/* Profile, Theme, and Logout Footer */}
+          <SidebarFooter>
+            <AnimatePresence initial={false}>
+              {isOpen ? (
+                <m.div
+                  key="footer-expanded"
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: "auto" }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.18 }}
+                  className="shrink-0 space-y-2.5"
+                >
+                  <SidebarProfile
+                    name={profileName}
+                    degree={(
+                      unifiedIdentity.programme ||
+                      profileData?.program ||
+                      profileData?.branch ||
+                      profileData?.batch ||
+                      ""
+                    ).replace("B.Tech ", "")}
+                    avatarUrl={shouldDisplayProfilePhoto ? unifiedIdentity.photo || profileData?.image : undefined}
+                    initials={initials || "ST"}
+                    onLogout={handleLogOutRequest}
+                  />
+
+                  <div className="h-px bg-sidebar-accent" />
+
+                  <SidebarThemeControl theme={theme} onThemeChange={handleThemeChange} />
+                </m.div>
+              ) : (
+                <m.div
+                  key="footer-collapsed"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="flex flex-col items-center gap-3 w-full shrink-0"
+                >
+                  {/* Expand Toggle Button */}
+                  <SidebarExpandButton onClick={() => persistSidebarState(!settings.isSidebarCollapsed)} />
+
+                  {/* Theme Toggler (Compact Icon) */}
+                  <SidebarThemeControl theme={theme} onThemeChange={handleThemeChange} />
+
+                  {/* Profile Avatar */}
+                  <SidebarProfile
+                    avatarUrl={shouldDisplayProfilePhoto ? unifiedIdentity.photo || profileData?.image : undefined}
+                    initials={initials || "ST"}
+                    onProfileClick={() => selectTab("profile")}
+                  />
+                </m.div>
+              )}
+            </AnimatePresence>
+          </SidebarFooter>
+
+          {/* Floating popover beside the compact rail */}
+          <AnimatePresence>
+            {activeRailGroup && (
+              <m.div
+                ref={flyoutRef}
+                initial={{ opacity: 0, scale: 0.95, x: -10 }}
+                animate={{ opacity: 1, scale: 1, x: 0 }}
+                exit={{ opacity: 0, scale: 0.95, x: -10 }}
+                transition={{ duration: 0.15, ease: "easeOut" }}
+                className="absolute left-[76px] top-12 z-50 w-56 rounded-2xl border border-sidebar-border bg-popover p-2 text-popover-foreground shadow-2xl"
+              >
+                {activeRailGroup === "account" ? (
+                  <div>
+                    <div className="px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-sidebar-foreground/70 border-b border-sidebar-border pb-1.5 mb-1.5">
+                      Account
+                    </div>
+                    <div className="space-y-1">
+                      {/* My Info */}
+                      {groups
+                        .find((g) => g.id === "account")
+                        ?.items.map((item) => (
+                          <button
+                            key={item.id}
+                            onClick={() => {
+                              item.onSelect();
+                              setActiveRailGroup(null);
+                            }}
+                            className={`group relative flex w-full items-center gap-2.5 ${navItemRadius} px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
+                              item.isActive
+                                ? sidebarActiveStyles
+                                : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                            }`}
+                          >
+                            <item.icon
+                              className={`h-4 w-4 shrink-0 ${item.isActive ? "text-info" : "text-sidebar-foreground/70"}`}
+                            />
+                            <span className="truncate">{item.label}</span>
+                          </button>
+                        ))}
+
+                      {/* Theme lives in the sidebar footer in both expanded and
+                        compact modes; the old Wrench-icon copy in this popover
+                        was the second, conflicting control. */}
+
+                      {/* Log out */}
+                      <button
+                        onClick={() => {
+                          handleLogOutRequest();
+                          setActiveRailGroup(null);
+                        }}
+                        className="group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground mt-1.5 border-t border-sidebar-border pt-1.5"
+                      >
+                        <LogOut className="h-4 w-4 shrink-0 text-sidebar-foreground/70" />
+                        <span className="truncate">Log out</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : activeRailGroup === "academics" ? (
+                  <div>
                     <button
-                      onClick={() => toggleRailPopover(group.id)}
-                      className={`flex h-10 w-10 items-center justify-center rounded-xl transition-[transform,color,background-color,border-color,box-shadow] duration-200 hover:scale-105 ${
-                        isActive
-                          ? railActiveStyles
-                          : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground border border-transparent"
-                      } ${navButtonBase}`}
-                      title={group.label}
-                      aria-label={`Open ${group.label} menu`}
-                      aria-expanded={activeRailGroup === group.id}
+                      onClick={() => setActiveRailGroup("study")}
+                      className="flex items-center gap-1.5 px-2.5 py-1 text-sm font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
                     >
-                      <GroupIcon
-                        className={`h-5 w-5 transition-transform duration-300 ${isActive ? "scale-110 text-info" : ""}`}
-                      />
+                      <ArrowLeft className="h-3 w-3" />
+                      <span>Back to Study</span>
                     </button>
+                    <div className="space-y-0.5 overflow-y-auto max-h-[60vh]" style={{ scrollbarWidth: "none" }}>
+                      {academicsItems.map((item, index) => {
+                        const showDivider = index === 6;
+                        return (
+                          <div key={item.id}>
+                            {showDivider && <div className="my-1.5 border-t border-sidebar-border" />}
+                            <button
+                              onClick={() => {
+                                item.onSelect();
+                                setActiveRailGroup(null);
+                              }}
+                              className={`group relative flex w-full items-center ${navItemRadius} px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
+                                item.isActive
+                                  ? sidebarActiveStyles
+                                  : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                              }`}
+                            >
+                              <item.icon
+                                className={`h-4 w-4 shrink-0 ${item.isActive ? "text-info" : "text-sidebar-foreground/70"}`}
+                              />
+                              <span className="truncate">{item.label}</span>
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                );
-              })}
-            </nav>
-          </div>
-        )}
-
-        {/* Profile, Theme, and Logout Footer */}
-        <SidebarFooter>
-          <AnimatePresence initial={false}>
-            {isOpen ? (
-              <m.div
-                key="footer-expanded"
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                transition={{ duration: 0.18 }}
-                className="shrink-0 space-y-2.5"
-              >
-                <SidebarProfile
-                  name={profileName}
-                  degree={(
-                    unifiedIdentity.programme ||
-                    profileData?.program ||
-                    profileData?.branch ||
-                    profileData?.batch ||
-                    ""
-                  ).replace("B.Tech ", "")}
-                  avatarUrl={shouldDisplayProfilePhoto ? unifiedIdentity.photo || profileData?.image : undefined}
-                  initials={initials || "ST"}
-                  onLogout={handleLogOutRequest}
-                />
-
-                <div className="h-px bg-sidebar-accent" />
-
-                <SidebarThemeControl theme={theme} onThemeChange={handleThemeChange} />
-              </m.div>
-            ) : (
-              <m.div
-                key="footer-collapsed"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                className="flex flex-col items-center gap-3 w-full shrink-0"
-              >
-                {/* Expand Toggle Button */}
-                <SidebarExpandButton onClick={() => persistSidebarState(!settings.isSidebarCollapsed)} />
-
-                {/* Theme Toggler (Compact Icon) */}
-                <SidebarThemeControl theme={theme} onThemeChange={handleThemeChange} />
-
-                {/* Profile Avatar */}
-                <SidebarProfile
-                  avatarUrl={shouldDisplayProfilePhoto ? unifiedIdentity.photo || profileData?.image : undefined}
-                  initials={initials || "ST"}
-                  onProfileClick={() => selectTab("profile")}
-                />
-              </m.div>
-            )}
-          </AnimatePresence>
-        </SidebarFooter>
-
-        {/* Floating popover beside the compact rail */}
-        <AnimatePresence>
-          {activeRailGroup && (
-            <m.div
-              ref={flyoutRef}
-              initial={{ opacity: 0, scale: 0.95, x: -10 }}
-              animate={{ opacity: 1, scale: 1, x: 0 }}
-              exit={{ opacity: 0, scale: 0.95, x: -10 }}
-              transition={{ duration: 0.15, ease: "easeOut" }}
-              className="absolute left-[76px] top-12 z-50 w-56 rounded-2xl border border-sidebar-border bg-popover p-2 text-popover-foreground shadow-2xl"
-            >
-              {activeRailGroup === "account" ? (
-                <div>
-                  <div className="px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-sidebar-foreground/70 border-b border-sidebar-border pb-1.5 mb-1.5">
-                    Account
-                  </div>
-                  <div className="space-y-1">
-                    {/* My Info */}
-                    {groups
-                      .find((g) => g.id === "account")
-                      ?.items.map((item) => (
+                ) : activeRailGroup === "hostel-sub" ? (
+                  <div>
+                    <button
+                      onClick={() => setActiveRailGroup("campus")}
+                      className="flex items-center gap-1.5 px-2.5 py-1 text-sm font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
+                    >
+                      <ArrowLeft className="h-3 w-3" />
+                      <span>Back to Campus</span>
+                    </button>
+                    <div className="space-y-0.5 overflow-y-auto max-h-[60vh]" style={{ scrollbarWidth: "none" }}>
+                      {hostelSubItems.map((item) => (
                         <button
                           key={item.id}
                           onClick={() => {
                             item.onSelect();
                             setActiveRailGroup(null);
                           }}
-                          className={`group relative flex w-full items-center gap-2.5 ${navItemRadius} px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
+                          className={`group relative flex w-full items-center ${navItemRadius} px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
                             item.isActive
                               ? sidebarActiveStyles
                               : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
@@ -2153,169 +2276,87 @@ function NavigationTabs({
                           <span className="truncate">{item.label}</span>
                         </button>
                       ))}
-
-                    {/* Theme lives in the sidebar footer in both expanded and
-                        compact modes; the old Wrench-icon copy in this popover
-                        was the second, conflicting control. */}
-
-                    {/* Log out */}
+                    </div>
+                  </div>
+                ) : activeRailGroup === "tools-sub" ? (
+                  <div>
                     <button
-                      onClick={() => {
-                        handleLogOutRequest();
-                        setActiveRailGroup(null);
-                      }}
-                      className="group relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground mt-1.5 border-t border-sidebar-border pt-1.5"
+                      onClick={() => setActiveRailGroup("tools")}
+                      className="flex items-center gap-1.5 px-2.5 py-1 text-sm font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
                     >
-                      <LogOut className="h-4 w-4 shrink-0 text-sidebar-foreground/70" />
-                      <span className="truncate">Log out</span>
+                      <ArrowLeft className="h-3 w-3" />
+                      <span>Back to Tools</span>
                     </button>
+                    <div className="space-y-0.5 overflow-y-auto max-h-[60vh]" style={{ scrollbarWidth: "none" }}>
+                      {toolsSubItems.map((item) => (
+                        <button
+                          key={item.id}
+                          onClick={() => {
+                            item.onSelect();
+                            setActiveRailGroup(null);
+                          }}
+                          className={`group relative flex w-full items-center gap-2.5 ${navItemRadius} px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${item.isActive ? sidebarActiveStyles : navInactiveStyles}`}
+                        >
+                          <item.icon
+                            className={`h-4 w-4 shrink-0 ${item.isActive ? "text-info" : "text-sidebar-foreground/70"}`}
+                          />
+                          <span className="truncate">{item.label}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ) : activeRailGroup === "academics" ? (
-                <div>
-                  <button
-                    onClick={() => setActiveRailGroup("study")}
-                    className="flex items-center gap-1.5 px-2.5 py-1 text-sm font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
-                  >
-                    <ArrowLeft className="h-3 w-3" />
-                    <span>Back to Study</span>
-                  </button>
-                  <div className="space-y-0.5 overflow-y-auto max-h-[60vh]" style={{ scrollbarWidth: "none" }}>
-                    {academicsItems.map((item, index) => {
-                      const showDivider = index === 6;
-                      return (
-                        <div key={item.id}>
-                          {showDivider && <div className="my-1.5 border-t border-sidebar-border" />}
-                          <button
-                            onClick={() => {
-                              item.onSelect();
-                              setActiveRailGroup(null);
-                            }}
-                            className={`group relative flex w-full items-center ${navItemRadius} px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
-                              item.isActive
-                                ? sidebarActiveStyles
-                                : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                            }`}
-                          >
-                            <item.icon
-                              className={`h-4 w-4 shrink-0 ${item.isActive ? "text-info" : "text-sidebar-foreground/70"}`}
-                            />
-                            <span className="truncate">{item.label}</span>
-                          </button>
-                        </div>
-                      );
-                    })}
+                ) : (
+                  <div>
+                    <div className="px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-sidebar-foreground/70 border-b border-sidebar-border pb-1.5 mb-1.5">
+                      {activeRailGroup === "study" && "Study"}
+                      {activeRailGroup === "campus" && "Campus"}
+                      {activeRailGroup === "tools" && "Tools"}
+                    </div>
+                    <div className="space-y-1">
+                      {groups
+                        .find((g) => g.id === activeRailGroup)
+                        ?.items.map((item) => {
+                          return (
+                            <button
+                              key={item.id}
+                              onClick={() => {
+                                if (item.id === "academics") {
+                                  setActiveRailGroup("academics");
+                                } else if (item.id === "hostel") {
+                                  setActiveRailGroup("hostel-sub");
+                                } else if (item.id === "tools") {
+                                  setActiveRailGroup("tools-sub");
+                                } else {
+                                  item.onSelect();
+                                  setActiveRailGroup(null);
+                                }
+                              }}
+                              className={`group relative flex w-full items-center gap-3 ${isModernSidebar ? "rounded-[10px] border-2" : "rounded-xl border"} px-3 py-2 text-xs font-medium transition-all duration-200 ${navButtonBase} ${
+                                item.isActive
+                                  ? railActiveStyles
+                                  : isModernSidebar
+                                    ? "border-transparent text-text-muted hover:bg-surface-secondary hover:text-text-primary"
+                                    : "border-transparent text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground hover:translate-x-1"
+                              }`}
+                            >
+                              <item.icon
+                                className={`h-4.5 w-4.5 shrink-0 transition-all duration-300 ${item.isActive ? "text-info scale-110" : "text-sidebar-foreground/70 group-hover:text-sidebar-foreground"}`}
+                              />
+                              <span className="truncate transition-transform duration-300">{item.label}</span>
+                              {item.isExpandable && (
+                                <ChevronRight className="h-3.5 w-3.5 ml-auto text-sidebar-foreground/70" />
+                              )}
+                            </button>
+                          );
+                        })}
+                    </div>
                   </div>
-                </div>
-              ) : activeRailGroup === "hostel-sub" ? (
-                <div>
-                  <button
-                    onClick={() => setActiveRailGroup("campus")}
-                    className="flex items-center gap-1.5 px-2.5 py-1 text-sm font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
-                  >
-                    <ArrowLeft className="h-3 w-3" />
-                    <span>Back to Campus</span>
-                  </button>
-                  <div className="space-y-0.5 overflow-y-auto max-h-[60vh]" style={{ scrollbarWidth: "none" }}>
-                    {hostelSubItems.map((item) => (
-                      <button
-                        key={item.id}
-                        onClick={() => {
-                          item.onSelect();
-                          setActiveRailGroup(null);
-                        }}
-                        className={`group relative flex w-full items-center ${navItemRadius} px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${
-                          item.isActive
-                            ? sidebarActiveStyles
-                            : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                        }`}
-                      >
-                        <item.icon
-                          className={`h-4 w-4 shrink-0 ${item.isActive ? "text-info" : "text-sidebar-foreground/70"}`}
-                        />
-                        <span className="truncate">{item.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : activeRailGroup === "tools-sub" ? (
-                <div>
-                  <button
-                    onClick={() => setActiveRailGroup("tools")}
-                    className="flex items-center gap-1.5 px-2.5 py-1 text-sm font-bold text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors border-b border-sidebar-border pb-1.5 mb-1.5 w-full text-left"
-                  >
-                    <ArrowLeft className="h-3 w-3" />
-                    <span>Back to Tools</span>
-                  </button>
-                  <div className="space-y-0.5 overflow-y-auto max-h-[60vh]" style={{ scrollbarWidth: "none" }}>
-                    {toolsSubItems.map((item) => (
-                      <button
-                        key={item.id}
-                        onClick={() => {
-                          item.onSelect();
-                          setActiveRailGroup(null);
-                        }}
-                        className={`group relative flex w-full items-center gap-2.5 ${navItemRadius} px-2.5 py-1.5 text-sm font-medium transition-[color,background-color] duration-150 ${navButtonBase} ${item.isActive ? sidebarActiveStyles : navInactiveStyles}`}
-                      >
-                        <item.icon
-                          className={`h-4 w-4 shrink-0 ${item.isActive ? "text-info" : "text-sidebar-foreground/70"}`}
-                        />
-                        <span className="truncate">{item.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  <div className="px-2.5 py-1 text-xs font-bold uppercase tracking-wide text-sidebar-foreground/70 border-b border-sidebar-border pb-1.5 mb-1.5">
-                    {activeRailGroup === "study" && "Study"}
-                    {activeRailGroup === "campus" && "Campus"}
-                    {activeRailGroup === "tools" && "Tools"}
-                  </div>
-                  <div className="space-y-1">
-                    {groups
-                      .find((g) => g.id === activeRailGroup)
-                      ?.items.map((item) => {
-                        return (
-                          <button
-                            key={item.id}
-                            onClick={() => {
-                              if (item.id === "academics") {
-                                setActiveRailGroup("academics");
-                              } else if (item.id === "hostel") {
-                                setActiveRailGroup("hostel-sub");
-                              } else if (item.id === "tools") {
-                                setActiveRailGroup("tools-sub");
-                              } else {
-                                item.onSelect();
-                                setActiveRailGroup(null);
-                              }
-                            }}
-                            className={`group relative flex w-full items-center gap-3 ${isModernSidebar ? "rounded-[10px] border-2" : "rounded-xl border"} px-3 py-2 text-xs font-medium transition-all duration-200 ${navButtonBase} ${
-                              item.isActive
-                                ? railActiveStyles
-                                : isModernSidebar
-                                  ? "border-transparent text-text-muted hover:bg-surface-secondary hover:text-text-primary"
-                                  : "border-transparent text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground hover:translate-x-1"
-                            }`}
-                          >
-                            <item.icon
-                              className={`h-4.5 w-4.5 shrink-0 transition-all duration-300 ${item.isActive ? "text-info scale-110" : "text-sidebar-foreground/70 group-hover:text-sidebar-foreground"}`}
-                            />
-                            <span className="truncate transition-transform duration-300">{item.label}</span>
-                            {item.isExpandable && (
-                              <ChevronRight className="h-3.5 w-3.5 ml-auto text-sidebar-foreground/70" />
-                            )}
-                          </button>
-                        );
-                      })}
-                  </div>
-                </div>
-              )}
-            </m.div>
-          )}
-        </AnimatePresence>
-      </Sidebar>
+                )}
+              </m.div>
+            )}
+          </AnimatePresence>
+        </Sidebar>
+      )}
     </>
   );
 }

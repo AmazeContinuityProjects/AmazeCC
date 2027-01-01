@@ -43,12 +43,15 @@ describe("HomeEntryController", () => {
     document.documentElement.className = "";
   });
 
-  it("immediately shows guest screen the moment it recognizes no login key in storage", () => {
+  // Neobrutalism is the default, so these render GuestExperienceNeo: its
+  // hero mounts behind the opening-screen fallback, and its primary action
+  // is labelled "Sign in with VTOP" (data-entry="login"), not "Get Started".
+  it("immediately shows guest screen the moment it recognizes no login key in storage", async () => {
     render(<HomeEntryController />);
 
-    // The guest hero headline and action buttons should be immediately present
-    expect(screen.getByText("Your VIT life,")).toBeDefined();
-    expect(screen.getAllByRole("button", { name: /Get Started/i })[0]).toBeDefined();
+    // The guest hero headline and action buttons should be present
+    await waitFor(() => expect(screen.getByText("Your VIT life,")).toBeDefined());
+    expect(screen.getAllByRole("button", { name: /Sign in with VTOP|Get Started/i })[0]).toBeDefined();
     expect(screen.getAllByRole("button", { name: /Try demo|Try the demo/i })[0]).toBeDefined();
 
     // Authenticated workspace must NOT be rendered
@@ -58,7 +61,8 @@ describe("HomeEntryController", () => {
   it("transitions immediately to authenticated workspace with login intent when Get Started is clicked", async () => {
     render(<HomeEntryController />);
 
-    const getStartedBtn = screen.getAllByRole("button", { name: /Get Started/i })[0];
+    // Neo hero renders desktop + mobile variants in the DOM; first match is live.
+    const getStartedBtn = (await screen.findAllByRole("button", { name: /Sign in with VTOP|Get Started/i }))[0];
     fireEvent.click(getStartedBtn);
 
     await waitFor(() => {
@@ -70,7 +74,7 @@ describe("HomeEntryController", () => {
   it("transitions immediately to authenticated workspace with demo intent when Try demo is clicked", async () => {
     render(<HomeEntryController />);
 
-    const tryDemoBtn = screen.getAllByRole("button", { name: /Try the demo/i })[0];
+    const tryDemoBtn = (await screen.findAllByRole("button", { name: /Try the demo/i }))[0];
     fireEvent.click(tryDemoBtn);
 
     await waitFor(() => {

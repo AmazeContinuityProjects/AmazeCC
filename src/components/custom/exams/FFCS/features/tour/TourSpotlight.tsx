@@ -62,7 +62,8 @@ export function TourSpotlight() {
     // Bring the anchor into view first, then re-measure next frame so the
     // spotlight is not left behind where the element used to be.
     const el = document.querySelector<HTMLElement>(`[data-tour-id="${step.target}"]`);
-    el?.scrollIntoView({ block: "center", behavior: "auto" });
+    // jsdom (and very old browsers) lack scrollIntoView; the tour must not crash.
+    el?.scrollIntoView?.({ block: "center", behavior: "auto" });
     const raf = requestAnimationFrame(measure);
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, true);

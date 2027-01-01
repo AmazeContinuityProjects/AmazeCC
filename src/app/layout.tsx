@@ -122,7 +122,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      data-design-system="classic"
+      data-design-system="neobrutalism"
       suppressHydrationWarning
       className={`${geist.className} ${geistMono.className} ${dmSans.className} ${bricolage.variable} ${caveat.variable}`}
     >
