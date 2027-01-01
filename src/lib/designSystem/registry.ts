@@ -16,8 +16,8 @@ export const FONT_PRESETS: { id: FontPresetId; label: string }[] = [
   { id: "system", label: "System" },
 ];
 
-/** Classic is the default design system for now; other shells remain opt-in. */
-const DEFAULT_DESIGN_SYSTEM: DesignSystemId = "classic";
+/** Neobrutalism is the overriding default; classic and UniCC remain opt-in. */
+const DEFAULT_DESIGN_SYSTEM: DesignSystemId = "neobrutalism";
 const DEFAULT_FONT_PRESET: FontPresetId = "default";
 
 /**

@@ -31,19 +31,26 @@ describe("FFCSPageView", () => {
     // layout-mode callback has revealed the nav these assertions walk.
     // (Importing the tab's module graph takes seconds under vitest, hence
     // the explicit timeout — same convention as the ffcsTab tests.)
-    await waitFor(() => expect(screen.getAllByRole("link", { name: /AmazeCC/i }).length).toBeGreaterThan(0), {
-      timeout: 30_000,
-    });
+    // Neobrutalism (default) renders the Neo tab, which has no home link in
+    // its banner — wait for its "FFCS Planner" title instead.
+    await waitFor(
+      () =>
+        expect(
+          screen.queryAllByRole("link", { name: /AmazeCC/i }).length + screen.queryAllByText("FFCS Planner").length,
+        ).toBeGreaterThan(0),
+      { timeout: 30_000 },
+    );
 
     // 1. Should NOT show "Back to AmazeCC Home" or "VTOP Login"
     expect(screen.queryByText(/Back to AmazeCC Home/i)).toBeNull();
     expect(screen.queryByText(/VTOP Login/i)).toBeNull();
 
-    // 2. Should show "AmazeCC" brand link without presenting FFCS as an app
-    const amazeccLinks = screen.getAllByRole("link", { name: /AmazeCC/i });
+    // 2. Should show "AmazeCC" brand link without presenting FFCS as an app.
+    // The top nav is `hidden` in modern mode (the planner reports "modern"
+    // on mount), so look in the DOM rather than via role queries.
+    const amazeccLinks = Array.from(container.querySelectorAll<HTMLAnchorElement>('a[href="/"]'));
     expect(amazeccLinks.length).toBeGreaterThan(0);
-    const homeBrandLink = amazeccLinks.find((el) => el.getAttribute("href") === "/");
-    expect(homeBrandLink).toBeDefined();
+    expect(amazeccLinks.some((el) => el.textContent?.includes("AmazeCC"))).toBe(true);
     expect(screen.queryByText("App")).toBeNull();
 
     // 3. Should show "Login to AmazeCC"
@@ -77,13 +84,16 @@ describe("FFCSPageView", () => {
     }
   }, 30_000);
 
+  // Neobrutalism is the default, so this test renders FFCSTimetableTabNeo.
+  // Anas's tab drops the merged-header home link / split wordmark in favor of
+  // its own FFCS Planner banner; the classic tab keeps the merged header.
+  // Assert the banner either way, plus the merged header only for classic.
   it("combines the page headers in Modern mode", async () => {
     setLayoutMode("modern");
     const { container } = render(<FFCSPageView />);
 
-    // The "AmazeCC home" link and the split wordmark live in the deferred
-    // planner chunk, so wait for it before walking the merged headers.
-    await screen.findByRole("link", { name: "AmazeCC home" }, { timeout: 30_000 });
+    // The planner banner lives in the deferred chunk, so wait for it.
+    await screen.findByText("FFCS Planner", undefined, { timeout: 30_000 });
 
     const main = container.querySelector("main");
     expect(main?.className).toContain("w-full");
@@ -92,11 +102,12 @@ describe("FFCSPageView", () => {
 
     const topNav = container.querySelector("nav");
     expect(topNav?.hasAttribute("hidden")).toBe(true);
-    expect(screen.getByRole("link", { name: "AmazeCC home" })).toBeDefined();
-    expect(screen.getByRole("link", { name: "AmazeCC home" }).querySelector("img")?.getAttribute("src")).toContain(
-      "/favicon/favicon.svg",
-    );
-    expect(screen.getByText("Amaze")).toBeDefined();
-    expect(screen.getByText("CC")).toBeDefined();
+
+    const homeLink = screen.queryByRole("link", { name: "AmazeCC home" });
+    if (homeLink) {
+      expect(homeLink.querySelector("img")?.getAttribute("src")).toContain("/favicon/favicon.svg");
+      expect(screen.getByText("Amaze")).toBeDefined();
+      expect(screen.getByText("CC")).toBeDefined();
+    }
   }, 30_000);
 });

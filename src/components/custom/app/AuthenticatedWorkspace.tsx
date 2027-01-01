@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useAtomValue } from "jotai";
+import NewYearGate from "./NewYearWelcome";
 import { demoModeAtom, isLoggedInAtom, showIntroAtom } from "@/store";
 import AppIntroExperience from "./AppIntroExperience";
 // Static, not dynamic: this is the signed-in shell itself. A dynamic import
@@ -67,6 +68,9 @@ export default function AuthenticatedWorkspace(props: AuthenticatedWorkspaceProp
 
   return (
     <>
+      {/* One-shot New Year welcome — existing sessions only (this branch is
+          past the intro hero, so first runs never see it). */}
+      <NewYearGate enabled={isLoggedIn || demoMode} />
       {demoMode && (
         <div className="top-0 left-0 w-full bg-primary text-primary-foreground text-center py-2 text-sm font-medium">
           ℹ️ You are in Demo Mode. Data shown is for demonstration purposes only.
