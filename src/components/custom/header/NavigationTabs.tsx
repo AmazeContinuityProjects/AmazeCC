@@ -172,6 +172,75 @@ const MobileBottomNav = memo(function MobileBottomNav({
 
 const navButtonBase = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/40";
 
+// Neobrutalism bottom bar, ported verbatim from Anas's simpler-app: 2px ink
+// border, hard shadow, ochre active tile, icon-only pinned tabs (Home and
+// More keep their labels). Swipe up opens the App Library.
+const MobileBottomNavNeo = memo(function MobileBottomNavNeo({
+  items,
+  onItemTap,
+  onSwipeUp,
+}: {
+  items: MobileNavItem[];
+  onItemTap: (item: MobileNavItem) => void;
+  /** Swipe up on the bar opens Modules (owner), like a phone's app drawer. */
+  onSwipeUp?: () => void;
+}) {
+  const start = useRef<{ x: number; y: number } | null>(null);
+  return (
+    <nav
+      aria-label="Main"
+      onTouchStart={(e) => {
+        const t = e.touches[0];
+        start.current = t ? { x: t.clientX, y: t.clientY } : null;
+      }}
+      onTouchEnd={(e) => {
+        const s0 = start.current;
+        start.current = null;
+        const t = e.changedTouches[0];
+        if (!s0 || !t || !onSwipeUp) return;
+        const dy = t.clientY - s0.y;
+        const dx = t.clientX - s0.x;
+        // Up at least 40px and mostly vertical; a tap or a sideways drag is not a swipe.
+        if (dy < -40 && Math.abs(dx) < Math.abs(dy) * 0.75) onSwipeUp();
+      }}
+      className="brand-sidebar md:hidden fixed bottom-[calc(env(safe-area-inset-bottom,0px)+12px)] left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-[359px]:w-[calc(100%-1rem)] max-w-[420px] z-40 border-2 border-border-ink rounded-[14px] p-1 shadow-brutal-sm flex items-stretch justify-around gap-1 max-[359px]:gap-0.5 mobile-bottom-nav-bar"
+    >
+      {items.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          onClick={() => onItemTap(item)}
+          aria-label={hasSectionHome(item.id) ? `${item.label} — double tap for home` : item.label}
+          aria-current={item.isActive ? "page" : undefined}
+          title={item.label}
+          className={`flex min-w-0 flex-1 min-h-11 flex-col items-center justify-center gap-0.5 rounded-[10px] border-2 px-1 max-[429px]:px-0 py-0.5 select-none cursor-pointer transition-colors motion-reduce:transition-none ${
+            item.isActive
+              ? "bg-highlight text-highlight-foreground border-border-ink shadow-brutal-sm"
+              : "border-transparent text-cream hover:bg-surface-hover"
+          }`}
+        >
+          <span
+            className={`flex items-center justify-center [&_svg]:stroke-[2.2] ${
+              item.id === "home" || item.id === "modules" ? "[&_svg]:!h-6 [&_svg]:!w-6" : "[&_svg]:!h-7 [&_svg]:!w-7"
+            }`}
+            aria-hidden
+          >
+            {item.icon}
+          </span>
+          {/* Only Home and More are named; pinned tabs are icons (their names
+              were cut to "Acade…", "Free Cl…"). The aria-label above still
+              names each one. */}
+          {item.id === "home" || item.id === "modules" ? (
+            <span className="font-label text-xs font-bold leading-none truncate max-w-full max-[429px]:tracking-normal">
+              {item.label}
+            </span>
+          ) : null}
+        </button>
+      ))}
+    </nav>
+  );
+});
+
 function useScreenUxPattern(slot: "sidebar" | "mobile-nav", screenIdOverride: string | undefined, fallback: string) {
   const engine = useEngineConfig();
   const contextScreenId = useUiScreenId();
@@ -1119,7 +1188,15 @@ function NavigationTabs({
             nav must dim with the page, not hover over modals. */}
         {navigationMode !== "unicc-header" && (
           <div data-sidebar-style={navStyle}>
-            <MobileBottomNav items={rawNavItems} onItemTap={handleNavItemTap} alwaysVisible={usesBottomNavigation} />
+            {designSystemId === "neobrutalism" ? (
+              <MobileBottomNavNeo
+                items={rawNavItems}
+                onItemTap={handleNavItemTap}
+                onSwipeUp={settings.swipeUpModules !== false ? () => setIsAppLibraryOpen(true) : undefined}
+              />
+            ) : (
+              <MobileBottomNav items={rawNavItems} onItemTap={handleNavItemTap} alwaysVisible={usesBottomNavigation} />
+            )}
           </div>
         )}
 
