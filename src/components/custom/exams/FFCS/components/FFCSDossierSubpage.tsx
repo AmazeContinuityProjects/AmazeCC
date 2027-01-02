@@ -502,7 +502,7 @@ export default function FFCSDossierSubpage({
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2 mb-2">
-                <span className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-[12px] font-black px-2.5 py-1 rounded-md uppercase tracking-wider">
+                <span className="bg-primary text-primary-foreground text-[12px] font-black px-2.5 py-1 rounded-md uppercase tracking-wider">
                   Official Registration Dossier
                 </span>
                 <span className={`text-xs font-semibold ${textMuted}`}>
@@ -537,13 +537,11 @@ export default function FFCSDossierSubpage({
               <div
                 className={`px-4 py-2.5 rounded-xl border text-right ${
                   isLightMode
-                    ? "bg-purple-50/80 border-purple-200 text-purple-900"
-                    : "bg-purple-500/10 border-purple-500/20 text-purple-200"
+                    ? "bg-slate-50 border-slate-200 text-slate-900"
+                    : "bg-surface-secondary border-border-muted text-text-heading"
                 }`}
               >
-                <div className="text-[12px] font-black uppercase tracking-wider text-purple-600 dark:text-purple-400">
-                  Courses
-                </div>
+                <div className={`text-[12px] font-black uppercase tracking-wider ${textMuted}`}>Courses</div>
                 <div className="text-xl md:text-2xl font-black">{groupedCourses.length}</div>
               </div>
             </div>
@@ -736,7 +734,7 @@ export default function FFCSDossierSubpage({
                     <div>
                       <div className="flex items-start justify-between gap-2 mb-3">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-xs">
+                          <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground font-black text-xs flex items-center justify-center shrink-0 shadow-xs">
                             {initials || "FAC"}
                           </div>
                           <div>

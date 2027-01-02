@@ -252,7 +252,7 @@ export default function FriendFinderLoginModal({
             {isSubmitting && (
               <div className="w-full bg-slate-200/80 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden">
                 <div
-                  className="bg-gradient-to-r from-indigo-500 to-purple-600 h-full transition-all duration-300 rounded-full"
+                  className="bg-primary h-full transition-all duration-300 rounded-full"
                   style={{ width: `${Math.max(5, session.progress)}%` }}
                 />
               </div>
