@@ -36,7 +36,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, m } from "framer-motion";
 import { PageShell, ToneBadge, Switch, SectionHeader, ListShell, ListRowText, StatTile } from "../shared/primitives";
-import { LIST_ROW, SEARCH_FIELD, SPINNER_ICON, TILE_CARD, TONE_ICON_TILE } from "@/lib/uiTokens";
+import { LIST_ROW, SEARCH_FIELD, SPINNER_ICON, TILE_CARD } from "@/lib/uiTokens";
 import { useOverlayBack } from "@/lib/overlayStack";
 import { acquireBodyScrollLock } from "@/lib/bodyScrollLock";
 import { exitNativeFullscreen, requestNativeFullscreen } from "@/lib/fullscreen";
@@ -667,9 +667,7 @@ export default function FeedbackReportPage({
                 }}
                 className={`${LIST_ROW} cursor-pointer group`}
               >
-                <span
-                  className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center transition-transform group-hover:scale-105 ${TONE_ICON_TILE.indigo}`}
-                >
+                <span className="h-10 w-10 shrink-0 rounded-2xl border border-border-muted bg-surface-secondary text-primary flex items-center justify-center transition-transform group-hover:scale-105">
                   <Send className="w-5 h-5" />
                 </span>
                 <ListRowText
@@ -677,7 +675,6 @@ export default function FeedbackReportPage({
                   subtitle="Submit bug reports, feature requests, or UI polish directly to developers"
                 />
                 <span className="flex items-center gap-2 shrink-0">
-                  <ToneBadge tone="indigo">Create</ToneBadge>
                   <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
                 </span>
               </button>
@@ -688,9 +685,7 @@ export default function FeedbackReportPage({
                 onClick={() => setActiveSubpage("tickets")}
                 className={`${LIST_ROW} cursor-pointer group`}
               >
-                <span
-                  className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center transition-transform group-hover:scale-105 ${TONE_ICON_TILE.amber}`}
-                >
+                <span className="h-10 w-10 shrink-0 rounded-2xl border border-border-muted bg-surface-secondary text-primary flex items-center justify-center transition-transform group-hover:scale-105">
                   <MessageSquare className="w-5 h-5" />
                 </span>
                 <ListRowText
@@ -698,12 +693,10 @@ export default function FeedbackReportPage({
                   subtitle="View and converse directly with developers on your submitted tickets"
                 />
                 <span className="flex items-center gap-2 shrink-0">
-                  {tickets.length > 0 ? (
-                    <ToneBadge tone="amber">
+                  {tickets.length > 0 && (
+                    <ToneBadge tone="zinc">
                       {tickets.length} ticket{tickets.length === 1 ? "" : "s"}
                     </ToneBadge>
-                  ) : (
-                    <ToneBadge tone="zinc">Support Desk</ToneBadge>
                   )}
                   <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
                 </span>
@@ -715,9 +708,7 @@ export default function FeedbackReportPage({
                 onClick={() => setActiveSubpage("diagnostics")}
                 className={`${LIST_ROW} cursor-pointer group`}
               >
-                <span
-                  className={`h-10 w-10 shrink-0 rounded-2xl border flex items-center justify-center transition-transform group-hover:scale-105 ${TONE_ICON_TILE.emerald}`}
-                >
+                <span className="h-10 w-10 shrink-0 rounded-2xl border border-border-muted bg-surface-secondary text-primary flex items-center justify-center transition-transform group-hover:scale-105">
                   <ShieldCheck className="w-5 h-5" />
                 </span>
                 <ListRowText
@@ -725,7 +716,6 @@ export default function FeedbackReportPage({
                   subtitle="Telemetry health, distinct ID verification, and DOM session replay"
                 />
                 <span className="flex items-center gap-2 shrink-0">
-                  <ToneBadge tone="emerald">Connected</ToneBadge>
                   <ChevronRight className="w-4 h-4 text-text-muted group-hover:translate-x-0.5 transition-transform" />
                 </span>
               </button>

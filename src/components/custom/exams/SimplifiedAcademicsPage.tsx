@@ -4,7 +4,7 @@ import { ChipTabs, EmptyPanel, PageShell, SelectField } from "../shared/primitiv
 import { SEARCH_FIELD, TILE_INTERACTIVE_ROW, TEXT_CAPTION, SEARCH_ICON, TEXT_BLOCK } from "@/lib/uiTokens";
 import { formatSemesterName } from "@/lib/formatSemesterName";
 import { loadFrozenPastSemesters } from "@/lib/pastDataSync";
-import { BookOpen, Search, ChevronRight, GraduationCap, History, Sparkles } from "lucide-react";
+import { BookOpen, Calculator, Search, ChevronRight, GraduationCap, History } from "lucide-react";
 import { clickable } from "@/lib/a11y";
 import { getTypedStorageItem, setTypedStorageItem } from "@/lib/storage";
 import { normalizeCourse } from "@/lib/courseNormalizer";
@@ -825,7 +825,7 @@ export default function SimplifiedAcademicsPage({
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-              <Sparkles className="w-5 h-5" />
+              <Calculator className="w-5 h-5" />
             </div>
             <div className="min-w-0">
               <p className="text-xs sm:text-sm font-black font-outfit text-text-heading truncate">

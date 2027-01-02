@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, GraduationCap, Layers, LogIn, RefreshCw, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, GraduationCap, Layers, LogIn, RefreshCw, ShieldCheck } from "lucide-react";
 import { openLoginSyncSession } from "@/lib/sync-engine/sync-session";
 import { PREDICTOR_PUBLIC_SEMESTER } from "@/lib/predictorSemester";
 import { ListRowText, ListShell, SectionHeader } from "../shared/primitives";
@@ -26,7 +26,7 @@ export default function PredictorLanding() {
       <section className="relative overflow-hidden pt-10 sm:pt-16 pb-12 sm:pb-16 border-b border-slate-200/80 dark:border-white/[0.08]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center space-y-6">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-info/10 border border-info/20 shadow-2xs">
-            <span className="w-2 h-2 rounded-full bg-info animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-info" />
             <span className="text-xs font-bold font-outfit text-info">
               {semester.label} · {semester.vtopId}
             </span>
@@ -61,10 +61,10 @@ export default function PredictorLanding() {
       </section>
 
       <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-4">
-        <SectionHeader icon={Sparkles} title="What signing in opens" />
+        <SectionHeader icon={Layers} title="What signing in opens" />
         <ListShell>
           <div className="flex items-start gap-3 py-3 px-4">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-500 border border-indigo-500/20">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-surface-secondary text-primary border border-border-muted">
               <GraduationCap className="w-4.5 h-4.5" />
             </span>
             <ListRowText
@@ -74,7 +74,7 @@ export default function PredictorLanding() {
             />
           </div>
           <div className="flex items-start gap-3 py-3 px-4">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-violet-500/10 text-violet-500 border border-violet-500/20">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-surface-secondary text-primary border border-border-muted">
               <Layers className="w-4.5 h-4.5" />
             </span>
             <ListRowText
@@ -84,7 +84,7 @@ export default function PredictorLanding() {
             />
           </div>
           <div className="flex items-start gap-3 py-3 px-4">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-surface-secondary text-primary border border-border-muted">
               <RefreshCw className="w-4.5 h-4.5" />
             </span>
             <ListRowText
@@ -94,7 +94,7 @@ export default function PredictorLanding() {
             />
           </div>
           <div className="flex items-start gap-3 py-3 px-4">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-surface-secondary text-primary border border-border-muted">
               <ShieldCheck className="w-4.5 h-4.5" />
             </span>
             <ListRowText
